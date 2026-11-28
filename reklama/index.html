@@ -1237,7 +1237,7 @@ html,body{overscroll-behavior-y:contain}
 /* 21.11 «Все площадки» на главной (d_mpv.js) */
 .mpv{margin-bottom:10px}
 .mpv .mpp{font-size:12px}
-.mpv .mpg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:center;width:100%;text-align:right}
+.mpv .mpg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.35fr) minmax(0,1.1fr) minmax(0,.8fr);gap:5px;align-items:center;width:100%;text-align:right}
 .mpv .mpg>span:first-child{text-align:left}
 .mpv .mph{font-size:11px;padding:0 6px 4px}
 .mpv .mprow{padding:8px 6px;border:0;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent);background:none;color:inherit;font:inherit;border-radius:0}
@@ -1263,6 +1263,11 @@ html,body{overscroll-behavior-y:contain}
 /* 22.11 Андрей «значки именно селлер прилож»: ВБ Партнёры, Ozon Seller, Маркет для продавцов (skleyki\icons.json wbs/ozs/yms) */
 .wbl.ozl{box-shadow:0 0 0 1px rgba(0,0,0,.12)}.wbl.yml{border-radius:22%;background-color:#ffd60a;background-size:84%}
 .zlt .zlt2 b .wbl{width:14px;height:14px;margin-right:5px;vertical-align:-2px}
+
+/* 28.11 полные суммы: шрифт чуть меньше, чтобы 104 590 ₽ влезало на телефоне */
+.mpv .mps,.mpv .mpr,.mpv .mpd{font-size:14px;white-space:nowrap}
+.mpv .mpl1{display:inline-flex;align-items:center;white-space:nowrap}
+.mpv .mprow .mpl{font-size:14px}
 
 /* ───────── «Реклама»: добавочные стили помощника «Н» — листы товара и кампании, «Кампании», заметки, «Обновление» (14.11, по замечаниям Андрея).
    Подключается после стилей a_head.html (make.py) и перекрывает их. Цвета — переменными темы ───────── */
@@ -4574,7 +4579,8 @@ function zsvBlock(){const B=K.sbal;if(S.zbh===undefined)S.zbh=RS.get('zbh',false
     <div class="muted zbw num"><span class="zbv">${f0(Math.round(B.w||0))} ₽</span><span class="zbm">•••</span> можно вывести</div><div class="muted zbft">Баланс ${esc(K.name)} на ${esc((B.at||'').slice(11,16))}</div></div>`:'';
   return `<div class="zsv"><div class="zsvr">${ZSV_T}</div></div>`+bal}
 
-/* 21.11 Андрей в «К»: «Дашборд по всем МП добавь в рекламу на главной вверху» — блок «Все площадки» первым на «Товарах».
+/* 28.11 Андрей «поменяй местами… не к, а 1000 формат»: Заказы перед Рекламой, суммы полностью (f0), без «к».
+   21.11 Андрей в «К»: «Дашборд по всем МП добавь в рекламу на главной вверху» — блок «Все площадки» первым на «Товарах».
    ВБ — оба кабинета из своих данных (как плитки ниже: реклама всех кампаний к заказам ₽ кабинета), Озон и Маркет — D.mp из mp_vse.py
    (Озон: расход всех кампаний к заказам с отменами по дню заказа, как вечерняя сводка; Маркет: реклама — оценка по ставке буста × цена заказа).
    Период — тот же, что выбран вверху (PI), сравнение ДРР — с прошлым таким же периодом (PP). Нажатие на строку кабинета ВБ — переключает кабинет (общий обработчик [data-kab] в e_sheets.js) */
@@ -4590,11 +4596,11 @@ function mpvBlock(){const ix=PI(),pp=PP(),mp=D.mp||{};
   const tot={s:0,r:0,q:0},tb={s:0,r:0};let tbOk=!!pp;
   for(const x of rows){if(x.a){tot.s+=x.a.s;tot.r+=x.a.r;tot.q+=x.a.q}if(x.b){tb.s+=x.b.s;tb.r+=x.b.r}else tbOk=false}
   const dr=a=>a&&a.r?100*a.s/a.r:null,cell=(x,wb)=>{const d=dr(x.a),db=dr(x.b);
-    return `<span class="num mps">${x.a?kr(x.a.s)+' ₽':'—'}</span><span class="num mpr">${x.a?kr(x.a.r)+' ₽':'—'}<small>${x.a?f0(x.a.q)+' шт':''}</small></span><span class="num mpd ${wb?dcls(d):''}">${x.a?(d==null?(x.a.s?'нет зак.':'—'):pc(d)):'—'}<small>${x.b?delta(d,db,1):''}</small></span>`};
+    return `<span class="num mpr">${x.a?f0(x.a.r)+' ₽':'—'}<small>${x.a?f0(x.a.q)+' шт':''}</small></span><span class="num mps">${x.a?f0(x.a.s)+' ₽':'—'}</span><span class="num mpd ${wb?dcls(d):''}">${x.a?(d==null?(x.a.s?'нет зак.':'—'):pc(d)):'—'}<small>${x.b?delta(d,db,1):''}</small></span>`};
   let h=`<div class="card mpv"><div class="hrw" style="margin:0 0 6px"><h3>Все площадки</h3><span class="muted mpp">${esc(perLab())}</span></div>
-    <div class="mpg mph muted"><span></span><span>Реклама</span><span>Заказы</span><span>ДРР</span></div>`;
+    <div class="mpg mph muted"><span></span><span>Заказы</span><span>Реклама</span><span>ДРР</span></div>`;
   for(const x of rows){const wb=x.key==='wb',on=wb&&x.kab===S.kab,miss=!x.a?(x.key==='wb'?'':'нет данных'):!x.a.full?'не все дни':'';
-    h+=`<${wb?`button type="button" data-kab="${x.kab}"`:'div'} class="mpg mprow${on?' on':''}"><span class="mpl">${x.l}${x.oc?'<sup class="muted">≈</sup>':''}${miss?`<small class="muted">${miss}</small>`:''}</span>${cell(x,wb)}</${wb?'button':'div'}>`}
+    h+=`<${wb?`button type="button" data-kab="${x.kab}"`:'div'} class="mpg mprow${on?' on':''}"><span class="mpl"><span class="mpl1">${x.l}${x.oc?'<sup class="muted">≈</sup>':''}</span>${miss?`<small class="muted">${miss}</small>`:''}</span>${cell(x,wb)}</${wb?'button':'div'}>`}
   const xt={a:tot,b:tbOk?tb:null};
   h+=`<div class="mpg mprow mpt"><span class="mpl">Итого</span>${cell(xt,false)}</div>`;
   const oz=mp.oz_at?mp.oz_at.slice(11,16):'',ym=mp.ym_at?mp.ym_at.slice(11,16):'';
