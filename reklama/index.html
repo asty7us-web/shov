@@ -6155,7 +6155,7 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
 const ozArt=sku=>{const t=OZK&&OZK.tov.find(x=>String(x.nm)===String(sku));return t?t.art:String(sku)};
 const ozWeek=r=>{const o=r&&r.oz;if(!o||!o.wk)return null;return {from:OZWD[o.wk[0]]||'',to:OZWD[o.wk[1]]||'',sp:+o.wsp||0,d0:o.d0||''}};
 const ozBidR=(r,nm)=>{const e=r&&r.nm[nm],v=e&&e.b?Object.values(e.b):[];return v.length?v[0]/100:null};   // ставка за клик, ₽
-const ozMinR=(r,nm)=>{const e=r&&r.nm[nm],v=e&&e.min?Object.values(e.min).filter(x=>x>0):[];return v.length?v[0]/100:(r&&r.oz&&r.oz.mn)||null};
+const ozMinR=(r,nm)=>(r&&r.oz&&r.oz.mn)||null;   // 28.11 [8]: только минимум, выученный по отказам Озона (rk_strazh_state min<id>); /min/sku — не минимум кампании (показал 7 ₽, Озон 7 не принял)
 const ozCmpR=(r,nm)=>{const e=r&&r.nm[nm];return e&&e.rec&&e.rec.competitiveBid?e.rec.competitiveBid/100:null};
 const ozAt=()=>String(OZD&&OZD.at||'').replace('T',' ');
 function ozFresh(bez){const a=ozAt(),old=a.slice(0,10)!==mskDay(),m=Math.round((Date.now()-new Date(a.replace(' ','T')+':00+03:00').getTime())/60000);
@@ -6182,7 +6182,7 @@ const ozEl=a=>!!(a&&a.typ==='ELASTIC_BOOSTING'&&a.emin&&a.emax&&a.bmax&&a.emin>a
 function ozBoostAt(a,v){if(!ozEl(a)||!(v>0))return null;if(v>a.emin+0.5)return 0;if(v<=a.emax)return a.bmax;   // между краями — по прямой (примерно)
   return Math.round(((a.bmin||0)+(a.bmax-(a.bmin||0))*(a.emin-v)/(a.emin-a.emax))*10)/10}
 const ozPc=v=>String(Math.round(v*10)/10).replace('.',',');
-const ozAkVid=a=>a.typ==='ELASTIC_BOOSTING'?'Эластичный бустинг: чем ниже цена, тем выше в поиске':a.typ==='STOCK_DISCOUNT'?'Скидка с продвижением в поиске':'';
+const ozAkVid=a=>a.typ==='ELASTIC_BOOSTING'?'ниже цена — выше в поиске':a.typ==='STOCK_DISCOUNT'?'скидка и подъём в поиске':'';
 const ozAkBo=a=>a.uch&&a.boost>0?'+'+ozPc(a.boost)+'% в поиске':!a.uch&&ozEl(a)?'+'+ozPc(a.bmin||0)+'…'+ozPc(a.bmax)+'% в поиске':'';
 const ozAkSub=a=>jn(akFut(a)?'с '+dm(a.s)+' до '+dm(a.e):'идёт до '+dm(a.e),ozAkBo(a),a.avto?'Озон добавил сам':'',a.uch?'':esc(akWhy(a)));
 const ozAkSt=x=>(akFut(x)?'<i>с '+dm(x.s)+' · </i>':'')+(x.uch?'<span class="akok">участвуем'+(x.ap?' по '+rub(x.ap):'')+'</span>'+(x.boost>0?'<i> · +'+ozPc(x.boost)+'% в поиске</i>':'')+(x.avto?'<i> · Озон добавил сам</i>':''):/блокир/i.test(x.st||'')?'<i class="bad">'+esc(x.st)+'</i>':'<i>не участвуем'+(ozEl(x)?' · +'+ozPc(x.bmin||0)+'…'+ozPc(x.bmax)+'% в поиске':'')+'</i>');
@@ -6322,8 +6322,8 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
       <span>Предельная цена акции</span><b class="num">${mx?rub(mx):'—'}</b><span>Наша цена сейчас</span><b class="num">${P?rub(P):'—'}</b>
       <span>Участие</span><b class="${a.uch?'good':''}">${a.uch?'участвуем'+(a.ap?' по '+rub(a.ap):''):'не участвуем'}</b>${a.avto?'<span>Как попал</span><b>Озон добавил сам</b>':''}
       ${ozAkVid(a)?`<span>Что даёт</span><b>${ozAkVid(a)}</b>`:''}${a.uch&&a.boost>0?`<span>Продвижение сейчас</span><b class="num good">+${ozPc(a.boost)}% в поиске</b>`:''}
-      ${ozEl(a)?`<span>Коридор цены</span><b class="num">${rub(a.emin)} → +${ozPc(a.bmin||0)}% · ${rub(a.emax)} → +${ozPc(a.bmax)}%</b>`:''}
-      ${oth.length?`<span>Ещё участвуем</span><b class="num">${oth.length} ${oth.length===1?'акция':oth.length<5?'акции':'акций'}${othMin?' · самая низкая цена '+rub(othMin):''}</b>`:''}
+      ${ozEl(a)?`<span>При цене ${rub(a.emin)}</span><b class="num">+${ozPc(a.bmin||0)}% в поиске</b><span>При ${rub(a.emax)} и ниже</span><b class="num">+${ozPc(a.bmax)}% в поиске</b>`:''}
+      ${oth.length?`<span>Ещё участвуем</span><b class="num">в ${oth.length} ${oth.length===1?'акции':'акциях'}${othMin?' · от '+rub(othMin):''}</b>`:''}
       ${a.ms>0?`<span>Остаток для акции</span><b class="num">не меньше ${f0(a.ms)} шт</b>`:''}
       ${pz?`<span>Маржа по панели</span><b class="num ${mcls(100*pz[2])}">${pc(100*pz[2])}</b>`:''}</div></div>
       ${bl?`<div class="note b">${esc(a.st)}</div>`:''}
