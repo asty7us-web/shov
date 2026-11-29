@@ -1764,6 +1764,17 @@ button.mpg.mprow{width:100%;border:0;font:inherit;color:inherit;text-align:left;
 .ozr2>.chip{grid-column:2;grid-row:1/span 2}
 .ozr2[aria-pressed="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
 
+/* 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (d_ozsig.js) */
+.ozsgb{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.ozsgb .chip{font-size:13px;padding:0 10px}
+.ozsg.r{color:#ff6b6b;box-shadow:inset 0 0 0 1px color-mix(in srgb,#ff6b6b 45%,transparent)}
+.ozsg.o{color:#f0a73a;box-shadow:inset 0 0 0 1px color-mix(in srgb,#f0a73a 45%,transparent)}
+.ozsg.g{color:#34c77b;box-shadow:inset 0 0 0 1px color-mix(in srgb,#34c77b 45%,transparent)}
+.ozsg[aria-pressed=true].r{background:color-mix(in srgb,#ff6b6b 18%,transparent)}
+.ozsg[aria-pressed=true].o{background:color-mix(in srgb,#f0a73a 18%,transparent)}
+.ozsg[aria-pressed=true].g{background:color-mix(in srgb,#34c77b 18%,transparent)}
+.ozsgn{margin:-4px 0 10px}
+
 /* 14.11 Андрей: «прожатие — кнопка заметная, как у Марплы, зелёным наливается по мере поступления данных, как в Эпл» — d_novoe.js mBtn */
 .mbtn{position:relative;overflow:hidden;width:100%;height:50px;border:0;border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:16px;letter-spacing:-.01em;
   color:#fff;background:var(--good);box-shadow:0 6px 18px -8px rgba(22,144,74,.55);display:flex;align-items:center;justify-content:center;padding:0 16px;isolation:isolate}
@@ -2782,11 +2793,12 @@ const fresh=bez=>{if(ozOn())return ozFresh(bez);const a=D.at.replace('T',' '),ag
   return `<div class="fresh">Данные на <b>${dm(a.slice(0,10))} ${a.slice(11,16)} МСК</b>${ago?`<span class="pill ${atDays()>=1?'b':'w'}">${ago}</span>`:''}${bez?'':`<span>${S.per===1&&(S.off||0)<0?'период — сегодня, день ещё идёт':'период '+perLab()+' · сегодня отдельно'}</span>`}</div>`};
 
 /* ───────── Товары ───────── */
-function tovRows(){const ix=PI();let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(t).length}));
+function tovRows(nosig){const ix=PI();let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(t).length}));
   if(FRZ.tov){const m=new Map(a.map(x=>[x.t.nm,x]));return FRZ.tov.map(n=>m.get(n)).filter(Boolean)}   // период сменили — товары остаются на своих местах
   if(S.only)a=a.filter(x=>x.w>0||x.a.s>0);
   if(S.ost)a=a.filter(x=>(fboR(x.t)||0)+(x.t.fbs||0)>0);   // 15.11 Андрей «тут ещё выбор с остатками товары дать»: есть на складах ВБ или на своём
   if(S.q){const q=S.q.toLowerCase();a=a.filter(x=>(x.t.art+' '+x.t.nm).toLowerCase().includes(q))}
+  if(!nosig)a=a.filter(ozSigOn);   // 29.11 Маркетолог К: сигналы-фильтры Озона (d_ozsig.js)
   if(S.view==='table')return tblSort('tov',a);
   const inf=v=>v==null?-1:v,key=({drr:x=>inf(x.a.drr),s:x=>x.a.s,or:x=>x.a.or})[S.sort]||(x=>x.a.s);
   a.sort((x,y)=>key(y)-key(x)||y.a.s-x.a.s||y.a.or-x.a.or);return a}
@@ -2833,6 +2845,7 @@ function vTov(){
   h+=`<div class="card" style="margin-top:10px"><div class="hrw" style="margin:0 0 8px"><h3 class="h3wb">${MPL()}${esc(K.name)} по дням</h3>${seg('chm',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],cm,'sm')}</div>${dayChart(gm,cm)}</div>`+dayTbl('kab',PIc(),gm);   // 14.11 Андрей 06:40: «…табличного типа, как в Марпле» — те же дни, что у гистограммы
   h+=`<div class="hrw"><h3>Товары · ${rows.length}</h3>${frzChip('tov')}${viewSeg('view',S.view)}<button class="chip press" type="button" data-act="only" aria-pressed="${S.only}">${S.only?'С рекламой':'Все товары'}</button><button class="chip press" type="button" data-act="ostf" aria-pressed="${S.ost}">${S.ost?'С остатками':'Любые остатки'}</button>
       ${S.view==='cards'?seg('sort',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],S.sort,'sm'):tblBtn('tov')}</div>`;
+  h+=ozSigBar(tovRows(1));   // 29.11 Маркетолог К: сигналы Озона как у ALIP AI (d_ozsig.js)
   if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск или покажите все товары.</div>';
   /* 14.11 Андрей: «снизу куча текста непонятного» — пояснение про сортировку и столбцы живёт только в листе «Столбцы» (openCols) */
   if(S.view==='table')return h+tblHtml('tov',rows,x=>`data-nm="${x.t.nm}"`);
@@ -4329,6 +4342,7 @@ function openRef(){sheet(()=>{const lk=UPR?'':' nolk',a=D.at||'',ago=agoMin(),ol
 function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk=FR.key.split('|');
   if(a==='back')back();else if(a==='close')closeAll();else if(a==='navback')navBack();
   else if(a==='only'){S.only=!S.only;RS.set('only',S.only);unfz();render(true)}
+  else if(a==='ozsig'){S.ozsig=S.ozsig===ds.k?'':ds.k;unfz();render(true)}   // 29.11 Маркетолог К: сигнал-фильтр Озона
   else if(a==='ostf'){S.ost=!S.ost;RS.set('ost',S.ost);unfz();render(true)}
   else if(a==='unfz'){unfz();render(true)}
   else if(a==='cols')openCols(ds.id);
@@ -6534,6 +6548,44 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
   if(a==='new')ozNew(nm);else if(a==='addto')ozAddTo(nm);else if(a==='cir')ozCir(id,nm);else if(a==='top')ozTopS(id,nm);
   else if(a==='cpo')ozCpo(nm);else if(a==='car')ozCar(nm)},true);
 Object.assign(window.REK,{ozNew,ozAddTo,ozProds,ozCir,ozTopS,ozCpo,ozCar,ozTovUpr,ozApply2});   // для проверок test_page.py (chk_oz_upr2)
+
+/* ───────── 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (как у ALIP AI, но по нашим нормам) ─────────
+   Андрей 28.11 в «Маркетолог К»: «взять всё в свои руки… + те сервисы, которые анализировали (Алипай и прочие), добавить функционал».
+   Считается за выбранный период (PI()). Норма — ДРР до 15% от всех заказов товара (цель по панели), красная зона — выше 25%.
+   «Маржа до рекламы» — из панели Озона за 4 недели: чистая маржа + доля рекламы (pan.m[2] + pan.m[1]); при такой доле рекламы товар в ноль.
+   «Двойная оплата» — наш опыт 31.07 (ozon_reklama_znaniya.md П12): «за заказ» берёт свой процент и с заказов, которые привёл клик. */
+const OZSIG=[
+  ['nozak','Расход без заказов','r','Реклама потратила от 300 ₽, а заказов с неё нет. Людей приводим, а не покупают: смотрим цену и карточку, ставку вниз или стоп.'],
+  ['minus','Реклама в минус','r','Вся реклама товара больше его маржи до рекламы (панель, 4 недели) — каждая штука уходит в минус. Сначала снизить долю рекламы.'],
+  ['crit','ДРР выше 25%','r','Реклама забирает больше 25% от всех заказов товара. Норма до 15%.'],
+  ['nost','Нет на складах Озона','r','Реклама работает, а на складах Озона товара нет: показы есть, доставка дольше, заказов мало. Урезать до поставки.'],
+  ['dvoy','Двойная оплата','o','Товар сразу в «за клик» и в «за заказ»: за заказ, который привёл клик, Озон берёт ещё и процент (наш отчёт 31.07: 82% расхода «за заказ» было за такие заказы).'],
+  ['klik','Заказ с рекламы дороже прибыли','o','От 100 кликов: заказ с рекламы обходится дороже, чем товар зарабатывает до рекламы. Ставку вниз или чинить карточку.'],
+  ['malo','Запас меньше 7 дней','o','На складах Озона товара меньше чем на 7 дней продаж — реклама скоро будет крутиться без остатка.'],
+  ['good','Хороший ДРР','g','Реклама до 10% от заказов при 5+ заказах — работает хорошо, держим.'],
+  ['scale','Можно масштабировать','g','Доля рекламы до 12%, 5+ заказов, запас от 14 дней, а бюджет недели почти выбран — есть куда прибавить.'],
+  ['bez','Продаётся без рекламы','g','5+ заказов без рекламы за период. Можно пробовать рекламу с малым бюджетом.']];
+const ozMb=t=>{const m=t&&t.pan&&t.pan.m;return m&&m[0]>0&&m[1]!=null&&m[2]!=null?100*(m[1]+m[2]):null};   // маржа до рекламы, % выручки
+const ozDz=(t,a,n)=>{const q=a.oq/(n||1),s=fboR(t)||0;return q>0?s/q:null};   // дней запаса ФБО при продажах периода
+function ozSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),live=x.w>0,o=[],dz=ozDz(t,a,n),c=t.oz&&t.oz.cpo;
+  if(a.s>=300&&!a.q)o.push('nozak');
+  if(a.s>0&&mb!=null&&a.drr>mb)o.push('minus');
+  if(a.s>0&&a.drr>25)o.push('crit');
+  if(live&&!(fboR(t)>0))o.push('nost');
+  if(live&&c&&c.in&&c.on)o.push('dvoy');
+  if(a.c>=100&&mb!=null&&a.drrk>mb)o.push('klik');
+  if(live&&dz!=null&&dz<7&&fboR(t)>0)o.push('malo');
+  if(a.s>0&&a.oq>=5&&a.drr<=10)o.push('good');
+  if(live&&a.oq>=5&&a.drr<=12&&(dz==null||dz>=14)&&wrk(t).some(r=>r.oz&&r.oz.b&&r.bud!=null&&r.bud<Math.max(200,r.oz.b*.05)))o.push('scale');
+  if(!a.s&&a.oq>=5)o.push('bez');
+  return o}
+/* полоса сигналов над товарами: только те, где есть товары; нажатие — отбор, второе нажатие — снять */
+function ozSigBar(all){if(!ozOn())return '';const cnt={};for(const x of all)for(const k of ozSigs(x))cnt[k]=(cnt[k]||0)+1;
+  const L=OZSIG.filter(([k])=>cnt[k]||S.ozsig===k);if(!L.length)return '';
+  const cur=OZSIG.find(z=>z[0]===S.ozsig);
+  return `<div class="chips ozsgb">${L.map(([k,l,c])=>`<button class="chip press ozsg ${c}" type="button" data-act="ozsig" data-k="${k}" aria-pressed="${S.ozsig===k}">${l} · <b class="num">${cnt[k]||0}</b></button>`).join('')}</div>`
+    +(cur?`<div class="note ozsgn">${cur[3]}</div>`:'')}
+const ozSigOn=x=>!ozOn()||!S.ozsig||ozSigs(x).includes(S.ozsig);
 
 })();
 </script>
