@@ -2463,10 +2463,13 @@ const delta=(a,b,inv)=>{if(b==null||!isFinite(b)||!b||a==null||!isFinite(a))retu
   const up=p>0,good=inv?!up:up;return `<span class="${good?'up':'dn'}">${up?'▲':'▼'} ${f0(Math.abs(p))}%</span>`};
 /* период: N полных дней до вчера; сегодня — отдельно (день ещё идёт). 14.11 Андрей «ещё период вчера, позавчера сделай кнопки»: один день — S.per=1,
    S.off — на сколько дней он отступает от вчера (0 — вчера, 1 — позавчера, −1 — сегодня: «и сегодня тогда тоже кнопку»). PI(n) и PP(n) с явным n отступ не учитывают («последние 30 дней») */
-const PI=n=>{const o=n==null?(S.off||0):0;if(n==null)n=S.per;const a=[];for(let i=Math.max(0,T-o-n);i<T-o;i++)a.push(i);return a};
-const PP=n=>{const o=n==null?(S.off||0):0;if(n==null)n=S.per;const a=[];for(let i=T-o-2*n;i<T-o-n;i++)if(i>=0)a.push(i);return a.length===n?a:null};
-const PIc=()=>(S.per<7?PI(7):PI()).concat([T]);                                      // дни для графиков по дням: не меньше недели и сегодня
-const perLab=()=>S.per===1?dm(D.days[Math.max(0,T-1-(S.off||0))]):dm(D.days[Math.max(0,T-S.per)])+'–'+dm(D.days[T-1]);
+/* 29.11 Андрей «логично что была продажа если сегодня то и за 3 дня то»: на ВБ 3/7/14/30 дн — вместе с сегодня (сдвиг −1); Озон — как было (ведёт Маркетолог К) */
+const pOff=()=>S.per>1?(S.kab==='oz'?0:-1):(S.off||0);
+const pSeg=()=>S.per>1&&pOff()<0;                                                  // период многодневный и в нём сегодня
+const PI=n=>{const o=n==null?pOff():0;if(n==null)n=S.per;const a=[];for(let i=Math.max(0,T-o-n);i<T-o;i++)a.push(i);return a};
+const PP=n=>{const o=n==null?pOff():0;if(n==null)n=S.per;const a=[];for(let i=T-o-2*n;i<T-o-n;i++)if(i>=0)a.push(i);return a.length===n?a:null};
+const PIc=()=>{const a=S.per<7?PI(7):PI();return a.includes(T)?a:a.concat([T])};                                      // дни для графиков по дням: не меньше недели и сегодня
+const perLab=()=>S.per===1?dm(D.days[Math.max(0,T-1-(S.off||0))]):dm(D.days[Math.max(0,T-pOff()-S.per)])+'–'+(pSeg()?'сегодня':dm(D.days[T-pOff()-1]));
 const perD1=()=>S.per===1?((S.off||0)<0?'сегодня':S.off?'позавчера':'вчера'):'';      // один день словами
 const perKey=()=>S.per===1?((S.off||0)<0?'v0':S.off?'v2':'v1'):S.per;               // значение нажатой кнопки периода
 const perTx=()=>perD1()||S.per+' дн';                                                // «7 дн» | «вчера»
@@ -2802,7 +2805,7 @@ function go(tab){if(!TABS.includes(tab)||(isOz()&&OZHIDE.includes(tab)))tab='tov
 const agoMin=()=>atMin();
 /* 14.11 Андрей: «время обновл стоит, а если 3 дня назад как» — рядом с датой словами: «вчера», «3 дня назад» (красным), сегодняшние, но давние — «5 ч назад» */
 const fresh=bez=>{if(ozOn())return ozFresh(bez);const a=D.at.replace('T',' '),ago=atAgo();   // bez — без слов о периоде («Акции»: периода там нет)
-  return `<div class="fresh">Данные на <b>${dm(a.slice(0,10))} ${a.slice(11,16)} МСК</b>${ago?`<span class="pill ${atDays()>=1?'b':'w'}">${ago}</span>`:''}${bez?'':`<span>${S.per===1&&(S.off||0)<0?'период — сегодня, день ещё идёт':'период '+perLab()+' · сегодня отдельно'}</span>`}</div>`};
+  return `<div class="fresh">Данные на <b>${dm(a.slice(0,10))} ${a.slice(11,16)} МСК</b>${ago?`<span class="pill ${atDays()>=1?'b':'w'}">${ago}</span>`:''}${bez?'':`<span>${S.per===1&&(S.off||0)<0?'период — сегодня, день ещё идёт':'период '+perLab()+(pSeg()?'':' · сегодня отдельно')}</span>`}</div>`};
 
 /* ───────── Товары ───────── */
 function tovRows(nosig){const ix=PI();let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(t).length}));
@@ -3452,7 +3455,7 @@ const ksh=v=>v>=1000?f1(v/1000)+'к':f0(v);   // короткая сумма н�
    к верху листа при прокрутке (стили .pseg — в a_css_n.css); даты периода — строкой под ним, она не прилипает */
 /* 15.11 Андрей (кадр листа кампании, стрелка от «№ · создана · запущена» к строке периода): «это сюда перемести и поменьше слов» — x: данные кампании
    короткой строкой под периодами вместо длинной подписи */
-const perSeg=x=>`<div class="pseg">${seg('per',PERS(WIDE()),perKey(),'sm')}</div><div class="psegl muted num">${x?(S.per===1&&(S.off||0)<0?'сегодня':perLab())+' · '+x:S.per===1&&(S.off||0)<0?'сегодня — день ещё идёт':perLab()+' · сегодня отдельно'}</div>`;
+const perSeg=x=>`<div class="pseg">${seg('per',PERS(WIDE()),perKey(),'sm')}</div><div class="psegl muted num">${x?(S.per===1&&(S.off||0)<0?'сегодня':perLab())+' · '+x:S.per===1&&(S.off||0)<0?'сегодня — день ещё идёт':perLab()+(pSeg()?'':' · сегодня отдельно')}</div>`;
 function drrBox(title,cur,prev,prevLab,sub){const ok=v=>v!=null&&isFinite(v),d=ok(cur)&&ok(prev)?cur-prev:null,cls=d==null||Math.abs(d)<0.5?'':d>0?' b':' g';
   return `<div class="dbx${cls}"><div class="l">${title}</div><div class="r"><b class="num${cls?'':' '+dcls(cur)}${cur!=null&&!isFinite(cur)?' tx':''}">${cur!=null&&!isFinite(cur)?'нет заказов':pc(cur)}</b>${d==null?'':Math.abs(d)<0.5?'<span class="tr muted">как было</span>':`<span class="tr">${d>0?'▲ дороже':'▼ дешевле'} на ${f0(Math.abs(d))}</span>`}</div><div class="d num">${prev!=null&&prevLab?prevLab+': '+(isFinite(prev)?pc(prev):'нет заказов')+'<br>':''}${sub}</div></div>`}
 /* четыре главные цифры — одинаково у товара, у кампании и над списком кампаний товара (14.11 Андрей: «заказы шт оставь, и остальное: ДРР РК, ДРР от всего,
