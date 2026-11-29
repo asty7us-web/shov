@@ -6187,6 +6187,9 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
   D.ist=(D.ist||[]).filter(z=>z.kab!=='oz').concat(OZD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);
   ozPmem();if(ozOn())prep()}
 const ozArt=sku=>{const t=OZK&&OZK.tov.find(x=>String(x.nm)===String(sku));return t?t.art:String(sku)};
+/* 29.11 Андрей «почему нет данных по тому, что просит увеличить»: доля аукционов, в которых Озон показывает кампанию (кабинет, weekly_budget.budgetUtilization; снимает страж раз в 30 мин). Ниже порога (80%) Озон пишет «увеличьте бюджет». Суммы Озон не даёт. Замер старше 2 дней не показываем. */
+const ozAu=r=>{const a=r&&r.oz&&r.oz.au;if(!a||a[0]==null)return null;const d=new Date(a[2]+'T00:00');if(!(Date.now()-d<2.5*864e5))return null;return {p:+a[0],g:+a[1]||80,d:a[2],low:+a[0]<(+a[1]||80)}};
+const ozAuTxt=u=>u?(u.low?`<b class="ctmin" style="color:#f5a524;white-space:normal"><span class="sep"> · </span>Озон просит больше: ${u.p}% аукционов</b>`:`<b class="ctmin" style="white-space:normal"><span class="sep"> · </span>${u.p}% аукционов</b>`):'';
 const ozWeek=r=>{const o=r&&r.oz;if(!o||!o.wk)return null;return {from:OZWD[o.wk[0]]||'',to:OZWD[o.wk[1]]||'',sp:+o.wsp||0,d0:o.d0||''}};
 const ozBidR=(r,nm)=>{const e=r&&r.nm[nm],v=e&&e.b?Object.values(e.b):[];return v.length?v[0]/100:null};   // ставка за клик, ₽
 const ozMinR=(r,nm)=>{const e=r&&r.nm&&r.nm[nm],m=e&&e.min&&Object.values(e.min)[0];return m?m/100:(r&&r.oz&&r.oz.mn)||null};   // 29.11 Маркетолог К: минимум — метод Озона по месту («Поиск» CPC_TOP = ЛК, проверено 12 ₽), запасной — выученный по отказам   // 28.11 [8]: только минимум, выученный по отказам Озона (rk_strazh_state min<id>); /min/sku — не минимум кампании (показал 7 ₽, Озон 7 не принял)
@@ -6245,7 +6248,7 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
     if(sv==='целевой расход')h+=oz2Til('Цель расхода',e.cir?ozPc(e.cir)+' %':'—','доля расходов от заказов · ставку подбирает Озон','cir',key,lk);
     else if(sv==='вывод в топ')h+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
     else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:'')+(cb?' · у конкурентов '+rub2(cb):''),'bid');
-    h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить','dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
+    h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить')+ozAuTxt(ozAu(r)),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
     h+=til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'');   // 29.11 Андрей «не работает половина»: остаток и стратегия были со стрелкой, но не нажимались
     h+=til('Стратегия',o.str||'ставки вручную',o.auto?'кампанию создал Озон':'','ozstr');
     h+=oz2Til('Товары в кампании',f0(Object.keys(r.nm||{}).length),'добавить или убрать','prods',key,lk)}
@@ -6330,7 +6333,7 @@ function ozActBid(id,nm){const r=RK[id];if(!r||r.pay!=='cpc')return;nm=String(nm
        document.querySelectorAll('[data-ozbv]').forEach(b=>b.onclick=()=>{inp.value=String(b.dataset.ozbv).replace('.',',');up()});
        $('#okBtn').onclick=()=>run({k:'ozbid',kab:'oz',cid:String(id),sku:nm,rub:Math.round(ozNum(inp.value)*100)/100,was:cur})}}},true)}
 function ozActBud(id){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWeek(r),cur=+(r.oz&&r.oz.b)||0;
-  sheet(()=>({t:'Бюджет недели',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">Неделя кампании ${w?w.from+'–'+w.to+' · потрачено '+f0(w.sp)+' ₽ с '+dm(w.d0):'—'}. Озон тратит бюджет недели как можно быстрее.</div>
+  sheet(()=>({t:'Бюджет недели',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">Неделя кампании ${w?w.from+'–'+w.to+' · потрачено '+f0(w.sp)+' ₽ с '+dm(w.d0):'—'}. Озон тратит бюджет недели как можно быстрее.</div>${(u=>u?`<div class="${u.low?'warn':'muted'}" style="margin:0 0 8px;${u.low?'color:#f5a524':''}">Озон показывает кампанию в ${u.p}% аукционов (замер ${dm(u.d)})${u.low?`, а хочет от ${u.g}% — поэтому просит увеличить бюджет. Сколько добавить, Озон не называет.`:` — бюджета хватает (Озон просит добавить ниже ${u.g}%).`}</div>`:'')(ozAu(r))}
      <label class="fld"><span>Новый бюджет, ₽ в неделю · сейчас ${cur?f0(cur):'—'}</span><input class="inp num" id="ozdv" inputmode="numeric" value="${cur||''}"></label>
      <div class="chips">${[-1000,1000,2000,5000].map(k=>`<button class="chip press" type="button" data-ozdp="${k}">${k>0?'+ ':'− '}${f0(Math.abs(k))} ₽</button>`).join('')}${w?`<button class="chip press" type="button" data-ozdv="${Math.max(100,Math.ceil((w.sp+200)/100)*100)}">потрачено + 200 ₽</button>`:''}</div>
      <div class="cmp"><div><small>Было</small><b class="num">${cur?f0(cur)+' ₽':'—'}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ozdnew">${cur?f0(cur)+' ₽':'—'}</b></div></div>
@@ -6574,6 +6577,7 @@ const OZSIG=[
   ['klik','Заказ с рекламы дороже прибыли','o','От 100 кликов: заказ с рекламы обходится дороже, чем товар зарабатывает до рекламы. Ставку вниз или чинить карточку.'],
   ['malo','Запас меньше 7 дней','o','На складах Озона товара меньше чем на 7 дней продаж — реклама скоро будет крутиться без остатка.'],
   ['good','Хороший ДРР','g','Реклама до 10% от заказов при 5+ заказах — работает хорошо, держим.'],
+  ['prosit','Озон просит бюджет','o','Озон показывает рекламу меньше чем в 80% аукционов и в кабинете пишет «увеличьте бюджет». Добавлять, только если реклама товара в норме.'],
   ['scale','Можно масштабировать','g','Доля рекламы до 12%, 5+ заказов, запас от 14 дней, а бюджет недели почти выбран — есть куда прибавить.'],
   ['bez','Продаётся без рекламы','g','5+ заказов без рекламы за период. Можно пробовать рекламу с малым бюджетом.']];
 const ozMb=t=>{const m=t&&t.pan&&t.pan.m;return m&&m[0]>0&&m[1]!=null&&m[2]!=null?100*(m[1]+m[2]):null};   // маржа до рекламы, % выручки
@@ -6588,6 +6592,7 @@ function ozSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),live=x.w>0,o=[]
   if(live&&dz!=null&&dz<7&&fboR(t)>0)o.push('malo');
   if(a.s>0&&a.oq>=5&&a.drr<=10)o.push('good');
   if(live&&a.oq>=5&&a.drr<=12&&(dz==null||dz>=14)&&wrk(t).some(r=>r.oz&&r.oz.b&&r.bud!=null&&r.bud<Math.max(200,r.oz.b*.05)))o.push('scale');
+  if(live&&wrk(t).some(r=>{const u=ozAu(r);return u&&u.low}))o.push('prosit');   // 29.11 Андрей «почему нет данных по тому, что просит увеличить»
   if(!a.s&&a.oq>=5)o.push('bez');
   return o}
 /* полоса сигналов над товарами: только те, где есть товары; нажатие — отбор, второе нажатие — снять */
