@@ -548,7 +548,9 @@ const b64u8=s=>{const b=atob(s),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i
 const u8b64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
 const buzz=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 let D=null,ROLE='own',ENC=null,DKC=null;
-const S={v:PS.get('v','obz'),wk:null,cat:PS.get('cat',''),per:PS.get('per','m'),off:0,q:'',k1:PS.get('k1',true),rng:PS.get('rng',60)};
+/* неделя «Календаря» и сдвиг «Платежей» переживают «Обновить» в браузере (Андрей 29.11: «на компе обновить — сбрасывает неделю»); на сессию вкладки */
+const NAV=(()=>{try{return JSON.parse(sessionStorage.getItem('pk.nav')||'{}')||{}}catch(e){return {}}})();
+const S={v:PS.get('v','obz'),wk:typeof NAV.wk==='string'?NAV.wk:null,cat:PS.get('cat',''),per:PS.get('per','m'),off:NAV.per===PS.get('per','m')&&Number.isInteger(NAV.off)?NAV.off:0,q:'',k1:PS.get('k1',true),rng:PS.get('rng',60)};
 
 /* ───────── ключ и данные: общий пароль сервисов или свой пароль календаря ───────── */
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
@@ -668,9 +670,11 @@ function ostR(){const o={};const R=(D&&D.ost_r)||{};for(const k in R)if(R[k]&&R[
 
 /* ───────── отрисовка ───────── */
 const app=$('#app');
+const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
+addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave()});
 function setView(v){S.v=v;S.sel=null;PS.set('v',v);$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'true':'false'));render();scrollTo({top:0})}
 function render(){
-  EV=events();
+  EV=events();navSave();
   const f={obz:vObz,kal:vKal,pl:vPl,ist:vIst}[S.v]||vObz;
   app.innerHTML='<div class="view">'+f()+'</div>';after[S.v]&&after[S.v]();selBar()}
 const after={};
@@ -790,7 +794,7 @@ function weeks(){
   const T=D.today,first=wkS(add(T,-28)),lastD=EV.length?EV[EV.length-1].d:T,last=wkS(lastD>add(T,56)?lastD:add(T,56)),out=[];
   for(let w=first;w<=last;w=add(w,7))out.push(w);return out}
 function vKal(){
-  const W=weeks(),P=series(),T=D.today;if(!S.wk)S.wk=wkS(T);
+  const W=weeks(),P=series(),T=D.today;if(!S.wk||W.indexOf(S.wk)<0)S.wk=wkS(T);
   const pv={};P.forEach(p=>pv[p.d]=p);const base=P.some(p=>p.f!=null)?'f':'adj';
   const cls=v=>v==null?'n':v<0?'b':v<(D.porog_kop||0)?'w':'';
   let h='<h2>Календарь</h2><div class="wk" id="wk">'+W.map(w=>{const e=EV.filter(x=>x.d>=w&&x.d<=add(w,6)&&live(x));const o=sum(e,x=>x.kind==='out'),i=sum(e,x=>x.kind==='in');
@@ -815,14 +819,14 @@ function weekDays(w,pv,base){
   return h}
 after.kal=()=>{
   const wk=$('#wk'),a=wk&&wk.querySelector('[aria-pressed="true"]');if(a)a.scrollIntoView({inline:'center',block:'nearest'});
-  wk&&wk.addEventListener('click',e=>{const b=e.target.closest('.wb');if(!b)return;buzz();S.wk=b.dataset.w;$$('#wk .wb').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  wk&&wk.addEventListener('click',e=>{const b=e.target.closest('.wb');if(!b)return;buzz();S.wk=b.dataset.w;navSave();$$('#wk .wb').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
     b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});swapDays()});
   if(S.dayFocus){const el=document.getElementById('d'+S.dayFocus);S.dayFocus=null;if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),80)}
   // свайп влево-вправо — соседняя неделя
   const dz=$('#days');let x0=null,y0=0;
   dz.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   dz.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
-    if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){const W=weeks(),i=W.indexOf(S.wk),j=i+(dx<0?1:-1);if(j>=0&&j<W.length){S.wk=W[j];buzz();
+    if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){const W=weeks(),i=W.indexOf(S.wk),j=i+(dx<0?1:-1);if(j>=0&&j<W.length){S.wk=W[j];navSave();buzz();
       $$('#wk .wb').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w===S.wk?'true':'false'));const b=$('#wk [aria-pressed="true"]');b&&b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});swapDays(dx<0?1:-1)}}},{passive:true})};
 function swapDays(dir){const P=series(),pv={};P.forEach(p=>pv[p.d]=p);const base=P.some(p=>p.f!=null)?'f':'adj';const dz=$('#days');
   dz.innerHTML=weekDays(S.wk,pv,base);dz.animate&&dz.animate([{opacity:0,transform:'translateX('+(dir?dir*24:0)+'px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.16,1,.3,1)'})}
@@ -1028,7 +1032,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shw.classList.conta
 $('#thBtn').onclick=()=>{const L=['auto','light','dark','space'];let t=PS.get('theme','auto');t=L[(L.indexOf(t)+1)%L.length];PS.set('theme',t);
   if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;try{window.svcTheme&&svcTheme(7,t)}catch(x){}buzz();toast('Тема: '+{auto:'как в системе',light:'светлая',dark:'тёмная',space:'космос'}[t])};
 try{window.svcBack&&svcBack({pop:[()=>{if(shw.classList.contains('on')){closeSheet();return true}return false}],main:()=>{if(S.v!=='obz'){setView('obz');return true}return false}})}catch(x){}
-window.svcRefresh=async()=>{try{ENC=await fetchEnc();D=await decFile(ENC,DKC);upd();render()}catch(e){location.reload()}};
+window.svcRefresh=async()=>{try{ENC=await fetchEnc();D=await decFile(ENC,DKC);upd();render()}catch(e){navSave();location.reload()}};
 
 /* ───────── старт ───────── */
 async function start(pass){
