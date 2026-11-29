@@ -199,7 +199,23 @@ h3{font:650 13px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;colo
 .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
 /* график */
 .chart{position:relative;margin-top:12px;padding:14px 12px 8px}
-.chart svg{display:block;width:100%;height:220px;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:240px;touch-action:pan-y;font-family:var(--f)}
+.chart .ax{font-size:11.5px;fill:var(--ink3);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}.chart .ax.mn{fill:var(--ink);font-weight:650;font-size:12px}
+.wr .p em{display:block;font-style:normal;color:var(--warn);font-size:11.5px}
+.chart .chs{font-size:12px;color:var(--ink3);margin-top:2px;font-weight:400}
+.tip .tr{margin-top:3px;max-width:260px;overflow:hidden;text-overflow:ellipsis}.tip .tr .num{font-weight:650}
+/* по неделям (30.11) */
+.wr{display:grid;grid-template-columns:104px minmax(0,1fr) 100px;gap:12px;align-items:center;padding:11px 14px;border:0;background:var(--card);width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.wr+.wr{box-shadow:inset 0 .5px 0 var(--line)}.wr:active{background:var(--fill2)}
+.wr .p b{display:block;font-weight:650;font-size:13.5px;white-space:nowrap}.wr .p small{color:var(--ink3);font-size:12px}
+.wr .bars{display:flex;flex-direction:column;gap:5px;min-width:0}
+.wr .bl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);min-width:0}.wr .bl em{font-style:normal;white-space:nowrap}
+.wr .bl i{display:block;height:8px;border-radius:4px;min-width:3px;max-width:calc(100% - 64px)}
+.wr .bl.in i{background:var(--c-prihod)}.wr .bl.out i{background:var(--bad)}
+.wr .e{text-align:right}.wr .e small{display:block;color:var(--ink3);font-size:11.5px}.wr .e b{font:700 15px/1.25 var(--fd);white-space:nowrap}
+.warnc{color:var(--warn)}
+@media (max-width:600px){.wr{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}.wr .bars{grid-column:1/-1;grid-row:2}}
+.cols>div{min-width:0}
 .chart .lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink2);margin:2px 4px 6px}
 .chart .lg i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .tip{position:absolute;pointer-events:none;background:var(--card);color:var(--ink);box-shadow:var(--sh2);border-radius:12px;padding:8px 10px;font-size:12.5px;white-space:nowrap;
@@ -283,7 +299,8 @@ h3{font:650 13px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;colo
   .tabs button{flex:none;flex-direction:row;gap:7px;padding:7px 13px;font-size:14px;max-width:none}
   .tabs button svg{width:19px;height:19px}
   .tabs button[aria-current="true"]{background:var(--acc-soft)}
-  .cols{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+  .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+  .chart svg{height:280px}
 }
 .fab{position:fixed;right:18px;bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 18px);z-index:65;width:56px;height:56px;border-radius:18px;border:0;background:var(--acc);color:var(--on-acc);
   box-shadow:0 12px 28px -8px rgba(79,91,213,.6);display:grid;place-items:center;cursor:pointer;transition:transform .4s var(--spring)}
@@ -639,8 +656,8 @@ let EV=[];
 const live=x=>!x.off&&(S.k1||x.src!=='k1');
 
 /* ───────── остаток по дням: от факта на счетах и по основному календарю ───────── */
-function series(){
-  const T=D.today,from=add(T,-28),to=add(T,S.rng),pts=[];
+function series(n){
+  const T=D.today,from=add(T,-28),to=add(T,n||S.rng),pts=[];
   const keys=Object.keys(D.ost||{}).sort();
   const pkAt=d=>{let v=null;for(const k of keys){if(k<=d)v=D.ost[k];else break}return v};
   const start=(D.uchet&&D.uchet.svoi_kop!=null)?D.uchet.svoi_kop:null,OR=ostR();
@@ -683,35 +700,49 @@ function nextPrihod(d){return EV.find(x=>x.kind==='in'&&x.d>d&&live(x))}
 function sum(a,f){let s=0;for(const x of a)if(!f||f(x))s+=x.kop;return s}
 
 function vObz(){
-  const T=D.today,P=series(),fut=P.filter(p=>p.d>=T&&p.d<=add(T,30));
+  const T=D.today,P=series(Math.max(S.rng,62)),fut=P.filter(p=>p.d>=T&&p.d<=add(T,30));
   const base=fut.some(p=>p.f!=null)?'f':'adj';
   let mn0=null;for(const p of fut){const v=p[base];if(v!=null&&(mn0==null||v<mn0.v))mn0={v,d:p.d}}
   const por=D.porog_kop||0,gaps=fut.filter(p=>p[base]!=null&&p[base]<0).length,low=fut.filter(p=>p[base]!=null&&p[base]<por).length;
   const w7=EV.filter(x=>x.d>=T&&x.d<=add(T,6)&&live(x)&&!x.paid);
-  const out7=sum(w7,x=>x.kind==='out'),in7=sum(w7,x=>x.kind==='in');
-  const m30=EV.filter(x=>x.d>=T&&x.d<=add(T,30)&&live(x)&&!x.paid&&x.kind==='out');
-  const kr30=sum(m30,x=>x.cat==='kredit'),nl=EV.filter(x=>x.d>=T&&x.cat==='nalog'&&live(x)&&!x.paid);
-  const risk=mn0&&mn0.v<0;
-  const svoi=D.uchet&&D.uchet.svoi_kop;
-  let h='<h2>Обзор</h2><div class="hero'+(risk?' risk':'')+'"><div class="l">Минимум остатка за 30 дней</div><div class="v num">'+(mn0?rub(mn0.v):'—')+'</div>'+
-    '<div class="s">'+(mn0?(risk?'Кассовый разрыв '+dlw(mn0.d):'Самая низкая точка '+dlw(mn0.d)):'')+(base==='f'?' · от остатка на счетах':' · по календарю')+'</div>'+
-    '<div class="row"><div class="pill"><b class="num">'+(svoi!=null?rub(svoi):'—')+'</b><span>на своих счетах сейчас</span></div>'+
-    '<div class="pill"><b class="num">'+gaps+' '+pl(gaps,'день','дня','дней')+'</b><span>в минусе из 30</span></div>'+
-    '<div class="pill"><b class="num">'+low+' '+pl(low,'день','дня','дней')+'</b><span>ниже '+rubk(por)+' ₽</span></div></div></div>';
-  h+='<div class="tiles">'+
-    tile('Платежи 7 дней',rub(out7),w7.filter(x=>x.kind==='out').length+' шт · до '+dl(add(T,6)),'kal','var(--c-kredit)')+
-    tile('Приходы 7 дней',rub(in7),in7?(w7.some(x=>x.src==='prog')?'ВБ и Озон по дням недели, примерно':'по календарю, примерно'):'приходов не заявлено','kal','var(--c-prihod)')+
-    tile('Кредиты 30 дней',rub(kr30),m30.filter(x=>x.cat==='kredit').length+' платежей','pl:kredit','var(--c-kredit)')+
-    tile('Налоги впереди',nl.length?rub(sum(nl)):'—',nl.length?'ближайший '+dl(nl[0].d):'нет в плане','pl:nalog','var(--c-nalog)')+'</div>';
-  h+='<div class="card chart"><div class="chd"><b>Остаток по дням</b><div class="seg" id="rng">'+[[30,'30 дн'],[60,'60 дн'],[90,'90 дн']].map(([v,n])=>'<button type="button" data-r="'+v+'" aria-pressed="'+(S.rng==v)+'">'+n+'</button>').join('')+'</div></div>'+
-    '<div class="lg"><span><i style="background:var(--acc)"></i>прогноз от остатка на счетах</span><span><i style="background:var(--ink3)"></i>'+esc(D.pkn||'основной календарь')+'</span>'+(EV.some(x=>x.src!=='pk')?'<span><i style="background:var(--warn)"></i>календарь с К1, налогами и правками</span>':'')+'</div>'+
-    '<svg id="ch" viewBox="0 0 600 220" preserveAspectRatio="none"></svg><div class="tip" id="tip"></div></div>';
+  const a30=EV.filter(x=>x.d>=T&&x.d<=add(T,30)&&live(x)&&!x.paid),m30=a30.filter(x=>x.kind==='out');
+  const in30=sum(a30,x=>x.kind==='in'),out30=sum(m30),wb30=sum(a30,x=>x.kind==='in'&&x.mp==='wb'),oz30=sum(a30,x=>x.kind==='in'&&x.mp==='oz');
+  const isZ=x=>x.cat==='zakup'||x.cat==='dolg',nKr=m30.filter(x=>x.cat==='kredit').length,nZk=m30.filter(isZ).length;
+  const kr30=sum(m30,x=>x.cat==='kredit'),zk30=sum(m30,isZ),nl30=sum(m30,x=>x.cat==='nalog');
+  const nlN=EV.find(x=>x.d>=T&&x.cat==='nalog'&&live(x)&&!x.paid);
+  const risk=mn0&&mn0.v<0,svoi=D.uchet&&D.uchet.svoi_kop;
+  // главное одной фразой: хватает ли денег на 30 дней и какой день самый трудный (Андрей 30.11 «дашборд не понятен»)
+  let sub='';
+  if(mn0)sub=risk?'столько будет в самый трудный день, '+dlw(mn0.d)+(gaps>1?' · в минусе '+gaps+' '+pl(gaps,'день','дня','дней')+' из 30':'')
+    :'меньше всего останется '+dlw(mn0.d)+(low?' · ниже запаса '+rubk(por)+' ₽ — '+low+' '+pl(low,'день','дня','дней'):'');
+  if(base!=='f')sub+=' · по календарю';
+  let h='<h2>Обзор</h2><div class="hero'+(risk?' risk':'')+'"><div class="l">'+(risk?'Денег не хватит':'Денег на 30 дней хватает')+'</div><div class="v num">'+(mn0?rub(mn0.v):'—')+'</div>'+
+    '<div class="s">'+sub+'</div>'+
+    '<div class="row"><div class="pill"><b class="num">'+(svoi!=null?rub(svoi):'—')+'</b><span>на счетах сейчас</span></div>'+
+    '<div class="pill"><b class="num">+'+rub(in30)+'</b><span>придёт за 30 дней</span></div>'+
+    '<div class="pill"><b class="num">−'+rub(out30)+'</b><span>уйдёт за 30 дней</span></div></div></div>';
+  h+='<h3>Ближайшие 30 дней</h3><div class="tiles" style="margin-top:0">'+
+    tile('С площадок',rub(wb30+oz30),(wb30||oz30)?'ВБ '+rubk(wb30)+' · Озон '+rubk(oz30):'прогноза нет','kal','var(--c-prihod)')+
+    tile('Кредиты и карты',rub(kr30),nKr+' '+pl(nKr,'платёж','платежа','платежей'),'pl:kredit','var(--c-kredit)')+
+    tile('Закупки и долги',rub(zk30),nZk+' '+pl(nZk,'платёж','платежа','платежей'),'pl:zakup','var(--c-zakup)')+
+    tile('Налоги и взносы',nl30?rub(nl30):'—',nlN?'ближайший '+dl(nlN.d)+' · '+rubk(nlN.kop):'нет в плане','pl:nalog','var(--c-nalog)')+'</div>';
+  // график: одна линия — сколько будет на счетах к концу каждого дня
+  h+='<div class="card chart"><div class="chd"><div><b>Сколько будет на счетах</b><div class="chs">к концу каждого дня · нажмите на день — что в нём</div></div><div class="seg" id="rng">'+
+    [[30,'30 дн'],[60,'60 дн'],[90,'90 дн']].map(([v,n])=>'<button type="button" data-r="'+v+'" aria-pressed="'+(S.rng==v)+'">'+n+'</button>').join('')+'</div></div>'+
+    '<svg id="ch" role="img" aria-label="Остаток на счетах по дням"></svg><div class="tip" id="tip"></div></div>';
+  // по неделям: сколько придёт, сколько уйдёт, что останется к воскресенью
+  const WK=[];for(let w=wkS(T),i=0;i<6;i++,w=add(w,7)){const a=w<T?T:w,b=add(w,6),e=EV.filter(x=>x.d>=a&&x.d<=b&&live(x)&&!x.paid),pe=P.find(p=>p.d===b);
+    WK.push({a,b,i:sum(e,x=>x.kind==='in'),o:sum(e,x=>x.kind==='out'),end:pe?pe[base]:null})}
+  const mx=Math.max(1,...WK.map(r=>Math.max(r.i,r.o)));
+  h+='<h3>По неделям</h3><div class="list wkl">'+WK.map((r,j)=>'<button class="wr" type="button" data-day="'+r.a+'"><span class="p"><b>'+dl(r.a)+' – '+dl(r.b)+'</b><small>'+(j===0?'эта неделя':j===1?'следующая':'через '+j+' нед.')+'</small>'+(D.pk_po&&r.b>D.pk_po?'<em>платежи внесены не все</em>':'')+'</span>'+
+    (r.i||r.o?'':'<span class="bars muted small">в календаре пусто</span>')+(r.i||r.o?'<span class="bars"><span class="bl in"><i style="width:'+(r.i*100/mx).toFixed(1)+'%"></i><em class="num">+'+rubk(r.i)+'</em></span><span class="bl out"><i style="width:'+(r.o*100/mx).toFixed(1)+'%"></i><em class="num">−'+rubk(r.o)+'</em></span></span>':'')+
+    '<span class="e"><small>к концу недели</small><b class="num '+(r.end==null?'':r.end<0?'bad':r.end<por?'warnc':'')+'">'+(r.end==null?'—':rubk(r.end)+' ₽')+'</b></span></button>').join('')+'</div>';
   const R=risky(P,base);
   // прошлые 7 дней, не отмеченные оплаченными: в прогноз не входят (может, уже оплачены) — показываю, сколько это и что будет, если не оплачены
   const od=EV.filter(x=>x.kind==='out'&&x.d<T&&x.d>=add(T,-7)&&live(x)&&!x.paid),ods=sum(od);
   h+='<div class="cols"><div>';
   if(od.length)h+='<h3>Не отмечены оплаченными · 7 дней</h3><div class="card" style="padding:12px 14px"><div class="small">'+od.length+' '+pl(od.length,'платёж','платежа','платежей')+' на <b class="num">'+rub(ods)+'</b>. '+
-    'Если они ещё не оплачены, минимум за 30 дней будет <b class="num '+((mn0?mn0.v:0)-ods<0?'bad':'')+'">'+rub((mn0?mn0.v:0)-ods)+'</b>. Нажмите строку — «Оплачено» или перенос.</div></div>'+
+    'Если они ещё не оплачены, в самый трудный день останется <b class="num '+((mn0?mn0.v:0)-ods<0?'bad':'')+'">'+rub((mn0?mn0.v:0)-ods)+'</b>. Нажмите строку — «Оплачено» или перенос.</div></div>'+
     '<div class="list" style="margin-top:8px">'+od.sort((a,b)=>b.kop-a.kop).slice(0,8).map(row).join('')+'</div>';
   if(R.length){h+='<h3>Где не хватает</h3><div class="list risk-l">'+R.slice(0,6).map(r=>'<button class="it" type="button" data-day="'+r.d+'">'+ic('kredit')+'<span class="m"><span class="t">'+dlw(r.d)+'</span><span class="sub">'+esc(r.big.map(x=>x.t).slice(0,2).join(' · '))+'</span></span><span class="a num bad">'+rub(r.v)+'<small>остаток</small></span></button>').join('')+'</div>'}
   h+='<h3>Ближайшие 7 дней</h3>'+(w7.length?'<div class="list">'+w7.slice(0,12).map(row).join('')+'</div>':'<div class="card empty">Ничего не запланировано</div>');
@@ -725,7 +756,8 @@ function vObz(){
     (U.post_kop?'<span>Поставщикам</span><b class="num">'+rub(U.post_kop)+'</b>':'')+(U.ff_kop?'<span>Фулфилментам</span><b class="num">'+rub(U.ff_kop)+'</b>':'')+'</div>'+
     '<p class="note">По «Учёту» на '+esc((U.at||'').slice(0,16))+'. В календаре их нет, пока не стоит дата оплаты.</p></div>'}
   h+='</div></div>';
-  h+='<p class="note">'+esc(D.pkn_c||'Основной календарь')+' прочитан до '+(D.pk_po?dl(D.pk_po):'—')+'. Приходы с площадок у него примерные'+(D.prog&&D.prog.vkl?'; приходы ВБ и Озона с завтрашнего дня — прогноз по дням недели, '+esc(D.prog.ist||''):'')+'. Прогноз считается от остатка своих счетов в «Учёте» и вычитает всё неоплаченное с сегодняшнего дня.</p>';
+  h+='<p class="note">Как считается: остаток своих счетов в «Учёте» сейчас, плюс приходы, минус все неоплаченные платежи с сегодняшнего дня. '+esc(D.pkn_c||'Основной календарь')+' прочитан до '+(D.pk_po?dl(D.pk_po):'—')+'. '+
+    (D.prog&&D.prog.vkl?'Приходы ВБ и Озона с завтрашнего дня — прогноз по дням недели, '+esc(D.prog.ist||'')+'.':'Приходы с площадок примерные.')+'</p>';
   return h}
 const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};
 const tile=(k,v,s,go,c)=>'<button class="tile" type="button" data-go="'+go+'"><div class="k"><span class="dot" style="background:'+c+'"></span>'+k+'</div><div class="v num">'+v+'</div><div class="s">'+s+'</div></button>';
@@ -753,41 +785,67 @@ function row(x){
     '<span class="m"><span class="t">'+esc(x.t)+'</span><span class="sub">'+sub+(b.length?' '+b.join(' '):'')+'</span></span>'+
     '<span class="a num '+(x.kind==='in'?'good':'')+'">'+(x.kind==='in'?'+':'−')+rub(x.kop).replace('−','')+(x.note?'<small>'+esc(x.note).slice(0,26)+'</small>':'')+'</span></button>'}
 
-/* график — свой SVG: три линии, ноль, порог, «сегодня», палец показывает день */
-after.obz=()=>{
-  const svg=$('#ch');if(!svg)return;const P=series(),W=600,H=220,pl0=4,pr=4,pt=12,pb=22;
-  const vals=[];P.forEach(p=>['pk','adj','f'].forEach(k=>p[k]!=null&&vals.push(p[k])));vals.push(0,D.porog_kop||0);
-  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.08||1e5;lo-=pad;hi+=pad;
+/* график — свой SVG в настоящих пикселях (Андрей 30.11 «дашборд не понятен, сделай почитабельнее»): одна линия — остаток к концу дня,
+   суммы слева, даты понедельников снизу, «сегодня», ноль и запас подписаны, самый трудный день отмечен; палец/мышь — что в этот день */
+const niceStep=x=>{const e=Math.pow(10,Math.floor(Math.log10(x||1))),f=x/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
+const axl=v=>v===0?'0':Math.abs(v)>=1e8?mn(String(+(v/1e8).toFixed(1)).replace('.',','))+' млн':mn(NF.format(Math.round(v/1e5)))+' тыс';
+function drawCh(){
+  const svg=$('#ch');if(!svg)return;const T=D.today,P=series(S.rng).filter(p=>p.d>=T);const base=P.some(p=>p.f!=null)?'f':'adj';
+  const bb=svg.getBoundingClientRect(),W=Math.max(280,Math.round(bb.width||600)),H=Math.round(bb.height||240),pl0=58,pr=14,pt=22,pb=26;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  const ke=D.pk_po?P.findIndex(p=>p.d>D.pk_po):-1;
+  const vals=P.filter((p,i)=>!(ke>0&&i>ke)).map(p=>p[base]).filter(v=>v!=null);
+  if(!vals.length){svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle" class="ax">нет данных для прогноза</text>';return}
+  const por=D.porog_kop||0;vals.push(0);if(por)vals.push(por);
+  let lo=Math.min(...vals),hi=Math.max(...vals);const st=niceStep((hi-lo)/4||1e5);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(hi===lo)hi=lo+st;
   const X=i=>pl0+i*(W-pl0-pr)/Math.max(1,P.length-1),Y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo);
-  const path=k=>{let s='',on=false;P.forEach((p,i)=>{if(p[k]==null){on=false;return}s+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(p[k]).toFixed(1);on=true});return s};
-  const ti=P.findIndex(p=>p.d===D.today);
-  let g='<defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".28"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient>'+
-    '<clipPath id="neg"><rect x="0" y="'+Y(0)+'" width="'+W+'" height="'+(H-Y(0))+'"/></clipPath></defs>';
-  g+='<rect x="0" y="'+Y(0)+'" width="'+W+'" height="'+Math.max(0,H-pb-Y(0))+'" fill="var(--bad-soft)"/>';
-  g+='<line x1="0" x2="'+W+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--bad)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>';
-  if(D.porog_kop)g+='<line x1="0" x2="'+W+'" y1="'+Y(D.porog_kop)+'" y2="'+Y(D.porog_kop)+'" stroke="var(--warn)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke" opacity=".7"/>';
-  if(ti>=0)g+='<line x1="'+X(ti)+'" x2="'+X(ti)+'" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--ink3)" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".5"/>';
-  // подписи дат: начало месяцев
-  P.forEach((p,i)=>{if(p.d.slice(8)==='01'||i===0)g+='<text x="'+X(i)+'" y="'+(H-6)+'" font-size="11" fill="var(--ink3)" text-anchor="'+(i===0?'start':'middle')+'">'+dl(p.d)+'</text>'});
-  const fp=path('f');
-  if(fp){const fi=P.map((p,i)=>p.f!=null?i:-1).filter(i=>i>=0);g+='<path d="'+fp+'L'+X(fi[fi.length-1])+' '+(H-pb)+'L'+X(fi[0])+' '+(H-pb)+'Z" fill="url(#gf)"/>'}
-  g+='<path d="'+path('pk')+'" fill="none" stroke="var(--ink3)" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>';
-  if(EV.some(x=>x.src!=='pk'))g+='<path d="'+path('adjv')+'" fill="none" stroke="var(--warn)" stroke-width="1.8" vector-effect="non-scaling-stroke"/>';
-  g+='<path class="fl" d="'+fp+'" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
-  g+='<line id="cur" x1="0" x2="0" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--acc)" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/>';
+  let g='<defs><clipPath id="chc"><rect x="0" y="'+(pt-6)+'" width="'+W+'" height="'+(H-pt-pb+6)+'"/></clipPath><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".22"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>';
+  if(lo<0)g+='<rect x="'+pl0+'" y="'+Y(0)+'" width="'+(W-pl0-pr)+'" height="'+(Y(lo)-Y(0))+'" fill="var(--bad-soft)"/>';
+  for(let v=lo;v<=hi+st/2;v+=st){const y=Y(v).toFixed(1);
+    g+='<line x1="'+pl0+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="'+(Math.abs(v)<1?'var(--ink3)':'var(--line)')+'" stroke-width="1"/>'+
+      '<text x="'+(pl0-8)+'" y="'+(+y+4)+'" text-anchor="end" class="ax">'+axl(Math.abs(v)<1?0:v)+'</text>'}
+  if(por){const y=Y(por).toFixed(1);g+='<line x1="'+pl0+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4 4"/>'+
+    '<text x="'+(W-pr)+'" y="'+(+y-5)+'" text-anchor="end" class="ax">запас '+rubk(por)+' ₽</text>'}
+  // даты: понедельники (на 60–90 днях через один), первый день — «сегодня»
+  let k=0;const step2=P.length>45;
+  P.forEach((p,i)=>{if(i===0){g+='<text x="'+X(0)+'" y="'+(H-7)+'" class="ax">сегодня</text>';return}
+    if(pd(p.d).getUTCDay()!==1)return;k++;if(step2&&k%2===0)return;if(X(i)<pl0+60)return;
+    g+='<line x1="'+X(i)+'" x2="'+X(i)+'" y1="'+(H-pb)+'" y2="'+(H-pb+4)+'" stroke="var(--ink3)" stroke-width="1"/><text x="'+X(i)+'" y="'+(H-7)+'" text-anchor="middle" class="ax">'+dl(p.d)+'</text>'});
+  // после последнего дня основного календаря платежей нет — дальше только приходы: серая зона, линия пунктиром
+  if(ke>0){g+='<rect x="'+X(ke)+'" y="'+pt+'" width="'+(W-pr-X(ke))+'" height="'+(H-pt-pb)+'" fill="var(--fill2)"/>'+
+    '<text x="'+(X(ke)+8)+'" y="'+(pt+12)+'" class="ax">дальше платежей нет</text>'}
+  // линия ступенькой: остаток держится весь день и меняется на следующий
+  const seg=(a,b)=>{let s='',f0=-1;P.forEach((p,i)=>{if(i<a||i>b)return;const v=p[base];if(v==null)return;if(f0<0){s='M'+X(i).toFixed(1)+' '+Y(v).toFixed(1);f0=i}else s+='H'+X(i).toFixed(1)+'V'+Y(v).toFixed(1)});return [s,f0]};
+  const [s,f0]=seg(0,ke>0?ke:P.length-1);
+  if(s)g+='<path d="'+s+'V'+Y(lo)+'H'+X(f0)+'Z" fill="url(#gf)"/><path class="fl" d="'+s+'" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linejoin="round"/>';
+  if(ke>0){const [s2]=seg(ke-1,P.length-1);if(s2)g+='<path d="'+s2+'" clip-path="url(#chc)" fill="none" stroke="var(--acc)" stroke-width="1.6" stroke-dasharray="4 4" opacity=".6"/>'}
+  // самый трудный день
+  let mi=-1;P.forEach((p,i)=>{if(ke>0&&i>=ke)return;if(p[base]!=null&&(mi<0||p[base]<P[mi][base]))mi=i});
+  if(mi>=0){const v=P[mi][base],x=X(mi),y=Y(v),lb=(v<0?'минимум ':'меньше всего ')+rubk(v)+' ₽ · '+dl(P[mi].d),up=y>pt+30,tw=lb.length*6.3;
+    const tx=Math.max(pl0+tw/2,Math.min(W-pr-tw/2,x));
+    g+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="var(--card)" stroke="'+(v<0?'var(--bad)':'var(--acc)')+'" stroke-width="2.4"/>'+
+      '<text x="'+tx+'" y="'+(up?y-11:y+19)+'" text-anchor="middle" class="ax mn">'+lb+'</text>'}
+  g+='<line id="cur" x1="0" x2="0" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--ink3)" stroke-width="1" opacity="0"/><circle id="curd" r="4.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2" opacity="0"/>';
   svg.innerHTML=g;
-  const fl=svg.querySelector('.fl');if(fl&&fl.getTotalLength){try{const L=fl.getTotalLength();fl.style.strokeDasharray=L;fl.style.strokeDashoffset=L;fl.getBoundingClientRect();fl.style.transition='stroke-dashoffset 1.1s cubic-bezier(.16,1,.3,1)';fl.style.strokeDashoffset=0;setTimeout(()=>{fl.style.strokeDasharray=''},1200)}catch(e){}}
-  const tip=$('#tip'),cur=$('#cur');let li=-1;
-  const show=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;let i=Math.round((x-pl0)/((W-pl0-pr)/Math.max(1,P.length-1)));i=Math.max(0,Math.min(P.length-1,i));
-    if(i!==li){li=i;buzz(4)}const p=P[i];cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));cur.setAttribute('opacity','.6');
-    const ev=EV.filter(x=>x.d===p.d&&live(x));
-    tip.innerHTML='<b>'+dlw(p.d)+'</b>'+(p.f!=null?'<br>прогноз: <b>'+rub(p.f)+'</b>':'')+(p.pk!=null?'<br>календарь: '+rub(p.pk):'')+(ev.length?'<br><span class="muted">'+ev.length+' '+pl(ev.length,'операция','операции','операций')+'</span>':'');
-    tip.style.left=Math.max(70,Math.min(r.width-70,X(i)/W*r.width))+'px';tip.style.top=(Y(p.f!=null?p.f:(p.pk!=null?p.pk:0))/H*r.height+14)+'px';tip.classList.add('on')};
-  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);
-  svg.addEventListener('pointerleave',()=>{tip.classList.remove('on');cur.setAttribute('opacity','0')});
-  svg.addEventListener('click',()=>{if(li>=0){const d=P[li].d;S.wk=wkS(d);S.dayFocus=d;setView('kal')}});
-  $$('#rng button').forEach(b=>b.onclick=()=>{S.rng=+b.dataset.r;PS.set('rng',S.rng);buzz();render()});
-};
+  const fp=svg.querySelector('.fl');
+  if(fp&&fp.getTotalLength&&!svg.dataset.drawn){svg.dataset.drawn=1;try{const L=fp.getTotalLength();fp.style.strokeDasharray=L;fp.style.strokeDashoffset=L;fp.getBoundingClientRect();
+    fp.style.transition='stroke-dashoffset 1s cubic-bezier(.16,1,.3,1)';fp.style.strokeDashoffset=0;setTimeout(()=>{fp.style.strokeDasharray=''},1100)}catch(e){}}
+  const tip=$('#tip'),cur=$('#cur'),cd=$('#curd');let li=-1;
+  const show=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;let i=Math.round((x-pl0)/((W-pl0-pr)/Math.max(1,P.length-1)));i=Math.max(0,Math.min(P.length-1,i));
+    if(i!==li){li=i;buzz(4)}const p=P[i],v=p[base];cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));cur.setAttribute('opacity','.7');
+    if(v!=null){cd.setAttribute('cx',X(i));cd.setAttribute('cy',Y(v));cd.setAttribute('opacity','1')}
+    const ev=EV.filter(x=>x.d===p.d&&live(x)&&!x.paid).sort((a,b)=>b.kop-a.kop);
+    tip.innerHTML='<b>'+dlw(p.d)+'</b>'+(v!=null?'<div>к концу дня: <b class="num '+(v<0?'bad':'')+'">'+rub(v)+'</b></div>':'')+
+      (ev.length?ev.slice(0,4).map(x=>'<div class="tr"><span class="num '+(x.kind==='in'?'good':'')+'">'+(x.kind==='in'?'+':'−')+rubk(x.kop)+'</span> '+esc(x.t.length>30?x.t.slice(0,29)+'…':x.t)+'</div>').join('')+
+        (ev.length>4?'<div class="muted">и ещё '+(ev.length-4)+'</div>':''):'<div class="muted">платежей нет</div>');
+    const pr0=svg.parentNode.getBoundingClientRect(),ox=r.left-pr0.left,oy=r.top-pr0.top,tw=tip.offsetWidth||200;
+    tip.style.left=Math.max(tw/2+4,Math.min(pr0.width-tw/2-4,ox+X(i)*r.width/W))+'px';
+    tip.style.top=(oy+Math.max(pt+40,(v!=null?Y(v):pt))*r.height/H)+'px';tip.classList.add('on')};
+  svg.onpointermove=show;svg.onpointerdown=show;
+  svg.onpointerleave=()=>{tip.classList.remove('on');cur.setAttribute('opacity','0');cd.setAttribute('opacity','0')};
+  svg.onclick=()=>{if(li>=0){const d=P[li].d;S.wk=wkS(d);S.dayFocus=d;setView('kal')}}}
+after.obz=()=>{drawCh();$$('#rng button').forEach(b=>b.onclick=()=>{S.rng=+b.dataset.r;PS.set('rng',S.rng);buzz();render()})};
+let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(S.v==='obz'){const c=$('#ch');if(c)c.dataset.drawn=1;drawCh()}},150)});
 
 /* календарь по неделям */
 function weeks(){
