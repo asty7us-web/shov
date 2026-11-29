@@ -1774,6 +1774,14 @@ button.mpg.mprow{width:100%;border:0;font:inherit;color:inherit;text-align:left;
 .ozsg[aria-pressed=true].o{background:color-mix(in srgb,#f0a73a 18%,transparent)}
 .ozsg[aria-pressed=true].g{background:color-mix(in srgb,#34c77b 18%,transparent)}
 .ozsgn{margin:-4px 0 10px}
+/* 29.11 Маркетолог К: запросы кампании «Поиск» (d_ozkw.js) */
+.ozkw{padding:10px 12px;overflow-x:auto}
+.ozkwt{width:100%;border-collapse:collapse;font-size:13px}
+.ozkwt th{font-weight:600;text-align:right;opacity:.65;padding:4px 4px;white-space:nowrap}
+.ozkwt th:first-child,.ozkwt td:first-child{text-align:left;white-space:normal;word-break:break-word}
+.ozkwt td{text-align:right;padding:5px 4px;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent);white-space:nowrap}
+.ozkwt tr.kat td:first-child{opacity:.65;font-style:italic}
+.ozkw .chip{margin-top:8px}
 
 /* 14.11 Андрей: «прожатие — кнопка заметная, как у Марплы, зелёным наливается по мере поступления данных, как в Эпл» — d_novoe.js mBtn */
 .mbtn{position:relative;overflow:hidden;width:100%;height:50px;border:0;border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:16px;letter-spacing:-.01em;
@@ -4249,6 +4257,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   /* 17.11 Андрей «там просто не было изначально вообще поля где ключи, когда полки были»: блок есть всегда; на полках ВБ ключей не даёт — говорим это
      и даём включить поиск отсюда же (тот же лист «Где показ», если ВБ разрешает менять места у этой кампании) */
   if(isOz()&&t)h+=ozPoisk(t,cx,r);
+  if(isOz()&&typeof ozKw==='function')h+=ozKw(r,nm);   // 29.11 Маркетолог К: запросы кампании «Поиск» (d_ozkw.js)
   if(!srch&&!isOz())h+=`<div class="hrw"><h3>Фразы и места</h3></div><div class="note">Кампания показывается только на полках: там ключей нет, ВБ отдаёт фразы только для поиска.${typeof zonyMozhno==='function'&&zonyMozhno(r)?'':' Включить поиск у этой кампании ВБ не даёт: у неё общая ставка или оплата за клик.'}</div>${typeof zonyMozhno==='function'&&zonyMozhno(r)?`<div style="margin-top:8px"><button class="btn gray sm press" type="button" data-act="zony" data-rk="${id}|${nm}" style="width:100%">Включить поиск</button></div>`:''}`;
   h+=rkOther(id,nm);
   /* управление и настройки — после цифр (15.11). Блок управления — один; кнопка «⟳ Обновить» (перечитать одну эту кампанию, actRkRef в e_sheets.js) — в нём же.
@@ -4342,6 +4351,7 @@ function openRef(){sheet(()=>{const lk=UPR?'':' nolk',a=D.at||'',ago=agoMin(),ol
 function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk=FR.key.split('|');
   if(a==='back')back();else if(a==='close')closeAll();else if(a==='navback')navBack();
   else if(a==='only'){S.only=!S.only;RS.set('only',S.only);unfz();render(true)}
+  else if(a==='ozkwall'){S.ozkwAll=!S.ozkwAll;redraw()}   // 29.11 Маркетолог К: все запросы кампании Озона
   else if(a==='ozsig'){S.ozsig=S.ozsig===ds.k?'':ds.k;unfz();render(true)}   // 29.11 Маркетолог К: сигнал-фильтр Озона
   else if(a==='ostf'){S.ost=!S.ost;RS.set('ost',S.ost);unfz();render(true)}
   else if(a==='unfz'){unfz();render(true)}
@@ -6586,6 +6596,25 @@ function ozSigBar(all){if(!ozOn())return '';const cnt={};for(const x of all)for(
   return `<div class="chips ozsgb">${L.map(([k,l,c])=>`<button class="chip press ozsg ${c}" type="button" data-act="ozsig" data-k="${k}" aria-pressed="${S.ozsig===k}">${l} · <b class="num">${cnt[k]||0}</b></button>`).join('')}</div>`
     +(cur?`<div class="note ozsgn">${cur[3]}</div>`:'')}
 const ozSigOn=x=>!ozOn()||!S.ozsig||ozSigs(x).includes(S.ozsig);
+
+/* ───────── 29.11 Маркетолог К (reklama_ozon\VEDU.md, пункт 4): запросы кампании Озона «Поиск» ─────────
+   Отчёт Озона по поисковым запросам (oz_kw.py → oz.json kw, раз в 3 часа). По запросу Озон отдаёт только показы и клики:
+   расход ≈ клики × средняя цена клика кампании за период — так и подписано; заказов по запросу нет.
+   «(Каталог)» в списке — показ в категории, не поисковый запрос. Только кампании «Поиск» (у «Поиск+рек» Озон отчёт не даёт). */
+function ozKw(r,nm){if(!(r.pl||[]).includes('search'))return '';
+  const L=OZD&&OZD.kw&&OZD.kw[r.id+'|'+nm];
+  let h=`<div class="hrw"><h3>${OZL}Запросы кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
+  if(!L||!L.length)return h+'<div class="note">Запросов этой кампании Озон пока не отдал: отчёт собирается раз в 3 часа, у кампании без показов за 14 дней их нет.</div>';
+  const ix=PI(),ds=new Set(ix.map(i=>D.days[i])),a=rkAgg(r,nm,ix),cpc=a.c?a.s/a.c:null,R=[];let tc=0;
+  for(const [q,dd] of L){let v=0,c=0;for(const [d,vv,cc] of dd)if(ds.has(d)){v+=vv;c+=cc}if(!v&&!c)continue;tc+=c;R.push({q,v,c})}
+  if(!R.length)return h+'<div class="note">За этот период запросов нет — выберите период длиннее (Озон хранит 14 дней).</div>';
+  const pr=x=>/^прочие запросы/.test(x.q);R.sort((x,y)=>pr(x)-pr(y)||y.c-x.c||y.v-x.v);   // «прочие» — всегда последней строкой
+  const sh=S.ozkwAll?R:R.filter(x=>!pr(x)).slice(0,15).concat(R.filter(pr)),at=OZD.kw_at||'';
+  h+=`<div class="card ozkw"><table class="ozkwt"><thead><tr><th>Запрос</th><th>Показы</th><th>Клики</th><th>CTR</th><th>≈ Расход</th></tr></thead><tbody>`
+    +sh.map(x=>`<tr${/\(Каталог\)$/.test(x.q)?' class="kat"':''}><td>${esc(x.q)}</td><td class="num">${f0(x.v)}</td><td class="num">${f0(x.c)}</td><td class="num">${x.v&&!pr(x)?f1(100*x.c/x.v)+'%':'—'}</td><td class="num">${cpc!=null&&x.c?f0(x.c*cpc)+' ₽':'—'}</td></tr>`).join('')
+    +`</tbody></table>${R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:''}`
+    +`<div class="muted tnote">По запросу Озон даёт только показы и клики. Расход по расчёту: клики × средняя цена клика кампании (${cpc!=null?rub2(cpc):'—'}); заказов по запросу Озон не отдаёт. Клики запросов ${f0(tc)} из ${f0(a.c)} у кампании. «(Каталог)» — показ в категории, не поиск.${at?' Отчёт Озона на '+esc(at.slice(8,10)+'.'+at.slice(5,7)+' '+at.slice(11,16))+' МСК.':''}</div></div>`;
+  return h}
 
 })();
 </script>
