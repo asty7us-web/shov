@@ -583,7 +583,7 @@ const KI={
   prihod:'<path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'};
 const ic=c=>'<span class="ic" style="background:'+(KC[c]||KC.prochee)+'"><svg viewBox="0 0 24 24">'+(KI[c]||KI.prochee)+'</svg></span>';
 const KN=()=>D.kat||{};
-const SRC={get pk(){return (D&&D.pkn)||'основной календарь'},k1:'закупка К1',nalog:'налог',ruchn:'добавлен вручную'};
+const SRC={get pk(){return (D&&D.pkn)||'основной календарь'},k1:'закупка К1',nalog:'налог',ruchn:'добавлен вручную',prog:'прогноз приходов по дням недели'};
 
 /* ───────── правки: свои (ещё не дошли до компьютера) поверх данных ───────── */
 let PEND=PS.get('pend',[]);       // [{cid,op,id,ch|ev,ts}]
@@ -660,7 +660,7 @@ function vObz(){
     '<div class="pill"><b class="num">'+low+' '+pl(low,'день','дня','дней')+'</b><span>ниже '+rubk(por)+' ₽</span></div></div></div>';
   h+='<div class="tiles">'+
     tile('Платежи 7 дней',rub(out7),w7.filter(x=>x.kind==='out').length+' шт · до '+dl(add(T,6)),'kal','var(--c-kredit)')+
-    tile('Приходы 7 дней',rub(in7),in7?'по календарю, примерно':'приходов не заявлено','kal','var(--c-prihod)')+
+    tile('Приходы 7 дней',rub(in7),in7?(w7.some(x=>x.src==='prog')?'ВБ и Озон по дням недели, примерно':'по календарю, примерно'):'приходов не заявлено','kal','var(--c-prihod)')+
     tile('Кредиты 30 дней',rub(kr30),m30.filter(x=>x.cat==='kredit').length+' платежей','pl:kredit','var(--c-kredit)')+
     tile('Налоги впереди',nl.length?rub(sum(nl)):'—',nl.length?'ближайший '+dl(nl[0].d):'нет в плане','pl:nalog','var(--c-nalog)')+'</div>';
   h+='<div class="card chart"><div class="chd"><b>Остаток по дням</b><div class="seg" id="rng">'+[[30,'30 дн'],[60,'60 дн'],[90,'90 дн']].map(([v,n])=>'<button type="button" data-r="'+v+'" aria-pressed="'+(S.rng==v)+'">'+n+'</button>').join('')+'</div></div>'+
@@ -685,7 +685,7 @@ function vObz(){
     (U.post_kop?'<span>Поставщикам</span><b class="num">'+rub(U.post_kop)+'</b>':'')+(U.ff_kop?'<span>Фулфилментам</span><b class="num">'+rub(U.ff_kop)+'</b>':'')+'</div>'+
     '<p class="note">По «Учёту» на '+esc((U.at||'').slice(0,16))+'. В календаре их нет, пока не стоит дата оплаты.</p></div>'}
   h+='</div></div>';
-  h+='<p class="note">'+esc(D.pkn_c||'Основной календарь')+' прочитан до '+(D.pk_po?dl(D.pk_po):'—')+'. Приходы с площадок у него примерные. Прогноз считается от остатка своих счетов в «Учёте» и вычитает всё неоплаченное с сегодняшнего дня.</p>';
+  h+='<p class="note">'+esc(D.pkn_c||'Основной календарь')+' прочитан до '+(D.pk_po?dl(D.pk_po):'—')+'. Приходы с площадок у него примерные'+(D.prog&&D.prog.vkl?'; приходы ВБ и Озона с завтрашнего дня — прогноз по дням недели, '+esc(D.prog.ist||''):'')+'. Прогноз считается от остатка своих счетов в «Учёте» и вычитает всё неоплаченное с сегодняшнего дня.</p>';
   return h}
 const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};
 const tile=(k,v,s,go,c)=>'<button class="tile" type="button" data-go="'+go+'"><div class="k"><span class="dot" style="background:'+c+'"></span>'+k+'</div><div class="v num">'+v+'</div><div class="s">'+s+'</div></button>';
@@ -700,6 +700,7 @@ function row(x){
   if(x.src==='k1')b.push('<span class="bdg k1">К1</span>');
   if(x.cat==='nalog'&&x.src==='nalog')b.push('<span class="bdg nl">'+(x.tochno?'налог':'налог, расчёт')+'</span>');
   if(x.src==='ruchn')b.push('<span class="bdg me">добавлен</span>');
+  if(x.src==='prog')b.push('<span class="bdg">прогноз</span>');
   if(x.o_d)b.push('<span class="bdg mv">перенос с '+dl(x.o_d)+'</span>');
   if(x.o_kop!=null)b.push('<span class="bdg mv">было '+rubk(x.o_kop)+'</span>');
   if(x.paid)b.push('<span class="bdg ok">оплачено</span>');
@@ -860,9 +861,11 @@ function evSheet(id){
     '<div class="grp"><div class="gl">Заметка</div><input class="inp" id="nn" maxlength="120" placeholder="Например: договорились с банком" value="'+esc(x.note||'')+'"></div>'+
     (kv.length?'<div class="grp"><div class="kv">'+kv.join('')+'</div></div>':'')+
     '<button class="btn" id="bSave" type="button" disabled>Сохранить</button>'+
+    '<button class="btn sec" id="bCopy" type="button">Создать копию</button>'+
     ((x.o_d||x.o_kop!=null||x.o_cat||x.paid||x.off||x.note)?'<button class="btn sec" id="bBack" type="button">Вернуть как в календаре</button>':'')+
     '<button class="btn dng" id="bOff" type="button">'+(x.off?'Вернуть в план':'Убрать из плана')+'</button>'+
-    (x.src==='pk'?'<p class="note">Строка в таблице-источнике не меняется: правка живёт в сервисе и видна всем, кто его открывает.</p>':'');
+    (x.src==='pk'?'<p class="note">Строка в таблице-источнике не меняется: правка живёт в сервисе и видна всем, кто его открывает.</p>':'')+
+    (x.src==='prog'?'<p class="note">Прогноз: средний приход этого дня недели за ноябрь. Сумму и дату можно поправить — правка держится, пока прогноз не пересчитают.</p>':'');
   openSheet(h,()=>{
     const save=$('#bSave'),dirty=()=>{const k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100);
       save.disabled=!($('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat)};
@@ -873,25 +876,32 @@ function evSheet(id){
     save.onclick=()=>{const ch={},d=$('#nd').value,k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100),n=$('#nn').value.trim();
       if(d&&d!==x.d)ch.d=d;if(isFinite(k)&&k>0&&k!==x.kop)ch.kop=k;if(n!==(x.note||''))ch.note=n;if(nc!==x.cat)ch.cat=nc;if(!Object.keys(ch).length)return;
       buzz(14);send({op:'izm',id:x.id,ch},ch.d?'Перенесено на '+dl(ch.d):ch.cat?'Статья: '+(KN()[ch.cat]||ch.cat):'Сохранено');closeSheet()};
+    $('#bCopy').onclick=()=>{buzz(8);addSheet({t:x.t,kop:x.kop,d:x.d,cat:x.cat})};
     const bb=$('#bBack');bb&&(bb.onclick=()=>{buzz();send({op:'izm',id:x.id,ch:{vernut:1}},'Вернул как в календаре');closeSheet()});
     $('#bOff').onclick=()=>{buzz(16);send({op:'izm',id:x.id,ch:{off:!x.off}},x.off?'Вернул в план':'Убран из плана',!x.off);closeSheet()};
   })}
 
-function addSheet(){
-  const cats=['kredit','nalog','zakup','dolg','zp','ff','prodv','servis','prochee','prihod'];let cat='prochee';
-  const h='<div class="sh-t">Новый платёж</div><div class="sh-s">Появится у всех, кто открывает календарь</div>'+
-    '<div class="grp"><div class="gl">Что</div><input class="inp" id="at" maxlength="90" placeholder="Например: Кредит Альфа 7300"></div>'+
-    '<div class="grp"><div class="row2"><div><div class="gl">Сумма, ₽</div><input class="inp num" id="ak" inputmode="decimal" placeholder="0"></div><div><div class="gl">Когда</div><input class="inp" id="ad" type="date" value="'+D.today+'"></div></div></div>'+
+function addSheet(pre){
+  const cats=['kredit','nalog','zakup','dolg','zp','ff','prodv','servis','prochee','prihod'];let cat=pre&&cats.includes(pre.cat)?pre.cat:'prochee';
+  const h='<div class="sh-t">'+(pre?'Копия платежа':'Новый платёж')+'</div><div class="sh-s">'+(pre?'Поправьте, что нужно, и нажмите «Добавить». Исходный платёж не меняется':'Появится у всех, кто открывает календарь')+'</div>'+
+    '<div class="grp"><div class="gl">Что</div><input class="inp" id="at" maxlength="90" placeholder="Например: Кредит Альфа 7300" value="'+esc(pre?pre.t:'')+'"></div>'+
+    '<div class="grp"><div class="row2"><div><div class="gl">Сумма, ₽</div><input class="inp num" id="ak" inputmode="decimal" placeholder="0" value="'+(pre?Math.round(pre.kop/100):'')+'"></div><div><div class="gl">Когда</div><input class="inp" id="ad" type="date" value="'+(pre&&pre.d||D.today)+'"></div></div></div>'+
     '<div class="grp"><div class="gl">Вид</div><div class="qk" id="ac">'+cats.map(k=>'<button type="button" data-c="'+k+'" class="'+(k===cat?'on':'')+'"><span class="dot" style="background:'+KC[k]+';margin-right:6px"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div></div>'+
-    '<div class="grp"><div class="gl">Повторять</div><div class="qk" id="ar"><button type="button" data-r="1" class="on">один раз</button><button type="button" data-r="3">3 месяца</button><button type="button" data-r="6">6 месяцев</button><button type="button" data-r="12">год</button></div></div>'+
+    '<div class="grp"><div class="gl">Повторять</div><div class="qk" id="ar"><button type="button" data-r="1" class="on">один раз</button><button type="button" data-r="w">каждую неделю</button><button type="button" data-r="m">каждый месяц</button></div>'+
+      '<div class="gl" id="arnL" style="margin-top:10px" hidden>Сколько</div><div class="qk" id="arn" hidden></div></div>'+
     '<button class="btn" id="aSave" type="button" disabled>Добавить</button>';
-  openSheet(h,()=>{let rep=1;
+  // повтор: каждую неделю (4 / 13 / 26 раз) или каждый месяц (3 / 6 / 12 раз)
+  const RN={w:[[4,'месяц, 4 раза'],[13,'3 месяца, 13 раз'],[26,'полгода, 26 раз']],m:[[3,'3 месяца'],[6,'6 месяцев'],[12,'год']]};
+  openSheet(h,()=>{let rep=1,per=null;
+    const drawN=()=>{const L=$('#arnL'),N=$('#arn');L.hidden=N.hidden=!per;if(!per)return;
+      N.innerHTML=RN[per].map(([n,t])=>'<button type="button" data-n="'+n+'" class="'+(n===rep?'on':'')+'">'+t+'</button>').join('');
+      $$('#arn button').forEach(b=>b.onclick=()=>{rep=+b.dataset.n;buzz(5);$$('#arn button').forEach(z=>z.classList.toggle('on',z===b))})};
     const chk=()=>{$('#aSave').disabled=!($('#at').value.trim()&&parseFloat(($('#ak').value||'').replace(/\s/g,'').replace(',','.'))>0&&$('#ad').value)};
-    ['at','ak','ad'].forEach(i=>$('#'+i).addEventListener('input',chk));
+    ['at','ak','ad'].forEach(i=>$('#'+i).addEventListener('input',chk));chk();
     $$('#ac button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;buzz(5);$$('#ac button').forEach(z=>z.classList.toggle('on',z===b))});
-    $$('#ar button').forEach(b=>b.onclick=()=>{rep=+b.dataset.r;buzz(5);$$('#ar button').forEach(z=>z.classList.toggle('on',z===b))});
+    $$('#ar button').forEach(b=>b.onclick=()=>{const r=b.dataset.r;per=r==='1'?null:r;rep=per?RN[per][0][0]:1;buzz(5);$$('#ar button').forEach(z=>z.classList.toggle('on',z===b));drawN()});
     $('#aSave').onclick=()=>{const t=$('#at').value.trim(),k=Math.round(parseFloat($('#ak').value.replace(/\s/g,'').replace(',','.'))*100),d=$('#ad').value;
-      for(let i=0;i<rep;i++){const dd=i?monthAdd(d,i):d;send({op:'novyy',ev:{id:'rn'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),d:dd,kind:cat==='prihod'?'in':'out',cat,t,kop:k}},null)}
+      for(let i=0;i<rep;i++){const dd=!i?d:per==='w'?add(d,7*i):monthAdd(d,i);send({op:'novyy',ev:{id:'rn'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),d:dd,kind:cat==='prihod'?'in':'out',cat,t,kop:k}},null)}
       toast(rep>1?'Добавлено '+rep+' платежей':'Добавлено');buzz(14);closeSheet()}})}
 function monthAdd(s,n){const d=pd(s),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,m));return iso(d)}
 
