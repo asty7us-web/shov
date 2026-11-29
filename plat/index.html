@@ -208,6 +208,11 @@ h3{font:650 13px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;colo
 .seg{display:inline-flex;background:var(--fill);border-radius:11px;padding:2px;gap:2px}
 .seg button{border:0;background:none;border-radius:9px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer;transition:background .2s,color .2s}
 .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pnav{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.pnav button{border:0;border-radius:11px;background:var(--card);box-shadow:var(--sh1);width:38px;height:34px;font-size:20px;line-height:1;font-weight:700;color:var(--ink);cursor:pointer;transition:transform .3s var(--spring)}
+.pnav button:active{transform:scale(.9)}
+.pnav .pl{flex:1;text-align:center;font-size:14px;font-weight:600}
+.pnav .pl small{display:block;font-size:12px;font-weight:500;color:var(--ink2)}
 .chd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 /* полосы по категориям */
 .kbar{display:flex;height:12px;border-radius:7px;overflow:hidden;background:var(--fill);margin:10px 0 12px}
@@ -520,7 +525,7 @@ const b64u8=s=>{const b=atob(s),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i
 const u8b64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
 const buzz=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 let D=null,ROLE='own',ENC=null,DKC=null;
-const S={v:PS.get('v','obz'),wk:null,cat:PS.get('cat',''),per:PS.get('per','m'),q:'',k1:PS.get('k1',true),rng:PS.get('rng',60)};
+const S={v:PS.get('v','obz'),wk:null,cat:PS.get('cat',''),per:PS.get('per','m'),off:0,q:'',k1:PS.get('k1',true),rng:PS.get('rng',60)};
 
 /* ───────── ключ и данные: общий пароль сервисов или свой пароль календаря ───────── */
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
@@ -786,12 +791,13 @@ function swapDays(dir){const P=series(),pv={};P.forEach(p=>pv[p.d]=p);const base
 
 /* все платежи списком: по категориям и периоду */
 function vPl(){
-  const T=D.today,per={w:6,m:30,q:90,all:3650}[S.per];
+  const T=D.today,[p0,p1]=perRange();
   const cats=['kredit','nalog','zakup','dolg','zp','ff','prodv','servis','prochee','prihod'].filter(k=>EV.some(x=>x.cat===k));
-  let a=EV.filter(x=>x.d>=T&&x.d<=add(T,per));
+  let a=EV.filter(x=>x.d>=p0&&x.d<=p1);
   if(S.cat)a=a.filter(x=>x.cat===S.cat);
   if(S.q){const q=S.q.toLowerCase();a=a.filter(x=>(x.t+' '+(x.note||'')+' '+(x.prim||'')).toLowerCase().includes(q))}
   let h='<h2>Платежи</h2><div class="seg" id="per" style="margin-bottom:10px">'+[['w','Неделя'],['m','Месяц'],['q','3 месяца'],['all','Всё']].map(([k,n])=>'<button type="button" data-p="'+k+'" aria-pressed="'+(S.per===k)+'">'+n+'</button>').join('')+'</div>'+
+    (S.per!=='all'?'<div class="pnav" id="pnav"><button type="button" data-o="-1" aria-label="Раньше">‹</button><div class="pl">'+dl(p0)+' – '+dl(p1)+'<small>'+perName()+'</small></div><button type="button" data-o="1" aria-label="Дальше">›</button></div>':'')+
     '<div class="chips" id="cats"><button class="chip" type="button" data-c="" aria-pressed="'+(!S.cat)+'">Все</button>'+cats.map(k=>'<button class="chip" type="button" data-c="'+k+'" aria-pressed="'+(S.cat===k)+'"><span class="dot" style="background:'+KC[k]+'"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div>'+
     '<input class="srch" id="q" type="search" placeholder="Поиск: Альфа, Халва, налог…" value="'+esc(S.q)+'">';
   const o=sum(a.filter(live),x=>x.kind==='out'),i=sum(a.filter(live),x=>x.kind==='in');
@@ -799,10 +805,18 @@ function vPl(){
   h+=a.length?'<div class="list">'+a.map(row).join('')+'</div>':'<div class="card empty">Ничего не нашлось</div>';
   if(!S.cat||S.cat==='nalog')h+=nalogBlock();
   return h}
+function perRange(){const T=D.today,o=S.off||0;
+  if(S.per==='w')return [add(T,7*o),add(T,7*o+6)];
+  if(S.per==='m')return [monthAdd(T,o),add(monthAdd(T,o+1),-1)];
+  if(S.per==='q')return [monthAdd(T,3*o),add(monthAdd(T,3*o+3),-1)];
+  return [T,add(T,3650)]}
+function perName(){const o=S.off||0,a=Math.abs(o),w={w:['эта неделя','следующая неделя','прошлая неделя',' нед.'],m:['этот месяц','следующий месяц','прошлый месяц',' мес.'],q:['ближайшие 3 месяца','следующие 3 месяца','прошлые 3 месяца',' мес.']}[S.per];
+  if(!w)return '';if(!o)return w[0];if(o===1)return w[1];if(o===-1)return w[2];return (o>0?'через ':'')+(S.per==='q'?3*a:a)+w[3]+(o<0?' назад':'')}
 function nalogBlock(){const N=D.nal||[];if(!N.length)return '';
   return '<h3>Налоги: сроки и правила</h3><div class="card">'+N.map(n=>'<div style="padding:6px 0"><b>'+esc(n.t)+'</b><div class="small muted">'+esc(n.s)+'</div></div>').join('')+'</div>'}
 after.pl=()=>{
-  $$('#per button').forEach(b=>b.onclick=()=>{S.per=b.dataset.p;PS.set('per',S.per);buzz();render()});
+  $$('#per button').forEach(b=>b.onclick=()=>{S.per=b.dataset.p;S.off=0;PS.set('per',S.per);buzz();render()});
+  $$('#pnav button').forEach(b=>b.onclick=()=>{S.off=(S.off||0)+(+b.dataset.o);buzz();render()});
   $$('#cats .chip').forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;PS.set('cat',S.cat);buzz();render()});
   const q=$('#q');q&&q.addEventListener('input',()=>{S.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{const p=q.selectionStart;render();const n=$('#q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}},250)})};
 
@@ -929,8 +943,8 @@ function upd(){$('#upd').textContent=D?'обновлено '+(D.at||'').slice(8,
 /* ───────── нажатия ───────── */
 document.addEventListener('click',e=>{
   const ev=e.target.closest('[data-ev]');if(ev&&!e.target.closest('.hist')){evSheet(ev.dataset.ev);return}
-  const t=e.target.closest('[data-go]');if(t){buzz();const g=t.dataset.go;if(g.startsWith('pl:')){S.cat=g.slice(3);PS.set('cat',S.cat);S.per='m';setView('pl')}else setView(g);return}
-  const k=e.target.closest('[data-kat]');if(k){buzz();S.cat=k.dataset.kat;PS.set('cat',S.cat);S.per='m';setView('pl');return}
+  const t=e.target.closest('[data-go]');if(t){buzz();const g=t.dataset.go;if(g.startsWith('pl:')){S.cat=g.slice(3);PS.set('cat',S.cat);S.per='m';S.off=0;setView('pl')}else setView(g);return}
+  const k=e.target.closest('[data-kat]');if(k){buzz();S.cat=k.dataset.kat;PS.set('cat',S.cat);S.per='m';S.off=0;setView('pl');return}
   const dd=e.target.closest('[data-day]');if(dd){buzz();S.wk=wkS(dd.dataset.day);S.dayFocus=dd.dataset.day;setView('kal');return}
 });
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;buzz(5);setView(b.dataset.v)});
