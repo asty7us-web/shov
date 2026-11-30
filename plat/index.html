@@ -246,7 +246,20 @@ h3{font:650 13px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;colo
 .it .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;color:#fff;font:700 13px/1 var(--fd)}
 .it .ic svg{width:18px;height:18px}
 .it .m{flex:1;min-width:0}
-.it .t{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .t{display:block;font-weight:600;overflow-wrap:anywhere}   /* длинное название переносится, не обрезается (Андрей 01.12) */
+/* «Платежи» столбцами: дата · название и статья · сумма, сортировка нажатием на заголовок, как в «Рекламе» (Андрей 01.12) */
+.pcol .it,.pcol .thd{display:grid;grid-template-columns:46px minmax(0,1fr) auto;column-gap:12px;align-items:start}
+.pcol.selm .it,.pcol.selm .thd{grid-template-columns:24px 46px minmax(0,1fr) auto}
+.pcol .it .ck{align-self:center}
+.pcol .dc{display:flex;flex-direction:column;font:650 13.5px/1.25 var(--fd);padding-top:1px}.pcol .dc small{font:500 11.5px/1.3 var(--f);color:var(--ink3)}
+.pcol .sub .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.pcol .thd{padding:9px 14px;background:var(--card2);box-shadow:inset 0 -.5px 0 var(--line);font-size:12px;color:var(--ink3)}
+.thd button{border:0;background:none;padding:2px 0;font:650 12px/1.2 var(--f);color:var(--ink3);cursor:pointer;white-space:nowrap}
+.thd button[aria-sort]{color:var(--acc)}
+.thd button:after{content:"";display:inline-block;margin-left:4px;border:4px solid transparent;vertical-align:1px}
+.thd button[aria-sort="ascending"]:after{border-bottom-color:var(--acc);border-top-width:0}
+.thd button[aria-sort="descending"]:after{border-top-color:var(--acc);border-bottom-width:0}
+.thd .sp{display:flex;gap:10px}.thd .r{justify-self:end}
 .it .sub{font-size:12.5px;color:var(--ink3);display:flex;gap:6px;flex-wrap:wrap;margin-top:1px}
 .it .a{font:650 15.5px/1.2 var(--fd);white-space:nowrap;text-align:right}
 .it .a small{display:block;font:500 11.5px/1.2 var(--f);color:var(--ink3)}
@@ -567,7 +580,7 @@ const buzz=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 let D=null,ROLE='own',ENC=null,DKC=null;
 /* неделя «Календаря» и сдвиг «Платежей» переживают «Обновить» в браузере (Андрей 29.11: «на компе обновить — сбрасывает неделю»); на сессию вкладки */
 const NAV=(()=>{try{return JSON.parse(sessionStorage.getItem('pk.nav')||'{}')||{}}catch(e){return {}}})();
-const S={v:PS.get('v','obz'),wk:typeof NAV.wk==='string'?NAV.wk:null,cat:PS.get('cat',''),per:PS.get('per','m'),off:NAV.per===PS.get('per','m')&&Number.isInteger(NAV.off)?NAV.off:0,q:'',k1:PS.get('k1',true),rng:PS.get('rng',60)};
+const S={v:PS.get('v','obz'),wk:typeof NAV.wk==='string'?NAV.wk:null,cat:PS.get('cat',''),per:PS.get('per','m'),off:NAV.per===PS.get('per','m')&&Number.isInteger(NAV.off)?NAV.off:0,q:'',k1:PS.get('k1',true),rng:PS.get('rng',60),srt:PS.get('srt',{k:'d',dir:1})};
 
 /* ───────── ключ и данные: общий пароль сервисов или свой пароль календаря ───────── */
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
@@ -692,7 +705,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='dff424e335';
+const VER='7ca3d7e6fd';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -776,6 +789,26 @@ function risky(P,base){
   return out}
 const CK='<span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.5 4 4 9-9"/></svg></span>';
 function row(x){
+  const b=bdgs(x);
+  const sub=(S.v==='kal'?'':dlw(x.d)+' · ')+esc(x.kind==='in'?(x.prim||'примерно'):(KN()[x.cat]||''));
+  const sm=S.sel&&S.v==='pl';
+  return '<button class="it'+(x.paid?' paid':'')+(x.off?' off':'')+(x.pend?' pend':'')+(sm&&S.sel.has(x.id)?' sel':'')+'" type="button" data-ev="'+esc(x.id)+'">'+(sm?CK:'')+ic(x.cat)+
+    '<span class="m"><span class="t">'+esc(x.t)+'</span><span class="sub">'+sub+(b.length?' '+b.join(' '):'')+'</span></span>'+
+    '<span class="a num '+(x.kind==='in'?'good':'')+'">'+(x.kind==='in'?'+':'−')+rub(x.kop).replace('−','')+(x.note?'<small>'+esc(x.note).slice(0,26)+'</small>':'')+'</span></button>'}
+/* строка «Платежей» столбцами: дата | название, под ним статья и значки | сумма */
+function rowC(x){
+  const b=bdgs(x),sm=!!S.sel,wd=DOW[pd(x.d).getUTCDay()];
+  return '<button class="it'+(x.paid?' paid':'')+(x.off?' off':'')+(x.pend?' pend':'')+(sm&&S.sel.has(x.id)?' sel':'')+'" type="button" data-ev="'+esc(x.id)+'">'+(sm?CK:'')+
+    '<span class="dc">'+dl(x.d)+'<small>'+wd+'</small></span>'+
+    '<span class="m"><span class="t">'+esc(x.t)+'</span><span class="sub"><span><span class="dot" style="background:'+(KC[x.cat]||KC.prochee)+'"></span>'+esc(x.kind==='in'?(x.prim||'примерно'):(KN()[x.cat]||''))+'</span>'+(b.length?' '+b.join(' '):'')+'</span></span>'+
+    '<span class="a num '+(x.kind==='in'?'good':'')+'">'+(x.kind==='in'?'+':'−')+rub(x.kop).replace('−','')+(x.note?'<small>'+esc(x.note).slice(0,26)+'</small>':'')+'</span></button>'}
+/* сортировка «Платежей»: ключ, порядок при первом нажатии (1 — по возрастанию); одинаковые — в прежнем порядке (дата, приходы раньше) */
+const SRK={d:[x=>x.d,1],t:[x=>String(x.t||'').toLowerCase(),1],cat:[x=>KN()[x.cat]||'',1],kop:[x=>x.kop,-1]};
+function srtPl(a){const st=S.srt,f=(SRK[st.k]||SRK.d)[0],ix=new Map(a.map((x,i)=>[x,i]));
+  return a.slice().sort((x,y)=>{const u=f(x),v=f(y),c=typeof u==='string'?u.localeCompare(v,'ru'):u-v;return c*st.dir||ix.get(x)-ix.get(y)})}
+function thd(){const s=k=>' data-k="'+k+'"'+(S.srt.k===k?' aria-sort="'+(S.srt.dir>0?'ascending':'descending')+'"':'');
+  return '<div class="thd" id="srt">'+(S.sel?'<span></span>':'')+'<button type="button"'+s('d')+'>Дата</button><span class="sp"><button type="button"'+s('t')+'>Название</button><button type="button"'+s('cat')+'>Статья</button></span><button type="button" class="r"'+s('kop')+'>Сумма</button></div>'}
+function bdgs(x){
   const b=[];
   if(x.src==='k1')b.push('<span class="bdg k1">К1</span>');
   if(x.cat==='nalog'&&x.src==='nalog')b.push('<span class="bdg nl">'+(x.tochno?'налог':'налог, расчёт')+'</span>');
@@ -786,11 +819,7 @@ function row(x){
   if(x.paid)b.push('<span class="bdg ok">оплачено</span>');
   if(x.blk&&!x.o_d)b.push('<span class="bdg">в календаре под '+dl(x.blk)+'</span>');
   if(x.off)b.push('<span class="bdg">убран</span>');
-  const sub=(S.v==='kal'?'':dlw(x.d)+' · ')+esc(x.kind==='in'?(x.prim||'примерно'):(KN()[x.cat]||''));
-  const sm=S.sel&&S.v==='pl';
-  return '<button class="it'+(x.paid?' paid':'')+(x.off?' off':'')+(x.pend?' pend':'')+(sm&&S.sel.has(x.id)?' sel':'')+'" type="button" data-ev="'+esc(x.id)+'">'+(sm?CK:'')+ic(x.cat)+
-    '<span class="m"><span class="t">'+esc(x.t)+'</span><span class="sub">'+sub+(b.length?' '+b.join(' '):'')+'</span></span>'+
-    '<span class="a num '+(x.kind==='in'?'good':'')+'">'+(x.kind==='in'?'+':'−')+rub(x.kop).replace('−','')+(x.note?'<small>'+esc(x.note).slice(0,26)+'</small>':'')+'</span></button>'}
+  return b}
 
 /* график — свой SVG в настоящих пикселях (Андрей 30.11 «дашборд не понятен, сделай почитабельнее»): одна линия — остаток к концу дня,
    суммы слева, даты понедельников снизу, «сегодня», ноль и запас подписаны, самый трудный день отмечен; палец/мышь — что в этот день */
@@ -903,6 +932,7 @@ function vPl(){
   let a=EV.filter(x=>x.d>=p0&&x.d<=p1);
   if(S.cat)a=a.filter(x=>x.cat===S.cat);
   if(S.q){const q=S.q.toLowerCase();a=a.filter(x=>(x.t+' '+(x.note||'')+' '+(x.prim||'')).toLowerCase().includes(q))}
+  a=srtPl(a);
   let h='<h2>Платежи</h2><div class="seg" id="per" style="margin-bottom:10px">'+[['w','Неделя'],['m','Месяц'],['q','3 месяца'],['all','Всё']].map(([k,n])=>'<button type="button" data-p="'+k+'" aria-pressed="'+(S.per===k)+'">'+n+'</button>').join('')+'</div>'+
     (S.per!=='all'?'<div class="pnav" id="pnav"><button type="button" data-o="-1" aria-label="Раньше">‹</button><div class="pl">'+dl(p0)+' – '+dl(p1)+'<small>'+perName()+'</small></div><button type="button" data-o="1" aria-label="Дальше">›</button></div>':'')+
     '<div class="chips" id="cats"><button class="chip" type="button" data-c="" aria-pressed="'+(!S.cat)+'">Все</button>'+cats.map(k=>'<button class="chip" type="button" data-c="'+k+'" aria-pressed="'+(S.cat===k)+'"><span class="dot" style="background:'+KC[k]+'"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div>'+
@@ -910,7 +940,7 @@ function vPl(){
   const o=sum(a.filter(live),x=>x.kind==='out'),i=sum(a.filter(live),x=>x.kind==='in');
   S.vis=a.map(x=>x.id);if(S.sel){const v=new Set(S.vis);for(const id of [...S.sel])if(!v.has(id))S.sel.delete(id)}
   h+='<div class="tot"><span>'+a.length+' '+pl(a.length,'строка','строки','строк')+(a.length?' · <button class="selb" type="button" id="selB">'+(S.sel?'Готово':'Выбрать')+'</button>':'')+'</span><span class="num">'+(o?'−'+rub(o).replace('−',''):'')+(i?' · +'+rub(i):'')+'</span></div>';
-  h+=a.length?'<div class="list">'+a.map(row).join('')+'</div>':'<div class="card empty">Ничего не нашлось</div>';
+  h+=a.length?'<div class="list pcol'+(S.sel?' selm':'')+'">'+thd()+a.map(rowC).join('')+'</div>':'<div class="card empty">Ничего не нашлось</div>';
   if(!S.cat||S.cat==='nalog')h+=nalogBlock();
   return h}
 function perRange(){const T=D.today,o=S.off||0;
@@ -925,6 +955,7 @@ function nalogBlock(){const N=D.nal||[];if(!N.length)return '';
 after.pl=()=>{
   $$('#per button').forEach(b=>b.onclick=()=>{S.per=b.dataset.p;S.off=0;PS.set('per',S.per);buzz();render()});
   $$('#pnav button').forEach(b=>b.onclick=()=>{S.off=(S.off||0)+(+b.dataset.o);buzz();render()});
+  $$('#srt button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S.srt=S.srt.k===k?{k,dir:-S.srt.dir}:{k,dir:SRK[k][1]};PS.set('srt',S.srt);buzz();render()});
   const sb=$('#selB');sb&&(sb.onclick=()=>{S.sel=S.sel?null:new Set();buzz(6);render()});
   $$('#cats .chip').forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;PS.set('cat',S.cat);buzz();render()});
   const q=$('#q');q&&q.addEventListener('input',()=>{S.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{const p=q.selectionStart;render();const n=$('#q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}},250)})};
