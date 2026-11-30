@@ -647,9 +647,10 @@ function events(){
     if(p.ch.kop!=null&&p.ch.kop!==x.kop){if(x.o_kop==null)x.o_kop=x.kop;x.kop=p.ch.kop}
     if(p.ch.cat!=null&&p.ch.cat!==x.cat&&!x.o_cat)x.o_cat=x.cat;
     if(p.ch.t&&p.ch.t!==x.t){if(!x.o_t)x.o_t=x.t;x.t=p.ch.t}if(x.o_t&&x.o_t===x.t)delete x.o_t;
+    if(p.ch.prim!=null&&p.ch.prim!==(x.prim||'')){if(x.o_prim==null)x.o_prim=x.prim||'';x.prim=p.ch.prim||null}if(x.o_prim!=null&&x.o_prim===(x.prim||''))delete x.o_prim;
     for(const k of ['paid','note','off','cat'])if(k in p.ch)x[k]=p.ch[k];
     if(x.o_cat&&x.o_cat===x.cat)delete x.o_cat;
-    if(p.ch.vernut){delete x.paid;delete x.off;delete x.note;if(x.o_cat){x.cat=x.o_cat;delete x.o_cat}if(x.o_d){x.d=x.o_d;delete x.o_d}if(x.o_kop!=null){x.kop=x.o_kop;delete x.o_kop}if(x.o_t){x.t=x.o_t;delete x.o_t}}
+    if(p.ch.vernut){delete x.paid;delete x.off;delete x.note;if(x.o_cat){x.cat=x.o_cat;delete x.o_cat}if(x.o_d){x.d=x.o_d;delete x.o_d}if(x.o_kop!=null){x.kop=x.o_kop;delete x.o_kop}if(x.o_t){x.t=x.o_t;delete x.o_t}if(x.o_prim!=null){x.prim=x.o_prim||null;delete x.o_prim}}
   }
   E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.kind==='in'?-1:1)-(b.kind==='in'?-1:1)||b.kop-a.kop);
   return E}
@@ -689,7 +690,12 @@ function ostR(){const o={};const R=(D&&D.ost_r)||{};for(const k in R)if(R[k]&&R[
 /* ───────── отрисовка ───────── */
 const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
-addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave()});
+addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
+/* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
+const VER='dff424e335';
+async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
+  const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
+  sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
 function setView(v){S.v=v;S.sel=null;PS.set('v',v);$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'true':'false'));render();scrollTo({top:0})}
 function render(){
   EV=events();navSave();
@@ -956,7 +962,7 @@ function evSheet(id){
   const np=nextPrihod(x.d);let nd=x.d,nk=x.kop;
   const kv=[];
   kv.push('<span>Откуда</span><b>'+esc(SRC[x.src]||x.src)+(x.row?', строка '+x.row:'')+'</b>');
-  if(x.prim)kv.push('<span>Пометка</span><b>'+esc(x.prim)+'</b>');
+  if(x.o_prim!=null)kv.push('<span>Пометка была</span><b>'+esc(x.o_prim||'(пусто)')+'</b>');
   if(x.sht)kv.push('<span>Штук</span><b class="num">'+NF.format(x.sht)+(x.cena?' × '+NF.format(x.cena)+' ₽':'')+'</b>');
   if(x.ist)kv.push('<span>Основание</span><b>'+esc(x.ist)+'</b>');
   if(x.nalog)kv.push('<span>Налог</span><b>'+esc(x.nalog)+'</b>');
@@ -975,25 +981,26 @@ function evSheet(id){
       (x.d!==D.today?'<button type="button" data-d="'+D.today+'">на сегодня</button>':'')+'</div>'+
       '<div class="row2" style="margin-top:9px"><input class="inp" id="nd" type="date" value="'+x.d+'"></div></div>'+
     '<div class="grp"><div class="gl">Название</div><input class="inp" id="nt" maxlength="90" value="'+esc(x.t)+'"></div>'+
+    '<div class="grp"><div class="gl">Пометка</div><input class="inp" id="np" maxlength="120" placeholder="Например: как в ноябре по пн" value="'+esc(x.prim||'')+'"></div>'+
     '<div class="grp"><div class="gl">Сумма, ₽</div><input class="inp num" id="nk" inputmode="decimal" value="'+Math.round(x.kop/100)+'"></div>'+
     (cats.length?'<div class="grp"><div class="gl">Статья</div><div class="qk" id="ec">'+cats.map(k=>'<button type="button" data-c="'+k+'" class="'+(k===x.cat?'on':'')+'"><span class="dot" style="background:'+KC[k]+';margin-right:6px"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div></div>':'')+
     '<div class="grp"><div class="gl">Заметка</div><input class="inp" id="nn" maxlength="120" placeholder="Например: договорились с банком" value="'+esc(x.note||'')+'"></div>'+
     (kv.length?'<div class="grp"><div class="kv">'+kv.join('')+'</div></div>':'')+
     '<button class="btn" id="bSave" type="button" disabled>Сохранить</button>'+
     '<button class="btn sec" id="bCopy" type="button">Создать копию</button>'+
-    ((x.o_d||x.o_kop!=null||x.o_cat||x.o_t||x.paid||x.off||x.note)?'<button class="btn sec" id="bBack" type="button">Вернуть как в календаре</button>':'')+
+    ((x.o_d||x.o_kop!=null||x.o_cat||x.o_t||x.o_prim!=null||x.paid||x.off||x.note)?'<button class="btn sec" id="bBack" type="button">Вернуть как в календаре</button>':'')+
     '<button class="btn dng" id="bOff" type="button">'+(x.off?'Вернуть в план':'Убрать из плана')+'</button>'+
     (x.src==='pk'?'<p class="note">Строка в таблице-источнике не меняется: правка живёт в сервисе и видна всем, кто его открывает.</p>':'')+
     (x.src==='prog'?'<p class="note">Прогноз: средний приход этого дня недели за ноябрь. Сумму и дату можно поправить — правка держится, пока прогноз не пересчитают.</p>':'');
   openSheet(h,()=>{
     const save=$('#bSave'),dirty=()=>{const k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100);
-      save.disabled=!($('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat||($('#nt').value.trim()&&$('#nt').value.trim()!==x.t))};
-    ['nd','nk','nn','nt'].forEach(i=>$('#'+i).addEventListener('input',dirty));
+      save.disabled=!($('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat||($('#nt').value.trim()&&$('#nt').value.trim()!==x.t)||$('#np').value.trim()!==(x.prim||''))};
+    ['nd','nk','nn','nt','np'].forEach(i=>$('#'+i).addEventListener('input',dirty));
     $$('#ec button').forEach(b=>b.onclick=()=>{nc=b.dataset.c;buzz(5);$$('#ec button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     $$('#mv button').forEach(b=>b.onclick=()=>{buzz();const d=b.dataset.d||add(x.d,+b.dataset.n);$('#nd').value=d;$$('#mv button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     const tp=$('#tPaid');tp&&(tp.onclick=()=>{const on=!x.paid;tp.querySelector('.sw').classList.toggle('on',on);buzz(12);send({op:'izm',id:x.id,ch:{paid:on}},on?'Отмечено: оплачено':'Снята отметка оплаты');setTimeout(closeSheet,260)});
-    save.onclick=()=>{const ch={},d=$('#nd').value,k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100),n=$('#nn').value.trim(),t=$('#nt').value.trim();
-      if(t&&t!==x.t)ch.t=t;if(d&&d!==x.d)ch.d=d;if(isFinite(k)&&k>0&&k!==x.kop)ch.kop=k;if(n!==(x.note||''))ch.note=n;if(nc!==x.cat)ch.cat=nc;if(!Object.keys(ch).length)return;
+    save.onclick=()=>{const ch={},d=$('#nd').value,k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100),n=$('#nn').value.trim(),t=$('#nt').value.trim(),pm=$('#np').value.trim();
+      if(t&&t!==x.t)ch.t=t;if(pm!==(x.prim||''))ch.prim=pm;if(d&&d!==x.d)ch.d=d;if(isFinite(k)&&k>0&&k!==x.kop)ch.kop=k;if(n!==(x.note||''))ch.note=n;if(nc!==x.cat)ch.cat=nc;if(!Object.keys(ch).length)return;
       buzz(14);send({op:'izm',id:x.id,ch},ch.d?'Перенесено на '+dl(ch.d):ch.cat?'Статья: '+(KN()[ch.cat]||ch.cat):ch.t?'Название: '+ch.t:'Сохранено');closeSheet()};
     $('#bCopy').onclick=()=>{buzz(8);addSheet({t:x.t,kop:x.kop,d:x.d,cat:x.cat})};
     const bb=$('#bBack');bb&&(bb.onclick=()=>{buzz();send({op:'izm',id:x.id,ch:{vernut:1}},'Вернул как в календаре');closeSheet()});
@@ -1093,11 +1100,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shw.classList.conta
 $('#thBtn').onclick=()=>{const L=['auto','light','dark','space'];let t=PS.get('theme','auto');t=L[(L.indexOf(t)+1)%L.length];PS.set('theme',t);
   if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;try{window.svcTheme&&svcTheme(7,t)}catch(x){}buzz();toast('Тема: '+{auto:'как в системе',light:'светлая',dark:'тёмная',space:'космос'}[t])};
 try{window.svcBack&&svcBack({pop:[()=>{if(shw.classList.contains('on')){closeSheet();return true}return false}],main:()=>{if(S.v!=='obz'){setView('obz');return true}return false}})}catch(x){}
-window.svcRefresh=async()=>{try{ENC=await fetchEnc();D=await decFile(ENC,DKC);upd();render()}catch(e){navSave();location.reload()}};
+window.svcRefresh=async()=>{if(await verCheck())return;try{ENC=await fetchEnc();D=await decFile(ENC,DKC);upd();render()}catch(e){navSave();location.reload()}};
 
 /* ───────── старт ───────── */
 async function start(pass){
-  try{D=await load(pass);$('#tabs').hidden=false;$('#fab').hidden=false;upd();$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.v?'true':'false'));render();resend();poll()}
+  try{D=await load(pass);$('#tabs').hidden=false;$('#fab').hidden=false;upd();$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.v?'true':'false'));render();resend();poll();verCheck()}
   catch(e){
     if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){const f=$('#lockF');f.hidden=false;$('#lockMsg').textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите пароль сервисов';
       if(pass){f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');buzz([10,40,10])}$('#pw').focus()}
