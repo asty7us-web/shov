@@ -3059,8 +3059,10 @@ function tblSt(id){const T0=TBL[id],s=RS.get('tb.'+id,null)||{},all=T0.cols.map(
   const so=all.includes(s.sort)?s.sort:T0.sort[0];
   return {ord:[fx].concat(ord.filter(k=>k!==fx)),hid,sort:so,dir:all.includes(s.sort)?s.dir:T0.sort[1],sort2:all.includes(s.sort2)&&s.sort2!==so?s.sort2:null,dir2:s.dir2===1?1:-1}}
 const tblSave=(id,st)=>RS.set('tb.'+id,{ord:st.ord,hid:[...st.hid],sort:st.sort,dir:st.dir,sort2:st.sort2||null,dir2:st.dir2===1?1:-1,kn:TBL[id].cols.map(c=>c.k)});
-const tblCols=id=>{const st=tblSt(id);return st.ord.map(k=>TBL[id].cols.find(c=>c.k===k)).filter(c=>!st.hid.has(c.k))};
-function tblSort(id,rows){const st=tblSt(id),C=TBL[id].cols,c=C.find(x=>x.k===st.sort)||C[0],c2=st.sort2?C.find(x=>x.k===st.sort2):null;   // «нет данных» — всегда внизу, «нет заказов» (∞) — как самое большое
+/* 30.11 Маркетолог К (VEDU п.6): столбец с mp:'oz' — только на Озоне, mp:'wb' — только на ВБ; без mp — на обоих */
+const tcOn=c=>!!c&&(!c.mp||c.mp===(ozOn()?'oz':'wb'));
+const tblCols=id=>{const st=tblSt(id);return st.ord.map(k=>TBL[id].cols.find(c=>c.k===k)).filter(c=>tcOn(c)&&!st.hid.has(c.k))};
+function tblSort(id,rows){const st=tblSt(id),C=TBL[id].cols.filter(tcOn),c=C.find(x=>x.k===st.sort)||C[0],c2=st.sort2?C.find(x=>x.k===st.sort2):null;   // «нет данных» — всегда внизу, «нет заказов» (∞) — как самое большое
   const nv=v=>v==null||(typeof v==='number'&&isNaN(v))?null:v===Infinity?1e15:v,cmp=(a,b,d)=>a==null?(b==null?0:1):b==null?-1:(a<b?-1:a>b?1:0)*d;
   return rows.map(r=>[nv(c.v(r)),c2?nv(c2.v(r)):null,r]).sort((a,b)=>cmp(a[0],b[0],st.dir)||(c2?cmp(a[1],b[1],st.dir2):0)).map(x=>x[2])}
 function tblHtml(id,rows,attr,cls){const st=tblSt(id),cols=tblCols(id);   // cls — класс обёртки вместо tws (таблица по дням — dtw: своя высота, не тянет страницу к себе)
@@ -3090,7 +3092,9 @@ function colDrag(id,ap){$$('#sbody .colr[data-ck]').forEach(r=>{if(!r.querySelec
       r.classList.remove('drg');const dy=parseFloat((r.style.transform.match(/-?[\d.]+/)||[0])[0])||0;r.style.transition='none';r.style.transform=`translateY(${dy}px)`;r.getBoundingClientRect();
       r.style.transition='transform .16s ease-out';r.style.transform='';
       setTimeout(()=>{r.style.transition='';if(skip)return;const z=tblSt(id),o=[...r.parentNode.querySelectorAll('.colr[data-ck]')].map(x=>x.dataset.ck);
-        if(o.join()!==z.ord.join()&&o.length===z.ord.length){z.ord=o;tblSave(id,z);ap()}},170)};
+        /* 30.11 Маркетолог К: столбцы другой площадки (mp) в листе не показаны — они остаются на своих местах, остальные встают в порядке листа */
+        const vs=new Set(o);let q=0;const nw=z.ord.map(k=>vs.has(k)?o[q++]:k);
+        if(q===o.length&&nw.join()!==z.ord.join()){z.ord=nw;tblSave(id,z);ap()}},170)};
     const mv=ev=>{ly=ev.clientY;if(!act){const d=Math.hypot(ev.clientX-sx,ev.clientY-sy);if(ms&&d>3)start();else if(!ms&&d>8){end(true);return}else return}
       if(ev.cancelable)ev.preventDefault();step();if(!tm)edge()};
     const up=()=>end(false);
@@ -3103,20 +3107,20 @@ function openCols(id){sheet(()=>{const st=tblSt(id),T0=TBL[id];
   const row=(k,i)=>{const c=T0.cols.find(x=>x.k===k),on=!st.hid.has(k);
     return `<div class="opt colr" data-ck="${k}">${i===0?'<i class="dh dh0"></i>':'<i class="dh" data-drag aria-label="Перетащить">⠿</i>'}<div><b>${c.l}${c.sub?' · '+c.sub:''}</b>${c.t?`<span>${esc(c.t)}</span>`:''}</div>${i===0?'<span class="muted" style="font-size:12px;flex:none">всегда первый</span>'
       :`<button class="sw" type="button" role="switch" data-colsw="${k}" aria-checked="${on}" aria-label="${c.l}"></button>`}</div>`};
-  const opts=(cur,none)=>(none?`<option value=""${cur?'':' selected'}>— нет —</option>`:'')+T0.cols.map(c=>`<option value="${c.k}"${c.k===cur?' selected':''}>${esc(String(c.l+(c.sub?' '+c.sub:'')).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())}</option>`).join('');
+  const opts=(cur,none)=>(none?`<option value=""${cur?'':' selected'}>— нет —</option>`:'')+T0.cols.filter(tcOn).map(c=>`<option value="${c.k}"${c.k===cur?' selected':''}>${esc(String(c.l+(c.sub?' '+c.sub:'')).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())}</option>`).join('');
   const dirB=(n,d)=>`<button class="mvb press" type="button" data-sdir="${n}" aria-label="${d<0?'По убыванию':'По возрастанию'}" title="${d<0?'по убыванию':'по возрастанию'}">${d<0?'↓':'↑'}</button>`;
   /* 18.11 Андрей (кадр листа, обвёл «Затем по»): «не нужно» — строка второго столбца убрана; второй столбец остаётся только от нажатий на шапку таблицы */
   const srt=`<div class="hrw" style="margin-top:2px"><h3>Сортировка</h3></div>
     <div class="opt colr"><div><b>Сначала по</b><span>основной столбец</span></div><select class="ssel" id="sso1" aria-label="Основной столбец сортировки">${opts(st.sort)}</select>${dirB(1,st.dir)}</div>
     <div class="hrw"><h3>Столбцы</h3></div>`;
   /* 15.11 Андрей «показы и клики и выбор самому что ставить»: у таблицы фраз своя сортировка (нажатием на столбец) — здесь только столбцы (T0.nosort) */
-  if(T0.nosort)return {t:'Столбцы',s:'что показывать и в каком порядке · запоминается на этом устройстве',h:st.ord.map(row).join('')
+  if(T0.nosort)return {t:'Столбцы',s:'что показывать и в каком порядке · запоминается на этом устройстве',h:st.ord.filter(k=>tcOn(T0.cols.find(x=>x.k===k))).map(row).join('')
     +'<div class="acts"><button class="btn gray press" type="button" id="colrs">Как было сначала</button><button class="btn press" type="button" data-act="back">Готово</button></div>',
     after:()=>{const ap=()=>{redraw();render(true)};
       $$('[data-colsw]').forEach(b=>b.onclick=()=>{const s2=tblSt(id),k=b.dataset.colsw;if(s2.hid.has(k))s2.hid.delete(k);else s2.hid.add(k);tblSave(id,s2);ap()});
       colDrag(id,ap);
       const rs=$('#colrs');if(rs)rs.onclick=()=>{RS.del('tb.'+id);ap()}}};
-  return {t:'Столбцы и сортировка',s:'что показывать, в каком порядке и как сортировать · запоминается на этом устройстве',h:srt+st.ord.map(row).join('')
+  return {t:'Столбцы и сортировка',s:'что показывать, в каком порядке и как сортировать · запоминается на этом устройстве',h:srt+st.ord.filter(k=>tcOn(T0.cols.find(x=>x.k===k))).map(row).join('')
     +'<div class="acts"><button class="btn gray press" type="button" id="colrs">Как было сначала</button><button class="btn press" type="button" data-act="back">Готово</button></div>'
     +'<div class="muted tnote">В самой таблице: нажмите на название столбца — сортировка по нему; прежний столбец остаётся вторым (цифры 1 и 2 в шапке).</div>',   // 14.11: пояснение из-под таблиц — только здесь
     after:()=>{const ap=()=>{redraw();render(true)};
@@ -3144,9 +3148,16 @@ const tdA=x=>x._td||(x._td=pAgg(x.t,[T]));
 TBL.tov={sort:['drr',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${esc(x.t.art)}</span><small>${x.w?x.w+' РК работает':'реклама на паузе'}</small>`)},
   {k:'drr',l:'ДРР',t:'реклама товара к заказам товара, ₽',v:x=>x.a.drr,h:x=>`<b>${drrT(x.a.drr)}</b>`,cls:x=>dcls(x.a.drr)},
+  /* 30.11 Маркетолог К (VEDU п.6, столбцы как у ALIP AI): вручено, ДРР по вручениям, расход по видам, прибыль на штуку, склады Озона и дни запаса (ozX в d_oz2.js) */
+  {k:'drrv',mp:'oz',l:'ДРР по вручениям',t:'реклама товара ÷ вручено ₽ за срок — ближе к ДРР панели (там от выкупа)',v:x=>ozX(x).drrv,h:x=>`<b>${drrT(ozX(x).drrv)}</b>`,cls:x=>dcls(ozX(x).drrv)},
   {k:'s',l:'Реклама, ₽',v:x=>x.a.s,h:x=>f0(x.a.s),cls:x=>sbad(x.a.s,x.a.oq)},
+  {k:'sk',mp:'oz',l:'За клик, ₽',t:'кампании «за клик» («Поиск», «Поиск и рекомендации»)',v:x=>ozX(x).k,h:x=>f0(ozX(x).k)},
+  {k:'so',mp:'oz',l:'За заказ, ₽',t:'«Оплата за заказ: выбранные» — списано за заказы товара',v:x=>ozX(x).z,h:x=>f0(ozX(x).z)},
+  {k:'sa',mp:'oz',l:'Все товары, ₽',t:'«Оплата за заказ: все товары» — Озон по товарам не делит, расход дня разложен по сумме заказов, примерно',v:x=>ozX(x).v,h:x=>ozX(x).v>=1?'≈ '+f0(ozX(x).v):'0'},
   {k:'or',l:'Заказы, ₽',v:x=>x.a.or,h:x=>f0(x.a.or)},
   {k:'oq',l:'Заказы, шт',v:x=>x.a.oq,h:x=>f0(x.a.oq)},
+  {k:'vq',mp:'oz',l:'Вручено, шт',t:'сколько штук получили покупатели за срок (аналитика Озона, по дню вручения)',v:x=>ozX(x).vq,h:x=>ozX(x).vq==null?'—':f0(ozX(x).vq)},
+  {k:'vr',mp:'oz',l:'Вручено, ₽',t:'вручено, шт × средняя цена заказа за срок — примерно',def:0,v:x=>ozX(x).vr,h:x=>ozX(x).vr==null?'—':'≈ '+f0(ozX(x).vr)},
   {k:'cpa',l:'Реклама на 1 заказ',t:'реклама ÷ все заказы товара, ₽',v:x=>x.a.cpoAll,h:x=>x.a.cpoAll==null?'—':f0(x.a.cpoAll)},
   {k:'q',l:'Заказы РК',t:'только те заказы, что ВБ отнёс к кампаниям, шт',def:0,v:x=>x.a.q,h:x=>f0(x.a.q)},
   {k:'cpo',l:'Цена заказа РК',t:'реклама ÷ заказы, которые ВБ отнёс к рекламе, ₽',def:0,v:x=>x.a.cpo,h:x=>cpoTx(x.a.cpo)},
@@ -3156,8 +3167,11 @@ TBL.tov={sort:['drr',-1],cols:[
   {k:'cr',l:'Заказ из клика',t:'заказы с рекламы ÷ клики',v:x=>x.a.cr,h:x=>pc(x.a.cr)},
   {k:'cpc',l:'CPC, ₽',t:'цена клика: затраты ÷ клики',def:0,v:x=>x.a.cpc,h:x=>x.a.cpc==null?'—':f2(x.a.cpc)},
   {k:'mar',l:'Маржа, панель',v:x=>pmar(x.t),h:x=>{const m=pmar(x.t);return m==null?'—':pc(m)},cls:x=>mcls(pmar(x.t))},
-  {k:'fbo',l:'Склады ВБ, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
-  {k:'ff',l:'Можно заказать, шт',v:x=>typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(typeof x.t.ff==='undefined'?null:x.t.ff)},
+  {k:'p1',mp:'oz',l:'Прибыль на шт',sub:'после рекламы',t:'средний чек панели × маржа до рекламы (панель, месяц) − реклама за срок ÷ вручено шт, ₽',v:x=>ozX(x).p1,h:x=>ozX(x).p1==null?'—':f0(ozX(x).p1),cls:x=>{const v=ozX(x).p1;return v==null?'':v<0?'bad':''}},
+  {k:'fbo',mp:'wb',l:'Склады ВБ, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
+  {k:'ff',mp:'wb',l:'Можно заказать, шт',v:x=>typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(typeof x.t.ff==='undefined'?null:x.t.ff)},
+  {k:'ofbo',mp:'oz',l:'Склады Озона, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
+  {k:'dz',mp:'oz',l:'Дней запаса',sub:'ФБО',t:'склады Озона ÷ заказы в день за последние 14 дней (без сегодня)',v:x=>ozX(x).dz,h:x=>{const v=ozX(x).dz;return v==null?'<span class="muted">нет продаж</span>':v===0?'<b class="bad">0</b>':f0(v)},cls:x=>{const v=ozX(x).dz;return v==null?'':v<7?'bad':v<14?'warnc':''}},
   {k:'fbs',l:'Свой склад, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
   {k:'pr',l:'Цена наша, ₽',def:0,v:x=>x.t.pr?x.t.pr.f:null,h:x=>x.t.pr?f0(x.t.pr.f):'—'},
   {k:'prb',l:'У покупателя, ₽',def:0,v:x=>{const b=buyer(x.t);return b?b.v:null},h:x=>{const b=buyer(x.t);return b?(b.calc?'≈ ':'')+f0(b.v):'—'}},
@@ -6574,6 +6588,23 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
   if(a==='new')ozNew(nm);else if(a==='addto')ozAddTo(nm);else if(a==='cir')ozCir(id,nm);else if(a==='top')ozTopS(id,nm);
   else if(a==='cpo')ozCpo(nm);else if(a==='car')ozCar(nm)},true);
 Object.assign(window.REK,{ozNew,ozAddTo,ozProds,ozCir,ozTopS,ozCpo,ozCar,ozTovUpr,ozApply2});   // для проверок test_page.py (chk_oz_upr2)
+
+/* ───────── 30.11 Маркетолог К (VEDU п.6): столбцы ALIP AI в таблице товаров Озона (TBL.tov, d_tabl.js, mp:'oz') ─────────
+   x — строка tovRows {t, a: pAgg за срок}. Считается один раз на строку (x._oz).
+   k/z/v — расход за срок по видам: «за клик», «за заказ: выбранные», «все товары» (последний Озон по товарам не делит — по расчёту сборщика);
+   vq — вручено шт (аналитика Озона delivered_units, по дню вручения); vr ≈ vq × средняя цена заказа срока (суммы вручений Озон не отдаёт);
+   drrv — реклама ÷ vr; p1 — прибыль на штуку: средний чек панели (месяц) × маржа до рекламы (ozMb: чистая + доля рекламы) − реклама ÷ вручено шт;
+   dz — дней запаса ФБО: склады Озона ÷ заказы в день за 14 дней до сегодня. */
+function ozX(x){if(x._oz)return x._oz;const t=x.t,a=x.a,ix=PI(),o={k:0,z:0,v:0,vq:null,vr:null,drrv:null,p1:null,dz:null};
+  for(const id of t.rk||[]){const r=RK[id];if(!r)continue;const s=rkAgg(r,t.nm,ix).s,k=r.oz&&r.oz.k;if(k==='sel')o.z+=s;else if(k==='all')o.v+=s;else o.k+=s}
+  const f=t.f;if(f&&f.b&&ix.some(i=>f.has&&f.has[i])){o.vq=sum(f.b,ix);const pr=a.oq?a.or/a.oq:(t.pr?t.pr.f:null);o.vr=pr?o.vq*pr:null}
+  o.drrv=o.vr?100*a.s/o.vr:(a.s>=1&&o.vq===0?Infinity:null);
+  const mb=ozMb(t),ch=t.pan&&t.pan.m&&t.pan.m[3];
+  if(mb!=null&&ch&&o.vq!=null)o.p1=o.vq>0?ch*mb/100-a.s/o.vq:(a.s>=1?null:ch*mb/100);
+  const d14=PI(14),q14=sum(t.o&&t.o.q,d14),fb=fboR(t);
+  o.dz=fb==null?null:fb<=0?0:q14>0?fb/(q14/d14.length):null;
+  return x._oz=o}
+Object.assign(window.REK,{ozX});   // для проверок test_page.py (chk_oz, таблица товаров)
 
 /* ───────── 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (как у ALIP AI, но по нашим нормам) ─────────
    Андрей 28.11 в «Маркетолог К»: «взять всё в свои руки… + те сервисы, которые анализировали (Алипай и прочие), добавить функционал».
