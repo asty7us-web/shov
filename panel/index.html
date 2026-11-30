@@ -1460,12 +1460,12 @@ const tcell=(v,c,it)=>{   // ячейка: минус красным; ДРР и 
   if(z)cl=z===1?'g1':z===2?'w1':'b1';
   else if(key==='mNodrr'||key==='roi'||key==='pMarg'||key==='pVpdn'||key==='pBezHr')cl=ok(v)&&v<0?'b1':'';   // у остальных долей — только минус красным
   if(it&&it.p&&ok(v)&&(key==='drr'||key==='pComm'||key==='pLogi')){const pv=it.pm[key];if(ok(pv)&&v-pv>=(key==='drr'?.03:.02))ex='<i class="gr">▲</i>'}
-  const ns=!ok(v)&&it?noS(it,key):0;if(ns)cl='b1';   // продаж нет, расход есть — красным (см. noS)
-  return `<td${cl?` class="${cl}"`:''}>${ns<0?'минус':FMT[c[2]](v)}${ex}</td>`};
+  const ns=!ok(v)&&it?noS(it,key):0;if(ns)cl='b1';   // продаж нет, расход есть — прочерк красным (см. noS; слово «минус» не влезало в узкий столбец телефона)
+  return `<td${cl?` class="${cl}"`:''}>${FMT[c[2]](v)}${ex}</td>`};
 const TNOTE='<div class="note" style="margin-top:8px">▲ у ДРР, комиссии и логистики — доля в продажах выросла к прошлому периоду. Красная строка под названием — за счёт чего товар в минусе: какие расходы у него выше среднего. Цвет у ДРР и маржи % — светофор: зелёный — норма (ДРР до 10%, у ВБ до 9%, маржа от 10%), жёлтый — на границе (ДРР до 15%, маржа выше нуля), красный — хуже.</div>';
 const buyP=rows=>{const b=buyOf(rows,S.g,curK());return b?b[0]/(b[0]+b[1]):null};   // % выкупа — как на листе «SKU»: считается по месяцам
 /* продаж нет, а расход есть (Андрей 30.11 «поле маржа должно быть таким же… а так он идёт по сортировке выше высоких»): доля не считается,
-   но в сортировке такой товар — худший (маржа −∞, ДРР и доли расходов +∞), а в ячейке — красным «минус» */
+   но в сортировке такой товар — худший (маржа −∞, ДРР и доли расходов +∞), а в ячейке — прочерк красным */
 const NOSV={mProfit:'profit',roi:'profit',mNodrr:'nodrr',pMarg:'marg',pVpdn:'vpdn',pBezHr:'bezHr'},NOSC={drr:'ads',pComm:'comm',pLogi:'logi',pCost:'cost',pFines:'fines'};
 const noS=(it,key)=>{const m=it&&it.m;if(!m||m.sales>0)return 0;if(NOSV[key])return m[NOSV[key]]<0?-1:0;if(NOSC[key])return m[NOSC[key]]>0?1:0;return 0};
 const sv=(it,key)=>{const v=gv(it,key);if(ok(v))return v;const n=noS(it,key);return n?n*Infinity:null};
