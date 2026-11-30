@@ -1017,13 +1017,16 @@ function prep(){
 function plist(g){
   const key='pl|'+g+'|'+S.mp;if(C[key])return C[key];
   if(g==='y')return C[key]=[D.year];
-  const ks=new Set();
-  for(const mp of mps()){const B=D.mp[mp];B.atoms.forEach((a,i)=>{if(!B.used[i])return;if(g==='m')ks.add(a.m);else if(g==='w'){if(a.w)ks.add(a.w)}else if(B.kind==='d')ks.add(a.d0)})}
+  const pk=list=>{const ks=new Set();for(const mp of list){const B=D.mp[mp];B.atoms.forEach((a,i)=>{if(!B.used[i])return;if(g==='m')ks.add(a.m);else if(g==='w'){if(a.w)ks.add(a.w)}else if(B.kind==='d')ks.add(a.d0)})}return ks};
+  let ks=pk(mps());
+  // 01.12 Андрей («если нет — показать, а не перебрасывать, если был в ноябре — в октябрь»): у одной площадки — периоды всех площадок,
+  // чтобы при смене площадки период не перескакивал; данных за период нет — так и пишем (pustoPer). Срока, которого у площадки нет вовсе (недели у ЯМ), — по-прежнему нет.
+  if(ks.size&&S.mp!=='all')ks=pk(MPS);
   const arr=[...ks];if(g==='d')arr.sort();else arr.sort((a,b)=>a-b);
   return C[key]=arr;
 }
 const canG=g=>g==='y'||plist(g).length>0;
-function curK(g){g=g||S.g;const l=plist(g);let k=S.k[g];if(k==null||l.indexOf(k)<0)k=S.k[g]=l[l.length-1];return k}
+function curK(g){g=g||S.g;const l=plist(g);let k=S.k[g];if(k==null||l.indexOf(k)<0){const o=l.filter(x=>mps().some(mp=>cover(mp,g,x).n));k=S.k[g]=(o.length?o:l)[(o.length?o:l).length-1]}return k}   // первый заход — последний период с данными площадки
 function prevK(g,k){const l=plist(g),i=l.indexOf(k);return i>0?l[i-1]:null}
 function plabel(g,k,long){
   if(k==null)return '—';
@@ -1828,10 +1831,16 @@ function sync(){
 }
 function step(d){const g=S.g,l=plist(g),i=l.indexOf(curK())+d;if(i<0||i>=l.length)return;S.k[g]=l[i];sync();render(true);K3.call('shift',d)}
 let SCR={};
+function pustoPer(){   // 01.12: у выбранной площадки за этот период данных нет — пишем это, период не меняем
+  const g=S.g;if(g==='y'||S.tab==='year')return '';const k=curK();if(k==null||mps().some(mp=>cover(mp,g,k).n))return '';
+  const kto=S.mp==='all'?'У площадок':'У '+MPN[S.mp],up=mps().map(mp=>uptoS(mp,true)).filter(Boolean).join(', ');
+  const ym=S.mp==='ym'?' ЯМ грузится по месяцам: месяц появляется после закрытия, обычно 5–14 числа следующего.':'';
+  return `<div class="empty"><b>${kto} за ${g==='m'?MONN[k-1].toLowerCase():plabel(g,k,true)} данных пока нет</b>${up?'Последние данные — '+up+'.':''}${ym} Стрелками вверху можно открыть другой период.</div>`+foot();
+}
 function render(keep){
   const v=$('#view'),y=scrollY;
   v.classList.toggle('wide',(S.tab==='prod'||S.tab==='skl')&&tblOn());$('#dfr').classList.toggle('wide',v.classList.contains('wide'));
-  v.innerHTML=`<div class="${keep?'':'vin'}">${VIEW[S.tab]()}</div>`;
+  v.innerHTML=`<div class="${keep?'':'vin'}">${pustoPer()||VIEW[S.tab]()}</div>`;
   if(keep)scrollTo(0,y);
   const hv=$('#heroV');if(hv&&S.tab==='sum'){const to=met(totals(S.g,curK()).v).sales;if(keep&&isFinite(+hv.dataset.v)&&hv.dataset.v!==''){tween(hv,to,fr)}else hv.dataset.v=to;PS.set('lastHero',to)}
   const th=$('.tb thead');if(th)$('#tw')&&$('#tw').style.setProperty('--thh',th.offsetHeight+'px');
