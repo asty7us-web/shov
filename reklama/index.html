@@ -6420,8 +6420,13 @@ const oz2Code=r=>OZ2CODE[(r&&r.oz&&r.oz.str)||'']||'';
 const oz2Sum=a=>(a||[]).reduce((x,y)=>x+(+y||0),0);
 const oz2Num=v=>parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'));
 function oz2Til(l,v,sub,act,key,lk,nm){return `<button class="ctt press${lk||''}" type="button" data-oz2="${act}" data-rk="${key||''}"${nm?` data-nm="${nm}"`:''}><span class="l"><span>${l}</span></span><b class="num">${v}</b><small class="num">${sub||'&nbsp;'}</small></button>`}
-function oz2CpoTil(nm,lk){const c=oz2Cpo(nm);
-  return oz2Til('Оплата за заказ',c.in?ozPc(c.b)+' %':'не участвует',c.in?(c.on?'включено':'выключено')+(c.car==='enabled'?' · «Морковск»':'')+(c.mn?' · мин. '+ozPc(c.mn)+' %':''):c.ok===false?'Озон не даёт этому товару':(c.mn?'мин. '+ozPc(c.mn)+' % · ':'')+'поставить процент','cpo','',lk,nm)}
+/* 30.11 VEDU п.5: двойная оплата — «за заказ» за 60 дней и сколько из этого за заказы, которые привёл клик (отчёт Озона по заказам) */
+const oz2Dv=nm=>{const t=TOV[nm];return t&&t.oz&&t.oz.dv};
+const oz2Dd=d=>d?d.slice(8,10)+'.'+d.slice(5,7):'';
+function oz2DvTxt(nm){const v=oz2Dv(nm);if(!v||!(v.s>0))return '';const pc=Math.round(v.ds/v.s*100);
+  return `<div class="tnote" style="margin:0 0 10px"><b>За 60 дней (${oz2Dd(v.p[0])}–${oz2Dd(v.p[1])})</b> «за заказ» списал <b class="num">${rub(v.s)}</b> за ${v.q} зак.${v.ds>0?`; из них <b class="num bad">${rub(v.ds)} (${pc} %)</b> за ${v.dq} зак., которые привёл клик — за них уже заплачено кликами, это двойная оплата.`:', двойной оплаты нет.'} Последний заказ «за заказ» — ${oz2Dd(v.last)}.</div>`}
+function oz2CpoTil(nm,lk){const c=oz2Cpo(nm),v=oz2Dv(nm),dv=v&&v.ds>0?' · двойная '+rub(v.ds)+' за 60 дн':'';
+  return oz2Til('Оплата за заказ',c.in?ozPc(c.b)+' %':'не участвует',(c.in?(c.on?'включено':'выключено')+(c.car==='enabled'?' · «Морковск»':'')+(c.mn?' · мин. '+ozPc(c.mn)+' %':''):c.ok===false?'Озон не даёт этому товару':(c.mn?'мин. '+ozPc(c.mn)+' % · ':'')+'поставить процент')+dv,'cpo','',lk,nm)}
 
 /* блок в листе товара: всё управление рекламой товара в одном месте */
 function ozTovUpr(t,nm){if(!t)return '';const lk=UPR?'':' nolk',c=oz2Cpo(nm),mine=(t.rk||[]).map(id=>RK[id]).filter(r=>r&&r.pay==='cpc'&&r.st!==7);
@@ -6524,7 +6529,7 @@ function ozTopS(id,nm){const r=RK[id],cur=String((r.nm[nm]||{}).top||''),st={top
 /* «Оплата за заказ: выбранные товары»: процент, вкл/выкл, убрать; «Морковск» */
 function ozCpo(nm){const t=TOV[nm],c=oz2Cpo(nm),cur=c.in?+c.b||0:null,st={v:cur?String(cur):(c.mn?String(c.mn):'')};
   if(c.ok===false){toast('Озон не даёт этому товару «Оплату за заказ»');return}
-  sheet(()=>({t:'Оплата за заказ',s:esc(t?t.art:nm),h:`<div class="muted" style="margin:0 0 8px">Процент от цены товара за каждый заказ с рекламы. ${c.mn?'Минимум Озона для товара — <b>'+ozPc(c.mn)+' %</b>.':''}${t&&t.pr?' Цена '+rub(t.pr.f)+'.':''}</div>
+  sheet(()=>({t:'Оплата за заказ',s:esc(t?t.art:nm),h:`${oz2DvTxt(nm)}<div class="muted" style="margin:0 0 8px">Процент от цены товара за каждый заказ с рекламы. ${c.mn?'Минимум Озона для товара — <b>'+ozPc(c.mn)+' %</b>.':''}${t&&t.pr?' Цена '+rub(t.pr.f)+'.':''}</div>
     <label class="fld"><span>Процент за заказ</span><input class="inp num" id="oz2v" inputmode="decimal" value="${String(st.v).replace('.',',')}"></label>
     <div class="chips">${[c.mn||0,(c.mn||0)+2,(c.mn||0)+5].filter((x,i,a)=>x>0&&a.indexOf(x)===i).map(k=>`<button class="chip press" type="button" data-o2v="${k}">${ozPc(k)} %</button>`).join('')}</div>
     <div class="cmp"><div><small>Было</small><b class="num">${cur!=null?ozPc(cur)+' %':'не участвует'}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="oz2n">—</b></div></div>
@@ -6580,7 +6585,7 @@ const OZSIG=[
   ['minus','Реклама в минус','r','Вся реклама товара больше его маржи до рекламы (панель, 4 недели) — каждая штука уходит в минус. Сначала снизить долю рекламы.'],
   ['crit','ДРР выше 25%','r','Реклама забирает больше 25% от всех заказов товара. Норма до 15%.'],
   ['nost','Нет на складах Озона','r','Реклама работает, а на складах Озона товара нет: показы есть, доставка дольше, заказов мало. Урезать до поставки.'],
-  ['dvoy','Двойная оплата','o','Товар сразу в «за клик» и в «за заказ»: за заказ, который привёл клик, Озон берёт ещё и процент (наш отчёт 31.07: 82% расхода «за заказ» было за такие заказы).'],
+  ['dvoy','Двойная оплата','o','Товар сразу в «за клик» и в «за заказ»: за заказ, который привёл клик, Озон берёт ещё и процент (наш отчёт 31.07: 82% расхода «за заказ» было за такие заказы, октябрь 2026: 53%). Сумма за 60 дней — в листе товара, плитка «Оплата за заказ».'],
   ['klik','Заказ с рекламы дороже прибыли','o','От 100 кликов: заказ с рекламы обходится дороже, чем товар зарабатывает до рекламы. Ставку вниз или чинить карточку.'],
   ['malo','Запас меньше 7 дней','o','На складах Озона товара меньше чем на 7 дней продаж — реклама скоро будет крутиться без остатка.'],
   ['good','Хороший ДРР','g','Реклама до 10% от заказов при 5+ заказах — работает хорошо, держим.'],
