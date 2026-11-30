@@ -2166,6 +2166,17 @@ body.ptrout #view{opacity:.35;transition:opacity .16s ease}
 /* 22.11 нажатый столбик — остальные гаснут (как в ВБ Партнёрах) */
 .zch .zrow.pick .zc:not(.pk) .zb i{opacity:.32}.zch .zrow.pick .zc:not(.pk) .zb i.g{opacity:.25}.zch .zb i{transition:transform .38s cubic-bezier(.32,.72,0,1),opacity .2s}
 
+/* ── 30.11 Андрей («К», скрин шапки на Озоне): «вид странный вообще у этого блока и шапки» — на телефоне был один значок ВБ на оба кабинета
+   и голый значок Озона. Теперь три одинаковые кнопки, как «данные» рядом: свой значок сверху, подпись снизу (Каб 1 · Каб 2 · Озон) ── */
+@media (max-width:560px){
+  #kabSeg::before,html[data-mp="oz"] #kabSeg::before{content:none!important;display:none!important}
+  #kabSeg{align-self:center;height:38px;padding:2px;gap:1px}
+  #kabSeg button,#kabSeg button.ozb{flex-direction:column;justify-content:center;gap:2px;min-width:44px;height:34px;padding:0 5px!important;font-size:10.5px!important;font-weight:700;line-height:1;letter-spacing:-.01em}
+  #kabSeg .wbl,#kabSeg button.ozb .wbl{display:block!important;width:15px!important;height:15px!important;margin:0!important;vertical-align:0}
+  #kabSeg button.ozb .ozt{display:inline!important}
+}
+@media (max-width:385px){#kabSeg button,#kabSeg button.ozb{min-width:40px;padding:0 3px!important;font-size:10px!important}}
+
 </style>
 </head>
 <body>
@@ -2848,7 +2859,8 @@ const frzChip=id=>FRZ[id]?'<button class="chip press frz" type="button" data-act
 function vTov(){
   const ix=PI(),pp=PP(),a=kabAgg(ix),b=pp?kabAgg(pp):null,td=kabAgg([T]),rows=tovRows();
   const nW=K.rk.filter(r=>rkLive(r)).length;
-  const zc=ozOn()?'':zchBlock();   // «Заказы | Выкупы» — из кабинета ВБ; у Озона воронка карточки в листе товара   // 17.11 блок «Заказы | Выкупы» как в приложении ВБ (d_zch.js), встаёт сразу под «Данные на…»
+  const zc=zchBlock();   // 30.11 Андрей «дашборд уходит»: и на Озоне (d_zch.js zK)
+     // «Заказы | Выкупы» — из кабинета ВБ; у Озона воронка карточки в листе товара   // 17.11 блок «Заказы | Выкупы» как в приложении ВБ (d_zch.js), встаёт сразу под «Данные на…»
   let h=fresh();
   /* 17.11 Андрей (кадр плиток Каб 1): «Клики не надо, реклама руб не надо, нужно дрррк, дрр, продажи руб, и все» — три плитки вместо шести */
   h+=mpvBlock();   // 21.11 Андрей «Дашборд по всем МП добавь в рекламу на главной вверху» (d_mpv.js)
@@ -2914,7 +2926,7 @@ function akRows(){const q=S.q.toLowerCase(),out=[];
     if(f.length)out.push({t,L:f.sort(akSort),o:sum(t.o&&t.o.r,PI(30))})}
   return out.sort((x,y)=>y.o-x.o)}
 const akWhy=a=>{const s=String(a.st||'').replace(/^\s*(не\s+)?участвует\s*:?\s*/i,'');return s?s.charAt(0).toLowerCase()+s.slice(1):''};   // «Не участвует: стоит блокировка…» → причина
-const akSub=a=>isOz()?ozAkSub(a):jn(a.s<=D.today?'идёт до '+dm(a.e):'с завтра, до '+dm(a.e),a.avto?'автоакция':'',a.uch?'':esc(akWhy(a)));
+const akSub=a=>isOz()?ozAkSub(a):jn(a.s<=D.today?'идёт до '+dm(a.e):(a.s>dPlus(D.today,1)?'с '+dm(a.s):'с завтра')+', до '+dm(a.e),a.avto?'автоакция':'',a.uch?'':esc(akWhy(a)));
 function vAk(){const rows=akRows();let h=fresh(1);
   /* 14.11 Андрей: «снизу куча текста непонятного» — было шесть предложений про вход и выход; правило цены и так показано в расчёте «было → стало» по нажатию */
   h+=isOz()?'<div class="muted tnote" style="margin:0 3px 2px">Нажмите на акцию — войти по цене не выше предельной цены Озона или выйти. Наша цена при этом не меняется.</div>'
@@ -3976,7 +3988,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
       +aks.sort(akSort).map((x,i,a)=>{const lo=x.plan&&Math.round(P-x.plan)>=1,mm=   /* разница меньше рубля — не «ниже на 0 ₽ (−0%)» (кадр 14.11) */lo?m2(x.plan):null;if(mm!=null)anyM=true;
         return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
 }
-  {const akH=h;h=h0;const nI=aks.filter(x=>x.uch&&x.s<=D.today).length,nF=aks.filter(akFut).length,tx=(nI?'участвуем: '+nI:aks.length?'не участвуем':'акций нет')+(nF?(isOz()?' · скоро: ':' · с завтра: ')+nF:'');
+  {const akH=h;h=h0;const nI=aks.filter(x=>x.uch&&x.s<=D.today).length,nF=aks.filter(akFut).length,tx=(nI?'участвуем: '+nI:aks.length?'не участвуем':'акций нет')+(nF?' · скоро: '+nF:'');
    h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${S.akOpen?'▴':'▾'}</span></button>`+(S.akOpen?akH:''))}
   if(!isOz())h+=`<div class="acts ${K.bally?'x4':'x3'}"><button class="ab press${UPR?'':' nolk'}" type="button" data-act="price" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/></svg><b>Изменить цену</b><span>вниз — скидкой, вверх — ценой до скидки</span></button>
      <button class="ab press" type="button" data-act="notes" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M9 9h6M9 13h3"/></svg><b>Заметки</b><span>мои и из истории</span></button>
@@ -4227,7 +4239,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   /* 24.11 Андрей (кадр листа кампании, обвёл место между «Управление» и «Показатели кампании»): «тут раскрывающийся блок с акциями сюда перенеси» —
      «Цены и акции ВБ» товара (был под таблицей по дням) стоит здесь свёрнутой строкой, как «Управление»: в строке — участвуем ли сейчас и сколько с завтра */
   if(t&&t.pr){const A=(t.ak||[]).filter(akVis),nI=A.filter(x=>x.uch&&x.s<=D.today).length,nF=A.filter(akFut).length,
-      tx=(nI?'участвуем: '+nI:A.length?'не участвуем':'акций нет')+(nF?(isOz()?' · скоро: ':' · с завтра: ')+nF:''),cxa=[];for(let i=Math.max(0,T-Math.max(13,S.per-1));i<=T;i++)cxa.push(i);
+      tx=(nI?'участвуем: '+nI:A.length?'не участвуем':'акций нет')+(nF?' · скоро: '+nF:''),cxa=[];for(let i=Math.max(0,T-Math.max(13,S.per-1));i<=T;i++)cxa.push(i);
     h+=`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${S.akOpen?'▴':'▾'}</span></button>`+(S.akOpen?rkCenaAk(t,nm,cxa,e,1):'')}
   const zy=T>0?dr([T-1]):null,zy2=T>1?dr([T-2]):null,zp=dr(ix),zpp=dr(pp);
   h+=`<div class="hrw"><h3>Показатели кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
@@ -4606,9 +4618,12 @@ function zAll(){if(ZALLD===D&&ZALL)return ZALL;const src=[];for(const k of Objec
   ZALLD=D;ZALL={o,hm:b.hm,wd:b.wd,w0:b.w0,lt};return ZALL}
 /* 22.11 Андрей «да»: выкупы Маркета по часам (время выкупа примерно), Озона — по дням (dn: часа выкупа Озон не отдаёт) → у Озона выкупы только «Неделя» */
 function zPe(){const Z=zZ(),m=S.zcm==='v'&&Z&&Z.v?'v':'o';return (Z&&Z[m]&&Z[m].dn)||S.zcp==='w'?'w':'d'}
-function zZ(){const mp=zMp();return mp==='wb'?K.zch:mp==='all'?zAll():(D.mp&&D.mp[mp+'_z'])}
+/* 30.11 Андрей («К», скрин Озона): «дашборд уходит» при переключении на Озон — блок остаётся на всех площадках; ВБ в нём на Озоне — последний открытый кабинет ВБ */
+let ZWB=null;function zK(){if(S.kab!=='oz'){ZWB=S.kab;return K}return D.kab[ZWB]||D.kab[Object.keys(D.kab)[0]]}
+function zZ(){const mp=zMp();return mp==='wb'?zK().zch:mp==='all'?zAll():(D.mp&&D.mp[mp+'_z'])}
 function zAt(){const mp=zMp();return mp==='wb'?D.at.slice(11,16):((D.mp&&D.mp.at)||'').slice(11,16)}
-function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');const mp=zMp(),Z=zZ();if(mp==='wb'&&(!Z||!Z.o))return '';
+let ZKAB=null;   // 30.11: сменили площадку вверху — блок показывает её же (Озон → Озон, Каб 1/2 → ВБ); «Все» и «Маркет» внутри — по нажатию
+function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null&&ZKAB!==S.kab){S.zmp=S.kab==='oz'?'oz':'wb';RS.set('zmp',S.zmp)}ZKAB=S.kab;const mp=zMp(),Z=zZ();if(mp==='wb'&&(!Z||!Z.o))return '';
   const mps=seg('zmp',[['all','Все'],['wb',WBL+'ВБ'],['oz',OZL+'Озон'],['ym',YML+'Маркет']],mp,'sm');
   if(!Z||!Z.o)return `<div class="card zch zmpn"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',[['o','Заказы'],['v','Выкупы']],'o','sm')}${mps}</div><div class="muted zdt">Данных по площадке пока нет</div><div class="zbig"></div><div class="zcm"></div><div class="zwr"></div><div class="zrd"></div><div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],S.zcp==='w'?'w':'d','sm')}<span class="muted"></span></div></div>`;
   const m=S.zcm==='v'&&Z.v?'v':'o',p=zPe(),z=Z[m],dd=p==='d';
@@ -4684,7 +4699,7 @@ addEventListener('resize',zThumbs);
    Глаз прячет сумму (запоминается). */
 const ZSV_T='<a class="zsvt press" href="/unitka/"><span class="zsvi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 6v12M4.6 12h3.6" fill="none" stroke="#8df58b" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="12" r="5.6" fill="none" stroke="#8df58b" stroke-width="2.6"/><circle cx="19.8" cy="5.2" r="2" fill="#fff59d"/></svg></span><b>Юнитка</b></a><a class="zsvt press" href="/shov/"><span class="zsvi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="9.8" height="12.8" rx="2.7" fill="none" stroke="#cdaaff" stroke-opacity=".5" stroke-width="2.2" transform="rotate(-9 8.1 13.8)"/><rect x="10.9" y="3.8" width="9.8" height="12.8" rx="2.7" fill="#2a2046" stroke="#cdaaff" stroke-width="2.4" transform="rotate(8 15.8 10.2)"/><circle cx="12" cy="12.9" r="2" fill="#fff59d"/></svg></span><b>Склейки</b></a><a class="zsvt press" href="/shov/konkurenty/"><span class="zsvi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 19.4v-5M12 19.4V9.6M18.8 19.4v-3.2" fill="none" stroke="#ffb45e" stroke-width="3.6" stroke-linecap="round"/><circle cx="12" cy="4.6" r="2" fill="#fff59d"/></svg></span><b>Конкуренты</b></a><a class="zsvt press" href="/shov/zakupki/"><span class="zsvi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 5h2.3l2.4 9.8h9.5l1.9-7H6.6" fill="none" stroke="#86d2ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.4" cy="19" r="1.75" fill="#86d2ff"/><circle cx="16.5" cy="19" r="2" fill="#fff59d"/></svg></span><b>Закупки</b></a><a class="zsvt press" href="/shov/panel/"><span class="zsvi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 17.2 9 11.4l4.1 3.3 7-8.3" fill="none" stroke="#5ef2c4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.6 20.4h16.8" stroke="currentColor" stroke-opacity=".5" stroke-width="1.7" stroke-linecap="round"/><circle cx="20.1" cy="6.4" r="2" fill="#fff59d"/></svg></span><b>Панель</b></a>';
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.zbal .zeye');if(!b)return;S.zbh=!S.zbh;RS.set('zbh',S.zbh);const w=b.closest('.zbal');w.classList.toggle('hid',S.zbh);b.setAttribute('aria-pressed',String(!!S.zbh))});
-function zsvBlock(){const B=K.sbal;if(S.zbh===undefined)S.zbh=RS.get('zbh',false);
+function zsvBlock(){const K=zK(),B=K.sbal;if(S.zbh===undefined)S.zbh=RS.get('zbh',false);
   const eye='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="o" d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path class="x" d="M4 4l16 16"/></svg>';
   const bal=B&&B.c!=null?`<div class="card zbal${S.zbh?' hid':''}"><div class="zbr"><b class="num zbs"><span class="zbv">${f0(Math.round(B.c))} ₽</span><span class="zbm">••• ₽</span></b><button type="button" class="zeye press" aria-label="Скрыть или показать сумму" aria-pressed="${!!S.zbh}">${eye}</button></div>
     <div class="muted zbw num"><span class="zbv">${f0(Math.round(B.w||0))} ₽</span><span class="zbm">•••</span> можно вывести</div><div class="muted zbft">Баланс ${esc(K.name)} на ${esc((B.at||'').slice(11,16))}</div></div>`:'';
@@ -5718,7 +5733,7 @@ function calcPrice(P,Dc,target,dForce){const cur=P*(100-Dc)/100;
 function actPrice(nm,target,ak,out){if(!need())return;const t=TOV[nm];if(!t||!t.pr)return;const P=t.pr.p,Dc=t.pr.d,cur=t.pr.f;let dF=null,tg=target||Math.round(cur);
   const sppLast=(t.pd&&t.pd.length)?t.pd[t.pd.length-1][3]:null;
   /* 14.11 Андрей: «по акциям уточни, как будет делать… способ подъёма и снижения надо понимать» — вход и выход одним листом, способ словами */
-  sheet(()=>({t:ak?(out?'Выйти из акции ценой':'Войти в акцию ценой'):'Изменить цену',s:esc(t.art),h:`${ak?`<div class="note">«${esc(ak.name)}», ${ak.s<=D.today?'идёт до '+dm(ak.e):dm(ak.s)+'–'+dm(ak.e)}. Плановая цена ${rub(ak.plan)}. ${out?'Выйти — поднять цену выше плановой. Участие ВБ снимет сам.':'Войти — снизить цену до плановой. Участие ВБ отметит сам.'}</div>`:''}
+  sheet(()=>({t:ak?(out?'Выйти из акции ценой':'Войти в акцию ценой'):'Изменить цену',s:esc(t.art),h:`${ak?`<div class="note">«${esc(ak.name)}», ${ak.s<=D.today?'идёт до '+dm(ak.e):dm(ak.s)+'–'+dm(ak.e)}. Плановая цена ${rub(ak.plan)}. ${out?'Выйти — поднять цену выше плановой. Участие ВБ снимет сам.':'Войти — снизить цену до плановой. Участие ВБ отметит сам.'+(!isOz()&&ak.s>D.today?' Акция ещё не началась: цена снизится сразу, а не со старта акции.':'')}</div>`:''}
      <label class="fld"><span>Цена после скидки продавца, ₽ · сейчас ${rub2(cur)}</span><input class="inp num" id="pv" inputmode="numeric" value="${tg}"></label>
      <div id="pcalc"></div><div id="perr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Поставить цену')}${prHist(nm)}`,
      after:()=>{const up=()=>{const v=numv('pv');tg=v;const box=$('#pcalc'),ok0=isFinite(v)&&v>=1&&v===Math.round(v);
