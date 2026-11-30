@@ -478,6 +478,7 @@ mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
 .kv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .kv2 .k{box-shadow:none;background:var(--card);padding:11px 12px}
 .kv2 .k .kv{font-size:19px}
+.k.rek .lbl{display:flex;align-items:center;gap:2px}.k.rek .lbl .chev{width:13px;height:13px;opacity:.55;margin-left:auto}.k:not(.rek):not([data-sortgo]){cursor:default}
 .dl{margin:4px -16px -8px}
 .dl .li{display:flex;align-items:baseline;gap:10px;padding:9px 16px;position:relative;font-size:14.5px}
 .dl .li+.li::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
@@ -1234,7 +1235,8 @@ const pcm=m=>`<div><span>Маржа</span><b class="num ${m.profit<0?'dn':''}">$
 
 /* ───────── Сводка ───────── */
 const PART=[['cost','Себестоимость','--c1'],['comm','Комиссия','--c2'],['logi','Логистика','--c3'],['ads','Реклама','--c4'],['tax','Налог','--c5'],['ffd','ФФ и доукомплектовка','--c7'],['oth','Эквайринг, хранение','--bar2']];
-function kpi(l,val,sub,go,bad){return `<button class="k press${bad?' bad':''}"${go?` data-sortgo="${go}"`:''}><div class="lbl">${l}</div><div class="kv">${val}</div><div class="ks">${sub||''}</div></button>`}
+/* 30.11 Андрей: «только у меня кнопка ДРР активна и мог попасть в рекламе этот товар» — rek: адрес листа товара в «Рекламе» (rekHref), у входа финансов пусто */
+function kpi(l,val,sub,go,bad,rek){return `<button class="k press${bad?' bad':''}${rek?' rek':''}"${go?` data-sortgo="${go}"`:''}${rek?` data-rek="${rek}" title="Открыть товар в «Рекламе»"`:''}><div class="lbl">${l}${rek?CHEV:''}</div><div class="kv">${val}</div><div class="ks">${sub||''}</div></button>`}
 function cats(its){
   const by={};for(const it of its){const c=it.r.c||'Без категории';(by[c]||(by[c]={n:c,its:[]})).its.push(it)}
   const arr=Object.values(by);for(const c of arr){c.v=vsum(c.its.map(x=>x.v));c.p=vsum(c.its.map(x=>x.p));c.m=met(c.v);c.pm=met(c.p);c.pr=joinV(c.its);c.act=c.pr.filter(x=>act(x.v)).length}
@@ -1369,12 +1371,12 @@ const empty=()=>`<div class="empty"><b>За этот период данных �
 const GSORT=[['sales','Продажи'],['mProfit','Маржа %'],['profit','Маржа ₽'],['mNodrr','До ДРР %'],['drr','ДРР'],['pComm','Комиссия'],['ads','Реклама']];
 const sklNote=()=>`Склейка — карточки, которые площадка показывает одной: на ВБ общая карточка, на Озоне одна модель, на Маркете группа вариантов. Состав берётся из сервиса «Склейки»${D.skl_at?' (собран '+dstr(pd(D.skl_at))+')':''}.${joined()?' Когда площадки вместе, товары попадают в одну склейку, если их карточки склеены хотя бы на одной площадке.':''}`;
 function sklSort(arr){const key=S.gs,dir=S.gd;
-  return arr.slice().sort((a,b)=>{const x=gv(a,key),y=gv(b,key);if(!ok(x)&&!ok(y))return b.m.sales-a.m.sales;if(!ok(x))return 1;if(!ok(y))return -1;return (x-y)*dir||b.m.sales-a.m.sales})}
+  return arr.slice().sort(cmpK(key,dir,(a,b)=>b.m.sales-a.m.sales))}
 function sklRows(g,k){   // склейки периода в выбранном порядке, «Без склейки» — последней
   const live=sklsC(g,k).filter(sklLive);return sklSort(live.filter(s=>s.key!=='-')).concat(live.filter(s=>s.key==='-'))}
 const SKLOP=new Set();   // раскрытые склейки — на время открытой страницы
 function sklSub(s){   // товары склейки для раскрытия: с продажами в периоде или в прошлом, порядок — как выбран у склеек
-  const key=S.gs,dir=S.gd;return s.pr.filter(x=>act(x.v)||act(x.p)).sort((a,b)=>{const x=gv(a,key),y=gv(b,key);if(!ok(x)&&!ok(y))return b.m.sales-a.m.sales;if(!ok(x))return 1;if(!ok(y))return -1;return (x-y)*dir||b.m.sales-a.m.sales})}
+  const key=S.gs,dir=S.gd;return s.pr.filter(x=>act(x.v)||act(x.p)).sort(cmpK(key,dir,(a,b)=>b.m.sales-a.m.sales))}
 function sklTable(rows,g,k,T){
   const pk=prevK(g,k),pl=pk!=null?GP[g]:'',cols=colsNow(pl),tm=met(T.v),tp=met(T.p),mb=mob(),all=items(g,k);
   const tv=key=>key==='salesP'?tp.sales:key==='avgP'?tp.avg:key==='drrP'?tp.drr:key==='buy'?buyP(all):tm[key];
@@ -1458,9 +1460,16 @@ const tcell=(v,c,it)=>{   // ячейка: минус красным; ДРР и 
   if(z)cl=z===1?'g1':z===2?'w1':'b1';
   else if(key==='mNodrr'||key==='roi'||key==='pMarg'||key==='pVpdn'||key==='pBezHr')cl=ok(v)&&v<0?'b1':'';   // у остальных долей — только минус красным
   if(it&&it.p&&ok(v)&&(key==='drr'||key==='pComm'||key==='pLogi')){const pv=it.pm[key];if(ok(pv)&&v-pv>=(key==='drr'?.03:.02))ex='<i class="gr">▲</i>'}
-  return `<td${cl?` class="${cl}"`:''}>${FMT[c[2]](v)}${ex}</td>`};
+  const ns=!ok(v)&&it?noS(it,key):0;if(ns)cl='b1';   // продаж нет, расход есть — красным (см. noS)
+  return `<td${cl?` class="${cl}"`:''}>${ns<0?'минус':FMT[c[2]](v)}${ex}</td>`};
 const TNOTE='<div class="note" style="margin-top:8px">▲ у ДРР, комиссии и логистики — доля в продажах выросла к прошлому периоду. Красная строка под названием — за счёт чего товар в минусе: какие расходы у него выше среднего. Цвет у ДРР и маржи % — светофор: зелёный — норма (ДРР до 10%, у ВБ до 9%, маржа от 10%), жёлтый — на границе (ДРР до 15%, маржа выше нуля), красный — хуже.</div>';
 const buyP=rows=>{const b=buyOf(rows,S.g,curK());return b?b[0]/(b[0]+b[1]):null};   // % выкупа — как на листе «SKU»: считается по месяцам
+/* продаж нет, а расход есть (Андрей 30.11 «поле маржа должно быть таким же… а так он идёт по сортировке выше высоких»): доля не считается,
+   но в сортировке такой товар — худший (маржа −∞, ДРР и доли расходов +∞), а в ячейке — красным «минус» */
+const NOSV={mProfit:'profit',roi:'profit',mNodrr:'nodrr',pMarg:'marg',pVpdn:'vpdn',pBezHr:'bezHr'},NOSC={drr:'ads',pComm:'comm',pLogi:'logi',pCost:'cost',pFines:'fines'};
+const noS=(it,key)=>{const m=it&&it.m;if(!m||m.sales>0)return 0;if(NOSV[key])return m[NOSV[key]]<0?-1:0;if(NOSC[key])return m[NOSC[key]]>0?1:0;return 0};
+const sv=(it,key)=>{const v=gv(it,key);if(ok(v))return v;const n=noS(it,key);return n?n*Infinity:null};
+const cmpK=(key,dir,tie)=>(a,b)=>{const x=sv(a,key),y=sv(b,key),hx=x!=null,hy=y!=null;if(!hx&&!hy)return tie(a,b);if(!hx)return 1;if(!hy)return -1;return (x===y?0:(x-y)*dir)||b.m.sales-a.m.sales};
 const gv=(it,key)=>key==='salesP'?(it.p?it.pm.sales:null):key==='avgP'?(it.p?it.pm.avg:null):key==='drrP'?(it.p?it.pm.drr:null):key==='buy'?buyP(it.its||crd(it)):it.m[key];
 /* фото карточек (rows[].im ставит sostav.py из данных сервиса «Склейки»): маленькая копия с сервера площадки; не открылась — исходная, не открылась и она — место остаётся пустым */
 const imS=u=>u.indexOf('wbbasket.ru')>0?u.replace('/c246x328/','/tm/'):u.indexOf('ozone.ru')>0?u.replace(/\/wc\d+\//,'/wc100/'):u.indexOf('avatars.mds.yandex.net')>0?u.replace(/\/\d+x\d+$/,'/100x100'):u;
@@ -1479,7 +1488,7 @@ function filt(){   // категория и склейка — признаки 
   if(S.cat==='<0')its=its.filter(x=>x.m.profit<0);
   const q=S.q.trim().toLowerCase();if(q)its=its.filter(x=>hay(x).indexOf(q)>=0);
   const key=S.sort,dir=S.dir;
-  return its.slice().sort((a,b)=>{const x=gv(a,key),y=gv(b,key);if(!ok(x)&&!ok(y))return 0;if(!ok(x))return 1;if(!ok(y))return -1;return (x-y)*dir||b.m.sales-a.m.sales});
+  return its.slice().sort(cmpK(key,dir,()=>0));
 }
 function vProd(){
   const tbl=tblOn();
@@ -1618,14 +1627,18 @@ function vSpp(){
 }
 
 /* ───────── Год ───────── */
-const YR=[['qty','Продажи, шт','n','b'],['sales','Продажи, ₽','r','b'],['avg','Средний чек','r','p'],['cost','Себестоимость','r',''],['pcost','% себестоимости','p','p'],
+const YR=[['qty','Продажи, шт','n','b'],['sales','Продажи, ₽','r','b'],['svk','Самовыкупы и раздачи','r',''],['svkc','Себестоимость самовыкупов','r',''],['avg','Средний чек','r','p'],['cost','Себестоимость','r',''],['pcost','% себестоимости','p','p'],
   ['logi','Логистика','r',''],['plogi','% логистики','p','p'],['comm','Комиссия','r',''],['pcomm','% комиссии','p','p'],['acq','Эквайринг','r',''],
   ['marg','Маржинальный доход','r','b'],['pmarg','% рентабельности','p','p'],['ads','Реклама','r',''],['drr','ДРР','p','p'],['other','Прочие расходы площадки','r',''],
   ['gross','Валовая прибыль','r','b'],['pgross','% рентабельности','p','p'],['tax','Налог','r',''],['net','Чистая прибыль','r','b'],['pnet','% рентабельности','p','p'],['ozh','Ожидаем к оплате','r','b']];
 const YD={avg:['sales','qty'],pcost:['cost','sales'],plogi:['logi','sales'],pcomm:['comm','sales'],pmarg:['marg','sales'],drr:['ads','sales'],pgross:['gross','sales'],pnet:['net','sales']};
 function god(){
   const G=D.god||{},ms=mps().filter(mp=>G[mp]),o={};
-  for(const key of ['qty','sales','cost','logi','comm','acq','marg','ads','other','gross','tax','net','ozh'])o[key]=Array.from({length:12},(_,i)=>ms.reduce((a,mp)=>a+((G[mp][key]||[])[i]||0),0));
+  for(const key of ['qty','sales','cost','logi','comm','acq','marg','ads','other','gross','tax','net','ozh','svk','svkc','self'])o[key]=Array.from({length:12},(_,i)=>ms.reduce((a,mp)=>a+((G[mp][key]||[])[i]||0),0));
+  /* 01.12 встреча 30.11 п.19: «Самовыкупы» — из таблицы финансиста (не с листа панели); строки без площадки — только во «Все площадки».
+     Отметка ячейки: совпало ли с тем, что стоит в строке «Самовыкупы» листа «Год» панели (ставит финансист руками). */
+  const sn=S.mp==='all'&&D.svk_net?D.svk_net:null;if(sn){o.svk=o.svk.map((v,i)=>v+((sn.s||[])[i]||0));o.svkc=o.svkc.map((v,i)=>v+((sn.c||[])[i]||0))}
+  o.svkEst=ms.some(mp=>G[mp].svk);o.svkSv=Array.from({length:12},(_,i)=>!o.svkEst||(!o.svk[i]&&!o.self[i])?0:Math.abs(o.svk[i]-o.self[i])<=1?1:-1);
   /* 28.11 «прочие расходы площадки» по статьям листа «Год» (sbor.god_prochie); одинаковые названия площадок — одной строкой */
   const oth=new Map();for(const mp of ms)for(const [n,v] of (G[mp].oth||[])){const k=n.toLowerCase().replace(/ё/g,'е');let x=oth.get(k);if(!x){x={n,v:Array(12).fill(0),mp:[]};oth.set(k,x)}v.forEach((y,i)=>x.v[i]+=y||0);if(!x.mp.includes(mp))x.mp.push(mp)}
   /* 28.11 «ожидаем к оплате» («ДЗ для Баланса»): сверенные с отчётами площадок месяцы — общие у выбранных площадок */
@@ -1645,20 +1658,21 @@ function vYear(){
 <div class="sub"><span>валовая <b class="num">${fm(tot('gross'))}</b> · ${fp(tot('pgross'))}</span><span>чистая <b class="num ${tot('net')<0?'dn':''}">${fm(tot('net'))}</b> · ${fp(tot('pnet'))}</span><span>ДРР <b class="num">${fp(tot('drr'))}</b></span></div>
 ${bars('yc','m',ser,FMT[yf[2]]===fr?fm:FMT[yf[2]],mcur,false)}
 <div class="pills" style="margin-top:10px">${[['sales','Продажи'],['gross','Валовая'],['net','Чистая'],['ads','Реклама'],['drr','ДРР'],['pgross','% валовой'],['pnet','% чистой'],['qty','Штуки']].map(x=>`<button class="pill${x[0]===ym?' on':''}" data-ym="${x[0]}">${x[1]}</button>`).join('')}</div></div>
-<div class="card"><h3 class="ct">Что здесь</h3><div class="lbl" style="line-height:1.5">Счёт года с листа «Год» панели. Валовая прибыль здесь — до налога и без услуг ФФ и доукомплектовки, зато с расходами магазина: подписки, хранение, штрафы, приёмка. В «Сводке» прибыль считается по товарам, как на листе «SKU»: уже за вычетом налога, ФФ и доукомплектовки. Поэтому цифры прибыли там и тут разные; продажи здесь — без самовыкупов.${o.ozhEst?' «Ожидаем к оплате» — из «Учёта сделок» (лист «ДЗ для Баланса»): сколько площадка должна перечислить за месяц по своим отчётам. ✓ — месяц сверен с отчётами из кабинетов до рубля.':''}${S.kab?' Кабинет здесь не делится — лист «Год» общий на ВБ.':''}</div></div></div>
+<div class="card"><h3 class="ct">Что здесь</h3><div class="lbl" style="line-height:1.5">Счёт года с листа «Год» панели. Валовая прибыль здесь — до налога и без услуг ФФ и доукомплектовки, зато с расходами магазина: подписки, хранение, штрафы, приёмка. В «Сводке» прибыль считается по товарам, как на листе «SKU»: уже за вычетом налога, ФФ и доукомплектовки. Поэтому цифры прибыли там и тут разные; продажи здесь — без самовыкупов.${o.ozhEst?' «Ожидаем к оплате» — из «Учёта сделок» (лист «ДЗ для Баланса»): сколько площадка должна перечислить за месяц по своим отчётам. ✓ — месяц сверен с отчётами из кабинетов до рубля.':''}${o.svkEst?' «Самовыкупы и раздачи» и их себестоимость — из таблицы самовыкупов финансиста (себестоимость — только самовыкупов, без раздач), сама строка панели больше не нужна: ✓ — совпало с тем, что стоит в листе «Год», ! — расходится (наведите — что в листе)'+(S.mp==='all'&&D.svk_net&&D.svk_net.s.some(x=>x)?'; строки без площадки в таблице (в основном январь–апрель) входят только сюда, во «Все площадки».':'.'):''}${S.kab?' Кабинет здесь не делится — лист «Год» общий на ВБ.':''}</div></div></div>
 ${small?'<div class="cnt" style="margin-top:14px">Таблица — в тысячах рублей, средний чек — в рублях. Листается вбок, свежий месяц справа.</div>':''}
 <div class="tw" id="ytw" style="margin-top:${small?0:12}px"><table class="tb yt"><thead><tr><th>Показатель</th>${Array.from({length:upto},(_,i)=>`<th class="${i+1===mcur?'cur':''}">${MON3[i]}</th>`).join('')}<th>Год</th></tr></thead>
-<tbody>${YR.map(r=>{const isO=r[0]==='other'&&o.oth.length,open=isO&&S.yoth!==0;
-  return `<tr class="${r[3]}${r[3]!=='p'&&YR[YR.indexOf(r)+1]&&YR[YR.indexOf(r)+1][3]==='p'?' s':''}"${isO?' id="yOth"':''}><td${isO?` class="ytg" data-yoth="1" title="${open?'Свернуть':'Показать по статьям'}"`:''}>${r[1]}${isO?`<i>${open?'▾':'▸'}</i>`:''}</td>${Array.from({length:upto},(_,i)=>{const v=val(r[0],i);const sv=r[0]==='ozh'?o.ozhSv[i]:0;return `<td class="${i+1===mcur?'cur ':''}${(r[0]==='gross'||r[0]==='net'||r[0]==='marg')&&v<0||sv<0?'b1':''}"${sv?` title="${sv>0?'сверено с отчётами площадок до рубля':'не сходится с отчётами площадок'}"`:''}>${yfmt(r)(v)}${sv>0?'<i class="ysv">✓</i>':sv<0?'<i class="ysv">!</i>':''}</td>`}).join('')}<td class="${(r[0]==='gross'||r[0]==='net')&&tot(r[0])<0?'b1':''}">${yfmt(r)(tot(r[0]))}</td></tr>`
+<tbody>${YR.filter(r=>(r[0]!=='svk'&&r[0]!=='svkc')||o.svkEst).map(r=>{const isO=r[0]==='other'&&o.oth.length,open=isO&&S.yoth!==0;
+  return `<tr class="${r[3]}${r[3]!=='p'&&YR[YR.indexOf(r)+1]&&YR[YR.indexOf(r)+1][3]==='p'?' s':''}"${isO?' id="yOth"':''}><td${isO?` class="ytg" data-yoth="1" title="${open?'Свернуть':'Показать по статьям'}"`:''}>${r[1]}${isO?`<i>${open?'▾':'▸'}</i>`:''}</td>${Array.from({length:upto},(_,i)=>{const v=val(r[0],i);const sv=r[0]==='ozh'?o.ozhSv[i]:r[0]==='svk'?o.svkSv[i]:0;return `<td class="${i+1===mcur?'cur ':''}${(r[0]==='gross'||r[0]==='net'||r[0]==='marg')&&v<0||sv<0?'b1':''}"${sv?` title="${r[0]==='svk'?(sv>0?'совпадает со строкой «Самовыкупы» листа «Год» панели':'в листе «Год» панели: '+fr(o.self[i])):sv>0?'сверено с отчётами площадок до рубля':'не сходится с отчётами площадок'}"`:''}>${yfmt(r)(v)}${sv>0?'<i class="ysv">✓</i>':sv<0?'<i class="ysv">!</i>':''}</td>`}).join('')}<td class="${(r[0]==='gross'||r[0]==='net')&&tot(r[0])<0?'b1':''}">${yfmt(r)(tot(r[0]))}</td></tr>`
    +(open?o.oth.map(x=>`<tr class="oth" data-oth="${esc(x.n)}"><td>${esc(x.n)}${S.mp==='all'&&ms.length>1?' · '+x.mp.map(m=>MPN[m]).join(', '):''}</td>${Array.from({length:upto},(_,i)=>`<td class="${i+1===mcur?'cur':''}">${yfmt(r)(x.v[i])}</td>`).join('')}<td>${yfmt(r)(x.v.slice(0,upto).reduce((a,b)=>a+b,0))}</td></tr>`).join(''):'')}).join('')}</tbody></table></div>${foot()}`;
 }
 
 /* ───────── листы товара и склейки: карточка площадки, товар на всех площадках, склейка ───────── */
-function kv4(m,dl,g,k){return `<div class="kv2">
+function rekHref(rows){if(ROLE==='fin')return '';const ids=[...new Set(rows.filter(x=>x.mp==='wb'&&x.r&&x.r.id).map(x=>String(x.r.id)))];return ids.length===1?'../reklama/#nm='+ids[0]:''}
+function kv4(m,dl,g,k,rek){return `<div class="kv2">
 ${kpi('Продажи · '+plabel(g,k),`<span class="num">${fm(m.sales)}</span>`,`<b class="num">${fq(m.units)}</b> шт ${chip(dl)}`)}
-${kpi('До ДРР',`<span class="num">${fm(m.nodrr)}</span>`,`<b class="num">${fp(m.mNodrr)}</b> прибыль без рекламы`,'',m.nodrr<0)}
+${kpi('До ДРР',`<span class="num">${fm(m.nodrr)}</span>`,`<b class="num">${fp(m.mNodrr)}</b> прибыль без рекламы`,'',m.nodrr<0,rek)}
 ${kpi('Маржа',`<span class="num">${fm(m.profit)}</span>`,`<b class="num">${fp(m.mProfit)}</b> итог, с налогом`,'',m.profit<0)}
-${kpi('ДРР',`<span class="num">${fp(m.drr)}</span>`,`реклама <b class="num">${fm(m.ads)}</b>`)}</div>`}
+${kpi('ДРР',`<span class="num">${fp(m.drr)}</span>`,`реклама <b class="num">${fm(m.ads)}</b>`,'',false,rek)}</div>`}
 function dynCard(g,k,vOf){if(g==='y')return '';const ser=serie(g,S.pm||'sales',vOf),cmr=CM.find(x=>x[0]===(S.pm||'sales'))||CM[0];
   return `<div class="card"><h3 class="ct">Динамика</h3>${bars('pch',g,ser,cmr[3],k,false)}<div class="pills" style="margin-top:10px">${CM.map(x=>`<button class="pill${x[0]===(S.pm||'sales')?' on':''}" data-pm="${x[0]}">${x[1]}</button>`).join('')}</div></div>`}
 function mlist(m,pm,g,pk,o){   // все показатели листа SKU; o.mps — чьи строки внутри (у ВБ хранение и штрафы, у Озона и ЯМ эквайринг), o.buy — [выкуплено, не выкуплено]
@@ -1701,7 +1715,7 @@ function prodSheet(mp,i){
   // тот же товар на других площадках и в других карточках — по справочнику товаров (код МойСклада), не по названию
   const P=TOV[r._k],same=P?P.rows.filter(x=>!(x.mp===mp&&x.i===i)).map(x=>({o:x.mp,j:x.i,x:D.mp[x.mp].rows[x.i],mm:met(aggr(x.mp,g,k)[x.i])})):[];
   return {h:`<h2>${mpi(mp)}${esc(r.a)}<small>${[MPN[mp],kabT(r,mp),esc(r.c),naprOf(r.c)!==r.c?esc(naprOf(r.c)):''].filter(Boolean).join(' · ')}${r.ms?'<br>МойСклад: '+esc(r.ms):''}</small></h2>`,
-  b:`${kv4(m,itDelta(it,g,k,fS),g,k)}
+  b:`${kv4(m,itDelta(it,g,k,fS),g,k,rekHref([it]))}
 ${rubCard(m,pm,g,k,pk)}
 ${dynCard(g,k,kk=>aggr(mp,g,kk)[i])}
 ${mlist(m,pm,g,pk,{mps:[mp],buy:buyOf([{mp,i}],g,k)})}
@@ -1724,7 +1738,7 @@ function tovSheet(key){
   const bl=P.mps.map(mp=>{const xs=its.filter(x=>x.mp===mp).sort((a,b)=>b.m.sales-a.m.sales);if(xs.length<2)return xs.map(x=>crow(x)).join('');const mm=met(vsum(xs.map(x=>x.v)));
     return `<div class="row sum"><div class="nm"><b>${mpi(mp)}${MPN[mp]}</b><small>${plr(xs.length,W_KAR)} · ${fp(Math.max(0,mm.sales)/tot)} продаж · ДРР ${fp(mm.drr)}</small></div><div class="rv"><b class="num">${fm(mm.sales)}</b><small class="num ${mm.profit<0?'dn':''}">${fm(mm.profit)} · ${fp(mm.mProfit)}</small></div></div>`+xs.map(x=>crow(x,1)).join('')}).join('');
   return {h:`<h2>${P.mps.map(mpi).join('')}${esc(P.t)}<small>${[plr(its.length,W_KAR)+': '+P.mps.map(x=>MPN[x]).join(', '),esc(r0.c),naprOf(r0.c)!==r0.c?esc(naprOf(r0.c)):''].filter(Boolean).join(' · ')}${P.ms?'<br>МойСклад: '+esc(P.ms):''}</small></h2>`,
-  b:`${kv4(m,setDelta(its,g,k,fS),g,k)}
+  b:`${kv4(m,setDelta(its,g,k,fS),g,k,rekHref(its))}
 <div class="card"><h3 class="ct">По площадкам <small>карточки этого товара</small></h3><div class="rows">${bl}</div>${none.length?`<div class="note" style="margin-top:16px">За этот период в панели нет данных: ${none.join(', ')}.</div>`:''}</div>
 ${rubCard(m,pm,g,k,pk)}
 ${dynCard(g,k,kk=>setV(P.rows,g,kk))}
@@ -1742,7 +1756,7 @@ function sklBody(key){
   const how=s.gs&&s.gs.length?`<div class="card"><h3 class="ct">Как склеено на площадках</h3><div class="rows">${s.gs.map(([mp,gi])=>{const x=((D.mp[mp]||{}).skl||[])[gi];
     return x?`<div class="row sum"><div class="nm"><b>${mpi(mp)}${esc(x.t)}</b><small>${MPN[mp]}${x.k?' · Каб '+x.k:''} · в кабинете ${plr(x.n,W_KAR)}</small></div></div>`:''}).join('')}</div></div>`:'';
   return {h:`<h2>${S.mp==='all'&&!none?s.mps.map(mpi).join(''):''}${esc(s.t)}<small>${none?'Товары, которые ни с чем не склеены':'Склейка'+(s.gs?' · общая для площадок':s.k?' · ВБ Каб '+s.k:s.mps.length===1?' · '+MPN[s.mps[0]]:'')} · ${plr(cnt,W_TOV)}${s.act<cnt?', с продажами '+s.act:''}</small></h2>`,
-  b:`${kv4(m,setDelta(rows,g,k,fS),g,k)}
+  b:`${kv4(m,setDelta(rows,g,k,fS),g,k,rekHref(rows))}
 <div class="card"><h3 class="ct">${none?'Товары':'Товары в склейке'} <button class="more" data-sklgo="${esc(key)}">Все столбцы</button></h3>${pr.length?`<div class="rows">${pr.slice(0,40).map(prow).join('')}${pr.length>40?`<button class="row" data-sklgo="${esc(key)}"><div class="nm"><b style="color:var(--acc);font-weight:600">Ещё ${pr.length-40} — открыть в «Товарах»</b></div>${CHEV}</button>`:''}</div>`:'<div class="lbl" style="margin-top:6px">За этот период продаж не было.</div>'}</div>
 ${bym}
 ${rubCard(m,pm,g,k,pk)}
@@ -1880,6 +1894,7 @@ document.addEventListener('click',e=>{
   if((b=t.closest('[data-pm]'))){S.pm=b.dataset.pm;reopen();return}
   if((b=t.closest('[data-ym]'))){S.ym=b.dataset.ym;render(true);return}
   if((b=t.closest('[data-yoth]'))){S.yoth=S.yoth===0?1:0;render(true);return}   // 28.11 прочие расходы по статьям — свернуть / развернуть
+  if((b=t.closest('[data-rek]'))){location.href=b.dataset.rek;return}   // 30.11 плитки ДРР → лист товара в «Рекламе» (только свой вход)
   if((b=t.closest('[data-sortgo]'))){const key=b.dataset.sortgo;S.sort=key;S.dir=(key==='drr'||key==='pComm'||key==='pLogi')?-1:-1;S.cat='';S.skl='';PS.set('sort',key);PS.set('dir',S.dir);list.n=60;go('prod');return}
   if((b=t.closest('[data-sort]'))){const key=b.dataset.sort;if(key==='name')return;if(S.sort===key)S.dir=-S.dir;else{S.sort=key;S.dir=-1}PS.set('sort',key);PS.set('dir',S.dir);list.n=60;render(true);return}
   if(t.closest('#catBtn')){catSheet();return}
