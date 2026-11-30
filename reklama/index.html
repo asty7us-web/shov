@@ -2872,7 +2872,7 @@ function vTov(){
    <div class="tile"><div class="l">ДРР РК</div><div class="v num ${dcls(a.drrk)}">${isFinite(a.drrk)?pc(a.drrk):'нет зак.'}</div><div class="d">${b&&isFinite(a.drrk)&&isFinite(b.drrk)?delta(a.drrk,b.drrk,1):'к заказам с рекламы'}</div></div>
    <div class="tile"><div class="l">Заказы, ₽</div><div class="v num">${kr(a.or)} <small>₽</small></div><div class="d">${jn(f0(a.oq)+' шт',b?delta(a.or,b.or):'')}</div></div></div>`;
   const memo={};const gm=i=>memo[i]||(memo[i]=kabAgg([i])),cm=['drr','s','or'].includes(S.chm)?S.chm:'drr';
-  h+=`<div class="card" style="margin-top:10px"><div class="hrw" style="margin:0 0 8px"><h3 class="h3wb">${MPL()}${esc(K.name)} по дням</h3>${seg('chm',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],cm,'sm')}</div>${dayChart(gm,cm)}</div>`+dayTbl('kab',PIc(),gm);   // 14.11 Андрей 06:40: «…табличного типа, как в Марпле» — те же дни, что у гистограммы
+  h+=`<div class="card" style="margin-top:10px"><div class="hrw" style="margin:0 0 8px"><h3 class="h3wb">${MPL()}${esc(K.name)} по дням</h3>${seg('chm',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],cm,'sm')}</div>${dayChart(gm,cm)}</div>`+dayTbl('kab',PIc(),gm,typeof znSpl==='function'?znSpl(K.rk.map(r=>[r,null])):null);   // 14.11 Андрей 06:40: «…табличного типа, как в Марпле» — те же дни, что у гистограммы
   h+=`<div class="hrw"><h3>Товары · ${rows.length}</h3>${frzChip('tov')}${viewSeg('view',S.view)}<button class="chip press" type="button" data-act="only" aria-pressed="${S.only}">${S.only?'С рекламой':'Все товары'}</button><button class="chip press" type="button" data-act="ostf" aria-pressed="${S.ost}">${S.ost?'С остатками':'Любые остатки'}</button>
       ${S.view==='cards'?seg('sort',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],S.sort,'sm'):tblBtn('tov')}</div>`;
   h+=ozSigBar(tovRows(1));   // 29.11 Маркетолог К: сигналы Озона как у ALIP AI (d_ozsig.js)
@@ -3307,6 +3307,19 @@ const DCOLS=[
     h:x=>x.sub&&x.or==null?(x.sp==null?'—':f0(x.sp)+'<small>с рекламы</small>'):x.or==null?'—':f0(x.or)})];
 /* 15.11 Андрей «в марпла можно было раскрыть … по смешанным кампаниям откуда поиск, рек»: spl(i) → {p: поиск, r: рекомендации} — строка дня раскрывается
    двумя строками под ней (нажатие по строке); поиск — статистика кластеров, рекомендации — остальное, по расчёту */
+/* 01.12 Андрей (кадр листа товара «По дням таблицей»): «чтобы в товаре открывалось при нажатии как в марпла показывало поиск полки» — зоны показа ВБ
+   для товара, склейки и кабинета. Зоны ВБ есть только по кампании целиком (r.zn, Каб 1). pairs — [[кампания, nm]] (nm null — вся кампания):
+   доля товара в зоне — по каждому показателю отдельно (его показы к показам кампании, его заказы к её заказам), так строки зон в сумме = строке дня;
+   кампании без зон и то, что зоны не покрыли, — строкой «без раскладки» */
+function znSpl(pairs){if((typeof isOz==='function'&&isOz())||!pairs.some(p=>p[0]&&p[0].zn))return null;const KS=['v','c','a','q','s','sp'];let dol=0;
+  const f=i=>{const o={},add=(w,k,v)=>{if(!v)return;const z=o[w]||(o[w]={v:0,c:0,a:0,q:0,s:0,sp:0});z[k]+=v};
+    for(const [r,nm] of pairs){if(!r)continue;const me=nm==null?rkAll(r,[i]):rkAgg(r,nm,[i]);if(!KS.some(k=>me[k]))continue;
+      if(!r.zn){for(const k of KS)add('x',k,me[k]);continue}
+      for(const k of KS){let tot=0;for(const w in r.zn){const z=r.zn[w];tot+=z[k]?z[k][i]||0:0}
+        if(!tot){add('x',k,me[k]);continue}const m=(me[k]||0)/tot;if(nm!=null&&Math.abs(m-1)>1e-6&&me[k])dol=1;
+        for(const w in r.zn){const z=r.zn[w];add(w,k,(z[k]?z[k][i]||0:0)*m)}}}
+    for(const w in o)for(const k of KS)o[w][k]=k==='s'?Math.round(100*o[w][k])/100:Math.round(o[w][k]*10)/10;return o};
+  f.real=1;Object.defineProperty(f,'note',{get:()=>dol?' Часть цифр по зонам — по расчёту: в кампании есть заказы или показы других товаров, здесь — доля этого товара.':''});return f}
 function dayTbl(kind,ix,get,spl){const id='d_'+kind;if(!TBL[id])TBL[id]={sort:['d',-1],cols:DCOLS};
   const R=ix.map(i=>dRow(i,get(i))),tt={};
   for(const k of DFL){let s=null;for(const r of R)if(r[k]!=null)s=(s||0)+r[k];tt[k]=s}
@@ -3314,12 +3327,12 @@ function dayTbl(kind,ix,get,spl){const id='d_'+kind;if(!TBL[id])TBL[id]={sort:['
   let rows=[tot].concat(tblSort(id,R));
   /* 17.11 Андрей «зоны показа в каждой рк … как в марпла при нажатии на каждую дату»: spl(i) → {p: поиск, k: каталог, r: рекомендации} — зоны ВБ (zony.py);
      у spl.real нет — прежний расчёт (поиск по кластерам, рекомендации — остальное) */
-  const ZL=[['p','поиск'],['k','каталог'],['r','рекомендации']];
+  const ZL=[['p','поиск'],['k','каталог'],['r','полки'],['x','без раскладки']];   // 01.12 Андрей «поиск полки, как в марпла»: рекомендации = полки
   if(spl){const ex=S.dtx||(S.dtx=new Set()),ss=L=>{const o={};for(const s of L)if(s)for(const w in s){o[w]=o[w]||{};for(const k in s[w])if(s[w][k]!=null)o[w][k]=(o[w][k]||0)+s[w][k]}return o};
     rows=rows.flatMap(x=>{const s=x.tot?ss(ix.map(spl)):spl(x.i);if(!s||!ZL.some(([w])=>s[w]))return [x];const k=kind+'|'+(x.tot?-1:x.i);x.ex=k;x.op=ex.has(k);
       return x.op?[x].concat(ZL.filter(([w])=>s[w]&&(!spl.real||s[w].v||s[w].s)).map(([w,l])=>Object.assign(dRow(x.i,s[w]),{sub:l,tot:x.tot}))):[x]})}
   const at=x=>x.sub?'class="dsub"':(x.ex?`data-act="dtx" data-k="${x.ex}" `:'')+(x.tot?'class="dtot'+(x.ex?' dex':'')+'"':'class="dtr'+(x.ex?' dex':'')+'"');
-  return `<div class="hrw dth"><h3>По дням таблицей</h3>${tblBtn(id)}</div>`+tblHtml(id,rows,at,'dtw')+(spl?'<div class="muted tnote">'+(spl.real?'Нажмите на день — раскроется по зонам показа: поиск, каталог, рекомендации. Цифры ВБ.'+(spl.note||''):'Нажмите на день — раскроется: поиск и рекомендации. Поиск — по статистике запросов, рекомендации — остальное, по расчёту.')+'</div>':'')}
+  return `<div class="hrw dth"><h3>По дням таблицей</h3>${tblBtn(id)}</div>`+tblHtml(id,rows,at,'dtw')+(spl?'<div class="muted tnote">'+(spl.real?'Нажмите на день — раскроется по зонам показа: поиск, каталог, полки (рекомендации). Цифры ВБ.'+(spl.note||''):'Нажмите на день — раскроется: поиск и полки (рекомендации). Поиск — по статистике запросов, полки — остальное, по расчёту.')+'</div>':'')}
 
 /* ───────── Склейки ───────── */
 function sklAgg(L,ix){const a={s:0,or:0,oq:0,q:0,c:0,v:0,sp:0,a:0};for(const t of L){const x=pAgg(t,ix);a.s+=x.s;a.or+=x.or;a.oq+=x.oq;a.q+=x.q;a.c+=x.c;a.v+=x.v;a.sp+=x.sp;a.a+=x.a}   // a — корзины (для таблицы по дням)
@@ -3399,7 +3412,7 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
   h+=`<div class="tiles t3" style="margin-top:10px"><div class="tile"><div class="l">Реклама на 1 заказ</div><div class="v num">${a.cpa==null?'—':rub(a.cpa)}</div><div class="d">реклама ÷ все заказы</div></div>
     <div class="tile"><div class="l">Заказы без рекламы</div><div class="v num">${f0(g.bez)} <small>шт</small></div><div class="d">товары, на которые не тратились</div></div>
     <div class="tile"><div class="l">Сегодня</div><div class="v num">${rub(td.s)}</div><div class="d">заказы ${f0(td.oq)} шт</div></div></div>`;
-  h+='<div class="hrw"><h3>Склейка по дням: ДРР и заказы</h3></div>'+drrChart(cx,gm)+CHLGf()+dayTbl('skl',cx,gm);   // 14.11 Андрей 06:40: таблица по дням, как в Марпле
+  h+='<div class="hrw"><h3>Склейка по дням: ДРР и заказы</h3></div>'+drrChart(cx,gm)+CHLGf()+dayTbl('skl',cx,gm,znSpl(L.flatMap(t=>t.rk.map(id=>[RK[id],t.nm]))));   // 14.11 Андрей 06:40: таблица по дням, как в Марпле
   const W=[];for(const t of L)for(const r of wrk(t))W.push([r,t.nm]);
   if(W.length)h+=`<div class="hrw"><h3>Работающие кампании склейки · ${W.length}</h3></div><div class="rows" data-rctx="${W.map(z=>z[0].id+'|'+z[1]).join(',')}">`+W.map(z=>rkRow(z[0],z[1],ix,1)).join('')+'</div>';
   return {t:sklName(g),s:jn('склейка',esc(g.top.subj||''),g.L.length+' товаров',esc(K.name)),h}})}
@@ -3963,7 +3976,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   h+=prodRk(t,nm,ix,pp,a,W,P,rctx);
   /* 14.11 Андрей: «помимо представленности статистика в гистограммах надо еще показать табличного типа как в марпле» — таблица по дням под гистограммой
      (dayTbl пишет сосед в d_tabl.js: свои столбцы и сортировка) */
-  if(typeof dayTbl==='function')h+=dayTbl('tov',cx,i=>{const x=gm(i);return {v:x.v,c:x.c,a:x.a,q:x.q,s:x.s,sp:x.sp,or:x.or,oq:x.oq}});
+  if(typeof dayTbl==='function')h+=dayTbl('tov',cx,i=>{const x=gm(i);return {v:x.v,c:x.c,a:x.a,q:x.q,s:x.s,sp:x.sp,or:x.or,oq:x.oq}},typeof znSpl==='function'?znSpl(t.rk.map(id=>[RK[id],nm])):null);   // 01.12: день раскрывается на поиск / каталог / полки
   h+=otzBlock(t);   // 15.11 Андрей «ни в рк ни в товаре не наблюдаю ситуацию с отзывами»
   h+=chgNtBlock(nm,0);   // 15.11 Андрей «наружу тогда давай вместе»: правки и заметки товара одним списком, как в кампании
   const sk=t.imt?K.tov.filter(z=>z.imt===t.imt):[];
