@@ -646,9 +646,10 @@ function events(){
     if(p.ch.d!=null&&p.ch.d!==x.d){if(!x.o_d)x.o_d=x.d;x.d=p.ch.d}
     if(p.ch.kop!=null&&p.ch.kop!==x.kop){if(x.o_kop==null)x.o_kop=x.kop;x.kop=p.ch.kop}
     if(p.ch.cat!=null&&p.ch.cat!==x.cat&&!x.o_cat)x.o_cat=x.cat;
+    if(p.ch.t&&p.ch.t!==x.t){if(!x.o_t)x.o_t=x.t;x.t=p.ch.t}if(x.o_t&&x.o_t===x.t)delete x.o_t;
     for(const k of ['paid','note','off','cat'])if(k in p.ch)x[k]=p.ch[k];
     if(x.o_cat&&x.o_cat===x.cat)delete x.o_cat;
-    if(p.ch.vernut){delete x.paid;delete x.off;delete x.note;if(x.o_cat){x.cat=x.o_cat;delete x.o_cat}if(x.o_d){x.d=x.o_d;delete x.o_d}if(x.o_kop!=null){x.kop=x.o_kop;delete x.o_kop}}
+    if(p.ch.vernut){delete x.paid;delete x.off;delete x.note;if(x.o_cat){x.cat=x.o_cat;delete x.o_cat}if(x.o_d){x.d=x.o_d;delete x.o_d}if(x.o_kop!=null){x.kop=x.o_kop;delete x.o_kop}if(x.o_t){x.t=x.o_t;delete x.o_t}}
   }
   E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.kind==='in'?-1:1)-(b.kind==='in'?-1:1)||b.kop-a.kop);
   return E}
@@ -961,6 +962,7 @@ function evSheet(id){
   if(x.nalog)kv.push('<span>Налог</span><b>'+esc(x.nalog)+'</b>');
   if(x.o_d)kv.push('<span>Было</span><b>'+dlw(x.o_d)+'</b>');
   if(x.o_kop!=null)kv.push('<span>Сумма была</span><b class="num">'+rub(x.o_kop)+'</b>');
+  if(x.o_t)kv.push('<span>Название было</span><b>'+esc(x.o_t)+'</b>');
   if(x.o_cat)kv.push('<span>Статья была</span><b>'+esc(KN()[x.o_cat]||x.o_cat)+'</b>');
   const cats=x.kind==='out'?['kredit','nalog','zakup','dolg','zp','ff','prodv','servis','prochee']:[];let nc=x.cat;
   if(x.kto)kv.push('<span>Правил</span><b>'+esc(x.kto)+(x.kogda?', '+esc(x.kogda):'')+'</b>');
@@ -972,26 +974,27 @@ function evSheet(id){
       (np&&x.kind==='out'?'<button type="button" data-d="'+np.d+'">к приходу '+dl(np.d)+'</button>':'')+
       (x.d!==D.today?'<button type="button" data-d="'+D.today+'">на сегодня</button>':'')+'</div>'+
       '<div class="row2" style="margin-top:9px"><input class="inp" id="nd" type="date" value="'+x.d+'"></div></div>'+
+    '<div class="grp"><div class="gl">Название</div><input class="inp" id="nt" maxlength="90" value="'+esc(x.t)+'"></div>'+
     '<div class="grp"><div class="gl">Сумма, ₽</div><input class="inp num" id="nk" inputmode="decimal" value="'+Math.round(x.kop/100)+'"></div>'+
     (cats.length?'<div class="grp"><div class="gl">Статья</div><div class="qk" id="ec">'+cats.map(k=>'<button type="button" data-c="'+k+'" class="'+(k===x.cat?'on':'')+'"><span class="dot" style="background:'+KC[k]+';margin-right:6px"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div></div>':'')+
     '<div class="grp"><div class="gl">Заметка</div><input class="inp" id="nn" maxlength="120" placeholder="Например: договорились с банком" value="'+esc(x.note||'')+'"></div>'+
     (kv.length?'<div class="grp"><div class="kv">'+kv.join('')+'</div></div>':'')+
     '<button class="btn" id="bSave" type="button" disabled>Сохранить</button>'+
     '<button class="btn sec" id="bCopy" type="button">Создать копию</button>'+
-    ((x.o_d||x.o_kop!=null||x.o_cat||x.paid||x.off||x.note)?'<button class="btn sec" id="bBack" type="button">Вернуть как в календаре</button>':'')+
+    ((x.o_d||x.o_kop!=null||x.o_cat||x.o_t||x.paid||x.off||x.note)?'<button class="btn sec" id="bBack" type="button">Вернуть как в календаре</button>':'')+
     '<button class="btn dng" id="bOff" type="button">'+(x.off?'Вернуть в план':'Убрать из плана')+'</button>'+
     (x.src==='pk'?'<p class="note">Строка в таблице-источнике не меняется: правка живёт в сервисе и видна всем, кто его открывает.</p>':'')+
     (x.src==='prog'?'<p class="note">Прогноз: средний приход этого дня недели за ноябрь. Сумму и дату можно поправить — правка держится, пока прогноз не пересчитают.</p>':'');
   openSheet(h,()=>{
     const save=$('#bSave'),dirty=()=>{const k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100);
-      save.disabled=!($('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat)};
-    ['nd','nk','nn'].forEach(i=>$('#'+i).addEventListener('input',dirty));
+      save.disabled=!($('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat||($('#nt').value.trim()&&$('#nt').value.trim()!==x.t))};
+    ['nd','nk','nn','nt'].forEach(i=>$('#'+i).addEventListener('input',dirty));
     $$('#ec button').forEach(b=>b.onclick=()=>{nc=b.dataset.c;buzz(5);$$('#ec button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     $$('#mv button').forEach(b=>b.onclick=()=>{buzz();const d=b.dataset.d||add(x.d,+b.dataset.n);$('#nd').value=d;$$('#mv button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     const tp=$('#tPaid');tp&&(tp.onclick=()=>{const on=!x.paid;tp.querySelector('.sw').classList.toggle('on',on);buzz(12);send({op:'izm',id:x.id,ch:{paid:on}},on?'Отмечено: оплачено':'Снята отметка оплаты');setTimeout(closeSheet,260)});
-    save.onclick=()=>{const ch={},d=$('#nd').value,k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100),n=$('#nn').value.trim();
-      if(d&&d!==x.d)ch.d=d;if(isFinite(k)&&k>0&&k!==x.kop)ch.kop=k;if(n!==(x.note||''))ch.note=n;if(nc!==x.cat)ch.cat=nc;if(!Object.keys(ch).length)return;
-      buzz(14);send({op:'izm',id:x.id,ch},ch.d?'Перенесено на '+dl(ch.d):ch.cat?'Статья: '+(KN()[ch.cat]||ch.cat):'Сохранено');closeSheet()};
+    save.onclick=()=>{const ch={},d=$('#nd').value,k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100),n=$('#nn').value.trim(),t=$('#nt').value.trim();
+      if(t&&t!==x.t)ch.t=t;if(d&&d!==x.d)ch.d=d;if(isFinite(k)&&k>0&&k!==x.kop)ch.kop=k;if(n!==(x.note||''))ch.note=n;if(nc!==x.cat)ch.cat=nc;if(!Object.keys(ch).length)return;
+      buzz(14);send({op:'izm',id:x.id,ch},ch.d?'Перенесено на '+dl(ch.d):ch.cat?'Статья: '+(KN()[ch.cat]||ch.cat):ch.t?'Название: '+ch.t:'Сохранено');closeSheet()};
     $('#bCopy').onclick=()=>{buzz(8);addSheet({t:x.t,kop:x.kop,d:x.d,cat:x.cat})};
     const bb=$('#bBack');bb&&(bb.onclick=()=>{buzz();send({op:'izm',id:x.id,ch:{vernut:1}},'Вернул как в календаре');closeSheet()});
     $('#bOff').onclick=()=>{buzz(16);send({op:'izm',id:x.id,ch:{off:!x.off}},x.off?'Вернул в план':'Убран из плана',!x.off);closeSheet()};
