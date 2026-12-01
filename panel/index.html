@@ -2041,7 +2041,10 @@ async function boot(pass){
     $('#view').innerHTML=`<div class="empty"><b>Не открылось</b>${e.message==='NO_GZ'?'Этот браузер слишком старый. Обновите его или откройте в другом.':esc(e.message)}<br><br><button class="tbtn press" onclick="location.reload()">Повторить</button></div>`;return}
   $('#lock').hidden=true;$('#lock').innerHTML='';finRole();prep();
   const h=location.hash.match(/p=(wb|ozon|ym):(\d+)/);
-  sync();render();if(h)openProd(h[1]+':'+h[2]);
+  /* 01.12 Андрей «кнопка переход в панель в этот товар» (из листов «Рекламы»): #id=wb:<артикул ВБ> / #id=ozon:<SKU> — ищем строку товара по его номеру на площадке */
+  const hi=location.hash.match(/id=(wb|ozon|ym):([^&]+)/);let pi=null;
+  if(hi&&D.mp[hi[1]]){const B=D.mp[hi[1]],want=decodeURIComponent(hi[2]);const j=B.rows.findIndex((r,i)=>!B.dupS.has(i)&&String(r.id)===want);pi=j>=0?hi[1]+':'+j:null}
+  sync();render();if(h)openProd(h[1]+':'+h[2]);else if(pi)openProd(pi);
   K3.boot();
   loadSpp();
 }
