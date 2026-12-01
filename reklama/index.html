@@ -1670,10 +1670,17 @@ table.zon tr:last-child td{font-weight:700}
 .ctlt{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 14px;border:0;border-radius:16px;background:var(--card2);color:var(--ink);font:600 15px/1.2 var(--fb,inherit);text-align:left;cursor:pointer}
 .ctlt>i{width:10px;height:10px;border-radius:50%;background:var(--ink3);flex:none}
 .ctlt.on>i{background:var(--good);box-shadow:0 0 0 4px var(--good-soft)}.ctlt.on b{color:var(--good)}
-.ctlt b .warnc{color:var(--warn)}   /* «⚠ без лимита» в зелёной строке «идёт» остаётся жёлтым */}
+.ctlt b .warnc{color:var(--warn)}   /* «⚠ без лимита» в зелёной строке «идёт» остаётся жёлтым (01.12 убрана лишняя «}», из-за неё не работала строка ниже) */
 .ctlt.gr>i{background:var(--acc);box-shadow:0 0 0 4px var(--acc-soft)}.ctlt.gr b{color:var(--acc)}
-.ctlt>span:first-of-type{color:var(--ink3)}.ctlt b{font-weight:700}.ctlt .ar{margin-left:auto;color:var(--ink3)}
-.ctlt[aria-expanded=true]+.cts{margin-top:8px}
+.ctlt>span:first-of-type{color:var(--ink3)}.ctlt b{font-weight:700}
+/* 01.12 «Раскрытие более плавное и понятное»: стрелка — в кружке, поворачивается; раскрытая строка подсвечена; блок под ней выезжает плавно (ctTog в d_novoe.js) */
+.ctlt .ar{margin-left:auto;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--ink2);transition:background .25s ease,color .25s ease}
+.ctlt .ar svg{display:block;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.ctlt[aria-expanded=true] .ar{background:var(--acc-soft);color:var(--acc)}
+.ctlt[aria-expanded=true] .ar svg{transform:rotate(180deg)}
+.ctlt{transition:box-shadow .25s ease}.ctlt[aria-expanded=true]{box-shadow:inset 0 0 0 1.5px var(--acc-soft)}
+.ctb{display:flow-root}
+.ctlt[aria-expanded=true]+.cts,.ctlt[aria-expanded=true]+.ctb>.cts:first-child{margin-top:8px}
 /* 17.11 ставка кластера прямо в таблице фраз (kbEdit) и одной ставкой для отмеченных (actFrBid) */
 .fr td.kbt{min-width:74px}
 .fr .kbe{display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:84px}
@@ -1779,6 +1786,9 @@ button.mpg.mprow{width:100%;border:0;font:inherit;color:inherit;text-align:left;
 @media (max-width:430px){.hdr .svc-btn{gap:5px;padding-left:3px;padding-right:5px}.hdr .svc-btn .svc-nm{font-size:16.5px}#kabSeg button{font-size:12.5px;letter-spacing:-.01em}}
 /* 29.11 значок Озона в плашке «Товар ↗» шапки листа (правило .rklk .wbl ставило значок ВБ) */
 .shh .tt span.rkchips a.rklk .wbl.ozl{background:var(--ozi) center/cover no-repeat;border-radius:22%}
+
+/* 01.12 VEDU п.10: лимит на рекламу Озона в «Ещё», кнопка «В Excel» у таблиц Озона */
+.ozlim{margin:0 0 12px}.ozlim>summary{gap:5px;flex-wrap:wrap}.ozlim>summary b.bad,.ozlim td.bad{color:var(--bad)}.ozlim>summary b.good,.ozlim td.good{color:var(--good)}.ozlim .card{margin-bottom:10px}
 
 /* 29.11 [9] Озон: списки кампаний и товаров в листах управления (d_oz2.js) */
 .ozl2{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -2584,7 +2594,11 @@ function rkSt(r){
   const ol=ourLim(r);
   if(r.st===9)return {c:'on',t:'идёт',w:1};
   if(r.st===11&&ol&&ol.on&&!ol.hold&&ol.p===D.today)return {c:'gr',t:'лимит дня выбран'+(limHm(r)?' в '+limHm(r):''),w:1};   // 24.11: + час срабатывания; 23.11: остановили вручную (hold) — лимит её не включит, это пауза
-  if(r.st===11&&r.w===2)return {c:'gr',t:(ourGr(r)&&ourGr(r).on&&ourGr(r).p)||(r.mar&&r.mar.gr&&!r.mar.gr.now)?'пауза по графику':'лимит дня выбран',w:1};
+  if(r.st===11&&isOz()){const g=ourGr(r),av=(r.oz&&r.oz.av)||{};   // 01.12 [ВМ] Андрей «проверь везде такое»: Озон — встала по своему графику или на последний день недели (включит правило) — работает
+    if(g&&g.on&&!g.hold&&(g.p||g.first))return {c:'gr',t:'пауза по графику',w:1};
+    if(av.vp)return {c:'gr',t:'выключена на последний день недели',w:1}}
+  if(r.st===11&&r.w===2){const g=ourGr(r),gOn=g&&g.on&&!g.hold;   // 01.12 [ВМ]: вчерашний лимит у кампании с графиком — её включит график в час показа
+    return {c:'gr',t:(gOn&&(g.p||g.zs||(ol&&ol.on&&ol.p)))||(r.mar&&r.mar.gr&&!r.mar.gr.now)?'пауза по графику':'лимит дня выбран',w:1}}
   if(r.st===11)return {c:'off',t:'остановлена',w:0};   // 24.11 Андрей: свёрнутые — остановленные, «пауза» — только график/лимит
   if(r.st===4)return {c:'off',t:'готова к запуску',w:0};
   return {c:'off',t:'завершена',w:0}}
@@ -3131,7 +3145,7 @@ function tblHtml(id,rows,attr,cls){const st=tblSt(id),cols=tblCols(id);   // cls
   let h=`<div class="tw ${cls||'tws'}" data-tbl="${id}"><table><thead><tr>`+cols.map(c=>`<th data-ts="${id}|${c.k}"${st.sort===c.k?` aria-sort="${st.dir<0?'descending':'ascending'}"`:st.sort2===c.k?` data-s2="${st.dir2<0?'d':'a'}"`:''}${c.t?` title="${esc(c.t)}"`:''}>${c.l}${c.sub?`<small class="ths">${c.sub}</small>`:''}${st.sort2&&st.sort===c.k?'<i class="sn">1</i>':st.sort2===c.k?'<i class="sn">2</i>':''}</th>`).join('')+'</tr></thead><tbody>';
   for(const r of rows)h+=`<tr ${attr(r)}>`+cols.map((c,i)=>`<td class="${i?'num':'t1'}${c.cls?' '+(c.cls(r)||''):''}">${c.h(r)}</td>`).join('')+'</tr>';
   return h+'</tbody></table></div>'}
-const tblBtn=id=>`<button class="chip press" type="button" data-act="cols" data-id="${id}">Столбцы</button>`;
+const tblBtn=id=>`<button class="chip press" type="button" data-act="cols" data-id="${id}">Столбцы</button>`+(ozOn()?`<button class="chip press" type="button" data-ozxls="${id}">В Excel</button>`:'');   // 01.12 VEDU п.10: выгрузка таблицы — только Озон (ozXls в d_oz.js)
 function tblClick(id,k){const st=tblSt(id),c=TBL[id].cols.find(x=>x.k===k);if(!c)return;if(st.sort===k){st.dir=-st.dir;st.sort2=null}else{st.sort2=st.sort;st.dir2=st.dir;st.sort=k;st.dir=c.asc?1:-1}tblSave(id,st);unfz();tblFlip(id,()=>{if(SHS.length)redraw();render(true)})}
 /* перетаскивание строки столбца: строка едет за пальцем, соседи плавно уступают место на половине высоты; у края листа — прокрутка; отпустил — порядок сохранён.
    15.11 Андрей «чтобы не только слева нажать а на всю клетку и столбцом двигать плавно»: тянется вся строка (кроме переключателя). Палец: подержать ~0,2 с и тянуть
@@ -4075,7 +4089,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
         return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
 }
   {const akH=h;h=h0;const nI=aks.filter(x=>x.uch&&x.s<=D.today).length,nF=aks.filter(akFut).length,tx=(nI?'участвуем: '+nI:aks.length?'не участвуем':'акций нет')+(nF?' · скоро: '+nF:'');
-   h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${S.akOpen?'▴':'▾'}</span></button>`+(S.akOpen?akH:''))}
+   h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+akH+'</div>':''))}
   if(isOz()&&t.pr)h+=`<div class="acts" style="grid-template-columns:1fr"><button class="ab press${UPR?'':' nolk'}" type="button" data-act="price" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/></svg><b>Изменить цену</b><span>вниз — скидкой, вверх — ценой до скидки</span></button></div>`;   // 01.12 VEDU п.15а
   if(isOz()&&typeof ozTovUpr==='function')h+=ozTovUpr(t,nm);   // 29.11 [9] Озон: новая кампания, в готовую, «за заказ», «Морковск»; 01.12 — на месте кнопок ВБ
   if(!isOz())h+=`<div class="acts ${K.bally?'x4':'x3'}"><button class="ab press${UPR?'':' nolk'}" type="button" data-act="price" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/></svg><b>Изменить цену</b><span>вниз — скидкой, вверх — ценой до скидки</span></button>
@@ -4323,12 +4337,12 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
      управление и настройки (блок управления, биддер, график) → что меняли, заметки, фразы. Было: управление первым (14.11) */
   /* 17.11 Андрей «этот блок добавь наверх», «Обновить / Название / Копировать — уже есть сверху, не нужно тут»: блок управления первым под периодом, ⟳ — плашкой в шапке */
   /* 17.11 Андрей «его надо добавить скрытно, свёрнуто»: блок управления наверху свёрнут, в строке — состояние кампании; нажатие раскрывает/сворачивает */
-  h+=`<button type="button" class="ctlt press ${st.c}" data-act="ctlt" aria-expanded="${S.ctlOpen?'true':'false'}"><i></i><span>Управление</span><b>${st.t}${limGoNet(r)?' <span class="warnc">⚠ без лимита</span>':''}</b><span class="ar">${S.ctlOpen?'▴':'▾'}</span></button>`+(S.ctlOpen?(isOz()?ozCtlV(r,nm):rkCtl(r,nm)):'');   // 29.11 Озон: ставка, бюджет недели, стратегия, неделя (d_oz.js)
+  h+=`<button type="button" class="ctlt press ${st.c}" data-act="ctlt" aria-expanded="${S.ctlOpen?'true':'false'}"><i></i><span>Управление</span><b>${st.t}${limGoNet(r)?' <span class="warnc">⚠ без лимита</span>':''}</b><span class="ar">${ARR}</span></button>`+(S.ctlOpen?'<div class="ctb">'+(isOz()?ozCtlV(r,nm):rkCtl(r,nm))+'</div>':'');   // 29.11 Озон: ставка, бюджет недели, стратегия, неделя (d_oz.js)
   /* 24.11 Андрей (кадр листа кампании, обвёл место между «Управление» и «Показатели кампании»): «тут раскрывающийся блок с акциями сюда перенеси» —
      «Цены и акции ВБ» товара (был под таблицей по дням) стоит здесь свёрнутой строкой, как «Управление»: в строке — участвуем ли сейчас и сколько с завтра */
   if(t&&t.pr){const A=(t.ak||[]).filter(akVis),nI=A.filter(x=>x.uch&&x.s<=D.today).length,nF=A.filter(akFut).length,
       tx=(nI?'участвуем: '+nI:A.length?'не участвуем':'акций нет')+(nF?' · скоро: '+nF:''),cxa=[];for(let i=Math.max(0,T-Math.max(13,S.per-1));i<=T;i++)cxa.push(i);
-    h+=`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${S.akOpen?'▴':'▾'}</span></button>`+(S.akOpen?rkCenaAk(t,nm,cxa,e,1):'')}
+    h+=`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+rkCenaAk(t,nm,cxa,e,1)+'</div>':'')}
   const zy=T>0?dr([T-1]):null,zy2=T>1?dr([T-2]):null,zp=dr(ix),zpp=dr(pp);
   h+=`<div class="hrw"><h3>Показатели кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
   h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'Заказы с рекламы / всего',qa:zp.oq,qd:'всего у товара <b>'+f0(zp.oq)+' шт</b>',...drKpi('drk',drPo([id],ix),[],a.s,a.sp||0)});
@@ -4474,6 +4488,24 @@ function openRef(){sheet(()=>{const lk=UPR?'':' nolk',a=D.at||'',ago=agoMin(),ol
     +b('ref-full','<path d="M4 6h16M4 12h16M4 18h10"/>','Собрать всё заново','месяц статистики, фразы, акции','15–30 мин',1)
     +b('ref-mesta','<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>','Снять места в поиске','главные фразы работающих кампаний','≈ 20 мин',1)+'</div>'}},true)}
 
+/* 01.12 Андрей (кадр листа кампании, обвёл стрелку у «Управление» и «Акции»): «Раскрытие более плавное и понятное» —
+   во всех свёрнутых строках .ctlt (Управление, Акции в листе кампании и товара, «Вся история цены») стрелка в кружке и поворачивается,
+   блок под строкой (обёртка .ctb) плавно выезжает и уезжает; если раскрытый блок не влез в экран — лист мягко подъезжает */
+const ARR='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+let CTB=0;
+function ctTog(a,set){if(CTB)return;const EZ='cubic-bezier(.2,.8,.2,1)',q=()=>$('#sbody [data-act="'+a+'"]'),b=q();
+  if(!b||!b.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){set();redraw();return}
+  const c=b.nextElementSibling;
+  if(b.getAttribute('aria-expanded')==='true'&&c&&c.classList.contains('ctb')){CTB=1;b.setAttribute('aria-expanded','false');c.style.overflow='hidden';
+    const an=c.animate([{height:c.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}),
+      fin=()=>{if(!CTB)return;CTB=0;set();redraw()};an.onfinish=fin;an.oncancel=fin;setTimeout(fin,600);return}
+  set();redraw();const n=q(),d=n&&n.nextElementSibling;if(!n)return;
+  const s=n.querySelector('.ar svg');if(s)s.animate([{transform:'rotate(0deg)'},{transform:'rotate(180deg)'}],{duration:300,easing:EZ});
+  if(d&&d.classList.contains('ctb')){const h=d.offsetHeight;d.style.overflow='hidden';
+    d.animate([{height:'0px',opacity:0},{height:h+'px',opacity:1}],{duration:320,easing:EZ}).onfinish=()=>{d.style.overflow=''};
+    const sb=$('#sbody'),r0=sb.getBoundingClientRect(),r1=n.getBoundingClientRect(),over=r1.bottom+h-r0.bottom;
+    if(over>0)sb.scrollBy({top:Math.max(0,Math.min(over+12,r1.top-r0.top-8)),behavior:'smooth'})}}
+
 /* ── действия по нажатию: одно место, чтобы после ввода пароля действие продолжилось само ── */
 function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk=FR.key.split('|');
   if(a==='back')back();else if(a==='close')closeAll();else if(a==='navback')navBack();
@@ -4488,8 +4520,8 @@ function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk
   else if(a==='rkdm'){S.rkdm=ds.k;redraw()}
   else if(a==='dtx'){const X=S.dtx||(S.dtx=new Set());if(X.has(ds.k))X.delete(ds.k);else X.add(ds.k);redraw()}
   else if(a==='osth'){S.ostOpen=!S.ostOpen;redraw()}
-  else if(a==='ctlt'){S.ctlOpen=!S.ctlOpen;redraw()}
-  else if(a==='akt'){S.akOpen=!S.akOpen;redraw()}
+  else if(a==='ctlt')ctTog(a,()=>{S.ctlOpen=!S.ctlOpen});   // 01.12 плавно (ctTog)
+  else if(a==='akt')ctTog(a,()=>{S.akOpen=!S.akOpen});
   else if(a==='prallin'){S.prAll=!S.prAll;redraw()}   // 24.11: «Вся история цены» в блоке «Акции ВБ»
   else if(a==='chgmore'){S.chgOpen=S.chgOpen===ds.key?'':ds.key;redraw()}
   else if(a==='istavto'){S.ist.avto=!S.ist.avto;redraw()}
@@ -5846,7 +5878,7 @@ function prHist(nm,inl){const L=evSvern((D.ist||[]).filter(z=>z.kab===S.kab&&Str
   h+=L.length?'<div>'+(all?L:L.slice(0,15)).map(z=>evX(z,1)).join('')+'</div>':'<div class="note" style="margin-top:0">Смен цены в журнале нет.</div>';
   if(all&&pd.length)h+=`<div class="muted tnote" style="margin-top:12px">До ${dm(first)} — цена по дням: по заказам (середина за день), в дни без заказов — по снимку витрины из панели; журнала смен тогда не было</div><div class="prpd">`
     +pd.map(x=>`<div><span>${dlab(x[0])}</span><b class="num">${rub(x[1])}</b><small class="num">у покупателя ${rub(x[2])} · скидка ВБ ${f0(x[3])}%</small></div>`).join('')+'</div>';
-  if(L.length>15||pd.length)h+=`<button type="button" class="ctlt press" ${inl?'data-act="prallin"':'id="prall"'} aria-expanded="${all}" style="margin-top:12px"><span>${all?'Свернуть историю':'Вся история цены'}</span><b>${all?'':L.length>15?'ещё '+(L.length-15)+(pd.length?' + по дням '+pd.length+' дн':''):'ещё по дням '+pd.length+' дн'}</b><span class="ar">${all?'▴':'▾'}</span></button>`;
+  if(L.length>15||pd.length)h+=`<button type="button" class="ctlt press" ${inl?'data-act="prallin"':'id="prall"'} aria-expanded="${all}" style="margin-top:12px"><span>${all?'Свернуть историю':'Вся история цены'}</span><b>${all?'':L.length>15?'ещё '+(L.length-15)+(pd.length?' + по дням '+pd.length+' дн':''):'ещё по дням '+pd.length+' дн'}</b><span class="ar">${ARR}</span></button>`;   // 01.12 стрелка в кружке, как у «Управления»
   return h}
 /* цена: вниз — процентом скидки, цена до скидки подгоняется до рубля; вверх — только ценой до скидки (правило Андрея 26.10) */
 function calcPrice(P,Dc,target,dForce){const cur=P*(100-Dc)/100;
@@ -6443,12 +6475,34 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
   return `<div class="cts ${st.c}"><div class="s"><i></i><div><small>Кампания</small><b>${st.t}</b>${pzWhy(r)?`<small class="pzw">${pzWhy(r)}</small>`:''}</div></div>${r.st===9?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:`<button class="ctgo go press${lk}" type="button" data-act="st" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>Запустить</button>`}</div>
     <div class="ctg${r.st!==9?' dim':''}">${h}</div>${lcLine(r.id)}`}
 
+/* 01.12 VEDU п.10 (Маркетолог К): лимит на траты в продвижении с 1.12 — расчёт oz_limit.py по ответам поддержки Озона:
+   30 дней с сегодня, полная цена доставленных − комиссия − возвраты − услуги − реклама − выплаты (+ неснижаемый остаток). Ушёл в минус — Озон останавливает рекламу */
+function ozLimCard(){const L=OZD.lim;if(!L||L.lim==null)return '';const sg=v=>(v>0?'+':v<0?'−':'')+f0(Math.abs(v))+' ₽',bad=L.lim<0;
+  const R=[['Продажи по полной цене',L.full],['Комиссия, эквайринг, доставка',L.fee],['Возвраты',L.ret],['Услуги Озона (склад, логистика и др.)',L.serv],['Реклама',L.promo],['Выплаты на счёт',L.pay]].concat(L.nesn?[['Неснижаемый остаток',L.nesn]]:[]);
+  const ist=(L.ist||[]).slice(-7).map(([d,v,p])=>`<tr><td>${dm(d)}</td><td class="num ${v<0?'bad':'good'}">${sg(v)}</td><td class="num muted">${p?f0(-p)+' ₽':'—'}</td></tr>`).join('');
+  return `<details class="abdt ozlim"${bad?' open':''}><summary>Лимит на рекламу Озона · <b class="${bad?'bad':'good'}">${sg(L.lim)}</b>${bad?' — в минусе, Озон может остановить рекламу':''}</summary>
+    <div class="card"><table class="ozsv"><tbody>${R.map(([t,v])=>`<tr><td>${t}</td><td class="num">${sg(v)}</td></tr>`).join('')}<tr><td><b>Лимит</b> за ${dm(L.s)}–${dm(L.at.slice(0,10))}</td><td class="num ${bad?'bad':'good'}"><b>${sg(L.lim)}</b></td></tr></tbody></table>
+    <div class="muted tnote">${L.pay_seg?`Сегодняшняя выплата ${f0(-L.pay_seg)} ₽ уже в расчёте; без неё было бы ${sg(L.lim-L.pay_seg)}. `:''}Завтра из расчёта уйдёт ${dm(L.vyp[0])}: лимит ${L.vyp[1]<0?'вырастет':'уменьшится'} на ${f0(Math.abs(L.vyp[1]))} ₽ без учёта нового дня.</div>
+    ${ist?`<table class="ozsv"><thead><tr><th>День</th><th>Лимит</th><th>Реклама за день</th></tr></thead><tbody>${ist}</tbody></table>`:''}
+    <div class="muted tnote">Правило Озона с 1 декабря: 30 дней, включая сегодня. Лимит ниже нуля — реклама останавливается, вернётся в течение 7 дней после плюса. На странице баланса в кабинете этой цифры нет (01.12) — считаем по финансам кабинета, как ответила поддержка. Реклама за сегодня списывается на следующий день. Пересчёт раз в 2 часа, ${L.at.slice(11,16)}.</div></div></details>`}
+
+/* 01.12 VEDU п.10: «В Excel» — таблица Озона как на экране (те же столбцы, порядок и сортировка) в файл для Excel: «;», числа числами */
+function ozXls(id){const w=$(`.tw[data-tbl="${id}"]`);if(!w){toast('Таблица не на экране');return}
+  const cell=td=>{let t=(td.innerText||'').replace(/\s*\n+\s*/g,' · ').trim();const n=t.replace(/[\s\u00a0\u202f]/g,'').replace('−','-').replace(/(₽|%|шт)$/,'');
+    if(/^[-+]?\d+([.,]\d+)?$/.test(n))return n.replace('.',',');return /[;"]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+  const L=[...w.querySelectorAll('tr')].map(tr=>[...tr.children].map(cell).join(';'));
+  const nm={tov:'товары',rk:'кампании',skl:'склейка',skb:'без склейки'}[id]||id.replace(/^d_/,'по дням ');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=`Озон ${nm} ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Скачано: '+(L.length-1)+' строк')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ozxls]');if(!b)return;e.preventDefault();e.stopPropagation();ozXls(b.dataset.ozxls)},true);
+
 /* ───────── «Ещё» Озона: сверка с кабинетом (расход и заказы по дням) и все изменения ───────── */
 const ozVchera=()=>{const x=new Date(OZD.at.slice(0,10)+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};   // вчерашний расход Озон отдаёт не сразу после полуночи
 function ozEsh(){let h=ozFresh(1);const sv=OZD.sv||{};
   if((OZD.warn||[]).length)h+=`<div class="note w">${OZD.warn.map(esc).join('<br>')}</div>`;
   const auto=K.rk.filter(r=>r.oz&&r.oz.auto&&r.st===9),ast=K.rk.filter(r=>r.oz&&r.oz.as);
   if(auto.length||ast.length)h+=`<div class="note w">${auto.length?`Озон сам создал и ведёт: ${auto.map(r=>esc(r.name)).join(', ')}. `:''}${ast.length?`Озон сам остановил: ${ast.map(r=>esc(r.name)+' ('+esc(r.oz.as)+')').join(', ')}.`:''}</div>`;
+  h+=ozLimCard();
   /* 01.12 Андрей (кадр «Ещё»): «такой раздел смысла нет смотреть» — сверка с кабинетом свёрнута одной строкой внизу, сверху — все изменения */
   let g='<div class="card"><table class="ozsv"><thead><tr><th>День</th><th>Реклама у нас</th><th>В кабинете</th><th></th></tr></thead><tbody>';
   for(const [d,a,b] of (sv.s||[]).slice().reverse()){const td=(d===OZD.at.slice(0,10)||d===ozVchera())&&!b,ok=Math.abs(a-b)<1;g+=`<tr><td>${dm(d)}</td><td class="num">${f2(a)}</td><td class="num">${td?'—':f2(b)}</td><td class="${td?'muted':ok?'good':'bad'}">${td?(d===OZD.at.slice(0,10)?'день идёт':'кабинет ещё не отдал'):ok?'сходится':'расходится на '+f0(a-b)+' ₽'}</td></tr>`}
