@@ -345,7 +345,7 @@ h3{font:650 13px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;colo
 .qk button.on{background:var(--acc);color:var(--on-acc)}
 .inp{width:100%;border:0;border-radius:12px;background:var(--card);padding:11px 12px;font:600 16px/1.2 var(--f);color:inherit;outline:none;box-shadow:inset 0 0 0 1px var(--line)}
 .inp:focus{box-shadow:inset 0 0 0 2px var(--acc)}
-.row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}
+.row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}.row3{display:flex;gap:6px}.row3>*{flex:1;min-width:0}.row3>*:last-child{flex:1.3}.inp.auto{color:var(--ac,#8b8cf8)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:15px;padding:14px;font:650 16px/1.2 var(--f);cursor:pointer;margin-top:12px;
   background:var(--acc);color:var(--on-acc);transition:transform .3s var(--spring),opacity .2s}
 .btn:active{transform:scale(.97)}
@@ -615,7 +615,7 @@ async function load(pass){
   PS.set('dk',{id:ENC.kid,k:u8b64(dk),r});ROLE=r;DKC=dk;return d}
 
 /* ───────── числа и даты ───────── */
-const NF=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+const NF=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}),NF2=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const mn=s=>s.replace(/^-/,'−');
 const rub=k=>mn(NF.format(Math.round((k||0)/100)))+' ₽';
 const rubk=k=>{const v=(k||0)/100,a=Math.abs(v);return a>=1e6?mn((v/1e6).toFixed(2).replace('.',','))+' млн':a>=1e4?mn(NF.format(Math.round(v/1e3)))+' тыс':mn(NF.format(Math.round(v)))};
@@ -676,7 +676,8 @@ function series(n){
   const T=D.today,from=add(T,-28),to=add(T,n||S.rng),pts=[];
   const keys=Object.keys(D.ost||{}).sort();
   const pkAt=d=>{let v=null;for(const k of keys){if(k<=d)v=D.ost[k];else break}return v};
-  const start=(D.uchet&&D.uchet.svoi_kop!=null)?D.uchet.svoi_kop:null,OR=ostR();
+  const start=(D.uchet&&D.uchet.svoi_kop!=null)?D.uchet.svoi_kop:null,OR=ostR(),
+    utro=(D.uchet&&D.uchet.utro_kop!=null&&D.uchet.utro_d===T)?D.uchet.utro_kop:null;
   // поправка к основному календарю: перенос/сумма/убрано по его строкам и всё, чего у него нет (К1, налоги, ручные)
   const eff=(x,d)=>x.d<=d?(x.kind==='in'?x.kop:-x.kop):0;
   const effO=(x,d)=>{const od=x.o_d||x.d,ok=x.o_kop!=null?x.o_kop:x.kop;return od<=d?(x.kind==='in'?ok:-ok):0};
@@ -691,6 +692,7 @@ function series(n){
     if(d>=T){
       const de=EV.filter(x=>x.d===d&&live(x)),sg=x=>x.kind==='in'?x.kop:-x.kop;
       if(OR[d]!=null){man=true;f0=OR[d];acc=f0;for(const x of de)acc+=sg(x)}
+      else if(d===T&&utro!=null){f0=utro;acc=utro;for(const x of de)acc+=sg(x)}  // утро сегодня — до сегодняшних поступлений и оплат (01.12: ВБ считался дважды)
       else if(d===T){if(start!=null){acc=start;f0=start;for(const x of de){if(x.paid)f0-=sg(x);else acc+=sg(x)}}else acc=null}
       else if(acc!=null){f0=acc;for(const x of de)if(!x.paid)acc+=sg(x)}
       if(acc!=null)f=acc}
@@ -706,7 +708,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='f330ec9e77';
+const VER='abbc216217';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -797,7 +799,9 @@ function row(x){
     '<span class="m"><span class="t">'+esc(x.t)+'</span><span class="sub">'+sub+(b.length?' '+b.join(' '):'')+'</span></span>'+
     '<span class="a num '+(x.kind==='in'?'good':'')+'">'+(x.kind==='in'?'+':'−')+rub(x.kop).replace('−','')+shtS(x)+(x.note?'<small>'+esc(x.note).slice(0,26)+'</small>':'')+'</span></button>'}
 /* штуки товара под суммой (Андрей 01.12 «шт для товаров») */
-const shtS=x=>x.sht?'<small class="sht">'+NF.format(x.sht)+' шт</small>':'';
+// под суммой: штуки и цена за штуку (Андрей 01.12 «кол-во которое ввожу и цена»)
+const cenaV=x=>x.sht?Math.round(x.kop/x.sht)/100:0;
+const shtS=x=>x.sht?'<small class="sht">'+NF.format(x.sht)+' шт × '+NF2.format(cenaV(x))+' ₽</small>':'';
 const shtV=v=>{const n=parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));return isFinite(n)&&n>0?Math.round(n*1000)/1000:0};
 /* строка «Платежей» столбцами: дата | название, под ним статья и значки | сумма */
 function rowC(x){
@@ -1019,7 +1023,7 @@ function evSheet(id){
       '<div class="row2" style="margin-top:9px"><input class="inp" id="nd" type="date" value="'+x.d+'"></div></div>'+
     '<div class="grp"><div class="gl">Название</div><input class="inp" id="nt" maxlength="90" value="'+esc(x.t)+'"></div>'+
     '<div class="grp"><div class="gl">Пометка</div><input class="inp" id="np" maxlength="120" placeholder="Например: как в ноябре по пн" value="'+esc(x.prim||'')+'"></div>'+
-    (x.kind==='out'?'<div class="grp"><div class="row2"><div><div class="gl">Сумма, ₽</div><input class="inp num" id="nk" inputmode="decimal" value="'+Math.round(x.kop/100)+'"></div><div><div class="gl">Штук</div><input class="inp num" id="ns" inputmode="decimal" placeholder="для товара" value="'+(x.sht||'')+'"></div></div></div>':
+    (x.kind==='out'?'<div class="grp"><div class="row3"><div><div class="gl">Штук</div><input class="inp num" id="ns" inputmode="decimal" placeholder="для товара" value="'+(x.sht||'')+'"></div><div><div class="gl">Цена, ₽</div><input class="inp num" id="nc" inputmode="decimal" placeholder="за штуку" value="'+(x.sht?String(cenaV(x)).replace('.',','):'')+'"></div><div><div class="gl">Сумма, ₽</div><input class="inp num" id="nk" inputmode="decimal" value="'+Math.round(x.kop/100)+'"></div></div><p class="note" id="nkS" style="margin:6px 2px 0">Штуки × цена — сумма посчитается сама</p></div>':
       '<div class="grp"><div class="gl">Сумма, ₽</div><input class="inp num" id="nk" inputmode="decimal" value="'+Math.round(x.kop/100)+'"></div>')+
     (cats.length?'<div class="grp"><div class="gl">Статья</div><div class="qk" id="ec">'+cats.map(k=>'<button type="button" data-c="'+k+'" class="'+(k===x.cat?'on':'')+'"><span class="dot" style="background:'+KC[k]+';margin-right:6px"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div></div>':'')+
     '<div class="grp"><div class="gl">Заметка</div><input class="inp" id="nn" maxlength="120" placeholder="Например: договорились с банком" value="'+esc(x.note||'')+'"></div>'+
@@ -1033,7 +1037,8 @@ function evSheet(id){
   openSheet(h,()=>{
     const save=$('#bSave'),dirty=()=>{const k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100);
       save.disabled=!($('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat||($('#nt').value.trim()&&$('#nt').value.trim()!==x.t)||$('#np').value.trim()!==(x.prim||'')||($('#ns')&&shtV($('#ns').value)!==(x.sht||0)))};
-    ['nd','nk','nn','nt','np','ns'].forEach(i=>{const e=$('#'+i);e&&e.addEventListener('input',dirty)});
+    ['nd','nk','nn','nt','np','ns','nc'].forEach(i=>{const e=$('#'+i);e&&e.addEventListener('input',dirty)});
+    shtCena('#ns','#nc','#nk',dirty);
     $$('#ec button').forEach(b=>b.onclick=()=>{nc=b.dataset.c;buzz(5);$$('#ec button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     $$('#mv button').forEach(b=>b.onclick=()=>{buzz();const d=b.dataset.d||add(x.d,+b.dataset.n);$('#nd').value=d;$$('#mv button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     const tp=$('#tPaid');tp&&(tp.onclick=()=>{const on=!x.paid;tp.querySelector('.sw').classList.toggle('on',on);buzz(12);send({op:'izm',id:x.id,ch:{paid:on}},on?'Отмечено: оплачено':'Снята отметка оплаты');setTimeout(closeSheet,260)});
@@ -1080,7 +1085,7 @@ function addSheet(pre){
   const h='<div class="sh-t">'+(pre?'Копия платежа':'Новый платёж')+'</div><div class="sh-s">'+(pre?'Поправьте, что нужно, и нажмите «Добавить». Исходный платёж не меняется':'Появится у всех, кто открывает календарь')+'</div>'+
     '<div class="grp"><div class="gl">Что</div><input class="inp" id="at" maxlength="90" placeholder="Например: Кредит Альфа 7300" value="'+esc(pre?pre.t:'')+'"></div>'+
     '<div class="grp"><div class="row2"><div><div class="gl">Сумма, ₽</div><input class="inp num" id="ak" inputmode="decimal" placeholder="0" value="'+(pre?Math.round(pre.kop/100):'')+'"></div><div><div class="gl">Когда</div><input class="inp" id="ad" type="date" value="'+(pre&&pre.d||D.today)+'"></div></div>'+
-      '<div id="asW" style="margin-top:10px"'+(cat==='zakup'||(pre&&pre.sht)?'':' hidden')+'><div class="gl">Штук</div><input class="inp num" id="as" inputmode="decimal" placeholder="сколько штук товара" value="'+(pre&&pre.sht||'')+'"></div></div>'+
+      '<div id="asW" class="row2" style="margin-top:10px"'+(cat==='zakup'||(pre&&pre.sht)?'':' hidden')+'><div><div class="gl">Штук</div><input class="inp num" id="as" inputmode="decimal" placeholder="сколько штук" value="'+(pre&&pre.sht||'')+'"></div><div><div class="gl">Цена за штуку, ₽</div><input class="inp num" id="acn" inputmode="decimal" placeholder="сумма посчитается" value="'+(pre&&pre.sht?String(cenaV(pre)).replace('.',','):'')+'"></div></div></div>'+
     '<div class="grp"><div class="gl">Вид</div><div class="qk" id="ac">'+cats.map(k=>'<button type="button" data-c="'+k+'" class="'+(k===cat?'on':'')+'"><span class="dot" style="background:'+KC[k]+';margin-right:6px"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div></div>'+
     '<div class="grp"><div class="gl">Повторять</div><div class="qk" id="ar"><button type="button" data-r="1" class="on">один раз</button><button type="button" data-r="w">каждую неделю</button><button type="button" data-r="m">каждый месяц</button></div>'+
       '<div class="gl" id="arnL" style="margin-top:10px" hidden>Сколько</div><div class="qk" id="arn" hidden></div></div>'+
@@ -1092,12 +1097,19 @@ function addSheet(pre){
       N.innerHTML=RN[per].map(([n,t])=>'<button type="button" data-n="'+n+'" class="'+(n===rep?'on':'')+'">'+t+'</button>').join('');
       $$('#arn button').forEach(b=>b.onclick=()=>{rep=+b.dataset.n;buzz(5);$$('#arn button').forEach(z=>z.classList.toggle('on',z===b))})};
     const chk=()=>{$('#aSave').disabled=!($('#at').value.trim()&&parseFloat(($('#ak').value||'').replace(/\s/g,'').replace(',','.'))>0&&$('#ad').value)};
-    ['at','ak','ad'].forEach(i=>$('#'+i).addEventListener('input',chk));chk();
+    ['at','ak','ad'].forEach(i=>$('#'+i).addEventListener('input',chk));shtCena('#as','#acn','#ak',chk);chk();
     $$('#ac button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;buzz(5);$$('#ac button').forEach(z=>z.classList.toggle('on',z===b));$('#asW').hidden=!(cat==='zakup'||shtV($('#as').value))});
     $$('#ar button').forEach(b=>b.onclick=()=>{const r=b.dataset.r;per=r==='1'?null:r;rep=per?RN[per][0][0]:1;buzz(5);$$('#ar button').forEach(z=>z.classList.toggle('on',z===b));drawN()});
     $('#aSave').onclick=()=>{const t=$('#at').value.trim(),k=Math.round(parseFloat($('#ak').value.replace(/\s/g,'').replace(',','.'))*100),d=$('#ad').value,sh=cat==='prihod'?0:shtV($('#as').value);
       for(let i=0;i<rep;i++){const dd=!i?d:per==='w'?add(d,7*i):monthAdd(d,i),ev={id:'rn'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),d:dd,kind:cat==='prihod'?'in':'out',cat,t,kop:k};if(sh)ev.sht=sh;send({op:'novyy',ev},null)}
       toast(rep>1?'Добавлено '+rep+' платежей':'Добавлено');buzz(14);closeSheet()}})}
+/* штуки × цена → сумма сама (Андрей 01.12 «сумму сам считает, не ввожу»); сумму поменяли руками — пересчитать цену */
+function shtCena(sS,cS,kS,cb){const es=$(sS),ec=$(cS),ek=$(kS);if(!es||!ec||!ek)return;
+  const num=v=>{const n=parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));return isFinite(n)&&n>0?n:0};
+  const fmt=n=>String(Math.round(n*100)/100).replace('.',',');
+  const sum=()=>{const s=num(es.value),c=num(ec.value);if(s&&c){ek.value=fmt(s*c);ek.classList.add('auto')}cb&&cb()};
+  es.addEventListener('input',sum);ec.addEventListener('input',sum);
+  ek.addEventListener('input',()=>{ek.classList.remove('auto');const s=num(es.value),k=num(ek.value);if(s&&k)ec.value=fmt(k/s)})}
 function monthAdd(s,n){const d=pd(s),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,m));return iso(d)}
 
 /* ───────── отправка правок на компьютер (зашифровано, через три сервера связи — как у «Рекламы») ───────── */
