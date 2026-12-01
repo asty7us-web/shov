@@ -1078,6 +1078,9 @@ body.hasrunp .toast{bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 64px
 .rk.rkr .t{align-items:flex-start;gap:10px}
 .rk.rkr .rkn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .rk.rkr .rkn b{flex:none;width:100%;font-size:15px}
+/* 01.12 Андрей (кадр листа товара Теплолента 50мм Озон): «Не видно какая рк надо видеть» — название кампании целиком, без обрезки на 2-й строке:
+   строки кампаний в листе товара (ВБ и Озон), в «Кампаниях» и карточки раздела «Кампании» */
+.rk .t>b,.rk .t>.rkn>b{display:block;-webkit-line-clamp:unset;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .rkgo{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px 0 11px;margin:-3px -4px 0 0;border-radius:999px;
   font:700 14px/1 var(--f);white-space:nowrap;cursor:pointer;transition:transform .3s var(--spring),background-color .2s}
 .rkgo::after{content:"";position:absolute;inset:-7px -6px}
@@ -4300,8 +4303,10 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   h+=`<div class="hrw"><h3>Показатели кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
   h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'Заказы с рекламы / всего',qa:zp.oq,qd:'всего у товара <b>'+f0(zp.oq)+' шт</b>',...drKpi('drk',drPo([id],ix),[],a.s,a.sp||0)});
   /* плитки конверсий вместо строки-воронки (13.11 Андрей: «писанину про воронку убрать, оставить цифры конверсий понятно») */
+  /* 01.12 Андрей (кадр листа кампании ВБ, обвёл 6 плиток, кнопка «1. Убрать 6 плиток»): показы, клики, заказ из клика, CPC, CPO, в корзину — на ВБ убраны.
+     На Озоне пока остаются (не просил) */
   const tl=(l,v,sub)=>`<div class="tile"><div class="l">${l}</div><div class="v num">${v}</div><div class="d">${sub||'&nbsp;'}</div></div>`;
-  h+=`<div class="tiles t3" style="margin-top:10px">${tl('Показы',a.v?kr(a.v):'—',a.v?'':MPN()+' не отдаёт')}${tl('Клики',f0(a.c),a.v?'клик из показа <b>'+pc(a.ctr)+'</b>':'')}${tl('Заказ из клика',a.c?pc(a.cr):'—',a.c?'заказы с рекламы ÷ клики':'кликов нет')}
+  if(isOz())h+=`<div class="tiles t3" style="margin-top:10px">${tl('Показы',a.v?kr(a.v):'—',a.v?'':MPN()+' не отдаёт')}${tl('Клики',f0(a.c),a.v?'клик из показа <b>'+pc(a.ctr)+'</b>':'')}${tl('Заказ из клика',a.c?pc(a.cr):'—',a.c?'заказы с рекламы ÷ клики':'кликов нет')}
     ${tl('CPC',rub2(a.cpc),'цена клика: расход ÷ клики')}${tl('CPO',a.cpo==null?'—':isFinite(a.cpo)?rub(a.cpo):'нет зак.','цена заказа: расход ÷ заказы РК')}${tl('В корзину',f0(a.a),a.c?'корзина из клика <b>'+pc(100*a.a/a.c)+'</b>':'')}</div>`;
   h+=`<div class="tdl num">Сегодня: траты <b class="${sbad(td.s,td.q)}">${rub(td.s)}</b> · клики <b>${f0(td.c)}</b> · заказы с рекламы <b>${f0(td.q)}</b>${t&&t.o?' · заказы товара <b>'+f0(t.o.q[T]||0)+' шт</b>':''} · <button class="lnk tdlb${TDLH?' on':''}" type="button" data-tdlh>история<i>›</i></button></div>`+tdlHist(nm,id);
   /* 17.11 Андрей «перенеси» (стрелка с кадра): тип ставки и место показа — из шапки листа под строку «Сегодня» */
