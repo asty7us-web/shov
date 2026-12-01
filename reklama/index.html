@@ -2940,7 +2940,7 @@ function vTov(){
      // «Заказы | Выкупы» — из кабинета ВБ; у Озона воронка карточки в листе товара   // 17.11 блок «Заказы | Выкупы» как в приложении ВБ (d_zch.js), встаёт сразу под «Данные на…»
   let h=fresh();
   /* 17.11 Андрей (кадр плиток Каб 1): «Клики не надо, реклама руб не надо, нужно дрррк, дрр, продажи руб, и все» — три плитки вместо шести */
-  h+=mpvBlock();   // 21.11 Андрей «Дашборд по всем МП добавь в рекламу на главной вверху» (d_mpv.js)
+  h+=mpvBlock();if(ozOn()&&typeof ozFinBlock==='function')h+=ozFinBlock();   // 02.12 Андрей: баланс и выплаты Озона под дашбордом (d_oz.js ozFinBlock) · 21.11 Андрей «Дашборд по всем МП добавь в рекламу на главной вверху» (d_mpv.js)
   h+=zc+`<div class="tiles t3">
    <div class="tile"><div class="l">ДРР</div><div class="v num ${dcls(a.drr)}">${pc(a.drr)}</div><div class="d">${jn(b?delta(a.drr,b.drr,1):'','норма до '+NORMA+'%')}</div></div>
    <div class="tile"><div class="l">ДРР РК</div><div class="v num ${dcls(a.drrk)}">${isFinite(a.drrk)?pc(a.drrk):'нет зак.'}</div><div class="d">${b&&isFinite(a.drrk)&&isFinite(b.drrk)?delta(a.drrk,b.drrk,1):'к заказам с рекламы'}</div></div>
@@ -6501,6 +6501,20 @@ function ozLimCard(){const L=OZD.lim;if(!L||L.lim==null)return '';const sg=v=>(v
     <div class="muted tnote">${L.pay_seg?`Сегодняшняя выплата ${f0(-L.pay_seg)} ₽ уже в расчёте; без неё было бы ${sg(L.lim-L.pay_seg)}. `:''}Завтра из расчёта уйдёт ${dm(L.vyp[0])}: лимит ${L.vyp[1]<0?'вырастет':'уменьшится'} на ${f0(Math.abs(L.vyp[1]))} ₽ без учёта нового дня.</div>
     ${ist?`<table class="ozsv"><thead><tr><th>День</th><th>Лимит</th><th>Реклама за день</th></tr></thead><tbody>${ist}</tbody></table>`:''}
     <div class="muted tnote">Правило Озона с 1 декабря: 30 дней, включая сегодня. Лимит ниже нуля — реклама останавливается, вернётся в течение 7 дней после плюса. На странице баланса в кабинете этой цифры нет (01.12) — считаем по финансам кабинета, как ответила поддержка. Реклама за сегодня списывается на следующий день. Пересчёт раз в 2 часа, ${L.at.slice(11,16)}.</div></div></details>`}
+
+/* 02.12 Андрей (кадр «Финансы» приложения продавца): «Этот блок добавь в рекламу в озон под дашбордом лаконично и подтягивай эти данные авто».
+   Баланс, график и выплаты — из кабинета Озона (oz_finans.py, вкладка Opera, раз в 20 мин при сборе). Одна строка, по нажатию — подробно. */
+function ozFinBlock(){const F=OZD&&OZD.fin;if(!F||F.ir==null)return '';const rb=v=>(v<0?'−':'')+f0(Math.abs(v))+' ₽',ot=F.ot<0;
+  const pl=F.plan>0?`${rb(F.plan)}${F.plan_d?' · '+dm(F.plan_d):''}`:'0 ₽';
+  const vy=(F.vyp||[]).map(([d,v])=>`<tr><td>${dm(d)}</td><td class="num">${rb(v)}</td></tr>`).join('');
+  const pp=(F.pl||[]).map(([d,v,_,st])=>`<tr><td>${dm(d)}</td><td class="num">${rb(v)}</td><td class="muted">${esc(st)}</td></tr>`).join('');
+  return `<details class="abdt ozlim ozfin"><summary>Баланс Озона · <b>${rb(F.ir)}</b> · выплаты ${pl}${ot?` · <b class="bad">Озон Технологии ${rb(F.ot)}</b>`:''}</summary>
+    <div class="card"><table class="ozsv"><tbody><tr><td>Баланс «Интернет Решения»</td><td class="num">${rb(F.ir)}</td></tr><tr><td>Баланс «Озон Технологии»</td><td class="num ${ot?'bad':''}">${rb(F.ot)}</td></tr>
+    <tr><td><b>Итого</b></td><td class="num"><b>${rb(F.tot)}</b></td></tr>${F.hold?`<tr><td>Удержано</td><td class="num">${rb(F.hold)}</td></tr>`:''}<tr><td>График выплат</td><td class="num">${esc(F.gr||'—')}</td></tr>
+    <tr><td>Запланировано к выплате</td><td class="num">${F.plan>0?pl:'нет'}</td></tr></tbody></table>
+    ${pp?`<table class="ozsv"><thead><tr><th>Ждём</th><th>Сумма</th><th></th></tr></thead><tbody>${pp}</tbody></table>`:''}
+    ${vy?`<table class="ozsv"><thead><tr><th>Выплачено</th><th>Сумма</th></tr></thead><tbody>${vy}</tbody></table>`:''}
+    <div class="muted tnote">Как в «Финансах» кабинета Озона, на ${dm(F.at.slice(0,10))} ${F.at.slice(11,16)}${F.staro?' — кабинет сейчас не ответил, цифры прошлые':''}. Обновляется при сборе, не чаще раза в 20 минут.</div></div></details>`}
 
 /* 01.12 VEDU п.10: «В Excel» — таблица Озона как на экране (те же столбцы, порядок и сортировка) в файл для Excel: «;», числа числами */
 function ozXls(id){const w=$(`.tw[data-tbl="${id}"]`);if(!w){toast('Таблица не на экране');return}
