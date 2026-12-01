@@ -3527,7 +3527,8 @@ function kpi4(o){const ok=v=>v!=null&&isFinite(v),d=ok(o.drr)&&ok(o.pdrr)?o.drr-
   const nz=s=>'заказов 0'+(s?' · траты '+rub(s):''),dk=v=>inf(v)?'bad':dcls(v);
   /* 24.11 Андрей (кадр «Теплолента для окон 50ммх10м», клетка «ДРР от всего 13% / 13%»): «у нас есть обозначение ДРР и ДРР РК, всё. Зачем тогда справа ещё одну клетку занимает» —
      отдельной клетки «ДРР РК» больше нет: ДРР РК — вторая цифра в клетке «ДРР от всего / РК» (с 21.11), клеток три; на телефоне ДРР во всю ширину, на компьютере три в ряд */
-  return `<div class="tiles k4">`+tl('ДРР от всего <span style="font-size:.85em;opacity:.8">/ РК</span>',(inf(o.drr)?'заказов 0':pc(o.drr))+(ok(o.drrk)?v2(`<span class="${dk(o.drrk)}">${pc(o.drrk)}</span>`):inf(o.drrk)?v2('<span class="bad">с рекламы заказов 0</span>'):''),d==null?(o.pdrr!=null?perPr()+': '+(isFinite(o.pdrr)?'ДРР '+pc(o.pdrr):nz(o.ps)):'траты к заказам товара'):Math.abs(d)<0.5?'как '+perPr()+': '+pc(o.pdrr):`<b class="${d>0?'bad':'good'}">${d>0?'▲ дороже':'▼ дешевле'} на ${f0(Math.abs(d))}</b> · было ${pc(o.pdrr)}`,(inf(o.drr)?'bad tx':dcls(o.drr)),d==null||Math.abs(d)<0.5?'':d>0?' b':' g')
+  /* 01.12 Андрей «дрр непонятно, должно быть 3 разных»: третья цифра — ДРР РК с заказами других наших товаров после этой рекламы (o.drrd = траты ÷ (заказы с рекламы + ещё купили), ₽) */
+  return `<div class="tiles k4">`+tl('ДРР от всего <span style="font-size:.85em;opacity:.8">/ РК'+(ok(o.drrd)?' / РК с др. товарами':'')+'</span>',(inf(o.drr)?'заказов 0':pc(o.drr))+(ok(o.drrk)?v2(`<span class="${dk(o.drrk)}">${pc(o.drrk)}</span>`):inf(o.drrk)?v2('<span class="bad">с рекламы заказов 0</span>'):'')+(ok(o.drrd)?v2(`<span class="${dk(o.drrd)}">${pc(o.drrd)}</span>`):''),d==null?(o.pdrr!=null?perPr()+': '+(isFinite(o.pdrr)?'ДРР '+pc(o.pdrr):nz(o.ps)):'траты к заказам товара'):Math.abs(d)<0.5?'как '+perPr()+': '+pc(o.pdrr):`<b class="${d>0?'bad':'good'}">${d>0?'▲ дороже':'▼ дешевле'} на ${f0(Math.abs(d))}</b> · было ${pc(o.pdrr)}`,(inf(o.drr)?'bad tx':dcls(o.drr)),d==null||Math.abs(d)<0.5?'':d>0?' b':' g')
     +tl('Траты',rub(o.s),o.ps!=null?perPr()+': '+rub(o.ps):'',sbad(o.s,o.z))
     +tl(o.ql||'Заказы, шт',f0(o.q)+(o.qa!=null?v2(f0(o.qa)):'')+' шт',(o.qd||'')+(o.qx||''),'',o.qk?' drt press'+(PGF[o.qk]?' on':''):'',o.qk?` data-drt="${o.qk}" role="button" tabindex="0" aria-expanded="${PGF[o.qk]?'true':'false'}"`:'')+'</div>'+(o.qb||'')}
 function chgDays(nm,cid){const s=new Set(),ix={};D.days.forEach((d,i)=>{ix[d]=i});for(const z of istOf(nm,cid,0).filter(chgReal)){const i=ix[z.t.slice(0,10)];if(i!=null)s.add(i)}return s}
@@ -3963,15 +3964,15 @@ const drLi=L=>'<div class="drl">'+L.map(z=>{const t=TOV[z.nm],go=!!t;
 /* 01.12 (второй заход) Андрей «в упор не вижу и я просил иначе» (просил «аккуратно, чтобы вписался, и при нажатии показывал эти товары»):
    отдельных свёрнутых строк внизу больше нет — строки «ещё купили N шт › / с чужой рекламы M шт ›» вписаны в плитку «Заказы»,
    нажатие на плитку раскрывает список товаров прямо под плитками (data-drt / data-drb, без перерисовки листа) */
-function drKpi(k,L,O,s,or){if(isOz()||(!L.length&&!O.length))return {};
+function drKpi(k,L,O,s,rsp){if(isOz()||(!L.length&&!O.length))return {};
   const sq=x=>x.reduce((a,z)=>a+z.q,0),ss=x=>x.reduce((a,z)=>a+z.sp,0);let qx='',qb='';
-  if(L.length){const q=sq(L),sp=ss(L);qx+=`<span class="drq">ещё купили <b>${f0(q)} шт</b>&nbsp;›</span>`;
-    qb+=`<div class="drh">Ещё купили по ${k==='drp'?'рекламе этого товара':'этой рекламе'} · <b class="num">${f0(q)} шт на ${kr(sp)} ₽</b>${s>=1&&or+sp>0?` · доля рекламы с ними <b class="num">${pc(100*s/(or+sp))}</b>`:''}</div>
+  let drrd=null;if(L.length){const q=sq(L),sp=ss(L);if(s>=1&&rsp+sp>0)drrd=100*s/(rsp+sp);qx+=`<span class="drq">ещё купили <b>${f0(q)} шт</b>&nbsp;›</span>`;
+    qb+=`<div class="drh">Ещё купили по ${k==='drp'?'рекламе этого товара':'этой рекламе'} · <b class="num">${f0(q)} шт на ${kr(sp)} ₽</b></div>
       <div class="muted tnote">Кликнули на ${k==='drp'?'его рекламу':'эту рекламу'}, а купили другой наш товар. В «с рекламы» не входят: они уже в заказах купленного товара.</div>`+drLi(L)}
   if(O.length){const q=sq(O),sp=ss(O);qx+=`<span class="drq">с рекламы других <b>${f0(q)} шт</b>&nbsp;›</span>`;
     qb+=`<div class="drh">Пришли с рекламы других товаров · <b class="num">${f0(q)} шт на ${kr(sp)} ₽</b></div>
       <div class="muted tnote">Кликнули на рекламу другого нашего товара, а купили этот. Они уже в заказах товара, в «с рекламы» не входят. Ниже — чья реклама привела.</div>`+drLi(O)}
-  return {qk:k,qx,qb:`<div class="drbox" data-drb="${k}"${PGF[k]?'':' hidden'}>${qb}</div>`}}
+  return {drrd,qk:k,qx,qb:`<div class="drbox" data-drb="${k}"${PGF[k]?'':' hidden'}>${qb}</div>`}}
 function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?pAgg(t,pp):null,td=pAgg(t,[T]),y=T>0?pAgg(t,[T-1]):null,y2=T>1?pAgg(t,[T-2]):null,W=wrk(t),P=t.rk.map(id=>RK[id]).filter(r=>r&&!rkLive(r));
   const memo={},gm=i=>memo[i]||(memo[i]=pAgg(t,[i])),pn=t.pan||{},cx=[];for(let i=Math.max(0,T-Math.max(13,S.per-1));i<=T;i++)cx.push(i);
   const rctx=t.rk.map(id=>id+'|'+nm).join(',');
@@ -3986,7 +3987,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   h+='AKROW';   /* 24.11 Андрей (кадр листа товара Сетка20х20_10м): «в таких разделах тоже надо работу с акциями блок» — как в листе кампании, свёрнутой строкой «Акции» под «Показателями» (они по-прежнему выше акций); блок «Акции ВБ» снизу переехал сюда */
   /* 14.11 (четвёртый заход): строки «панель неделя / месяц: ДРР · маржа» над главными цифрами больше нет — те же числа в блоке «Показатели» под кампаниями (panBlock) */
   /* 14.11 Андрей: «в товаре плашка „ДРР вчера“ завис, зачем, если период выше — выбор»: плашки «вчера» нет, «Вчера» — кнопкой периода */
-  h+=kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:'на '+kr(a.or)+' ₽ · с рекламы <b>'+f0(a.q)+'</b>',...drKpi('drp',drPo(t.rk,ix),drOt(nm,ix),a.s,a.or)});
+  h+=kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:'на '+kr(a.or)+' ₽ · с рекламы <b>'+f0(a.q)+'</b>',...drKpi('drp',drPo(t.rk,ix),drOt(nm,ix),a.s,a.sp||0)});
   h+=`<div class="tdl num">Сегодня: траты <b class="${sbad(td.s,td.oq)}">${rub(td.s)}</b> · заказы <b>${f0(td.oq)} шт</b> на ${kr(td.or)} ₽ · цена заказа с рекламы ${perZa()} <b>${a.cpo==null?'—':isFinite(a.cpo)?rub(a.cpo):'нет заказов'}</b></div>`;
   /* 15.11 Андрей (кадр «СТИК», обвёл кампании и графики, стрелка вверх): «поменяй пожалуйста местами» — продажи и ДРР по дням стоят над кампаниями */
   /* 14.11 Андрей: «гистограмма продаж как в лк вб только в 1 ряд прям такой же дизайн возьми просто не размашисто» — продажи по дням сразу под главными
@@ -4297,7 +4298,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
     h+=`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${S.akOpen?'▴':'▾'}</span></button>`+(S.akOpen?rkCenaAk(t,nm,cxa,e,1):'')}
   const zy=T>0?dr([T-1]):null,zy2=T>1?dr([T-2]):null,zp=dr(ix),zpp=dr(pp);
   h+=`<div class="hrw"><h3>Показатели кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
-  h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'Заказы с рекламы / всего',qa:zp.oq,qd:'всего у товара <b>'+f0(zp.oq)+' шт</b>',...drKpi('drk',drPo([id],ix),[],a.s,zp.o)});
+  h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'Заказы с рекламы / всего',qa:zp.oq,qd:'всего у товара <b>'+f0(zp.oq)+' шт</b>',...drKpi('drk',drPo([id],ix),[],a.s,a.sp||0)});
   /* плитки конверсий вместо строки-воронки (13.11 Андрей: «писанину про воронку убрать, оставить цифры конверсий понятно») */
   const tl=(l,v,sub)=>`<div class="tile"><div class="l">${l}</div><div class="v num">${v}</div><div class="d">${sub||'&nbsp;'}</div></div>`;
   h+=`<div class="tiles t3" style="margin-top:10px">${tl('Показы',a.v?kr(a.v):'—',a.v?'':MPN()+' не отдаёт')}${tl('Клики',f0(a.c),a.v?'клик из показа <b>'+pc(a.ctr)+'</b>':'')}${tl('Заказ из клика',a.c?pc(a.cr):'—',a.c?'заказы с рекламы ÷ клики':'кликов нет')}
