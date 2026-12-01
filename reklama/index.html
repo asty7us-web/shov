@@ -2673,7 +2673,7 @@ const akSt0=(nm,x)=>{const z=akZhd(nm,x);if(x.zh)return '<span class="akok">це
    как безопасную, тоже учитывай». Под статусом акции — чистая и ДРР по панели ВБ при цене акции и рекламе как сейчас (predel.py, x.bz):
    «спокойно» — чистая ≥ 10% и ДРР ≤ 10%; в листе кампании — ещё безопасная ставка этой кампании при цене акции (e.bz.ak) */
 const akBz=(x,e)=>{const z=x&&x.bz;if(!z)return '';const sa=e&&e.bz&&e.bz.ak?e.bz.ak[x.id]:null;
-  return `<i class="${z.ok?'good':'bad'}">${z.ok?'спокойно':z.n<(z.nl||10)?'чистая ниже '+(z.nl||10)+'%':'ДРР выше '+(z.dl||10)+'%'} · чистая ${f1(z.n)}%, ДРР ${f1(z.d)}%${sa==null?'':sa<0?' · безоп. ставка ниже мин.':' · безоп. ставка '+kop(sa)}</i>`};
+  return `<i class="${z.ok?'good':'bad'}">${z.ok?'спокойно':z.n<(z.nl||10)?'чистая ниже '+(z.nl||10)+'%':'ДРР выше '+(z.dl||10)+'%'} · чистая ${f1(z.n)}%, ДРР ${f1(z.d)}%${z.n10!=null?' · при ДРР 10% чистая '+f1(z.n10)+'%':''}${sa==null?'':sa<0?' · безоп. ставка ниже мин.':' · безоп. ставка '+kop(sa)}</i>`};
 const ostNet=t=>{if(!t)return false;const f=fboR(t);return(f===0||f==null)&&(t.fbs===0||t.fbs==null)&&(f===0||t.fbs===0);};   // нигде нет — и это известно точно
 const ostCell=v=>v==null?'<span class="muted">—</span>':v>0?f0(v):'<b class="bad">0</b>';
 const ostAt=()=>jn(K.ost_at?'склады '+MPN()+' на '+dm(K.ost_at.slice(0,10))+(K.ost_at.length>10?' '+K.ost_at.slice(11,16):''):'',K.ff_at?'можно заказать на '+dm(K.ff_at.slice(0,10))+(K.ff_at.length>10?' '+K.ff_at.slice(11,16):''):'',K.fbs_at?'свой склад на '+dm(K.fbs_at.slice(0,10))+' '+K.fbs_at.slice(11,16):'');
@@ -2913,6 +2913,20 @@ function drrChart(ix,get,o){o=o||{};let mxS=0,mxD=NORMA/3;const cap=o.cap||60;
     top:i=>{const g=get(i);return noz(g)?`<span class="t0 bd">${ksh(g.s)}</span><span class="z0">0 зак</span>`:(g.s>=1?`<span class="t0">${ksh(g.s)}</span>`:'')+(g.oq?`<span class="zq">${f0(g.oq)} шт</span>`:'')},
     read:i=>{const g=get(i);return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · реклама ${rub(g.s)} · заказы ${f0(g.oq)} шт на ${rub(g.or)} · ДРР <b class="${noz(g)?'bad':dcls(g.drr)}">${noz(g)?'заказов нет':pc(g.drr)}</b>${g.q?' · из них с рекламы '+f0(g.q)+' шт':''}${o.dot&&o.dot(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''}`}})}
 const CHLGf=()=>'<div class="lg" style="margin-top:6px"><span><i style="background:var(--good)"></i>до '+NORMA+'%</span><span><i style="background:var(--bad)"></i>от '+NORMA+'% или без заказов</span><span>в столбике — ДРР, сверху — расход и заказы, шт</span><span>шкала слева — ДРР</span></div>';
+/* 01.12 Андрей (кадр листа кампании «Стик СПС от 18.01.2026», обвёл «По дням», «ДРР РК» зачеркнул): «В товаре тоже такой блок надо без рк» — у товара и склейки
+   «По дням» как в кампании: переключатель «ДРР общий | Расход» (общий с кампанией — S.rkdm; «ДРР РК» у товара нет, выбран он в кампании — здесь Расход),
+   итог периода над графиком, высота — расход или ДРР, внутри — заказы товара, шт; линия — норма. Возвращает {tabs, body} */
+function dmChart(ix,get,o){o=o||{};const dmo=S.rkdm==='o'?'o':'s',zk=x=>x.s>=1&&!x.or;
+  const dbt=(v,l)=>`<button type="button" class="press" data-act="rkdm" data-k="${v}" aria-pressed="${dmo===v}">${l}</button>`;
+  const body=chart({ix,h:176,mh:72,read0:itogDn(ix,get),dot:o.dot,
+    val:i=>{const x=get(i);if(dmo==='s')return x.s>=1?x.s:null;return zk(x)?Infinity:x.s>=1?x.drr:null},cap:dmo==='s'?0:60,line:dmo==='s'?0:NORMA,
+    ax:dmo==='s'?{f:axNum}:{f:v=>f0(v)+'%'},
+    col:i=>{const x=get(i);return zk(x)?'var(--bad)':dcol(x.drr)},
+    inn:i=>{const x=get(i);return x.s>=1&&x.oq?f0(x.oq):''},
+    top:i=>{const x=get(i);if(x.s<1)return '';if(dmo==='s')return zk(x)?`<span class="t0 bd">${ksh(x.s)}</span><span class="z0">0 зак</span>`:ksh(x.s);if(zk(x))return '<span class="z0">0 зак</span>';return f0(x.drr)+'%'},
+    read:i=>{const g=get(i),nz=zk(g);return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · реклама ${rub(g.s)} · ДРР общий <b class="${nz?'bad':dcls(g.drr)}">${nz?'заказов нет':pc(g.drr)}</b> · заказы ${f0(g.oq)} шт на ${rub(g.or)}${g.q?' · из них с рекламы '+f0(g.q)+' шт':''}${o.dot&&o.dot(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''}`}})
+    +`<div class="muted tnote">${dmo==='s'?'Высота — расход за день, цвет — ДРР общий, внутри — заказы товара, шт.':'ДРР общий — расход к заказам всего товара; внутри — заказы товара, шт.'} Линия — норма ${NORMA}%. Над графиком — итог периода; нажмите на день — его цифры, ещё раз — снова период.</div>`;
+  return {tabs:`<span class="pnqs">${dbt('o','ДРР общий')}${dbt('s','Расход')}</span>`,body}}
 function dayChart(get,mode){   // get(i)→{s,or,oq,q,c,v,cpo,drr}
   const ix=PIc();if(mode==='drr')return drrChart(ix,get,{h:136})+CHLGf();
   const M={s:{val:i=>get(i).s,col:()=>'var(--wb)',top:i=>get(i).s?ksh(get(i).s):''},
@@ -3473,7 +3487,7 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
   h+=`<div class="tiles t3" style="margin-top:10px"><div class="tile"><div class="l">Реклама на 1 заказ</div><div class="v num">${a.cpa==null?'—':rub(a.cpa)}</div><div class="d">реклама ÷ все заказы</div></div>
     <div class="tile"><div class="l">Заказы без рекламы</div><div class="v num">${f0(g.bez)} <small>шт</small></div><div class="d">товары, на которые не тратились</div></div>
     <div class="tile"><div class="l">Сегодня</div><div class="v num">${rub(td.s)}</div><div class="d">заказы ${f0(td.oq)} шт</div></div></div>`;
-  h+='<div class="hrw"><h3>Склейка по дням: ДРР и заказы</h3></div>'+drrChart(cx,gm)+CHLGf()+dayTbl('skl',cx,gm,znSpl(L.flatMap(t=>t.rk.map(id=>[RK[id],t.nm]))));   // 14.11 Андрей 06:40: таблица по дням, как в Марпле
+  h+=(isOz()?'<div class="hrw"><h3>Склейка по дням: ДРР и заказы</h3></div>'+drrChart(cx,gm)+CHLGf():(()=>{const m=dmChart(cx,gm);return `<div class="hrw"><h3>Склейка по дням</h3>${m.tabs}</div>`+m.body})())+dayTbl(   /* 01.12 «в товаре тоже такой блок … без рк» — склейка тоже, как кампания */'skl',cx,gm,znSpl(L.flatMap(t=>t.rk.map(id=>[RK[id],t.nm]))));   // 14.11 Андрей 06:40: таблица по дням, как в Марпле
   const W=[];for(const t of L)for(const r of wrk(t))W.push([r,t.nm]);
   if(W.length)h+=`<div class="hrw"><h3>Работающие кампании склейки · ${W.length}</h3></div><div class="rows" data-rctx="${W.map(z=>z[0].id+'|'+z[1]).join(',')}">`+W.map(z=>rkRow(z[0],z[1],ix,1)).join('')+'</div>';
   return {t:sklName(g),s:jn('склейка',esc(g.top.subj||''),g.L.length+' товаров',esc(K.name)),h}})}
@@ -4054,7 +4068,9 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   const nzs=!cx.some(i=>(gm(i).s||0)>=1),nzo=!cx.some(i=>(gm(i).oq||0)>0);
   h+=nzo&&nzs?`<div class="hrw"><h3>По дням: ДРР и заказы</h3></div><div class="note nzq" style="margin-top:0">За период не было ни трат, ни заказов <span class="muted num">· ${cx.length} дн.</span></div>`
     :gfBlk('drr','По дням: ДРР и заказы',nzo?'заказов не было':td.oq&&td.drr!=null&&isFinite(td.drr)?'ДРР сегодня '+pc(td.drr):td.s>=1?'сегодня без заказов':'сегодня без трат','',
-      (nzo?`<div class="note b nzq nzo" style="margin:0 0 8px">Заказов за период не было — столбики показывают траты <span class="num">· ${cx.length} дн.</span></div>`:'')+drrChart(cx,gm,{dot:i=>cd.has(i)})+CHLGf());
+      (nzo?`<div class="note b nzq nzo" style="margin:0 0 8px">Заказов за период не было — столбики показывают траты <span class="num">· ${cx.length} дн.</span></div>`:'')
+      /* 01.12 Андрей «В товаре тоже такой блок надо без рк»: у ВБ — как в кампании (dmChart, d_views.js), переключатель над графиком внутри раскрытия; Озон-ветку не трогаю (ведёт Маркетолог К) */
+      +(isOz()?drrChart(cx,gm,{dot:i=>cd.has(i)})+CHLGf():(()=>{const m=dmChart(cx,gm,{dot:i=>cd.has(i)});return `<div class="hrw" style="justify-content:flex-end;margin-top:2px">${m.tabs}</div>`+m.body})()));
   /* 14.11 Андрей 08:10: «пусть рк будет выше в товаре и заметнее» — кампании товара сразу под главными цифрами (раньше стояли после гистограмм,
      таблицы по дням и «Что меняли»), заголовок крупный, с числом; кампании на паузе — свёрнутой строкой «На паузе · N ›» под работающими */
   h+=prodRk(t,nm,ix,pp,a,W,P,rctx);
@@ -6435,7 +6451,7 @@ const ozAkVid=a=>a.typ==='ELASTIC_BOOSTING'?'ниже цена — выше в �
    «спокойно» — чистая ≥ 5% и ДРР ≤ 10% (цель с 01.12: ДРР по панели до 10%, было 15; маржа не в минус, 5% — запас). Подъём в поиске Озон раскрывает только у эластичного бустинга. */
 function ozBzAll(){if(!K)return;for(const t of K.tov){const pn=t.pan||{},w=pn.w&&pn.w[0]>0&&pn.w[3]>0?pn.w:pn.m&&pn.m[0]>0&&pn.m[3]>0?pn.m:null;
   for(const x of t.ak||[]){if(!w||!(x.plan>0)||w[2]==null){x.bz=null;continue}const C=w[3],pl=x.uch&&x.ap>0?x.ap:Math.min(x.plan,t.pr&&t.pr.f||x.plan);
-    const n=100*(w[2]*C-(C-pl))/pl,d=100*(w[1]||0)*C/pl;x.bz={n,d,ok:n>=5&&d<=10,nl:5,dl:10}}}}
+    const n=100*(w[2]*C-(C-pl))/pl,d=100*(w[1]||0)*C/pl;x.bz={n,d,ok:n>=5&&d<=10,nl:5,dl:10,n10:d>10?n+d-10:null}}}}   /* 01.12 Андрей «разве не сможем при 10 дрр»: n10 — чистая, если реклама будет 10% от цены акции */
 const ozAkBo=a=>a.uch&&a.boost>0?'+'+ozPc(a.boost)+'% в поиске':!a.uch&&ozEl(a)?'+'+ozPc(a.bmin||0)+'…'+ozPc(a.bmax)+'% в поиске':'';
 const ozAkSub=a=>jn(akFut(a)?'с '+dm(a.s)+' до '+dm(a.e):'идёт до '+dm(a.e),ozAkBo(a),a.avto?'Озон добавил сам':'',a.uch?'':esc(akWhy(a)));
 const ozAkSt=x=>(akFut(x)?'<i>с '+dm(x.s)+' · </i>':'')+(x.uch?'<span class="akok">участвуем'+(x.ap?' по '+rub(x.ap):'')+'</span>'+(x.boost>0?'<i> · +'+ozPc(x.boost)+'% в поиске</i>':'')+(x.avto?'<i> · Озон добавил сам</i>':''):/блокир/i.test(x.st||'')?'<i class="bad">'+esc(x.st)+'</i>':'<i>не участвуем'+(ozEl(x)?' · +'+ozPc(x.bmin||0)+'…'+ozPc(x.bmax)+'% в поиске':'')+'</i>');
