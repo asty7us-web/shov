@@ -706,7 +706,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='11526cf1bd';
+const VER='f330ec9e77';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -998,6 +998,7 @@ function evSheet(id){
   const kv=[];
   kv.push('<span>Откуда</span><b>'+esc(SRC[x.src]||x.src)+(x.row?', строка '+x.row:'')+'</b>');
   if(x.o_prim!=null)kv.push('<span>Пометка была</span><b>'+esc(x.o_prim||'(пусто)')+'</b>');
+  if(x.bxc)kv.push('<span>В таблице</span><b class="num">'+x.bxc.map(v=>NF.format(v)).join(' × ')+'</b>');
   if(x.sht)kv.push('<span>Цена за штуку</span><b class="num">'+(x.cena?NF.format(x.cena):'≈ '+NF.format(Math.round(x.kop/x.sht)/100))+' ₽</b>');
   if(x.o_sht!=null)kv.push('<span>Штук было</span><b class="num">'+(x.o_sht?NF.format(x.o_sht):'(пусто)')+'</b>');
   if(x.ist)kv.push('<span>Основание</span><b>'+esc(x.ist)+'</b>');
