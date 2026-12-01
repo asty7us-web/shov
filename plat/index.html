@@ -242,6 +242,12 @@ h3{font:650 13px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;colo
 .it{position:relative;display:flex;align-items:center;gap:12px;padding:11px 14px;border:0;background:var(--card);width:100%;text-align:left;cursor:pointer;
   transition:background .2s,transform .3s var(--spring);touch-action:pan-y}
 .it+.it{box-shadow:inset 0 .5px 0 var(--line)}
+/* перетаскивание в «Календаре»: подержать строку и вести (Андрей 01.12, как столбцы в «Рекламе») */
+#days .it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#days.drgon .list{overflow:visible}
+#days .it.drg{z-index:9;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.32);scale:1.02;cursor:grabbing;transition:scale .18s var(--out),box-shadow .18s}
+#days .it.drg+.it,#days .it.drg-n{box-shadow:none}
+#days.drgon .day{transition:none}
 .it:active{background:var(--card2)}
 .it .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;color:#fff;font:700 13px/1 var(--fd)}
 .it .ic svg{width:18px;height:18px}
@@ -667,6 +673,10 @@ function events(){
     if(p.ch.vernut){delete x.paid;delete x.off;delete x.note;if(x.o_cat){x.cat=x.o_cat;delete x.o_cat}if(x.o_d){x.d=x.o_d;delete x.o_d}if(x.o_kop!=null){x.kop=x.o_kop;delete x.o_kop}if(x.o_t){x.t=x.o_t;delete x.o_t}if(x.o_prim!=null){x.prim=x.o_prim||null;delete x.o_prim}if(x.o_sht!=null){x.sht=x.o_sht||null;delete x.o_sht}}
   }
   E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.kind==='in'?-1:1)-(b.kind==='in'?-1:1)||b.kop-a.kop);
+  // свой порядок внутри дня — перетаскиванием (Андрей 01.12); не попавшие в список — после, как обычно
+  const POR=Object.assign({},D.por||{});for(const p of PEND)if(p.op==='por')POR[p.d]=p.ids;
+  if(Object.keys(POR).length){const ix=new Map(E.map((x,i)=>[x,i])),rk=x=>{const l=POR[x.d];const j=l?l.indexOf(x.id):-1;return j<0?1e6+ix.get(x):j};
+    E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:rk(a)-rk(b))}
   return E}
 let EV=[];
 const live=x=>!x.off&&(S.k1||x.src!=='k1');
@@ -708,7 +718,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='abbc216217';
+const VER='6154ac59b1';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -927,9 +937,54 @@ after.kal=()=>{
   // свайп влево-вправо — соседняя неделя
   const dz=$('#days');let x0=null,y0=0;
   dz.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
-  dz.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+  kalDrag(dz);
+  dz.addEventListener('touchend',e=>{if(x0==null)return;if(KDRAG||Date.now()-KDRAG_END<500){x0=null;return}const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
     if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){const W=weeks(),i=W.indexOf(S.wk),j=i+(dx<0?1:-1);if(j>=0&&j<W.length){S.wk=W[j];navSave();buzz();
       $$('#wk .wb').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w===S.wk?'true':'false'));const b=$('#wk [aria-pressed="true"]');b&&b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});swapDays(dx<0?1:-1)}}},{passive:true})};
+/* «Календарь»: подержать платёж ~0,3 с и вести пальцем — соседние мягко расступаются (как столбцы в «Рекламе», Андрей 01.12).
+   Отпустил в другом дне — перенос на этот день; порядок внутри дня запоминается. Мышью — зажать и потянуть. */
+let KDRAG=false,KDRAG_END=0;
+document.addEventListener('click',e=>{if(Date.now()-KDRAG_END<450&&e.target.closest&&e.target.closest('#days')){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#days .it'))e.preventDefault()});
+function kalDrag(dz){
+  dz.addEventListener('pointerdown',e=>{
+    const r=e.target.closest('.it[data-ev]');if(!r||e.button>0||S.sel||KDRAG)return;
+    const DOC=document,ms=e.pointerType==='mouse',sx=e.clientX,sy=e.clientY,d0=r.closest('.day').id.slice(1),
+      o0=[...r.parentNode.querySelectorAll('.it[data-ev]')].map(x=>x.dataset.ev);
+    let act=false,hold=0,tm=0,ly=sy,off=0;
+    const tY=()=>parseFloat((r.style.transform.match(/-?[\d.]+/)||[0])[0])||0;
+    const natTop=()=>r.getBoundingClientRect().top-tY();
+    const place=()=>{r.style.transform='translateY('+(ly-off-natTop())+'px)'};
+    const glide=(el,fn)=>{const t1=el.getBoundingClientRect().top;fn();const t2=el.getBoundingClientRect().top;if(Math.abs(t1-t2)<1)return;
+      el.style.transition='none';el.style.transform='translateY('+(t1-t2)+'px)';el.getBoundingClientRect();
+      el.style.transition='transform .2s cubic-bezier(.2,.8,.2,1)';el.style.transform='';setTimeout(()=>{el.style.transition=''},230)};
+    const lists=()=>[...dz.querySelectorAll('.day .list')];
+    const step=()=>{place();const b=r.getBoundingClientRect(),c=(b.top+b.bottom)/2;
+      let nx=r.nextElementSibling,pv=r.previousElementSibling;
+      const L=lists(),li=L.indexOf(r.parentNode);
+      if(!nx&&li<L.length-1){const f=L[li+1].querySelector('.it[data-ev]');if(f){const fb=f.getBoundingClientRect();if(c>fb.top){glide(f,()=>L[li+1].prepend(r));place();return}}}
+      if(!pv&&li>0){const l=[...L[li-1].querySelectorAll('.it[data-ev]')].pop();if(l){const lb=l.getBoundingClientRect();if(c<lb.bottom){glide(l,()=>L[li-1].append(r));place();return}}}
+      if(nx&&nx.dataset.ev){const nb=nx.getBoundingClientRect();if(c>nb.top+nb.height/2){glide(nx,()=>nx.after(r));place();return}}
+      if(pv&&pv.dataset.ev){const pb=pv.getBoundingClientRect();if(c<pb.top+pb.height/2){glide(pv,()=>pv.before(r));place()}}};
+    const edge=()=>{if(!act){tm=0;return}const h=innerHeight,v=ly<80?-10:ly>h-90?10:0;if(v){scrollBy(0,v);step()}tm=v?requestAnimationFrame(edge):0};
+    const tb=ev=>{if(act&&ev.cancelable)ev.preventDefault()};
+    const start=()=>{if(act)return;act=true;KDRAG=true;hold=0;off=sy-r.getBoundingClientRect().top;try{r.setPointerCapture(e.pointerId)}catch(x){}
+      dz.classList.add('drgon');r.style.transition='none';r.classList.add('drg');buzz(12)};
+    const offL=()=>{DOC.removeEventListener('pointermove',mv);DOC.removeEventListener('pointerup',up);DOC.removeEventListener('pointercancel',cn);DOC.removeEventListener('touchmove',tb,{passive:false})};
+    const end=ok=>{clearTimeout(hold);offL();if(tm)cancelAnimationFrame(tm);tm=0;if(!act)return;act=false;KDRAG_END=Date.now();
+      const dy=tY();r.classList.remove('drg');r.style.transition='none';r.style.transform='translateY('+dy+'px)';r.getBoundingClientRect();
+      r.style.transition='transform .2s cubic-bezier(.2,.8,.2,1)';r.style.transform='';
+      setTimeout(()=>{r.style.transition='';dz.classList.remove('drgon');KDRAG=false;KDRAG_END=Date.now();
+        const day=r.closest('.day'),d1=day?day.id.slice(1):d0,o1=[...r.parentNode.querySelectorAll('.it[data-ev]')].map(x=>x.dataset.ev);
+        if(!ok||!day){render();return}
+        if(d1!==d0){send({op:'izm',id:r.dataset.ev,ch:{d:d1}},'Перенесено на '+dl(d1));send({op:'por',d:d1,ids:o1})}
+        else if(o1.join()!==o0.join())send({op:'por',d:d1,ids:o1},'Порядок сохранён')},210)};
+    const mv=ev=>{ly=ev.clientY;if(!act){const d=Math.hypot(ev.clientX-sx,ev.clientY-sy);if(ms&&d>5&&ev.buttons)start();else if(!ms&&d>8){end(false);return}else return}
+      if(ev.cancelable)ev.preventDefault();step();if(!tm)edge()};
+    const up=()=>end(true),cn=()=>end(false);
+    DOC.addEventListener('pointermove',mv,{passive:false});DOC.addEventListener('pointerup',up);DOC.addEventListener('pointercancel',cn);
+    DOC.addEventListener('touchmove',tb,{passive:false});
+    if(!ms)hold=setTimeout(start,300)})}
 function swapDays(dir){const P=series(),pv={};P.forEach(p=>pv[p.d]=p);const base=P.some(p=>p.f!=null)?'f':'adj';const dz=$('#days');
   dz.innerHTML=weekDays(S.wk,pv,base);dz.animate&&dz.animate([{opacity:0,transform:'translateX('+(dir?dir*24:0)+'px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.16,1,.3,1)'})}
 
