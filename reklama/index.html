@@ -6511,7 +6511,7 @@ const ozD=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return d
 const ozWdd=s=>['вс','пн','вт','ср','чт','пт','сб'][new Date(s+'T12:00').getDay()]+' '+dm(s);
 const ozTys=x=>{const t=x/1000;return (Math.abs(t-Math.round(t))<0.05?f0(t):String(Math.round(t*10)/10).replace('.',','))+' тыс'};
 /* план и факт автодействий на текущую неделю кампании: [{w — когда, t — что, k — 'b' сделано / 'p' план / 'x' важное}] */
-function ozKnPlan(r){const o=r&&r.oz||{},a=o.av||{},d0=o.d0;if(!d0||r.pay!=='cpc')return null;
+function ozKnPlan(r){const o=r&&r.oz||{},a=Object.assign({},o.av||{}),d0=o.d0;if(r&&r.st===9){delete a.o3;delete a.vp}   /* идёт — значит, уже включили: «выключена правилом» не пишем */if(!d0||r.pay!=='cpc')return null;
   const end=ozD(d0,6),nw=ozD(d0,7),cut=ozD(d0,4),L=[],tod=D.days[T];
   if(a.o3)L.push({w:'с '+dm(a.o3),t:'выключена: 3 дня подряд реклама выше 25% от заказов товара. Сама не включится',k:'x'});
   if(a.vr)L.push({w:'урезал',t:`бюджет ${ozTys(a.vr[0])} → ${ozTys(a.vr[1])} в неделю до конца недели`,k:'b'},{w:ozWdd(ozD(a.vr[2]||end,1)),t:`верну ${ozTys(a.vr[0])}`,k:'p'});
@@ -6526,7 +6526,7 @@ function ozKnDni(r){const d0=r&&r.oz&&r.oz.d0;if(!d0||r.pay!=='cpc')return null;
   D.days.forEach((d,i)=>{ix[d]=i;const k=Math.round((new Date(d+'T12:00')-t0)/864e5);if(((k%7)+7)%7===6)L.add(i)});
   (D.ist||[]).filter(z=>z.kab==='oz'&&String(z.cid)===String(r.id)&&OZKNRX.test(z.chto||'')).forEach(z=>{const i=ix[z.t.slice(0,10)];if(i!=null)(A[i]=A[i]||[]).push(z.chto)});
   return {L,A}}
-function ozKnTil(r,w,til){const p=ozKnPlan(r);if(!p)return '';const a=r.oz.av||{};
+function ozKnTil(r,w,til){const p=ozKnPlan(r);if(!p)return '';const a=Object.assign({},r.oz.av||{});if(r.st===9){delete a.o3;delete a.vp}
   const sub=a.o3?'<b class="ctmin" style="color:#f5a524;white-space:normal">выключена правилом 3 дней</b>'
     :a.vp?'<b class="ctmin" style="color:#f5a524;white-space:normal">выключена на этот день · включу '+dm(a.vp)+'</b>'
     :a.vr?'урезал '+ozTys(a.vr[0])+' → '+ozTys(a.vr[1])+' · верну '+dm(p.nw)
