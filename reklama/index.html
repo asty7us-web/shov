@@ -6064,14 +6064,14 @@ function actGr(id,nm){if(!need())return;const r=RK[id],g=ourGr(r),mg=r.mar&&r.ma
       :`<div class="grw" id="gred"><div class="gbg">${grStrip(str(),{ed:1,one:1})}</div></div><div class="hint">Нажмите на час или проведите по полосе.</div>`;
     return {t:'График показа',s:esc(r.name),h:`${mg&&!(g&&g.on)?`<div class="marb"><b>Сейчас график ведёт Марпла${mg.name?': «'+esc(mg.name)+'»':''}</b><span>Свой график ведёт наш сервис. График в Марпле отсюда не выключается — после сохранения выключите его в Марпле, иначе работать будут оба.</span></div>`:mg?'<div class="marb"><b>В Марпле тоже включён график</b><span>Работают оба. График в Марпле отсюда не выключается: выключите его в Марпле.</span></div>':''}
      <div class="opt"><div><b>График включён</b><span>сейчас: ${g&&g.on?'свой, '+grHours(g)+' ч показа в неделю':'своего нет'}</span></div><button class="sw" type="button" role="switch" id="gon" aria-checked="${on}"></button></div>
-     <div class="hrw" style="margin:12px 0 0"><h3>Шаблоны часов</h3><button class="lnk" type="button" id="gtnew">${tn?'скрыть':'свой шаблон'}</button></div>
+     <div class="hrw" style="margin:12px 0 0"><h3>Шаблоны часов</h3>${isOz()?'':`<button class="lnk" type="button" id="gtnew">${tn?'скрыть':'свой шаблон'}</button>`}</div>
      <div class="chips gtp" style="margin:6px 0 10px">${tp.map((t,i)=>`<button class="chip press${cur&&cur.n===t.n?' sel':''}" type="button" data-gt="${i}">${esc(t.n)}</button>`).join('')}<button class="chip press" type="button" data-gp="all">Круглые сутки</button><button class="chip press" type="button" data-gp="day">8–23</button>${mg?'<button class="chip press" type="button" data-gp="mar">Как сейчас в Марпле</button>':''}<button class="chip press" type="button" data-gp="none">Очистить</button></div>
      ${tn?`<div class="gtf"><label class="fld"><span>Название шаблона — в него сохранятся часы, выбранные ниже</span><input class="inp" id="gtn" maxlength="40" autocomplete="off" placeholder="например: будни днём"></label>
        <div class="acts" style="grid-template-columns:1fr${cur?' 1fr':''};margin-top:8px"><button class="btn gray press" type="button" id="gtsave">Сохранить шаблон</button>${cur?`<button class="btn gray press" type="button" id="gtdel">Удалить «${esc(cur.n)}»</button>`:''}</div>
        <div id="gtmsg" class="muted" style="font-size:12.5px;min-height:17px;margin-top:6px">Шаблон — только заготовка часов: кампании, где он уже стоит, сами не меняются.</div></div>`:''}
      ${seg('grm',[['same','Каждый день одинаково'],['day','По дням недели']],byDay?'day':'same','sm')}
      ${grid}<div class="note" id="gsum" style="margin-top:10px"></div>
-     <div class="hint">Зелёные часы — показ, в остальные сервис ставит паузу. Время московское. Ручную паузу график не снимает.</div>
+     <div class="hint">Зелёные часы — показ, в остальные сервис ставит паузу. Время московское. Ручную паузу график не снимает.</div>${isOz()?'<div class="hint">У Озона расписания нет: сервис выключает кампанию вне часов и включает в час показа, проверка раз в 10 минут. Выключенную правилом 3 дней, на последний день недели или вручную — не включает.</div>':''}
      <div id="gerr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Сохранить график')}${secHist('grafik',id)}`,
      after:()=>{const all=q=>Array.from(document.querySelectorAll(q)),gc=b=>b.dataset.gc.split('|').map(Number);
        const paint=()=>all('[data-gc]').forEach(b=>{const [d,i]=gc(b);b.classList.toggle('on',!!H[d][i])});
@@ -6093,8 +6093,8 @@ function actGr(id,nm){if(!need())return;const r=RK[id],g=ourGr(r),mg=r.mar&&r.ma
        all('[data-gp]').forEach(b=>b.onclick=()=>{const p=b.dataset.gp;put(p==='mar'?(mw||Array(7).fill(hoursStr(mg.h))):Array(7).fill(p==='all'?'1'.repeat(24):p==='none'?'0'.repeat(24):hoursStr([8,9,10,11,12,13,14,15,16,17,18,19,20,21,22])))});
        all('[data-gt]').forEach(b=>b.onclick=()=>put(tp[+b.dataset.gt].h));
        $('#gon').onclick=e=>{on=!on;e.currentTarget.setAttribute('aria-checked',on);up()};up();
-       $('#okBtn').onclick=()=>run({k:'grafik',cid:id,nm:+nm,on,h:on?str():[]});
-       $('#gtnew').onclick=()=>{tn=tn?0:1;redraw()};
+       $('#okBtn').onclick=()=>run(isOz()?{k:'ozgr',kab:'oz',cid:String(id),nm:String(nm),on,h:on?str():[]}:{k:'grafik',cid:id,nm:+nm,on,h:on?str():[]});   // 01.12 VEDU п.7: Озон — oz_upr.do_ozgr
+       if($('#gtnew'))$('#gtnew').onclick=()=>{tn=tn?0:1;redraw()};
        if(tn){const ms=$('#gtmsg'),save=async(L,okTx)=>{ms.textContent='Сохраняю…';try{await quick({k:'grtpl',L},null,90000);D.grt=L;tn=0;toast(okTx);redraw()}catch(e){const z=$('#gtmsg');if(z)z.textContent=e.message}};
          $('#gtsave').onclick=()=>{const n=$('#gtn').value.replace(/\s+/g,' ').trim().slice(0,40);if(!n){ms.textContent='Дайте шаблону название.';return}if(!tot()){ms.textContent='В шаблоне нет ни одного часа показа.';return}
            const L=tp.filter(t=>t.n.toLowerCase()!==n.toLowerCase()).map(t=>[t.n,grHex(t.h)]);L.push([n,grHex(str())]);if(L.length>40){ms.textContent='Шаблонов уже 40 — сначала удалите лишний.';return}
@@ -6332,6 +6332,7 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
   for(const t of Kz.tov||[]){if(t.o)for(const k in t.o)t.o[k]=al(t.o[k]);if(t.f)for(const k in t.f)t.f[k]=k==='pos'?aln(t.f[k]):al(t.f[k]);
     if(t.pd)t.pd=t.pd.map(x=>{const i=im[x[0]];return i==null?null:[i].concat(x.slice(1))}).filter(Boolean)}
   OZK=Kz;
+  {const G={};for(const k in D.gr||{})if(k.slice(0,3)!=='oz|')G[k]=D.gr[k];D.gr=Object.assign(G,OZD.gr||{})}   // 01.12 VEDU п.7: график показа Озона (oz_grafik.json через oz_sbor)
   D.ist=(D.ist||[]).filter(z=>z.kab!=='oz').concat(OZD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);
   /* 01.12 «А/Б» Озона: тесты из oz.enc.json (oz_ab.py) — в общий список D.ab с kab 'oz'; ответ сторожа новее — оставляем его */
   {D.ab=D.ab&&Array.isArray(D.ab.tests)?D.ab:{tests:[]};const L=D.ab.tests;
@@ -6413,6 +6414,7 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
     h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить')+ozAuTxt(ozAu(r)),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
     h+=til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'');   // 29.11 Андрей «не работает половина»: остаток и стратегия были со стрелкой, но не нажимались
     h+=ozKnTil(r,w,til);   // 01.12 Андрей «понимать касаемо последнего дня и авто действий по сокращению перед и после»
+    h+=ozGrTil(r,til);   // 01.12 VEDU п.7: свой график показа (вкл/выкл по часам — у Озона расписания нет)
     h+=til('Стратегия',o.str||'ставки вручную',o.auto?'кампанию создал Озон':'','ozstr');
     h+=oz2Til('Товары в кампании',f0(Object.keys(r.nm||{}).length),'добавить или убрать','prods',key,lk)}
   else{h+=til('Оплата',rkType(r),o.k==='all'?'процент «все товары» меняется только в кабинете Озона':'процент с заказа — у каждого товара свой')+til('Расход сегодня',rub(rkAll(r,[T]).s),'по отчёту Озона');
@@ -6460,7 +6462,8 @@ function ozRefRun(){if(!need())return;sheet(()=>({t:'Собрать сейчас
     const t=setInterval(async()=>{n++;try{await ozLoad(true)}catch(e){}if(ozAt()!==a0||n>=16){clearInterval(t);const r2=$('#refBtn');if(r2)r2.classList.remove('spin');if(ozAt()!==a0&&ozOn()){prep();sync();render(true);redraw();toast('✓ Данные Озона на '+ozAt().slice(11,16)+' МСК')}}},60000)})}}}),true)}
 async function ozRef(){toast('Обновляю данные Озона…');try{await ozLoad(true);prep();sync();render(true);redraw();toast('Данные Озона на '+ozAt().slice(11,16)+' МСК')}catch(e){toast('Не обновилось: '+(e.message||e))}}
 const OZNET=['notes',   // 01.12 'price' убран: цена Озона меняется с сайта (ozpr, VEDU п.15а)
-  'create','bally','rename','rkref','zony','gr','bidder','adinfo','perenos','mesto','zch'];
+  'create','bally','rename','rkref','zony','bidder',   // 01.12 'gr' убран: свой график показа Озона (ozgr, VEDU п.7)
+  'adinfo','perenos','mesto','zch'];
 document.addEventListener('click',e=>{const c=s=>e.target.closest&&e.target.closest(s);let x;
   if(x=c('[data-kab="oz"]')){if(!OZK||!ozOn()){e.stopPropagation();e.preventDefault();ozGo()}return}
   if(!ozOn())return;
@@ -6480,8 +6483,8 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest&&e.target.clos
 
 /* ───────── команды сторожу (как у ВБ: лист «было → стало», пароль управления). Ответ правит данные на странице сразу (ozApply) — до следующего сбора Озона
    и после перезагрузки (память устройства rek.pmem, ozPmem) ───────── */
-Object.assign(RUNW,{ozbid:['Ставлю ставку в кабинете Озона','обычно до полминуты',45],ozbud:['Меняю бюджет недели в кабинете Озона','обычно до полминуты',45],ozst:['Меняю статус кампании в кабинете Озона','обычно до полминуты',45],ozak:['Акция в кабинете Озона','обычно до минуты',75]});
-Object.assign(RUNNM,{ozbid:'Ставка Озон',ozbud:'Бюджет недели Озон',ozst:'Кампания Озон',ozak:'Акция Озон'});
+Object.assign(RUNW,{ozbid:['Ставлю ставку в кабинете Озона','обычно до полминуты',45],ozbud:['Меняю бюджет недели в кабинете Озона','обычно до полминуты',45],ozst:['Меняю статус кампании в кабинете Озона','обычно до полминуты',45],ozak:['Акция в кабинете Озона','обычно до минуты',75],ozgr:['Сохраняю график показа Озона','обычно до полминуты',45]});
+Object.assign(RUNNM,{ozbid:'Ставка Озон',ozbud:'Бюджет недели Озон',ozst:'Кампания Озон',ozak:'Акция Озон',ozgr:'График показа'});
 function ozApply(z){if(!z||!OZK)return;
   for(const id in z.rk||{}){const r=OZK.rk.find(x=>String(x.id)===String(id));if(!r)continue;const u=z.rk[id];
     if(u.bid)for(const s in u.bid){const e=r.nm[s];if(!e)continue;const p=Object.keys(e.b||{})[0]||(r.pl||[])[0]||'search';e.b=Object.assign({},e.b,{[p]:Math.round(u.bid[s]*100)})}
@@ -6491,6 +6494,7 @@ function ozApply(z){if(!z||!OZK)return;
     for(const id in z.ak[s]){const a=(t.ak||[]).find(x=>String(x.id)===String(id)),u=z.ak[s][id];if(a){if('pl' in u){a.pl=u.pl||null;a.plp=u.plp||null;continue}a.uch=u.uch?1:0;a.ap=u.ap||null;a.st=u.uch?'участвует'+(u.ap?' по '+f0(u.ap)+' ₽':''):'не участвует'}}}
   for(const s in z.pr||{}){const t=OZK.tov.find(x=>String(x.nm)===String(s));if(t)t.pr=Object.assign({},t.pr||{},z.pr[s])}   // 01.12 цена с сайта (ozpr)
   if(typeof ozApply2==='function')ozApply2(z);   // 29.11 [9]: товары кампании, цель расхода, место в топе, «за заказ», «Морковск», новая кампания (d_oz2.js)
+  if(z.gr)D.gr=Object.assign(D.gr||{},z.gr);   // 01.12 VEDU п.7: свой график показа Озона (ozgr) — ключи «oz|кампания», как у ВБ
   if(z.ist){const ky=e=>[e.t,e.chto,e.nm,e.cid].join('|'),have=new Set((D.ist||[]).map(ky));D.ist=z.ist.filter(e=>e&&e.t&&!have.has(ky(e))).concat(D.ist||[])}}
 function ozPmem(){const L=RS.get('pmem',null);if(!Array.isArray(L)||!OZD)return;let at=0;try{at=new Date(ozAt().replace(' ','T')+':00+03:00').getTime()}catch(e){}
   for(const x of L)if(x&&x.p&&x.p.oz&&Date.now()-x.t<3*3600e3&&!(at&&at>=x.t))try{ozApply(JSON.parse(JSON.stringify(x.p.oz)))}catch(e){}}
@@ -6617,7 +6621,14 @@ function ozKnV(id){const r=RK[id];if(!r)return;const p=ozKnPlan(r);if(!p)return;
     <div class="hrw"><h3>Как было раньше</h3></div>
     ${H.length?H.map(z=>`<div class="ev"><time>${dm(z.t.slice(0,10))}<br>${z.t.slice(11,16)}</time><div class="w">${esc(z.chto)}</div></div>`).join(''):'<div class="muted">За месяц автодействий конца недели у этой кампании не было.</div>'}`}),true)}
 Object.defineProperty(window.REK,'OZD',{get:()=>OZD,configurable:true});Object.defineProperty(window.REK,'OZK',{get:()=>OZK,configurable:true});
-Object.assign(window.REK,{ozApply,ozActBid,ozActBud,ozActSt,ozAk,ozGo,ozPoisk,ozCtlV});   // для проверок test_page.py (chk_oz, chk_oz_upr)
+/* 01.12 VEDU п.7 (Маркетолог К): «Часы работы кампании (вкл/выкл сторожем по шаблону)». Плитка в управлении кампанией «за клик»; лист — общий с ВБ
+   (actGr в e_sheets.js, ветка isOz: команда ozgr). Исполняет oz_upr.py --grafik из strazh.py раз в 10 минут: вне часов выключает, в час показа включает
+   только выключенное им самим (правило 3 дней, последний день недели, ручную паузу не снимает) */
+function ozGrTil(r,til){const g=ourGr(r);
+  if(!(g&&g.on))return til('График показа','круглые сутки','включить по часам','gr');
+  const same=g.h.every(x=>x===g.h[0]),r1=grRuns(g.h[0]);
+  return til('График показа',same?(r1.split(',').length<=2?r1:Math.round(grHours(g)/7)+' ч в день'):grHours(g)+' ч в неделю',(same?'каждый день':'по дням недели')+(g.chk?' · сверено '+esc(g.chk):''),'gr',' on')}
+Object.assign(window.REK,{ozApply,ozGrTil,ozActBid,ozActBud,ozActSt,ozAk,ozGo,ozPoisk,ozCtlV});   // для проверок test_page.py (chk_oz, chk_oz_upr)
 
 /* ───────── 29.11 [9] Озон: полное управление рекламой с сайта. Андрей: «зачем делать, если пользоваться не могу — нужен полный функционал всех возможностей
    + те, что решили с сервисов добавить, для управления». По документации Performance API (снята 28.11, _k_tmp\oz_perf_api\swagger.json):
