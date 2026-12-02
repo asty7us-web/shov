@@ -5861,7 +5861,8 @@ function applyPatch(p,quiet){if(!p)return;const Kk=D.kab[p.kab||S.kab];
   if(p.ab_test)abPut(p.ab_test);   // 27.11 «А/Б»: ответ сторожа {ab_test: TEST} — тест подменяется сразу (d_ab.js)
   if(p.kl&&KL&&KL.kab[p.kab||S.kab]){const z=KL.kab[p.kab||S.kab].k[p.kl.key];if(z)for(const q of z.q){if(p.kl.x&&p.kl.x[q.t]!=null){if(p.kl.x[q.t])q.x=1;else delete q.x}if(p.kl.b&&q.t in p.kl.b){if(p.kl.b[q.t])q.b=p.kl.b[q.t];else delete q.b}}}
   if(!quiet){prep();render(true)}}
-async function reload(){D=await load(null,true);rknMerge();pmemMerge();KL=null;KLP=null;if(OZD||ozOn()){try{await ozLoad(true)}catch(e){}}else OZP=null;ozPrep();prep();sync();render(true);redraw()}   // 28.11 и данные Озона (d_oz.js)
+async function reload(){const pf=(OZD||ozOn())?fetchEnc('oz.enc.json',true).catch(()=>null):null;   // 03.12 файл Озона качается вместе с данными ВБ, а не после
+  D=await load(null,true);rknMerge();pmemMerge();KL=null;KLP=null;if(pf){try{await ozLoad(true,pf)}catch(e){}}else OZP=null;ozPrep();prep();sync();render(true);redraw()}   // 28.11 и данные Озона (d_oz.js)
 const RUNBOX=(btn,cls)=>`<div id="runbox"><div class="acts" style="grid-template-columns:1fr 1.6fr"><button class="btn gray press" type="button" data-act="back">Отмена</button><button class="btn press ${cls||''}" type="button" id="okBtn">${btn}</button></div></div>`;
 let INACT=false;
 const need=()=>{if(UPR)return true;PEND=INACT?LASTA:null;unlock();return false};   // PEND — действие, которое продолжится само после ввода пароля
@@ -6467,13 +6468,14 @@ function hashKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(!m)r
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}}
 async function boot(pass){
   let fr=false;try{fr=!!sessionStorage.getItem(PTRK)}catch(e){}
+  let ozf=null;try{if(S.kab==='oz')ozf=fetchEnc('oz.enc.json',fr).catch(()=>null)}catch(e){}   // 03.12 открыли на Озоне — его файл качается вместе с данными ВБ
   try{D=await load(pass,fr)}catch(e){
     if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){const L=$('#lock');if(!$('#pwf'))L.innerHTML=LOCKF;L.hidden=false;$('#pwerr').textContent=pass?'Пароль не подошёл':'';$('#pwgo').disabled=false;setTimeout(()=>$('#pw').focus(),60);return}
     $('#view').innerHTML=`<div class="empty"><b>Не открылось</b>${e.message==='NO_GZ'?'Этот браузер слишком старый. Обновите его или откройте в другом.':esc(e.message)}<br><br><button class="btn sm gray press" type="button" onclick="location.reload()">Повторить</button></div>`;return}
   rknMerge();   // 14.11: созданная с сайта кампания видна и после обновления страницы, пока её не принёс сбор
   const pm=pmemMerge();let ptr0=0;try{ptr0=+sessionStorage.getItem(PTRK)||0;sessionStorage.removeItem(PTRK)}catch(e){}   // 14.11: принятые ВБ правки — поверх данных до сбора
   const sha=shRead();shPre(sha);   // 14.11: обновили страницу в листе — тот же кабинет и раздел…
-  if(ozOn()){try{await ozLoad(fr)}catch(e){S.kab=Object.keys(D.kab)[0];RS.set('kab',S.kab)}if(ozOn()&&OZHIDE.includes(S.tab))S.tab='tov'}   // 28.11 открыли на Озоне — сначала его данные (d_oz.js); 29.11 Озон — кабинет 'oz'
+  if(ozOn()){try{await ozLoad(fr,ozf)}catch(e){S.kab=Object.keys(D.kab)[0];RS.set('kab',S.kab)}if(ozOn()&&OZHIDE.includes(S.tab))S.tab='tov'}   // 28.11 открыли на Озоне — сначала его данные (d_oz.js); 29.11 Озон — кабинет 'oz'
   if(fr){const v=$('#view');v.classList.add('ptrin');setTimeout(()=>v.classList.remove('ptrin'),600)}
   $('#lock').hidden=true;$('#lock').innerHTML='';pverGet().then(v=>{if(v)PVER=v});prep();sync();render();applyTheme(RS.get('theme','auto'));checkUpr();
   if(UPASS){const p=UPASS;UPASS=null;if(!UPR)unlockDo(p).then(()=>{render(true);toast('Управление включено')}).catch(()=>{})}   // вошли паролем управления — второй раз его не спрашиваем
@@ -6532,8 +6534,9 @@ const OZHIDE=['ceny','ak','bl'];   // разделов, которых у Озо
 const OZWD=['пн','вт','ср','чт','пт','сб','вс'];
 let OZD=null,OZP=null;
 const ozOn=()=>S.kab==='oz';
-function ozLoad(fresh){if(fresh)OZP=null;
-  if(!OZP)OZP=(async()=>{const d=await decFile(await fetchEnc('oz.enc.json',fresh),DKC);
+/* 03.12 Андрей «обновление страницы в рекламе надо ускорить»: pre — файл Озона, скачанный параллельно с данными ВБ (boot, reload); не пришёл — качаем, как раньше */
+function ozLoad(fresh,pre){if(fresh)OZP=null;
+  if(!OZP)OZP=(async()=>{const d=await decFile((pre&&await pre)||await fetchEnc('oz.enc.json',fresh),DKC);
     if(!d||!d.kab||!Array.isArray(d.kab.tov))throw new Error('данные Озона обновляются — откройте через пару минут');   // старый файл (до 29.11) — другого вида
     OZD=d;ozPrep();return d})().catch(e=>{OZP=null;throw e});
   return OZP}
@@ -6773,10 +6776,10 @@ function ozRefOpen(){sheet(()=>{const a=ozAt(),lk=UPR?'':' nolk',m=Math.round((D
   const b=(act,ic,t,s,w,l)=>`<button class="rfr press${l?lk:''}" type="button" data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span><b>${t}</b><small>${s}</small></span><em class="num">${w}</em></button>`;
   return {t:'Обновить данные Озона',s:'',h:`<div class="rfw${m>90?' old':''}">Данные Озона собраны <b class="num">${when}</b>. Сбор идёт сам примерно раз в полчаса.</div><div class="rfl">`
     +b('ozref-read','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','Показать последние данные','то, что уже собрано','сразу')
-    +b('ozref-run','<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>','Собрать сейчас','кампании, траты, заказы, акции, цены, остатки','≈ 10 мин',1)+'</div>'}},true)}
-function ozRefRun(){if(!need())return;sheet(()=>({t:'Собрать сейчас',s:'Озон',h:`<div class="note">Сервис заново соберёт данные Озона: кампании, траты, заказы, акции, цены и остатки. Идёт около 10 минут — страницу можно закрыть, данные появятся сами. В кабинете ничего не меняется.</div>${RUNBOX('Собрать')}`,
+    +b('ozref-run','<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>','Собрать сейчас','кампании, траты, заказы, акции, цены, остатки','≈ 2–3 мин',1)+'</div>'}},true)}
+function ozRefRun(){if(!need())return;sheet(()=>({t:'Собрать сейчас',s:'Озон',h:`<div class="note">Сервис заново соберёт данные Озона: кампании, траты, заказы, акции, цены и остатки. Идёт 2–3 минуты — страницу можно закрыть, данные появятся сами. В кабинете ничего не меняется.</div>${RUNBOX('Собрать')}`,
   after:()=>{$('#okBtn').onclick=()=>{const a0=ozAt();run({k:'ozref',kab:'oz'},(r,away)=>{if(!away)closeAll();const rb=$('#refBtn');if(rb)rb.classList.add('spin');let n=0;
-    const t=setInterval(async()=>{n++;try{await ozLoad(true)}catch(e){}if(ozAt()!==a0||n>=16){clearInterval(t);const r2=$('#refBtn');if(r2)r2.classList.remove('spin');if(ozAt()!==a0&&ozOn()){prep();sync();render(true);redraw();toast('✓ Данные Озона на '+ozAt().slice(11,16)+' МСК')}}},60000)})}}}),true)}
+    const t=setInterval(async()=>{n++;try{await ozLoad(true)}catch(e){}if(ozAt()!==a0||n>=60){clearInterval(t);const r2=$('#refBtn');if(r2)r2.classList.remove('spin');if(ozAt()!==a0&&ozOn()){prep();sync();render(true);redraw();toast('✓ Данные Озона на '+ozAt().slice(11,16)+' МСК')}}},15000)})   /* 03.12: сбор Озона ~1,5–2 мин — проверяем каждые 15 с (было раз в минуту), до 15 мин */}}}),true)}
 async function ozRef(){toast('Обновляю данные Озона…');try{await ozLoad(true);prep();sync();render(true);redraw();toast('Данные Озона на '+ozAt().slice(11,16)+' МСК')}catch(e){toast('Не обновилось: '+(e.message||e))}}
 const OZNET=['notes',   // 01.12 'price' убран: цена Озона меняется с сайта (ozpr, VEDU п.15а)
   'create','bally','rename','rkref','zony','bidder',   // 01.12 'gr' убран: свой график показа Озона (ozgr, VEDU п.7)
