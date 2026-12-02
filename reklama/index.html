@@ -3489,7 +3489,7 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
   h+=`<div class="tiles t3" style="margin-top:10px"><div class="tile"><div class="l">Реклама на 1 заказ</div><div class="v num">${a.cpa==null?'—':rub(a.cpa)}</div><div class="d">реклама ÷ все заказы</div></div>
     <div class="tile"><div class="l">Заказы без рекламы</div><div class="v num">${f0(g.bez)} <small>шт</small></div><div class="d">товары, на которые не тратились</div></div>
     <div class="tile"><div class="l">Сегодня</div><div class="v num">${rub(td.s)}</div><div class="d">заказы ${f0(td.oq)} шт</div></div></div>`;
-  h+=(isOz()?'<div class="hrw"><h3>Склейка по дням: ДРР и заказы</h3></div>'+drrChart(cx,gm)+CHLGf():(()=>{const m=dmChart(cx,gm);return `<div class="hrw"><h3>Склейка по дням</h3>${m.tabs}</div>`+m.body})())+dayTbl(   /* 01.12 «в товаре тоже такой блок … без рк» — склейка тоже, как кампания */'skl',cx,gm,znSpl(L.flatMap(t=>t.rk.map(id=>[RK[id],t.nm]))));   // 14.11 Андрей 06:40: таблица по дням, как в Марпле
+  h+=((()=>{const m=dmChart(cx,gm);return `<div class="hrw"><h3>Склейка по дням</h3>${m.tabs}</div>`+m.body})())   /* 02.12 Маркетолог К (Озон п.19): Озон — тот же блок, что у ВБ */+dayTbl(   /* 01.12 «в товаре тоже такой блок … без рк» — склейка тоже, как кампания */'skl',cx,gm,znSpl(L.flatMap(t=>t.rk.map(id=>[RK[id],t.nm]))));   // 14.11 Андрей 06:40: таблица по дням, как в Марпле
   const W=[];for(const t of L)for(const r of wrk(t))W.push([r,t.nm]);
   if(W.length)h+=`<div class="hrw"><h3>Работающие кампании склейки · ${W.length}</h3></div><div class="rows" data-rctx="${W.map(z=>z[0].id+'|'+z[1]).join(',')}">`+W.map(z=>rkRow(z[0],z[1],ix,1)).join('')+'</div>';
   return {t:sklName(g),s:jn('склейка',esc(g.top.subj||''),g.L.length+' товаров',esc(K.name)),h}})}
@@ -4072,7 +4072,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
     :gfBlk('drr','По дням: ДРР и заказы',nzo?'заказов не было':td.oq&&td.drr!=null&&isFinite(td.drr)?'ДРР сегодня '+pc(td.drr):td.s>=1?'сегодня без заказов':'сегодня без трат','',
       (nzo?`<div class="note b nzq nzo" style="margin:0 0 8px">Заказов за период не было — столбики показывают траты <span class="num">· ${cx.length} дн.</span></div>`:'')
       /* 01.12 Андрей «В товаре тоже такой блок надо без рк»: у ВБ — как в кампании (dmChart, d_views.js), переключатель над графиком внутри раскрытия; Озон-ветку не трогаю (ведёт Маркетолог К) */
-      +(isOz()?drrChart(cx,gm,{dot:i=>cd.has(i)})+CHLGf():(()=>{const m=dmChart(cx,gm,{dot:i=>cd.has(i)});return `<div class="hrw" style="justify-content:flex-end;margin-top:2px">${m.tabs}</div>`+m.body})()));
+      +(()=>{const m=dmChart(cx,gm,{dot:i=>cd.has(i)});return `<div class="hrw" style="justify-content:flex-end;margin-top:2px">${m.tabs}</div>`+m.body})());   /* 02.12 Маркетолог К (очередь Озона п.19): и на Озоне тот же блок — «ДРР общий | Расход», без «ДРР РК» */
   /* 14.11 Андрей 08:10: «пусть рк будет выше в товаре и заметнее» — кампании товара сразу под главными цифрами (раньше стояли после гистограмм,
      таблицы по дням и «Что меняли»), заголовок крупный, с числом; кампании на паузе — свёрнутой строкой «На паузе · N ›» под работающими */
   h+=prodRk(t,nm,ix,pp,a,W,P,rctx);
