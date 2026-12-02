@@ -1772,6 +1772,10 @@ button.rkpr i,.prbtn i{font-style:normal;font-size:.7em;opacity:.55}
 .drbox{margin-top:10px}.drbox[hidden]{display:none}
 .drbox .drh{font-size:13.5px;margin:4px 0 2px}.drbox .tnote{margin:0 0 8px;font-size:12px}
 
+/* 03.12 Андрей: золотые звёзды оценки — закрашено по --p */
+.zv{display:inline-block;letter-spacing:0;line-height:1;background:linear-gradient(90deg,#f5b301 var(--p),color-mix(in srgb,var(--ink2) 40%,transparent) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.tile .v .zv{font-size:.5em;vertical-align:middle}
+
 /* 28.11 Озон в «Рекламе» (d_oz.js); 29.11 (Андрей «как на ВБ»): на Озоне внизу Товары, Кампании, Цены, Акции, Ещё — склеек, баллов и А/Б у Озона нет; значок Озона в переключателе виден и на телефоне */
 html[data-mp="oz"] #tabs [data-tab="ceny"],html[data-mp="oz"] #tabs [data-tab="ak"],html[data-mp="oz"] #tabs [data-tab="bl"]{display:none}
 .ozps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.ozps .tile .v{font-size:19px}
@@ -4690,7 +4694,9 @@ function openAdInfo(rk){const r=RK[rk[0]];if(!r)return;const nm=rk[1]||Object.ke
    сколько отзывов, плохих (1–3★) за 14 дней, плохих в первых трёх ленты, два последних отзыва. Данные — t.ot (sbor.py ← otzyvy.py ← кэш задачи
    wb-otzyvy-negativ, раз в сутки ночью). Красным — плохой в первых трёх или 5+ плохих за 14 дней (как в отчётах маркетолога) */
 /* 03.12 Андрей (Маркетолог К): «на ВБ слева отзывы как просил» — в шапке листов товара и кампании под ценой: оценка и число отзывов (t.ot) */
-function otzHead(t){const o=t&&t.ot;if(!o||(o.r==null&&!o.n))return '';return `<span class="rkot num" title="Оценка и число отзывов">★ ${o.r!=null?String(o.r).replace('.',','):'—'}${o.n?' · '+f0(o.n)+' отз.':''}</span>`}
+/* 03.12 Андрей (К, кадр шапки Озона): «сколько баллов столько звёздочек надо золотых» — 5 звёзд, золотом закрашено по оценке (4,7 → 4 и 0,7 пятой) */
+function zvG(r){const p=Math.max(0,Math.min(100,(+r||0)*20));return `<span class="zv" style="--p:${p.toFixed(1)}%" aria-hidden="true">★★★★★</span>`}
+function otzHead(t){const o=t&&t.ot;if(!o||(o.r==null&&!o.n))return '';return `<span class="rkot num" title="Оценка и число отзывов">${o.r!=null?zvG(o.r)+' ':'★ '}${o.r!=null?String(o.r).replace('.',','):'—'}${o.n?' · '+f0(o.n)+' отз.':''}</span>`}
 function otzBlock(t){const o=t&&t.ot;if(!o)return '';
   const tp=o.top||0,b=o.b14||0,warn=tp>0||b>=5,st=v=>'★'.repeat(Math.max(0,Math.min(5,v)));
   const tl=(l,v,sub,c)=>`<div class="tile${c||''}"><div class="l">${l}</div><div class="v num">${v}</div><div class="d num">${sub||'&nbsp;'}</div></div>`;
@@ -4699,7 +4705,7 @@ function otzBlock(t){const o=t&&t.ot;if(!o)return '';
   const ph=a=>(a&&a.length)?`<span class="otph">${a.map(u=>`<a class="press" href="${esc(u)}" target="_blank" rel="noopener" title="Открыть фото"><img src="${esc(u)}" loading="lazy" alt="фото покупателя"></a>`).join('')}</span>`:'';
   const last=((o.l3&&o.l3.length)?o.l3:(o.last||[])).map(x=>`<div class="ntl"><time class="num">${dm(x[1])}</time><span><b class="${x[0]<=3?'bad':'good'}">${st(x[0])}</b> ${esc(x[2])}${ph(x[3])}</span></div>`).join('');
   return `<div class="hrw"><h3>Отзывы</h3><span class="muted" style="font-size:12px">на ${o.at?dm(o.at.slice(0,10))+' '+o.at.slice(11,16):'—'}</span></div>`
-    +`<div class="tiles k4 otz3">${tl('Оценка',o.r!=null?String(o.r).replace('.',','):'—',o.n!=null?f0(o.n)+' отзывов':'')}${tl('Плохих',f0(b),'за 14 дн, 1–3★',b>=5?' b':'')}${tl('В топ-3',f0(tp),'плохих в начале',tp>0?' b':'')}</div>`
+    +`<div class="tiles k4 otz3">${tl('Оценка',o.r!=null?String(o.r).replace('.',',')+' '+zvG(o.r):'—',o.n!=null?f0(o.n)+' отзывов':'')}${tl('Плохих',f0(b),'за 14 дн, 1–3★',b>=5?' b':'')}${tl('В топ-3',f0(tp),'плохих в начале',tp>0?' b':'')}</div>`
     +(warn?`<div class="note b" style="margin:8px 0 0">${tp>0?'Плохой отзыв виден первым — реклама ведёт на него.':'Много плохих за 2 недели.'}</div>`:'')
     +(last?`<div style="margin-top:8px">${last}</div>`:'')}
 
@@ -7301,7 +7307,7 @@ const ozSigOn=x=>!ozOn()||!S.ozsig||ozSigs(x).includes(S.ozsig);
 /* 02.12 короткая пометка (столбец запроса на телефоне узкий): ✓ дословно в названии/описании, ≈ не подряд / ≈ др. форма (02.12, txSl в d_txk.js), ✗ нет — правило txIn как у ВБ */
 function ozTxk(nm,q){const r=txRes(nm,q);if(!r)return '';const [a,b]=r,m=Math.max(a,b);
   return `<small class="txk ${m===2?'ok':m===1?'sl':'no'}">${a===2&&b===2?'✓ назв. и опис.':a===2?'✓ в назв.':b===2?'✓ в опис.':m===1?txSlNm(nm,q,r,1):'✗ нет в тексте'}</small>`}
-function ozKw(r,nm){if(!(r.pl||[]).includes('search'))return '';
+function ozKw(r,nm){if(!(r.pl||[]).includes('search'))return ozMst(r,nm);   // 03.12: «Поиск+рек» и «за заказ» — места товара (ozMst ниже)
   const L=OZD&&OZD.kw&&OZD.kw[r.id+'|'+nm];
   let h=`<div class="hrw"><h3>${OZL}Запросы кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
   if(!L||!L.length)return h+'<div class="note">Запросов этой кампании Озон пока не отдал: отчёт собирается раз в 3 часа, у кампании без показов за 14 дней их нет.</div>';
@@ -7331,9 +7337,29 @@ function ozKwD(nm,sh){const MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},days=[];for
   const rows=sh.filter(x=>!/^прочие запросы/.test(x.q)&&!/\(Каталог\)$/.test(x.q));let nz=0;
   let h='<div class="mxw"><table class="mx ozmx"><thead><tr><th class="q">Запрос</th>'+days.map(i=>`<th>${i===T?'сегодня':D.days[i].slice(8,10)+'.'+D.days[i].slice(5,7)}</th>`).join('')+'</tr></thead><tbody>';
   for(const x of rows){const m=MD[x.q.toLowerCase().trim()]||{},cs=days.map(i=>{const v=m[D.days[i]];return v?{v:v[0],hm:v[1]}:null});if(cs.some(Boolean))nz++;
-    h+=`<tr><td class="q"><b>${esc(x.q)}</b><small class="num">${f0(x.c)} кл. · ${f0(x.v)} пок.</small></td>`
+    h+=`<tr><td class="q"><b>${esc(x.q)}</b>${x.c!=null?`<small class="num">${f0(x.c)} кл. · ${f0(x.v)} пок.</small>`:x.g?'<small class="muted">главный</small>':''}</td>`
       +cs.map((c,k)=>{let p=null;for(let j=k+1;j<cs.length;j++)if(cs[j]){p=cs[j];break}return '<td>'+cellIn(c,p)+(c?`<small class="num mhm">${esc(c.hm||'')}</small>`:'')+'</td>'}).join('')+'</tr>'}
   return {h:h+'</tbody></table></div>',nz,n:rows.length}}
+
+/* 03.12 Андрей (кадр листа «…Теплолента 40мм Поиск+рек») «Почему нет по поисковым фразам мест и прочее тут и в таких»: у «Поиск+рек» (и «за заказ»)
+   отчёта запросов Озон не даёт — проверено 03.12: phrases/json по такой кампании → 400. Поэтому вместо таблицы запросов кампании — места ТОВАРА
+   по всем запросам, что мы замеряем (oz.json mst: «Конкуренты» в кабинете 3 раза в день + свой замер oz_mesta раз в 4 ч), по дням — mstd.
+   Показов и кликов по запросу тут нет. Порядок: главные запросы товара («Конкуренты», mstg) первыми, дальше по месту. */
+function ozMst(r,nm){const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},G=new Set((((OZD&&OZD.mstg)||{})[String(nm)])||[]),ks=Object.keys(MS);
+  let h=`<div class="hrw"><h3>${OZL}Места товара в поиске</h3><span class="muted" style="font-size:12.5px">наш замер · Москва</span></div>`;
+  if(!ks.length)return h+'<div class="note">Запросов этой кампании Озон не отдаёт: такой отчёт есть только у кампаний «Поиск». Своих замеров мест у этого товара пока нет.</div>';
+  const R=ks.map(q=>({q,m:MS[q],g:G.has(q)})).sort((x,y)=>(y.g-x.g)||(x.m[0]-y.m[0]));
+  const sh=S.ozkwAll?R:R.slice(0,15),nG=R.filter(x=>x.g).length;
+  const sw=`<div class="chips" style="margin:0 0 4px"><button class="chip press" type="button" data-act="ozkwd" data-v="0" aria-pressed="${!S.ozkwD}">Место сейчас</button><button class="chip press" type="button" data-act="ozkwd" data-v="1" aria-pressed="${!!S.ozkwD}">Места по дням</button></div>`,
+    allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
+  const nt=`Озон отдаёт запросы с показами и кликами только у кампаний «Поиск», у «Поиск+рек» такого отчёта нет. Поэтому здесь место самого товара в поиске Озона (Москва) по запросам, которые мы замеряем: главные запросы товара — 3 раза в день, остальные — раз в 4 часа днём. Сверху ${nG?nG+' главных, дальше ':''}по месту.`;
+  if(S.ozkwD){const z=ozKwD(nm,sh);
+    return h+`<div class="card ozkw">${sw}${z.h}${allB}<div class="muted tnote">${nt} Последний замер за день, под ним время; зелёный — выше прошлого замера, красный — ниже. Места есть у ${z.nz} из ${z.n}; по всем запросам история копится с 3 декабря.</div></div>`}
+  const tq=()=>typeof txkTag==='function';
+  h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>Запрос</th><th>Место</th><th>Замер</th></tr></thead><tbody>`
+    +sh.map(x=>{const m=x.m,t=String(m[1]||'');return `<tr><td>${x.g?'<b>'+esc(x.q)+'</b>':esc(x.q)}${tq()?ozTxk(nm,x.q):''}</td><td class="num"><b>${f0(m[0])}</b>${m[2]&&m[2]!==m[0]?`<small class="${m[2]>m[0]?'up':'dn'}"> ← ${f0(m[2])}</small>`:''}</td><td class="num muted">${esc(t.slice(3,5)+'.'+t.slice(0,2)+' '+t.slice(6,11))}</td></tr>`}).join('')
+    +`</tbody></table>${allB}<div class="muted tnote">${nt} «← N» — прошлый замер. Жирным — главные запросы товара.</div></div>`;
+  return h}
 
 /* ───────── 01.12 VEDU п.8 (Маркетолог К): советник ставки Озона по товару в кампании «за клик» + прогноз «было → стало» ─────────
    Андрей 28.10: ДРР не выше 15% по панели (вся реклама / выручка продаж); отчёты рекламы считают от заказов — там держать ниже,
