@@ -6943,11 +6943,11 @@ const ozWdd=s=>['вс','пн','вт','ср','чт','пт','сб'][new Date(s+'T1
 const ozTys=x=>{const t=x/1000;return (Math.abs(t-Math.round(t))<0.05?f0(t):String(Math.round(t*10)/10).replace('.',','))+' тыс'};
 /* план и факт автодействий на текущую неделю кампании: [{w — когда, t — что, k — 'b' сделано / 'p' план / 'x' важное}] */
 function ozKnPlan(r){const o=r&&r.oz||{},a=Object.assign({},o.av||{}),d0=o.d0;if(r&&r.st===9){delete a.o3;delete a.vp}   /* идёт — значит, уже включили: «выключена правилом» не пишем */if(!d0||r.pay!=='cpc')return null;
-  const end=ozD(d0,6),nw=ozD(d0,7),cut=ozD(d0,4),L=[],tod=D.days[T];
+  const end=ozD(d0,6),nw=ozD(d0,7),cut=ozD(d0,5),L=[],tod=D.days[T];
   if(a.o3)L.push({w:'с '+dm(a.o3),t:'выключена: 3 дня подряд реклама выше 25% от заказов товара. Сама не включится',k:'x'});
   if(a.vr)L.push({w:'урезал',t:`бюджет ${ozTys(a.vr[0])} → ${ozTys(a.vr[1])} в неделю до конца недели`,k:'b'},{w:ozWdd(ozD(a.vr[2]||end,1)),t:`верну ${ozTys(a.vr[0])}`,k:'p'});
   else if(a.kn===d0)L.push({w:'на этой неделе',t:'урезку проверил: не понадобилась или нечего резать',k:'b'});
-  else if(tod<=end&&o.b)L.push({w:ozWdd(cut)+' с 12:00',t:`урежу бюджет до «потрачено + обычный расход», если Озон начнёт тратить остаток быстрее обычного (не ниже 2 тыс)`,k:'p'},{w:ozWdd(nw),t:'верну бюджет как был',k:'p'});
+  else if(tod<=end&&o.b)L.push({w:ozWdd(cut)+' в 23:37',t:`урежу бюджет до «потрачено + обычный расход», если Озон начнёт тратить остаток быстрее обычного (не ниже 2 тыс)`,k:'p'},{w:ozWdd(nw),t:'верну бюджет как был',k:'p'});
   if(a.vp)L.push({w:'сейчас',t:'выключена на последний день недели',k:'x'},{w:ozWdd(a.vp),t:'включу обратно',k:'p'});
   else if(a.kv!=null)L.push({w:ozWdd(end)+' с 00:00',t:'выключу на последний день'+(a.kv?` — в прошлый раз в этот день реклама была ${esc(a.kv)}${/зак/.test(a.kv)?'':' от заказов'}`:''),k:'p'},{w:ozWdd(nw),t:'включу обратно',k:'p'});
   ozBplWait(r).forEach(p=>L.push({w:ozWdd(p.d)+' в начале дня',t:`бюджет станет ${ozTys(p.wb)} в неделю — по плану`,k:'p'}));   // 02.12 п.12
@@ -6964,7 +6964,7 @@ function ozKnTil(r,w,til,low){const p=ozKnPlan(r);if(!p)return '';const a=Object
     :a.vr?'урезал '+ozTys(a.vr[0])+' → '+ozTys(a.vr[1])+' · верну '+dm(p.nw)
     :a.kv!=null?'выключу на этот день · включу '+dm(p.nw)
     :a.kn===p.d0?'урезка не понадобилась'
-    :'урезка '+dm(ozD(p.d0,4))+' с 12:00 · вернём '+dm(p.nw);
+    :'урезка '+dm(ozD(p.d0,5))+' в 23:37 · вернём '+dm(p.nw);   // 03.12 Андрей «в 23 37»: накануне последнего дня
   return til('Остаток недели',r.bud==null?'—':rub(r.bud),'до '+ozWdd(p.end)+' · '+sub,'ozkn',low||'')}   // 02.12 «Объединить»: остаток недели + последний день в одной плитке
 function ozKnV(id){const r=RK[id];if(!r)return;const p=ozKnPlan(r);if(!p)return;
   const H=(D.ist||[]).filter(z=>z.kab==='oz'&&String(z.cid)===String(id)&&OZKNRX.test(z.chto||'')).slice(0,12);
