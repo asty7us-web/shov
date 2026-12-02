@@ -1804,6 +1804,20 @@ button.mpg.mprow{width:100%;border:0;font:inherit;color:inherit;text-align:left;
 .ozr2[aria-pressed="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
 .ev.evw{grid-template-columns:92px 1fr}   /* 01.12 [М] «Последний день недели»: дата «чт 03.12 с 12:00» слева, текст справа — раньше всё ушло в узкий столбец */
 .ev.evw time.bad{color:var(--bad)}.ev.evw time.good{color:var(--good)}
+/* 02.12 [М] карточка А/Б Озона без открытия: плитки всех фото с CTR и показами, первым — победитель/лидер */
+.abcoz .abm{gap:6px}
+.abcoz small.absrok{color:var(--ink2);font-size:12px}
+.abvz{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;min-width:0}
+.abvzi{display:grid;justify-items:center;gap:2px;padding:4px 2px 5px;border-radius:10px;background:var(--fill);min-width:0}
+.abvzi>i{width:36px;height:48px;border-radius:6px;background:var(--card) center/cover no-repeat;box-shadow:0 0 0 .5px var(--line)}
+.abvzi>b{font-size:12.5px;font-weight:700;white-space:nowrap;line-height:1.2}
+.abvzi>small{font-size:10.5px!important;color:var(--ink3)!important;white-space:nowrap}
+.abvzi.top{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.abvzi.top.g{box-shadow:inset 0 0 0 1.5px var(--good)}
+.abvzi.top.g>b{color:var(--good)}
+.abvzi.x{opacity:.45}.abvzi.x>b{text-decoration:line-through}
+.abcoz .abt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.abvz{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 
 /* 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (d_ozsig.js) */
 .ozsgb{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -4080,12 +4094,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   const hasF=i=>!!(t.f&&t.f.has[i]),sq=i=>hasF(i)?t.f.o[i]:t.o&&t.o.q?t.o.q[i]||0:null;
   /* 14.11 (утро, четвёртый заход) Андрей 09:10, кадр «Лопата»: заказов за период нет — вместо пустого графика из нулей одна строка */
   const nzq=!cx.some(i=>(sq(i)||0)>0);
-  if(nzq&&cx.some(i=>sq(i)!=null))h+=`<div class="hrw"><h3>Продажи по дням, шт</h3></div><div class="note nzq" style="margin-top:0">Заказов за период не было <span class="muted num">· ${cx.length} дн.</span></div>`;
-  else if(cx.some(i=>sq(i)!=null)){const nf=cx.filter(i=>!hasF(i)).length;
-    h+=gfBlk('sal','Продажи по дням, шт',`сегодня ${f0(sq(T)||0)} шт`,'как в кабинете',`<div class="sal1">`+chart({ix:cx,h:100,val:sq,col:()=>'var(--acc)',top:i=>sq(i)?sq(i):'',
-      read:i=>hasF(i)?`<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · открыли ${f0(t.f.op[i])} · в корзину ${f0(t.f.cart[i])}${t.f.op[i]?' ('+pc(100*t.f.cart[i]/t.f.op[i])+')':''} · заказали <b>${f0(t.f.o[i])}</b> на ${rub(t.f.r[i])}${isOz()?'':' · выкупили '+f0(t.f.b[i])}${t.f.vs?' · показы в поиске '+f0(t.f.vs[i]):''}${t.f.pos&&t.f.pos[i]!=null?' · позиция '+f1(t.f.pos[i]):''}`
-        :`<b>${dlab(i)}</b> · заказали <b>${f0(sq(i)||0)}</b> — по отчёту ${MPN()}, счёта карточки за этот день нет`})+'</div>'
-      +(nf?`<div class="muted tnote">${nf===cx.length?'Счёта карточки нет — заказы по отчёту '+MPN()+(isOz()?'.':' (он показывает меньше).'):'За '+nf+' дн. счёта карточки нет — там заказы по отчёту '+MPN()+(isOz()?'.':' (он показывает меньше).')}</div>`:''))}
+  /* 02.12 Андрей (кадр листа товара Каб 1, обвёл «Продажи по дням, шт»): «Не нужно» — блок убран: заказы по дням есть цифрой в столбиках «По дням» ниже. Было — d_novoe.js.bak_20261202_sal */
   if(isOz())h+=ozPoisk(t,cx);   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
   /* 01.12 Андрей «расположи также как на ВБ»: управление рекламой Озона — внизу, где у ВБ кнопки действий (ниже, перед историей) */
   const cd=chgDays(nm,0);
@@ -5144,7 +5153,30 @@ function vAb(){const L=abList(),oth=abAll().length-L.length;
   for(const [t,a] of G)if(a.length)h+=`<div class="abgh">${t} · ${a.length}</div><div class="abgr">`+a.sort((p,q)=>(q.started||0)-(p.started||0)).map(x=>abIsV(x)?abvCard(x):abCard(x)).join('')+'</div>';
   if(oth)h+=`<div class="muted abkab">В другом кабинете тестов: ${oth}</div>`;
   return h}
+/* 02.12 Маркетолог К — карточка теста Озона без открытия (Андрей 01.12: «первый победитель… чтобы не приходилось открывать, что там важно —
+   срок + лимит по показам, CTR у каждого, телефон идеально подстроен»): вместо «прошлый тест (до сайта) / мерило» — срок и смена фото,
+   плитки всех фото с CTR и показами, первым — победитель (или лидер), дальше по CTR, снятые — последними и бледно. ВБ-карточку не трогает. */
+const abKs=n=>n==null?'—':n>=1e4?f0(n/1e3)+' тыс':n>=1e3?(Math.round(n/100)/10).toString().replace('.',',')+' тыс':f0(n);
+function abOzCard(x,st,pr){const W=abVar(x,x.winner),L=abVar(x,x.leader),c=x.conf,top=W||L,N=+(x.set&&x.set.dni)||1;
+  const V=(x.variants||[]).slice().sort((p,q)=>(top&&p.id===top.id?-1:top&&q.id===top.id?1:0)||((p.excl?1:0)-(q.excl?1:0))||((abCtr(q)||0)-(abCtr(p)||0)));
+  const t0=x.started||0,t1=abLive(x)?abNow():(x.ended||x.upd||abNow()),dn=Array.isArray(x.dni)&&x.dni.length?x.dni.length:Math.max(1,Math.round((t1-t0)/86400));
+  const srok=(t0?abTm(t0).slice(0,5)+(abLive(x)?' → сейчас':'–'+abTm(t1).slice(0,5)):'')+' · '+dn+' '+abWord(dn,'день','дня','дней')+' в счёте · фото '+(N===1?'каждый день':'раз в '+N+' дн');
+  const ok=top&&(W||(c!=null&&c>=.95));
+  const pl=x.status==='done'?'все фото набрали дни — выберите победителя':abLive(x)?f0(pr.got)+' из '+f0(pr.need)+' дней'+(pr.left?' · осталось '+pr.left:''):'';
+  let h=`<button class="abc abcoz press" type="button" data-act="abopen" data-t="${esc(x.id)}"><div class="abm">
+    <div class="abt"><b>${abArt(x)}</b><span class="pill abs ${st[1]}">${st[0]}</span></div>
+    <small class="abpl absrok">${esc(srok)}</small><div class="abvz">`;
+  V.forEach((v,i)=>{const k=abCtr(v),f=i===0&&top&&v.id===top.id;
+    h+=`<div class="abvzi${f?(ok?' top g':' top'):''}${v.excl?' x':''}"><i${abBg(v.img)}></i><b>${esc(v.label||v.id)} ${k!=null?pc(k):'—'}</b><small>${v.excl?'снят':abKs(v.v)+' пок.'}</small></div>`});
+  h+='</div>';
+  if(top)h+=`<div class="ablead">${W?'Победитель':ok?'Победитель по цифрам':'Лидер'} <b>${esc(top.label||top.id)}</b>${!W&&c!=null?' · уверенность '+Math.round(100*c)+'%':''}</div>`+(!W&&c!=null?`<div class="abbar sm ${c>=.95?'g':c>=.8?'w':''}"><i style="width:${Math.round(100*c)}%"></i></div>`:'');
+  else h+='<div class="ablead muted">Лидера пока нет — мало показов</div>';
+  if(pl)h+=`<div class="abbar"><i style="width:${Math.round(100*pr.p)}%"></i></div><small class="abpl">${pl}</small>`;
+  if(x.wait)h+='<div class="abwait"><span class="sp"></span>ставлю фото в карточку… до нескольких минут</div>';
+  if(x.status==='error')h+=`<div class="aberr">${esc(x.err||'Сбой — тест остановлен, исходное фото возвращено')}</div>`;
+  return h+'</div></button>'}
 function abCard(x){const st=AB_ST[x.status]||[x.status||'—',''],pr=abProg(x),L=abVar(x,x.leader),W=abVar(x,x.winner),c=x.conf;
+  if(abOz(x))return abOzCard(x,st,pr);
   const rk=x.rk||(RK[x.cid]||{}).name||'';
   let line='';
   if(x.status==='win'&&W)line=`<div class="ablead">Победитель <b>${esc(W.label||W.id)}</b>${abCtr(W)!=null?' · CTR '+pc(abCtr(W)):''}</div>`;
