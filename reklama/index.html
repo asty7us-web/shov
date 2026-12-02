@@ -1893,6 +1893,23 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 .prc .bars .col i em{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;padding:5px 0 0;line-height:1;white-space:nowrap}
 .prc .bars .col .tp .in0{writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto 2px}
 
+/* 02.12 VEDU п.22: шторка-уведомление сверху (d_sht.js) — как уведомление Телеграма */
+#sht{position:fixed;left:0;right:0;top:0;z-index:80;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;pointer-events:none;transform:translateY(-120%);transition:transform .38s var(--out)}
+#sht.on{transform:none}
+#sht .shtc{pointer-events:auto;max-width:560px;margin:0 auto;background:var(--card);border-radius:18px;box-shadow:var(--sh2);border:1px solid var(--line);padding:10px 12px 12px;max-height:70vh;overflow:auto}
+#sht .shth{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
+#sht .shth i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--bad);color:#fff;font-style:normal;font-size:14px;display:grid;place-items:center}
+#sht .shth span{flex:1}
+#sht .shtm,#sht .shtx{border:0;background:var(--fill);color:var(--ink2);border-radius:10px;height:30px;padding:0 10px;font-size:13px;cursor:pointer}
+#sht .shti{margin-top:8px;padding-top:8px;border-top:1px solid var(--line2)}
+#sht .shti:first-of-type{border-top:0;padding-top:0}
+#sht .shtt{display:flex;flex-direction:column;gap:1px;font-size:14px}
+#sht .shtt small{color:var(--ink3);font-size:12px}
+#sht .shts{font-size:13px;color:var(--ink2);margin:4px 0 8px;line-height:1.3}
+#sht .shtb{display:flex;gap:8px}
+#sht .shtb .btn{height:38px;font-size:14px;padding:0 10px}
+#sht .shtb .btn.sec{background:var(--fill);color:var(--ink)}
+
 /* 24.11 ключи в названии и описании карточки (d_txk.js) */
 .txk{font-weight:600}
 small.txk{display:block;font-size:11px;margin-top:2px;opacity:.9}
@@ -5643,7 +5660,7 @@ const runSteps=(st,bad)=>'<div class="rsteps">'+['Отправлено','Вып�
   return `<span class="${c}"><i></i>${t}</span>`}).join('<b aria-hidden="true">›</b>')+'</div>';
 const runProg=st=>runSteps(st)+'<div class="prog"><span class="sp"></span><div class="pgt"><b id="runtx">'+(st?'Выполняется…':'Отправляю команду…')+'</b><small id="runsub"></small></div></div>';
 const RUNPROG=runProg(0);
-const RUNNM={_ptr:'Страница обновлена',status:'Статус кампании',bid:'Ставка',deposit:'Пополнение бюджета',limit:'Лимит дня',price:'Цена',ozpr:'Цена',create:'Новая кампания',note:'Заметка',minus:'Минус-фразы',klbid:'Ставка запроса',
+const RUNNM={_ptr:'Страница обновлена',status:'Статус кампании',bid:'Ставка',deposit:'Пополнение бюджета',limit:'Лимит дня',price:'Цена',ozpr:'Цена',ozaudok:'Сверка правок',create:'Новая кампания',note:'Заметка',minus:'Минус-фразы',klbid:'Ставка запроса',
   grafik:'График показа',bidder:'Биддер',grtpl:'Шаблон часов',nst:'Уведомления',rkref:'Обновить РК',txt:'Ключи в тексте',mesto:'Место в поиске',mesta:'Замер мест',refresh:'Сбор данных',bally:'Баллы за отзывы',ballystop:'Остановка акции',perenos:'Перенос из Марплы',zony:'Места показа',rename:'Название кампании',
   abfoto:'А/Б: фото товара',abup:'А/Б: фото с телефона',abstart:'А/Б-тест: запуск',abpause:'А/Б-тест: пауза',abgo:'А/Б-тест: продолжить',abstop:'А/Б-тест: стоп',abwin:'А/Б-тест: победитель',abexcl:'А/Б-тест: исключить фото',abref:'А/Б-тест: обновить',abvstart:'Тест воронки: запуск'};
 /* итог команды вверху экрана: k — g (готово) / b (отказ) / w (сторож молчит); нажатие убирает */
@@ -6387,6 +6404,32 @@ Object.assign(window.REK,{vAb,abOpen,abNew,abPut,abGet,abList,abProg,get ABW(){r
 hashKey();boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/shov/sw.js').catch(()=>{});
 
+/* 02.12 VEDU п.22 (Маркетолог К). Андрей: «Когда происходит несоответствие и надо вмешаться пусть будет уведомление как тг на сайте сверху как шторка
+   зайти и путь удобный решить». Шторка сверху, как уведомление Телеграма: что разошлось, «Вернуть как ставил» (лист правки с прежним значением —
+   дальше как обычно, «было → стало» и пароль) и «Оставить как есть» (больше не напоминать). Общий кусок: площадка кладёт свой источник
+   в SHT_SRC[ключ] = () => [{key, mp, t, s, kto, back(), keep()}]. Озон — ozShtSrc (d_oz.js, сверка oz_audit.py). ВБ — данных сверки на сайте
+   пока нет (audit_pravok.py пишет только в чат), подключить: SHT_SRC.wb. «✕» — скрыть на 12 часов на этом устройстве */
+const SHT_SRC={};let SHT_SIG='',SHT_OPEN=false;
+function shtItems(){const L=[];for(const k in SHT_SRC){try{L.push(...(SHT_SRC[k]()||[]))}catch(e){}}
+  const hid=RS.get('shtHid',{})||{},now=Date.now();return L.filter(x=>x&&x.key&&!(hid[x.key]>now))}
+function shtHide(L){const hid=RS.get('shtHid',{})||{},now=Date.now();for(const k in hid)if(!(hid[k]>now))delete hid[k];for(const x of L)hid[x.key]=now+12*3600e3;RS.set('shtHid',hid)}
+function shtDraw(force){const L=shtItems(),sig=L.map(x=>x.key).join(',')+'|'+SHT_OPEN;if(!force&&sig===SHT_SIG)return;SHT_SIG=sig;
+  let el=$('#sht');if(!el){el=document.createElement('div');el.id='sht';el.setAttribute('role','alert');document.body.appendChild(el)}
+  if(!L.length){el.classList.remove('on');return}
+  const one=(x,i)=>`<div class="shti"><div class="shtt"><b>${esc(x.mp)} · ${esc(x.t)}</b>${x.kto?`<small>${esc(x.kto)}</small>`:''}</div><div class="shts">${esc(x.s)}</div>
+    <div class="shtb">${x.back?`<button class="btn press" type="button" data-sht="b|${i}">Вернуть как ставил</button>`:''}<button class="btn sec press" type="button" data-sht="k|${i}">Оставить как есть</button></div></div>`;
+  const vis=SHT_OPEN?L:L.slice(0,1);
+  el.innerHTML=`<div class="shtc"><div class="shth"><i>!</i><span>${L.length>1?L.length+' правки не держатся':'Правка не держится'}</span>
+    ${L.length>1?`<button class="shtm press" type="button" data-sht="m">${SHT_OPEN?'свернуть':'все '+L.length}</button>`:''}<button class="shtx press" type="button" data-sht="x" aria-label="Скрыть">✕</button></div>${vis.map(one).join('')}</div>`;
+  el._L=L;requestAnimationFrame(()=>el.classList.add('on'))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sht]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const el=$('#sht'),L=(el&&el._L)||[],[a,i]=b.dataset.sht.split('|'),x=L[+i];
+  if(a==='x'){shtHide(L);shtDraw(true);return}
+  if(a==='m'){SHT_OPEN=!SHT_OPEN;shtDraw(true);return}
+  if(!x)return;SHT_OPEN=false;if(el)el.classList.remove('on');SHT_SIG='';
+  if(a==='b'&&x.back)x.back();else if(a==='k'&&x.keep)x.keep()},true);
+setInterval(()=>{if(!document.hidden&&!(typeof SHS!=='undefined'&&SHS.length))shtDraw()},1500);   // поверх открытого листа не выезжает
+
 /* ───────── Озон в «Рекламе». 28.11 был отдельный упрощённый вид; 29.11 Андрей: «почему не так, как на ВБ… надо сделать так же всё, но добавить то,
    чего у ВБ нету… мало данных, акции не указаны, работать с ними функционала нет — всё переделывай».
    Теперь Озон — третий кабинет рядом с Каб 1 и Каб 2 (S.kab 'oz', K=OZK): те же разделы, карточки, таблицы, листы товара и кампании, графики, «Цены», «Акции».
@@ -6562,9 +6605,33 @@ function ozAudCard(){const A=OZD.aud;if(!A||A.n==null)return '';const ne=A.ne||[
   const tg=(x,cl)=>`<tr${x.nm?` class="press" data-nm2="${x.nm}"`:''}><td><small class="muted">${dm(x.t.slice(0,10))} ${x.t.slice(11,16)}</small><br><b>${esc(x.art)}</b></td><td class="${cl}">${esc(x.txt)}</td></tr>`;
   const bl=(t,L,cl)=>L.length?`<tr><td colspan="2"><b>${t}</b></td></tr>`+L.map(x=>tg(x,cl)).join(''):'';
   return `<details class="abdt ozlim ozaud"${bad?' open':''}><summary>Сверка правок · <b class="${bad?'bad':'good'}">${bad?ne.length+' не держатся':'всё держится'}</b> · ${A.sv} из ${A.n} за ${A.dni} дн.</summary>
-    <div class="card">${ne.length||nr.length||ot.length||nt.length?`<table class="ozsv"><tbody>${bl('Не держатся сейчас',ne,'bad')}${bl('Поменяло автоправило (норма)',nr,'')}${bl('Перебили, потом снова как ставил',ot,'')}${bl('Не проверить',nt,'muted')}</tbody></table>`:''}
+    <div class="card">${ne.length||nr.length||ot.length||nt.length?`<table class="ozsv"><tbody>${bl('Не держатся сейчас',ne,'bad')}${bl('Поменяло автоправило или чат по твоему «да» (норма)',nr,'')}${bl('Перебили, потом снова как ставил',ot,'')}${bl('Не проверить',nt,'muted')}${bl('Оставил как есть',A.ost||[],'muted')}</tbody></table>`:''}
     <table class="ozsv"><tbody><tr><td>Держатся, как в кабинете</td><td class="num good">${A.ok}</td></tr><tr><td>Не сверяю (цель, топ, «за заказ», товар в кампанию)</td><td class="num">${A.nesv}</td></tr></tbody></table>
     <div class="muted tnote">Твои правки кнопками сайта против того, что стоит в кабинете Озона сейчас; кто перебил — по журналу правок и снимкам кабинета раз в 30 минут. Проверка раз в день, ${dm(A.at.slice(0,10))} ${A.at.slice(11,16)}; итог — в «Маркетолог К».</div></div></details>`}
+
+/* 02.12 VEDU п.22 (Маркетолог К): шторка сверху (d_sht.js) — правки, которые «не держатся» по сверке. Уже исправленное после сверки
+   (на сайте значение снова как ставил — сбор раз в 30 мин) не показываем. «Вернуть» — тот же лист правки с прежним значением, «Оставить» — команда ozaudok */
+function ozAudNow(x){const r=OZK&&OZK.rk.find(q=>String(q.id)===String(x.cid)),t=OZK&&OZK.tov.find(q=>String(q.nm)===String(x.nm));
+  if(x.v==='bid'){const e=r&&r.nm[String(x.nm)];const b=e&&Object.values(e.b||{})[0];return b!=null?b/100:null}
+  if(x.v==='bud')return r&&r.oz?+r.oz.b:null;
+  if(x.v==='st')return r?(r.st===9?'on':'off'):null;
+  if(x.v==='pr')return t&&t.pr?+t.pr.f:null;return null}
+function ozAudFixed(x){const c=ozAudNow(x);if(c==null)return false;return typeof c==='string'?c===x.z:Math.abs(c-x.z)<(x.v==='bud'?1:0.01)}
+function ozAudBack(x){if(!need())return;closeAll();const nm=String(x.nm||''),t=TOV[nm];
+  if(x.v==='bid')return ozActBid(+x.cid,nm,x.z);
+  if(x.v==='bud')return ozActBud(+x.cid,x.z);
+  if(x.v==='st')return ozActSt(+x.cid);
+  if(x.v==='pr')return actPrice(nm,x.z);
+  if(x.v==='gr')return actGr(+x.cid,nm);
+  if((x.v==='akin'||x.v==='akout')&&t){const a=(t.ak||[]).find(q=>(q.name||'').startsWith(String((x.z||[])[0]||'').slice(0,40)));if(a)return ozAk(nm,a.id)}
+  toast('Открой товар — в листе можно поправить вручную')}
+function ozAudKeep(x){sheet(()=>({t:'Оставить как есть?',s:esc(x.art),h:`<div class="note">${esc(x.txt)}</div>
+    <div class="muted tnote">В кабинете Озона ничего не меняется. Сверка больше не будет считать эту правку «не держится», запись появится в «Что меняли и заметки».</div>${RUNBOX('Оставить как есть')}`,
+    after:()=>{$('#okBtn').onclick=()=>run({k:'ozaudok',kab:'oz',key:x.key,nm:x.nm?String(x.nm):'',txt:x.txt},(r,away)=>{if(!away){closeAll();render(true)}})}}),true)}
+function ozShtSrc(){if(!ozOn()||!OZD||!OZD.aud||!OZK)return [];
+  return (OZD.aud.ne||[]).filter(x=>x.key&&!ozAudFixed(x)).map(x=>({key:'oz|'+x.key,mp:'Озон',t:x.art,s:x.txt,kto:x.kto&&x.kto!=='кто — в журнале не видно'?'Кто: '+x.kto:'',
+    back:['bid','bud','st','pr','gr','akin','akout'].includes(x.v)&&x.cid!==undefined?()=>ozAudBack(x):null,keep:()=>ozAudKeep(x)}))}
+SHT_SRC.oz=ozShtSrc;
 
 /* ───────── «Ещё» Озона: сверка с кабинетом (расход и заказы по дням) и все изменения ───────── */
 const ozVchera=()=>{const x=new Date(OZD.at.slice(0,10)+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};   // вчерашний расход Озон отдаёт не сразу после полуночи
@@ -6640,6 +6707,7 @@ function ozApply(z){if(!z||!OZK)return;
   for(const s in z.pr||{}){const t=OZK.tov.find(x=>String(x.nm)===String(s));if(t)t.pr=Object.assign({},t.pr||{},z.pr[s])}   // 01.12 цена с сайта (ozpr)
   if(typeof ozApply2==='function')ozApply2(z);   // 29.11 [9]: товары кампании, цель расхода, место в топе, «за заказ», «Морковск», новая кампания (d_oz2.js)
   if(z.avto&&Array.isArray(OZD.avto))for(const k in z.avto){const x=OZD.avto.find(a=>a.k===k);if(x)Object.assign(x,z.avto[k])}   // 02.12 п.10г автоправила (ozavto)
+  if(z.audok&&OZD.aud){const A=OZD.aud,i=(A.ne||[]).findIndex(x=>x.key===z.audok);if(i>=0){A.ost=(A.ost||[]).concat(A.ne.splice(i,1))}}   // 02.12 п.22 «оставить как есть»
   if(z.gr)D.gr=Object.assign(D.gr||{},z.gr);   // 01.12 VEDU п.7: свой график показа Озона (ozgr) — ключи «oz|кампания», как у ВБ
   if(z.ist){const ky=e=>[e.t,e.chto,e.nm,e.cid].join('|'),have=new Set((D.ist||[]).map(ky));D.ist=z.ist.filter(e=>e&&e.t&&!have.has(ky(e))).concat(D.ist||[])}}
 function ozPmem(){const L=RS.get('pmem',null);if(!Array.isArray(L)||!OZD)return;let at=0;try{at=new Date(ozAt().replace(' ','T')+':00+03:00').getTime()}catch(e){}
@@ -6663,9 +6731,9 @@ function ozActBid(id,nm,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;nm=String
        document.querySelectorAll('[data-ozbp]').forEach(b=>b.onclick=()=>{const v=isFinite(ozNum(inp.value))?ozNum(inp.value):(cur||0);inp.value=String(Math.max(0.01,Math.round((v+ +b.dataset.ozbp)*100)/100)).replace('.',',');up()});
        document.querySelectorAll('[data-ozbv]').forEach(b=>b.onclick=()=>{inp.value=String(b.dataset.ozbv).replace('.',',');up()});
        $('#okBtn').onclick=()=>run({k:'ozbid',kab:'oz',cid:String(id),sku:nm,rub:Math.round(ozNum(inp.value)*100)/100,was:cur})}}},true)}
-function ozActBud(id){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWeek(r),cur=+(r.oz&&r.oz.b)||0;
+function ozActBud(id,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWeek(r),cur=+(r.oz&&r.oz.b)||0;
   sheet(()=>({t:'Бюджет недели',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">Неделя кампании ${w?w.from+'–'+w.to+' · потрачено '+f0(w.sp)+' ₽ с '+dm(w.d0):'—'}. Озон тратит бюджет недели как можно быстрее.</div>${(u=>u?`<div class="${u.low?'warn':'muted'}" style="margin:0 0 8px;${u.low?'color:#f5a524':''}">Озон показывает кампанию в ${u.p}% аукционов (замер ${dm(u.d)})${u.low?`, а хочет от ${u.g}% — поэтому просит увеличить бюджет. Сколько добавить, Озон не называет.`:` — бюджета хватает (Озон просит добавить ниже ${u.g}%).`}</div>`:'')(ozAu(r))}
-     <label class="fld"><span>Новый бюджет, ₽ в неделю · сейчас ${cur?f0(cur):'—'}</span><input class="inp num" id="ozdv" inputmode="numeric" value="${cur||''}"></label>
+     <label class="fld"><span>Новый бюджет, ₽ в неделю · сейчас ${cur?f0(cur):'—'}</span><input class="inp num" id="ozdv" inputmode="numeric" value="${v0||cur||''}"></label>
      <div class="chips">${[-1000,1000,2000,5000].map(k=>`<button class="chip press" type="button" data-ozdp="${k}">${k>0?'+ ':'− '}${f0(Math.abs(k))} ₽</button>`).join('')}${w?`<button class="chip press" type="button" data-ozdv="${Math.max(100,Math.ceil((w.sp+200)/100)*100)}">потрачено + 200 ₽</button>`:''}</div>
      <div class="cmp"><div><small>Было</small><b class="num">${cur?f0(cur)+' ₽':'—'}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ozdnew">${cur?f0(cur)+' ₽':'—'}</b></div></div>
      <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Сохранить бюджет')}${secHist('deposit',id)}`,
@@ -6776,7 +6844,7 @@ function ozGrTil(r,til){const g=ourGr(r);
   if(!(g&&g.on))return til('График показа','круглые сутки','включить по часам','gr');
   const same=g.h.every(x=>x===g.h[0]),r1=grRuns(g.h[0]);
   return til('График показа',same?(r1.split(',').length<=2?r1:Math.round(grHours(g)/7)+' ч в день'):grHours(g)+' ч в неделю',(same?'каждый день':'по дням недели')+(g.chk?' · сверено '+esc(g.chk):''),'gr',' on')}
-Object.assign(window.REK,{ozApply,ozGrTil,ozActBid,ozActBud,ozActSt,ozAk,ozGo,ozPoisk,ozCtlV});   // для проверок test_page.py (chk_oz, chk_oz_upr)
+Object.assign(window.REK,{ozShtSrc,ozAudFixed,shtDraw,shtItems,ozApply,ozGrTil,ozActBid,ozActBud,ozActSt,ozAk,ozGo,ozPoisk,ozCtlV});   // для проверок test_page.py (chk_oz, chk_oz_upr)
 
 /* ───────── 29.11 [9] Озон: полное управление рекламой с сайта. Андрей: «зачем делать, если пользоваться не могу — нужен полный функционал всех возможностей
    + те, что решили с сервисов добавить, для управления». По документации Performance API (снята 28.11, _k_tmp\oz_perf_api\swagger.json):
