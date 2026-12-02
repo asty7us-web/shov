@@ -1789,6 +1789,7 @@ button.mpg.mprow{width:100%;border:0;font:inherit;color:inherit;text-align:left;
 
 /* 01.12 VEDU п.10: лимит на рекламу Озона в «Ещё», кнопка «В Excel» у таблиц Озона */
 .ozlim{margin:0 0 12px}.ozlim>summary{gap:5px;flex-wrap:wrap}.ozlim>summary b.bad,.ozlim td.bad{color:var(--bad)}.ozlim>summary b.good,.ozlim td.good{color:var(--good)}.ozlim .card{margin-bottom:10px}
+.ozavto td,.ozavto td b,.ozavto td small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important}.ozavto td small{display:block;line-height:1.35}.ozavto td.num{white-space:nowrap!important;vertical-align:top;width:1%}.ozavto .ozavb{margin-top:6px}
 
 /* 29.11 [9] Озон: списки кампаний и товаров в листах управления (d_oz2.js) */
 .ozl2{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -6540,13 +6541,28 @@ function ozXls(id){const w=$(`.tw[data-tbl="${id}"]`);if(!w){toast('Таблиц
   a.download=`Озон ${nm} ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Скачано: '+(L.length-1)+' строк')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ozxls]');if(!b)return;e.preventDefault();e.stopPropagation();ozXls(b.dataset.ozxls)},true);
 
+/* 02.12 VEDU п.10г (Маркетолог К): автоправила Озона с переключателями — сторожа сами урезают бюджет, выключают, снижают ставку по правилам Андрея.
+   Выключил — сторож смотрит и пишет, но сам не меняет; вернуть сделанное раньше (включить, бюджет назад) делает всегда. ozon_svodka\avto_oz.py, команда ozavto */
+function ozAvtoCard(){const A=OZD.avto;if(!Array.isArray(A)||!A.length)return '';const n=A.filter(x=>x.on&&x.zad!==false).length;
+  const row=x=>{const net=x.zad===false,st=net?'<span class="muted">не запущено</span>':x.on?'<span class="good">работает</span>':'<span class="bad">выключено</span>';
+    return `<tr><td><b>${esc(x.t)}</b><br><small class="muted">${esc(x.chto)}${net?'. Задачи в расписании нет — правило не работает при любом переключателе':''}${x.at?' · переключали '+dm(x.at.slice(0,10))+' '+x.at.slice(11,16):''}</small></td>
+      <td class="num">${st}${net?'':`<br><button class="chip press ozavb" type="button" data-ozavto="${esc(x.k)}|${x.on?0:1}">${x.on?'Выключить':'Включить'}</button>`}</td></tr>`};
+  return `<details class="abdt ozlim ozavto"><summary>Автоправила Озона · <b>${n} из ${A.length}</b> работают</summary>
+    <div class="card"><table class="ozsv"><tbody>${A.map(row).join('')}</tbody></table>
+    <div class="muted tnote">Сторожа меняют рекламу сами по нашим правилам и пишут в «Маркетолог К». Выключенное правило смотрит и пишет, но в кабинете ничего не меняет; вернуть сделанное раньше (включить кампанию, вернуть бюджет) — делает всегда.</div></div></details>`}
+function ozAvtoV(k,on){if(!need())return;const x=(OZD.avto||[]).find(z=>z.k===k);if(!x)return;
+  sheet(()=>({t:x.t,s:'Автоправило Озона',h:`<div class="note">${esc(x.chto)}.</div><table class="ozsv"><tbody><tr><td>Было</td><td class="num">${x.on?'работает':'выключено'}</td></tr><tr><td>Станет</td><td class="num"><b>${on?'работает':'выключено'}</b></td></tr></tbody></table>
+    <div class="muted tnote">${on?'Сторож снова будет делать сам при следующем прогоне.':'Сторож перестанет менять рекламу сам, тревоги и сообщения останутся. Включённое им раньше вернёт как обычно.'} В кабинете Озона сейчас ничего не меняется.</div>${RUNBOX(on?'Включить':'Выключить')}`,
+    after:()=>{$('#okBtn').onclick=()=>run({k:'ozavto',kab:'oz',rule:k,on:on?1:0},(r,away)=>{if(!away){closeAll();render(true)}})}}),true)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ozavto]');if(!b||!ozOn())return;e.preventDefault();e.stopPropagation();const [k,on]=b.dataset.ozavto.split('|');ozAvtoV(k,on==='1')},true);
+
 /* ───────── «Ещё» Озона: сверка с кабинетом (расход и заказы по дням) и все изменения ───────── */
 const ozVchera=()=>{const x=new Date(OZD.at.slice(0,10)+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};   // вчерашний расход Озон отдаёт не сразу после полуночи
 function ozEsh(){let h=ozFresh(1);const sv=OZD.sv||{};
   if((OZD.warn||[]).length)h+=`<div class="note w">${OZD.warn.map(esc).join('<br>')}</div>`;
   const auto=K.rk.filter(r=>r.oz&&r.oz.auto&&r.st===9),ast=K.rk.filter(r=>r.oz&&r.oz.as);
   if(auto.length||ast.length)h+=`<div class="note w">${auto.length?`Озон сам создал и ведёт: ${auto.map(r=>esc(r.name)).join(', ')}. `:''}${ast.length?`Озон сам остановил: ${ast.map(r=>esc(r.name)+' ('+esc(r.oz.as)+')').join(', ')}.`:''}</div>`;
-  h+=ozLimCard();
+  h+=ozLimCard()+ozAvtoCard();
   /* 01.12 Андрей (кадр «Ещё»): «такой раздел смысла нет смотреть» — сверка с кабинетом свёрнута одной строкой внизу, сверху — все изменения */
   let g='<div class="card"><table class="ozsv"><thead><tr><th>День</th><th>Реклама у нас</th><th>В кабинете</th><th></th></tr></thead><tbody>';
   for(const [d,a,b] of (sv.s||[]).slice().reverse()){const td=(d===OZD.at.slice(0,10)||d===ozVchera())&&!b,ok=Math.abs(a-b)<1;g+=`<tr><td>${dm(d)}</td><td class="num">${f2(a)}</td><td class="num">${td?'—':f2(b)}</td><td class="${td?'muted':ok?'good':'bad'}">${td?(d===OZD.at.slice(0,10)?'день идёт':'кабинет ещё не отдал'):ok?'сходится':'расходится на '+f0(a-b)+' ₽'}</td></tr>`}
@@ -6602,8 +6618,8 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest&&e.target.clos
 
 /* ───────── команды сторожу (как у ВБ: лист «было → стало», пароль управления). Ответ правит данные на странице сразу (ozApply) — до следующего сбора Озона
    и после перезагрузки (память устройства rek.pmem, ozPmem) ───────── */
-Object.assign(RUNW,{ozbid:['Ставлю ставку в кабинете Озона','обычно до полминуты',45],ozbud:['Меняю бюджет недели в кабинете Озона','обычно до полминуты',45],ozst:['Меняю статус кампании в кабинете Озона','обычно до полминуты',45],ozak:['Акция в кабинете Озона','обычно до минуты',75],ozgr:['Сохраняю график показа Озона','обычно до полминуты',45]});
-Object.assign(RUNNM,{ozbid:'Ставка Озон',ozbud:'Бюджет недели Озон',ozst:'Кампания Озон',ozak:'Акция Озон',ozgr:'График показа'});
+Object.assign(RUNW,{ozbid:['Ставлю ставку в кабинете Озона','обычно до полминуты',45],ozbud:['Меняю бюджет недели в кабинете Озона','обычно до полминуты',45],ozst:['Меняю статус кампании в кабинете Озона','обычно до полминуты',45],ozak:['Акция в кабинете Озона','обычно до минуты',75],ozgr:['Сохраняю график показа Озона','обычно до полминуты',45],ozavto:['Переключаю автоправило Озона','обычно несколько секунд',30]});
+Object.assign(RUNNM,{ozbid:'Ставка Озон',ozbud:'Бюджет недели Озон',ozst:'Кампания Озон',ozak:'Акция Озон',ozgr:'График показа',ozavto:'Автоправило Озон'});
 function ozApply(z){if(!z||!OZK)return;
   for(const id in z.rk||{}){const r=OZK.rk.find(x=>String(x.id)===String(id));if(!r)continue;const u=z.rk[id];
     if(u.bid)for(const s in u.bid){const e=r.nm[s];if(!e)continue;const p=Object.keys(e.b||{})[0]||(r.pl||[])[0]||'search';e.b=Object.assign({},e.b,{[p]:Math.round(u.bid[s]*100)})}
@@ -6613,6 +6629,7 @@ function ozApply(z){if(!z||!OZK)return;
     for(const id in z.ak[s]){const a=(t.ak||[]).find(x=>String(x.id)===String(id)),u=z.ak[s][id];if(a){if('pl' in u){a.pl=u.pl||null;a.plp=u.plp||null;continue}a.uch=u.uch?1:0;a.ap=u.ap||null;a.st=u.uch?'участвует'+(u.ap?' по '+f0(u.ap)+' ₽':''):'не участвует'}}}
   for(const s in z.pr||{}){const t=OZK.tov.find(x=>String(x.nm)===String(s));if(t)t.pr=Object.assign({},t.pr||{},z.pr[s])}   // 01.12 цена с сайта (ozpr)
   if(typeof ozApply2==='function')ozApply2(z);   // 29.11 [9]: товары кампании, цель расхода, место в топе, «за заказ», «Морковск», новая кампания (d_oz2.js)
+  if(z.avto&&Array.isArray(OZD.avto))for(const k in z.avto){const x=OZD.avto.find(a=>a.k===k);if(x)Object.assign(x,z.avto[k])}   // 02.12 п.10г автоправила (ozavto)
   if(z.gr)D.gr=Object.assign(D.gr||{},z.gr);   // 01.12 VEDU п.7: свой график показа Озона (ozgr) — ключи «oz|кампания», как у ВБ
   if(z.ist){const ky=e=>[e.t,e.chto,e.nm,e.cid].join('|'),have=new Set((D.ist||[]).map(ky));D.ist=z.ist.filter(e=>e&&e.t&&!have.has(ky(e))).concat(D.ist||[])}}
 function ozPmem(){const L=RS.get('pmem',null);if(!Array.isArray(L)||!OZD)return;let at=0;try{at=new Date(ozAt().replace(' ','T')+':00+03:00').getTime()}catch(e){}
