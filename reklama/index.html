@@ -6556,13 +6556,23 @@ function ozAvtoV(k,on){if(!need())return;const x=(OZD.avto||[]).find(z=>z.k===k)
     after:()=>{$('#okBtn').onclick=()=>run({k:'ozavto',kab:'oz',rule:k,on:on?1:0},(r,away)=>{if(!away){closeAll();render(true)}})}}),true)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ozavto]');if(!b||!ozOn())return;e.preventDefault();e.stopPropagation();const [k,on]=b.dataset.ozavto.split('|');ozAvtoV(k,on==='1')},true);
 
+/* 02.12 VEDU п.17 (Маркетолог К): Андрей 01.12 «аудит всех моих изменений… что-то могло не отработать… каждый день отслеживать и озону аналогичное».
+   Правки кнопками сайта (ставка, бюджет, вкл/выкл, цена, акция, график) против того, что стоит в кабинете сейчас, и кто перебил — oz_audit.py, раз в день 09:40 МСК */
+function ozAudCard(){const A=OZD.aud;if(!A||A.n==null)return '';const ne=A.ne||[],nr=A.norm||[],ot=A.otk||[],nt=A.net||[],bad=ne.length>0;
+  const tg=(x,cl)=>`<tr${x.nm?` class="press" data-nm2="${x.nm}"`:''}><td><small class="muted">${dm(x.t.slice(0,10))} ${x.t.slice(11,16)}</small><br><b>${esc(x.art)}</b></td><td class="${cl}">${esc(x.txt)}</td></tr>`;
+  const bl=(t,L,cl)=>L.length?`<tr><td colspan="2"><b>${t}</b></td></tr>`+L.map(x=>tg(x,cl)).join(''):'';
+  return `<details class="abdt ozlim ozaud"${bad?' open':''}><summary>Сверка правок · <b class="${bad?'bad':'good'}">${bad?ne.length+' не держатся':'всё держится'}</b> · ${A.sv} из ${A.n} за ${A.dni} дн.</summary>
+    <div class="card">${ne.length||nr.length||ot.length||nt.length?`<table class="ozsv"><tbody>${bl('Не держатся сейчас',ne,'bad')}${bl('Поменяло автоправило (норма)',nr,'')}${bl('Перебили, потом снова как ставил',ot,'')}${bl('Не проверить',nt,'muted')}</tbody></table>`:''}
+    <table class="ozsv"><tbody><tr><td>Держатся, как в кабинете</td><td class="num good">${A.ok}</td></tr><tr><td>Не сверяю (цель, топ, «за заказ», товар в кампанию)</td><td class="num">${A.nesv}</td></tr></tbody></table>
+    <div class="muted tnote">Твои правки кнопками сайта против того, что стоит в кабинете Озона сейчас; кто перебил — по журналу правок и снимкам кабинета раз в 30 минут. Проверка раз в день, ${dm(A.at.slice(0,10))} ${A.at.slice(11,16)}; итог — в «Маркетолог К».</div></div></details>`}
+
 /* ───────── «Ещё» Озона: сверка с кабинетом (расход и заказы по дням) и все изменения ───────── */
 const ozVchera=()=>{const x=new Date(OZD.at.slice(0,10)+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};   // вчерашний расход Озон отдаёт не сразу после полуночи
 function ozEsh(){let h=ozFresh(1);const sv=OZD.sv||{};
   if((OZD.warn||[]).length)h+=`<div class="note w">${OZD.warn.map(esc).join('<br>')}</div>`;
   const auto=K.rk.filter(r=>r.oz&&r.oz.auto&&r.st===9),ast=K.rk.filter(r=>r.oz&&r.oz.as);
   if(auto.length||ast.length)h+=`<div class="note w">${auto.length?`Озон сам создал и ведёт: ${auto.map(r=>esc(r.name)).join(', ')}. `:''}${ast.length?`Озон сам остановил: ${ast.map(r=>esc(r.name)+' ('+esc(r.oz.as)+')').join(', ')}.`:''}</div>`;
-  h+=ozLimCard()+ozAvtoCard();
+  h+=ozLimCard()+ozAvtoCard()+ozAudCard();
   /* 01.12 Андрей (кадр «Ещё»): «такой раздел смысла нет смотреть» — сверка с кабинетом свёрнута одной строкой внизу, сверху — все изменения */
   let g='<div class="card"><table class="ozsv"><thead><tr><th>День</th><th>Реклама у нас</th><th>В кабинете</th><th></th></tr></thead><tbody>';
   for(const [d,a,b] of (sv.s||[]).slice().reverse()){const td=(d===OZD.at.slice(0,10)||d===ozVchera())&&!b,ok=Math.abs(a-b)<1;g+=`<tr><td>${dm(d)}</td><td class="num">${f2(a)}</td><td class="num">${td?'—':f2(b)}</td><td class="${td?'muted':ok?'good':'bad'}">${td?(d===OZD.at.slice(0,10)?'день идёт':'кабинет ещё не отдал'):ok?'сходится':'расходится на '+f0(a-b)+' ₽'}</td></tr>`}
