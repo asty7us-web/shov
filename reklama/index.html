@@ -6667,12 +6667,12 @@ function ozActBud(id){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWeek(
        document.querySelectorAll('[data-ozdp]').forEach(b=>b.onclick=()=>{const v=isFinite(ozNum(inp.value))?Math.round(ozNum(inp.value)):cur;inp.value=String(Math.max(100,v+ +b.dataset.ozdp));up()});
        document.querySelectorAll('[data-ozdv]').forEach(b=>b.onclick=()=>{inp.value=b.dataset.ozdv;up()});
        $('#okBtn').onclick=()=>run({k:'ozbud',kab:'oz',cid:String(id),rub:Math.round(ozNum(inp.value)),was:cur})}}),true)}
-/* 29.11 «Стратегия» — лист-пояснение: что за стратегия и чем управляем с сайта. Смены стратегии в командах сторожа нет — менять её только в кабинете Озона */
+/* 29.11 «Стратегия» — лист-пояснение. 02.12 п.11: кнопка «Сменить стратегию или место» → новая кампания с товарами этой (ozPere, d_oz2.js) */
 function ozStrV(id){const r=RK[id];if(!r)return;const o=r.oz||{},s=o.str||'ставки вручную';
   sheet(()=>({t:'Стратегия',s:ozTop(r),h:`<div class="cmp"><div><small>Сейчас</small><b>${esc(s)}</b></div></div>
      ${o.auto?'<div class="muted" style="margin:10px 0 6px">Кампанию создал сам Озон.</div>':''}
-     <div class="note">У готовой кампании Озон стратегию не меняет — ни с сайта, ни через свои команды. Другая стратегия — новой кампанией.</div>
-     ${r.pay==='cpc'?`<button class="btn press" type="button" data-oz2="new" data-nm="${Object.keys(r.nm||{})[0]||''}" style="width:100%;margin-top:10px">＋ Новая кампания с другой стратегией</button>`:''}`}),true)}
+     <div class="note">У готовой кампании Озон стратегию и место не меняет. Сервис сделает это новой кампанией: перенесёт товары со ставками, запустит её и выключит эту.</div>
+     ${r.pay==='cpc'?`<button class="btn press" type="button" data-oz2="pere" data-rk="${r.id}" style="width:100%;margin-top:10px">Сменить стратегию или место</button>`:''}`}),true)}   // 02.12 VEDU п.11: лист ozPere (d_oz2.js), команда ozpere
 function ozActSt(id){const r=RK[id];if(!r)return;const on=r.st!==9,left=r.bud;
   sheet(()=>({t:on?'Включить кампанию?':'Выключить кампанию?',s:ozTop(r),h:`<div class="cmp"><div><small>Сейчас</small><b>${rkSt(r).t}</b></div><div class="ar">→</div><div><small>Станет</small><b>${on?'идёт':'остановлена'}</b></div></div>
      ${on&&r.pay==='cpc'&&left!=null&&left<200?`<div class="note w">От бюджета недели осталось ${f0(Math.max(0,left))} ₽ — Озон может не запустить её до новой недели.</div>`:''}
@@ -6783,9 +6783,9 @@ const OZ2CODE={'средняя цена клика':'TARGET_BIDS','ставки 
 const OZ2TOPS=['4','12','20','30'];
 Object.assign(RUNW,{ozadd:['Добавляю товар в кампанию Озона','обычно до полминуты',45],ozdel:['Убираю товар из кампании Озона','обычно до полминуты',45],
   ozcir:['Меняю цель расхода в кабинете Озона','обычно до полминуты',45],oztop:['Меняю место в топе в кабинете Озона','обычно до полминуты',45],
-  oznew:['Создаю кампанию в кабинете Озона','обычно до минуты',90],ozcpo:['Ставлю процент «за заказ»','обычно до полминуты',60],
+  oznew:['Создаю кампанию в кабинете Озона','обычно до минуты',90],ozpere:['Создаю новую кампанию, переношу товары, выключаю старую','обычно 1–2 минуты',150],ozcpo:['Ставлю процент «за заказ»','обычно до полминуты',60],
   ozcpost:['Меняю «за заказ» в кабинете Озона','обычно до полминуты',60],ozcar:['Меняю «Морковск» в кабинете Озона','обычно до полминуты',60]});
-Object.assign(RUNNM,{ozadd:'Товар в кампанию Озон',ozdel:'Товар из кампании Озон',ozcir:'Цель расхода Озон',oztop:'Место в топе Озон',oznew:'Новая кампания Озон',
+Object.assign(RUNNM,{ozadd:'Товар в кампанию Озон',ozdel:'Товар из кампании Озон',ozcir:'Цель расхода Озон',oztop:'Место в топе Озон',oznew:'Новая кампания Озон',ozpere:'Смена стратегии Озон',
   ozcpo:'«За заказ» Озон',ozcpost:'«За заказ» Озон',ozcar:'«Морковск» Озон'});
 Object.assign(SECRX,{ozcir:[/цель расхода/i,0],oztop:[/место топ/i,0],ozsost:[/товар добавлен|товар убран|новая РК/i,0],ozcpo:[/за заказ|Морковск/i,0]});
 
@@ -6848,6 +6848,36 @@ function ozNew(nm,pre){const t=TOV[nm];if(!t)return;const st=Object.assign({pl:'
         bI.oninput=up;$('#oz2on').onchange=e=>{st.on=e.target.checked};oz2Wire(st.s,st,up);up();
         $('#okBtn').onclick=()=>{const p=oz2Read(st.s,st);if(p.err){$('#berr').textContent=p.err;return}
           run(Object.assign({k:'oznew',kab:'oz',sku:String(nm),pl:st.pl,str:st.s,b:Math.round(oz2Num(bI.value)),on:!!st.on},p))}}}},true)}
+
+/* 02.12 VEDU п.11 (Маркетолог К): смена стратегии или места у готовой кампании. Озон этого не даёт — сторож (oz_upr ozpere) создаёт новую кампанию
+   с выбранным местом, стратегией и бюджетом, переносит все товары (ставки свои у каждого или одна на всех), запускает её и только потом выключает старую.
+   Ставка ниже минимума Озона для нового места — отказ до создания. */
+const oz2PlOf=r=>((r.pl||[])[0]==='combined'?'all':'top');
+function ozPere(id){const r=RK[id];if(!r||r.pay!=='cpc')return;const c0=oz2Code(r)||'TARGET_BIDS',p0=oz2PlOf(r),P=Object.keys(r.nm||{}),o=r.oz||{};
+  const st={pl:p0==='top'?'all':'top',s:c0,b:o.b||4000,on:true,off:true,keep:c0==='TARGET_BIDS',v:'',top:'20'};
+  sheet(()=>{const same=st.pl===p0&&st.s===c0,keep=st.s==='TARGET_BIDS'&&c0==='TARGET_BIDS'&&st.keep;
+    const tv=P.map(s=>{const t=TOV[s],b=ozBidR(r,s);return `<div class="ozr2"><b>${esc(t?t.art:s)}</b><small>${c0==='TARGET_BIDS'&&b!=null?'ставка сейчас '+rub2(b):c0==='TARGET_CIR'&&(r.nm[s]||{}).cir?'цель '+ozPc(r.nm[s].cir)+' %':c0==='TOP_PROMOTION'&&(r.nm[s]||{}).top?'топ-'+r.nm[s].top:'&nbsp;'}</small></div>`}).join('');
+    return {t:'Сменить стратегию или место',s:ozTop(r),h:`<div class="note">Озон у готовой кампании стратегию и место не меняет. Сервис создаст новую, перенесёт в неё ${P.length===1?'товар':'все товары ('+P.length+')'}, запустит и потом выключит эту. Статистика этой кампании останется в ней.</div>
+      <div class="muted" style="margin:10px 0 6px">Место показа</div><div class="chips">${Object.keys(OZ2PL).map(k=>`<button class="chip press" type="button" data-o2pl="${k}" aria-pressed="${st.pl===k}">${OZ2PL[k]}${k===p0?' · сейчас':''}</button>`).join('')}</div>
+      <div class="muted" style="margin:10px 0 6px">Стратегия</div><div class="chips">${Object.keys(OZ2S).map(k=>`<button class="chip press" type="button" data-o2s="${k}" aria-pressed="${st.s===k}">${OZ2S[k]}${k===c0?' · сейчас':''}</button>`).join('')}</div>
+      <div class="muted tnote" style="margin:4px 0 6px">${OZ2SD[st.s]}.</div>
+      ${st.s==='TARGET_BIDS'&&c0==='TARGET_BIDS'?`<div class="chips"><button class="chip press" type="button" data-o2k="1" aria-pressed="${st.keep}">ставки как сейчас</button><button class="chip press" type="button" data-o2k="0" aria-pressed="${!st.keep}">одна ставка на всех</button></div>`:''}
+      ${keep?'<div class="muted tnote" style="margin:4px 0 6px">У каждого товара — его ставка. Ниже минимума Озона для нового места — сервис откажет, ничего не создав.</div>':oz2Fld(st.s,st.s==='TOP_PROMOTION'?st.top:st.v)}
+      <label class="fld"><span>Бюджет недели новой, ₽</span><input class="inp num" id="oz2b" inputmode="numeric" value="${st.b}"></label>
+      <label class="fld" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="oz2on"${st.on?' checked':''}><span>Запустить новую сразу</span></label>
+      <label class="fld" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="oz2off"${st.off?' checked':''}><span>Выключить эту, когда новая заработает</span></label>
+      <div class="muted" style="margin:10px 0 4px">Переносятся</div><div class="ozl2">${tv}</div>
+      <div class="cmp"><div style="min-width:0"><small>Было</small><b style="white-space:normal">${OZ2PL[p0]}</b><small>${esc((OZ2S[c0]||'').toLowerCase())}</small></div><div class="ar">→</div><div style="min-width:0"><small>Станет</small><b id="oz2nw" style="white-space:normal">${OZ2PL[st.pl]}</b><small>${esc(OZ2S[st.s].toLowerCase())}</small></div></div>
+      <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Создать и перенести')}`,
+      after:()=>{const bI=$('#oz2b'),up=()=>{const p=keep?{}:oz2Read(st.s,st),b=Math.round(oz2Num(bI.value));st.b=bI.value;
+          const er=same?'Место и стратегия как сейчас — выберите другое':p.err||(!(b>=100&&b<=500000)?'Бюджет недели — от 100 до 500 000 ₽':'');
+          $('#berr').textContent=same||keep||st.v!==''||st.s==='TOP_PROMOTION'?er:'';$('#okBtn').disabled=!!er};
+        document.querySelectorAll('[data-o2pl]').forEach(b=>b.onclick=()=>{st.pl=b.dataset.o2pl;redraw()});
+        document.querySelectorAll('[data-o2s]').forEach(b=>b.onclick=()=>{st.s=b.dataset.o2s;st.v='';redraw()});
+        document.querySelectorAll('[data-o2k]').forEach(b=>b.onclick=()=>{st.keep=b.dataset.o2k==='1';st.v='';redraw()});
+        bI.oninput=up;$('#oz2on').onchange=e=>{st.on=e.target.checked};$('#oz2off').onchange=e=>{st.off=e.target.checked};if(!keep)oz2Wire(st.s,st,up);up();
+        $('#okBtn').onclick=()=>{const p=keep?{}:oz2Read(st.s,st);if(p.err){$('#berr').textContent=p.err;return}
+          run(Object.assign({k:'ozpere',kab:'oz',cid:String(id),pl:st.pl,str:st.s,b:Math.round(oz2Num(bI.value)),on:!!st.on,off:!!st.off,was_str:c0,was_pl:p0},p))}}}},true)}
 
 /* товар — в готовую кампанию «за клик»: выбор кампании, потом ставка / цель / место по её стратегии */
 function ozAddTo(nm){const t=TOV[nm];if(!t)return;const st={cid:0,v:'',top:'20'};
@@ -6934,20 +6964,21 @@ function ozApply2(z){if(!z||!OZK)return;const zero=()=>D.days.map(()=>0);
     for(const s in u.cir||{})if(r.nm[s])r.nm[s].cir=u.cir[s];
     for(const s in u.top||{})if(r.nm[s])r.nm[s].top=u.top[s]}
   for(const s in z.cpo||{}){const t=OZK.tov.find(x=>String(x.nm)===String(s));if(t){t.oz=t.oz||{};t.oz.cpo=Object.assign({},t.oz.cpo||{},z.cpo[s])}}
-  if(z.new&&!OZK.rk.some(x=>String(x.id)===String(z.new.id))){const n=z.new,pl=OZ2PLK[n.pl]||'search',v=n.v||{},e={d:{v:zero(),c:zero(),a:zero(),o:zero(),q:zero(),s:zero(),sp:zero()}};
-    if(v.bid)e.b={[pl]:Math.round(v.bid*100)};if(v.cir)e.cir=v.cir;if(v.top)e.top=v.top;
-    OZK.rk.push({id:+n.id,name:n.name,st:n.st==='run'?9:11,pay:'cpc',bt:'manual',pl:[pl],cr:D.today||'',upd:'',start:'',bud:+n.b||0,nm:{[n.sku]:e},nov:1,
+  if(z.new&&!OZK.rk.some(x=>String(x.id)===String(z.new.id))){const n=z.new,pl=OZ2PLK[n.pl]||'search',NM=n.nms||{[n.sku]:n.v||{}},nm={};   // 02.12 п.11: смена стратегии переносит все товары (nms)
+    for(const s in NM){const v=NM[s]||{},e={d:{v:zero(),c:zero(),a:zero(),o:zero(),q:zero(),s:zero(),sp:zero()}};if(v.bid)e.b={[pl]:Math.round(v.bid*100)};if(v.cir)e.cir=v.cir;if(v.top)e.top=v.top;nm[s]=e}
+    OZK.rk.push({id:+n.id,name:n.name,st:n.st==='run'?9:11,pay:'cpc',bt:'manual',pl:[pl],cr:D.today||'',upd:'',start:'',bud:+n.b||0,nm,nov:1,
       oz:{k:'click',stw:n.st==='run'?'работает':'остановлена',b:+n.b||0,wk:null,d0:'',wsp:0,str:n.str,es:'',auto:false,as:'',mn:null}});
-    const t=OZK.tov.find(x=>String(x.nm)===String(n.sku));if(t)(t.rk=t.rk||[]).unshift(+n.id)}}
+    for(const s in nm){const t=OZK.tov.find(x=>String(x.nm)===String(s));if(t&&!(t.rk||[]).includes(+n.id))(t.rk=t.rk||[]).unshift(+n.id)}}}
 
 /* нажатия: свои плитки и кнопки (data-oz2) — до общих обработчиков */
 document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-oz2]');if(!x||!ozOn())return;e.stopPropagation();e.preventDefault();
   const a=x.dataset.oz2,rk=(x.dataset.rk||'').split('|'),id=+rk[0],nm=x.dataset.nm||rk[1];
   if(a==='prods'){ozProds(id);return}
   if(!need())return;
+  if(a==='pere'){ozPere(id);return}
   if(a==='new')ozNew(nm);else if(a==='addto')ozAddTo(nm);else if(a==='cir')ozCir(id,nm);else if(a==='top')ozTopS(id,nm);
   else if(a==='cpo')ozCpo(nm);else if(a==='car')ozCar(nm)},true);
-Object.assign(window.REK,{ozNew,ozAddTo,ozProds,ozCir,ozTopS,ozCpo,ozCar,ozTovUpr,ozApply2});   // для проверок test_page.py (chk_oz_upr2)
+Object.assign(window.REK,{ozPere,ozNew,ozAddTo,ozProds,ozCir,ozTopS,ozCpo,ozCar,ozTovUpr,ozApply2});   // для проверок test_page.py (chk_oz_upr2)
 
 /* ───────── 30.11 Маркетолог К (VEDU п.6): столбцы ALIP AI в таблице товаров Озона (TBL.tov, d_tabl.js, mp:'oz') ─────────
    x — строка tovRows {t, a: pAgg за срок}. Считается один раз на строку (x._oz).
