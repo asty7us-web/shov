@@ -6869,8 +6869,8 @@ function ozActBud(id,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWe
        const db=()=>{['#ozbpl','#ozbpo'].forEach(q=>{const b=$(q);if(b)b.remove()})};
        $('#okBtn').onclick=()=>{db();run({k:'ozbud',kab:'oz',cid:String(id),rub:Math.round(ozNum(inp.value)),was:cur})};
        let dsel=(document.querySelector('[data-ozbpd].on')||{}).dataset;dsel=dsel&&dsel.ozbpd;   // 02.12 п.12: план бюджета с дня
-       document.querySelectorAll('[data-ozbpd]').forEach(b=>b.onclick=()=>{dsel=b.dataset.ozbpd;document.querySelectorAll('[data-ozbpd]').forEach(x=>x.classList.toggle('on',x===b));$('#ozbpden').textContent='Поставить с '+ozWdd(dsel)});
-       const bd=$('#ozbpden');if(bd)bd.onclick=()=>{const v=Math.round(ozNum(inp.value));if(!(v>=100&&v<=500000)||!dsel)return;db();run({k:'ozbud',kab:'oz',cid:String(id),rub:v,den:dsel,was:cur})};
+       document.querySelectorAll('[data-ozbpd]').forEach(b=>b.onclick=()=>{dsel=b.dataset.ozbpd;document.querySelectorAll('[data-ozbpd]').forEach(x=>x.classList.toggle('on',x===b));$('#ozbpden').textContent=dsel===D.days[T]?'Поставить сейчас':'Поставить с '+ozWdd(dsel)});   // 03.12 Андрей «почему не могу сегодня уже сразу»: чип «сегодня · сразу»
+       const bd=$('#ozbpden');if(bd)bd.onclick=()=>{const v=Math.round(ozNum(inp.value));if(!(v>=100&&v<=500000)||!dsel)return;db();run(dsel===D.days[T]?{k:'ozbud',kab:'oz',cid:String(id),rub:v,was:cur}:{k:'ozbud',kab:'oz',cid:String(id),rub:v,den:dsel,was:cur})};
        const bo=$('#ozbpo');if(bo)bo.onclick=()=>{db();run({k:'ozbud',kab:'oz',cid:String(id),to:'planoff'})}}}),true)}
 /* 02.12 VEDU п.12 «план бюджета»: бюджет недели с выбранного дня. План лежит в ozon_svodka/rk_budget_plan.json (r.oz.bpl из oz_sbor),
    ставит его rk_budget_plan.py в начале того дня (из rk_sos.py раз в 20 мин), проверяет в кабинете и пишет в «Маркетолог К».
@@ -6879,7 +6879,7 @@ const ozBplWait=r=>((r&&r.oz&&r.oz.bpl)||[]).filter(p=>!p.done).sort((a,b)=>a.d<
 function ozBplHtml(r,w){const tod=D.days[T],nw=w&&w.d0?ozD(w.d0,7):null,dts=[];for(let i=1;i<=7;i++)dts.push(ozD(tod,i));
   if(nw&&!dts.includes(nw))dts.push(nw);const d0=nw&&nw>tod?nw:dts[0],pend=ozBplWait(r),done=((r.oz&&r.oz.bpl)||[]).filter(p=>p.done);
   return `<div id="ozbpl"><div class="muted" style="margin:12px 2px 6px;font-size:13px">Или поставить этот бюджет с дня${nw?' — лучше с начала новой недели кампании, '+ozWdd(nw):''}:</div>
-    <div class="chips">${dts.map(d=>`<button class="chip press${d===d0?' on':''}" type="button" data-ozbpd="${d}">${ozWdd(d)}${d===nw?' · новая неделя':''}</button>`).join('')}</div>
+    <div class="chips"><button class="chip press" type="button" data-ozbpd="${tod}">сегодня · сразу</button>${dts.map(d=>`<button class="chip press${d===d0?' on':''}" type="button" data-ozbpd="${d}">${ozWdd(d)}${d===nw?' · новая неделя':''}</button>`).join('')}</div>
     <button class="btn press" type="button" id="ozbpden" style="width:100%;margin-top:8px">Поставить с ${ozWdd(d0)}</button></div>
   ${pend.length?`<div class="note" style="margin-top:10px">Запланировано: ${pend.map(p=>'с '+ozWdd(p.d)+' — '+f0(p.wb)+' ₽ в неделю').join('; ')}. Поставлю в начале дня, проверю в кабинете и напишу в «Маркетолог К».</div>
     <button class="btn gray press" type="button" id="ozbpo" style="width:100%;margin-top:8px">Отменить план</button>`:''}
