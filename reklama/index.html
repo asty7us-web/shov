@@ -4754,11 +4754,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
    в ленте у каждой строки значок площадки. */
 function zMp(){return ['oz','ym','all'].includes(S.zmp)?S.zmp:'wb'}
 let ZALL=null,ZALLD=null;
-function zAll(){if(ZALLD===D&&ZALL)return ZALL;const src=[];for(const k of Object.keys(D.kab))if(D.kab[k].zch&&D.kab[k].zch.o)src.push([D.kab[k].zch,WBL]);
-  for(const m of ['oz','ym']){const z=D.mp&&D.mp[m+'_z'];if(z&&z.o)src.push([z,m==='oz'?OZL:YML])}
+function zAll(){if(ZALLD===D&&ZALL)return ZALL;const src=[];for(const k of Object.keys(D.kab))if(D.kab[k].zch&&D.kab[k].zch.o)src.push([D.kab[k].zch,WBL,k]);
+  for(const m of ['oz','ym']){const z=D.mp&&D.mp[m+'_z'];if(z&&z.o)src.push([z,m==='oz'?OZL:YML,m])}
   if(!src.length)return null;const b=src[0][0],o={};
   for(const key of Object.keys(b.o)){const v=b.o[key];o[key]=Array.isArray(v)?v.map((_,i)=>src.reduce((a,[z])=>a+((z.o[key]||[])[i]||0),0)):src.reduce((a,[z])=>a+(+z.o[key]||0),0)}
-  const lt={};for(const t of ['o','c']){const it=[];for(const [z,ic] of src)for(const x of ((z.lt||{})[t]||[]))it.push([x[0],x[1],x[2],x[3],x[4],ic]);if(it.length)lt[t]=it.sort((p,q)=>String(q[3]).localeCompare(String(p[3]))).slice(0,30)}
+  const lt={};for(const t of ['o','c']){const it=[];for(const [z,ic,k] of src)for(const x of ((z.lt||{})[t]||[]))it.push([x[0],x[1],x[2],x[3],x[4],ic,k]);if(it.length)lt[t]=it.sort((p,q)=>String(q[3]).localeCompare(String(p[3]))).slice(0,30)}
   ZALLD=D;ZALL={o,hm:b.hm,wd:b.wd,w0:b.w0,lt};return ZALL}
 /* 22.11 Андрей «да»: выкупы Маркета по часам (время выкупа примерно), Озона — по дням (dn: часа выкупа Озон не отдаёт) → у Озона выкупы только «Неделя» */
 function zPe(){const Z=zZ(),m=S.zcm==='v'&&Z&&Z.v?'v':'o';return (Z&&Z[m]&&Z[m].dn)||S.zcp==='w'?'w':'d'}
@@ -4800,9 +4800,13 @@ function zltBlock(){const Z=zZ(),L=Z&&Z.lt;if(!L)return '';
   const tb=[['o','Заказы'],['v','Выкупы'],['c','Отказы'],['r','Возвраты']].filter(x=>L[x[0]]);
   const m=tb.some(x=>x[0]===S.zlt)?S.zlt:'o',it=L[m]||[];
   const tm=w=>{const d=new Date(w.slice(0,10)+'T12:00:00');return isNaN(d)?esc(w):d.getDate()+' '+ZMK[d.getMonth()]+(m==='c'&&w.slice(11,16)==='00:00'?'':', '+w.slice(11,16))};
-  /* 01.12 Андрей (п.14 VEDU, повтор): «попадал в товар как на ВБ» — у строк Озона номера товара нет (0), ищем товар Озона по артикулу и открываем его лист (data-ozn) */
-  const ozn=x=>{if(TOV[x[0]]||!(typeof OZK!=='undefined'&&OZK&&['oz','all'].includes(zMp())))return 0;const t=OZK.tov.find(z=>z.art===x[1]);return t?t.nm:0};
-  const row=x=>{const g=TOV[x[0]],oz=g?0:ozn(x);return `<div class="zli${g||oz?' press':''}"${g?` data-nm2="${x[0]}" role="button" tabindex="0"`:oz?` data-ozn="${oz}" role="button" tabindex="0"`:''}>${x[2]?`<img src="${esc(x[2])}" alt="" loading="lazy">`:'<span class="zlf"></span>'}<div class="zlt2"><b>${x[5]||''}${esc(x[1]||String(x[0]))}</b><span class="muted num">${tm(x[3])}${x[4]?' · '+rub(x[4]):''}</span></div></div>`}
+  /* 01.12 Андрей (п.14 VEDU, повтор): «попадал в товар как на ВБ».
+     02.12 Андрей (кадр: на Озоне нажал заказ ВБ «Теплолента для окон 50ммх10м»): «Нажимаю должен попадать на тот товар вб или озон» —
+     раньше строка искала товар по артикулу продавца, а он на ВБ и Озоне одинаковый: заказ ВБ открывал товар Озона, заказ Каб 2 — не тот кабинет.
+     Теперь у строки своё место: кабинет ВБ (data-zgo «кабинет|номер»), Озон (data-zgo «oz|артикул»), Маркет — не нажимается (листов Маркета нет). */
+  const mp=zMp(),own=mp==='wb'?(S.kab!=='oz'?S.kab:(D.kab[ZWB]?ZWB:Object.keys(D.kab)[0])):mp;
+  const go=x=>{const k=x[6]||own;if(k==='oz')return x[1]?'oz|'+x[1]:'';if(k==='ym'||!D.kab[k])return '';return +x[0]?k+'|'+x[0]:''};
+  const row=x=>{const g=go(x);return `<div class="zli${g?' press':''}"${g?` data-zgo="${esc(g)}" role="button" tabindex="0"`:''}>${x[2]?`<img src="${esc(x[2])}" alt="" loading="lazy">`:'<span class="zlf"></span>'}<div class="zlt2"><b>${x[5]||''}${esc(x[1]||String(x[0]))}</b><span class="muted num">${tm(x[3])}${x[4]?' · '+rub(x[4]):''}</span></div></div>`}
   const nm={o:'заказов',v:'выкупов',c:'отказов',r:'возвратов'}[m];
   let cols='';for(let i=0;i<it.length;i+=3)cols+=`<div class="zlc">${it.slice(i,i+3).map(row).join('')}</div>`;
   return `<div class="card zlt"><div class="hrw zlh"><b>Лента заказов</b>${it.length>3?'<button type="button" class="chip press zle">Ещё</button>':''}</div>
@@ -4850,6 +4854,14 @@ function zsvBlock(){const K=zK(),B=K.sbal;if(S.zbh===undefined)S.zbh=RS.get('zbh
   const bal=B&&B.c!=null?`<div class="card zbal${S.zbh?' hid':''}"><div class="zbr"><b class="num zbs"><span class="zbv">${f0(Math.round(B.c))} ₽</span><span class="zbm">••• ₽</span></b><button type="button" class="zeye press" aria-label="Скрыть или показать сумму" aria-pressed="${!!S.zbh}">${eye}</button></div>
     <div class="muted zbw num"><span class="zbv">${f0(Math.round(B.w||0))} ₽</span><span class="zbm">•••</span> можно вывести</div><div class="muted zbft">Баланс ${esc(K.name)} на ${esc((B.at||'').slice(11,16))}</div></div>`:'';
   return `<div class="zsv"><div class="zsvr">${ZSV_T}</div></div>`+bal}
+
+/* 02.12 Андрей «Нажимаю должен попадать на тот товар вб или озон»: переход из ленты заказов в лист товара нужной площадки и кабинета */
+async function zGo(v){const i=v.indexOf('|'),k=v.slice(0,i),id=v.slice(i+1);
+  if(k==='oz'){if(typeof ozGo==='function'&&(!OZK||S.kab!=='oz'))await ozGo();if(!OZK||S.kab!=='oz')return;
+    const t=OZK.tov.find(z=>z.art===id);if(t&&TOV[t.nm])openProd(t.nm);else toast('Товара «'+id+'» нет в рекламе Озона');return}
+  if(!D.kab[k])return;
+  if(S.kab!==k){S.kab=k;RS.set('kab',k);S.kw.cid=0;S.ist.nm=0;S.ist.cid=0;if(typeof OZHIDE!=='undefined'&&OZHIDE.includes(S.tab)){S.tab='tov';RS.set('tab','tov')}unfz();prep();closeAll();sync();render()}
+  if(TOV[+id])openProd(+id);else toast('Этого товара нет в данных '+D.kab[k].name)}
 
 /* 28.11 Андрей «поменяй местами… не к, а 1000 формат»: Заказы перед Рекламой, суммы полностью (f0), без «к».
    21.11 Андрей в «К»: «Дашборд по всем МП добавь в рекламу на главной вверху» — блок «Все площадки» первым на «Товарах».
@@ -6246,6 +6258,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
   if(x=c('[data-act]')){LASTA=[x.dataset.act,Object.assign({},x.dataset)];INACT=true;try{doAct(x.dataset.act,x.dataset)}finally{INACT=false}return}
   if(x=c('[data-istk]')){S.ist.k=x.dataset.istk;redraw();return}
   if(x=c('[data-bly]')){openBally(+x.dataset.bly);return}
+  if(x=c('[data-zgo]')){zGo(x.dataset.zgo);return}   // 02.12 лента заказов: в товар своей площадки и кабинета (d_zch.js)
   if(x=c('[data-nm2]')){openProd(+x.dataset.nm2);return}
   if(x=c('[data-ozn]')){const n=+x.dataset.ozn;if(S.kab!=='oz'){S.kab='oz';RS.set('kab','oz');prep();closeAll();sync();render()}openProd(n);return}   // 01.12 лента заказов Озона → лист товара Озона
   if(x=c('.rk[data-rk], tr[data-rk]')){const [id,nm]=x.dataset.rk.split('|'),w=x.closest('[data-rctx]');   // соседи для свайпа: список раздела «Кампании» или кампании того же товара
