@@ -2713,7 +2713,7 @@ const akSt0=(nm,x)=>{const z=akZhd(nm,x);if(x.zh)return '<span class="akok">це
    как безопасную, тоже учитывай». Под статусом акции — чистая и ДРР по панели ВБ при цене акции и рекламе как сейчас (predel.py, x.bz):
    «спокойно» — чистая ≥ 10% и ДРР ≤ 10%; в листе кампании — ещё безопасная ставка этой кампании при цене акции (e.bz.ak) */
 const akBz=(x,e)=>{const z=x&&x.bz;if(!z)return '';const sa=e&&e.bz&&e.bz.ak?e.bz.ak[x.id]:null;
-  return `<i class="${z.ok?'good':'bad'}">${z.ok?'спокойно':z.n<(z.nl||10)?'чистая ниже '+(z.nl||10)+'%':'ДРР выше '+(z.dl||10)+'%'} · чистая ${f1(z.n)}%, ДРР ${f1(z.d)}%${z.n10!=null?' · при ДРР 10% чистая '+f1(z.n10)+'%':''}${sa==null?'':sa<0?' · безоп. ставка ниже мин.':' · безоп. ставка '+kop(sa)}</i>`};
+  return `<i class="${z.ok?'good':'bad'}">${z.ok?'спокойно':z.n<(z.nl||10)?'чистая ниже '+(z.nl||10)+'%':'ДРР выше '+(z.dl||10)+'%'} · чистая ${f1(z.n)}%, ДРР ${f1(z.d)}%${z.n10!=null?' · при ДРР 10% чистая '+f1(z.n10)+'%':''}${sa==null?'':sa<0?' · безоп. ставка ниже мин.':' · безоп. ставка '+kop(sa)}</i>`+(z.up?`<i class="akup"><br>поднять цену до ${rub(z.up.p)}: ${z.up.b!=null?'в поиске +'+String(Math.round(z.up.b*10)/10).replace('.',',')+'%'+(z.up.b0!=null?' (сейчас +'+String(Math.round(z.up.b0*10)/10).replace('.',',')+'%)':''):'подъём в поиске Озон не раскрыл'} · чистая ${f1(z.up.n)}%, ДРР ${f1(z.up.d)}%</i>`:'')};   /* 02.12 Озон: x.bz.up — d_oz.js ozBzAll */
 const ostNet=t=>{if(!t)return false;const f=fboR(t);return(f===0||f==null)&&(t.fbs===0||t.fbs==null)&&(f===0||t.fbs===0);};   // нигде нет — и это известно точно
 const ostCell=v=>v==null?'<span class="muted">—</span>':v>0?f0(v):'<b class="bad">0</b>';
 const ostAt=()=>jn(K.ost_at?'склады '+MPN()+' на '+dm(K.ost_at.slice(0,10))+(K.ost_at.length>10?' '+K.ost_at.slice(11,16):''):'',K.ff_at?'можно заказать на '+dm(K.ff_at.slice(0,10))+(K.ff_at.length>10?' '+K.ff_at.slice(11,16):''):'',K.fbs_at?'свой склад на '+dm(K.fbs_at.slice(0,10))+' '+K.fbs_at.slice(11,16):'');
@@ -6568,7 +6568,11 @@ const ozAkVid=a=>a.typ==='ELASTIC_BOOSTING'?'ниже цена — выше в �
    «спокойно» — чистая ≥ 5% и ДРР ≤ 10% (цель с 01.12: ДРР по панели до 10%, было 15; маржа не в минус, 5% — запас). Подъём в поиске Озон раскрывает только у эластичного бустинга. */
 function ozBzAll(){if(!K)return;for(const t of K.tov){const pn=t.pan||{},w=pn.w&&pn.w[0]>0&&pn.w[3]>0?pn.w:pn.m&&pn.m[0]>0&&pn.m[3]>0?pn.m:null;
   for(const x of t.ak||[]){if(!w||!(x.plan>0)||w[2]==null){x.bz=null;continue}const C=w[3],pl=x.uch&&x.ap>0?x.ap:Math.min(x.plan,t.pr&&t.pr.f||x.plan);
-    const n=100*(w[2]*C-(C-pl))/pl,d=100*(w[1]||0)*C/pl;x.bz={n,d,ok:n>=5&&d<=10,nl:5,dl:10,n10:d>10?n+d-10:null}}}}   /* 01.12 Андрей «разве не сможем при 10 дрр»: n10 — чистая, если реклама будет 10% от цены акции */
+    const n=100*(w[2]*C-(C-pl))/pl,d=100*(w[1]||0)*C/pl;x.bz={n,d,ok:n>=5&&d<=10,nl:5,dl:10,n10:d>10?n+d-10:null};
+    /* 02.12 Андрей (кадр «Эластичный бустинг» плёнки: 732 ₽, участвуем по 700): «если расходится вверх надо понимание как поднять что будет» —
+       предел акции выше нашей цены: та же оценка при цене = пределу (подъём в поиске там меньше — ozBoostAt), подъём сейчас — для сравнения */
+    if(x.uch&&x.ap>0&&x.plan>x.ap+0.5){const pu=x.plan,nu=100*(w[2]*C-(C-pu))/pu,du=100*(w[1]||0)*C/pu,bu=ozBoostAt(x,pu),b0=x.boost>0?x.boost:ozBoostAt(x,x.ap);
+      x.bz.up={p:pu,n:nu,d:du,b:bu,b0}}}}}   /* 01.12 Андрей «разве не сможем при 10 дрр»: n10 — чистая, если реклама будет 10% от цены акции */
 const ozAkBo=a=>a.uch&&a.boost>0?'+'+ozPc(a.boost)+'% в поиске':!a.uch&&ozEl(a)?'+'+ozPc(a.bmin||0)+'…'+ozPc(a.bmax)+'% в поиске':'';
 const ozAkSub=a=>jn(akFut(a)?'с '+dm(a.s)+' до '+dm(a.e):'идёт до '+dm(a.e),ozAkBo(a),a.avto?'Озон добавил сам':'',a.uch?'':esc(akWhy(a)));
 const ozAkSt=x=>(akFut(x)?'<i>с '+dm(x.s)+' · </i>':'')+(x.uch?'<span class="akok">участвуем'+(x.ap?' по '+rub(x.ap):'')+'</span>'+(x.boost>0?'<i> · +'+ozPc(x.boost)+'% в поиске</i>':'')+(x.avto?'<i> · Озон добавил сам</i>':''):/блокир/i.test(x.st||'')?'<i class="bad">'+esc(x.st)+'</i>':'<i>не участвуем'+(ozEl(x)?' · +'+ozPc(x.bmin||0)+'…'+ozPc(x.bmax)+'% в поиске':'')+'</i>');
