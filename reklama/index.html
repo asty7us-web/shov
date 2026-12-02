@@ -6494,11 +6494,11 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
     else if(sv==='вывод в топ')h+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
     else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:'')+(cb?' · у конкурентов '+rub2(cb):''),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
     h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить')+ozAuTxt(ozAu(r)),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
-    h+=til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'');   // 29.11 Андрей «не работает половина»: остаток и стратегия были со стрелкой, но не нажимались
-    h+=ozKnTil(r,w,til);   // 01.12 Андрей «понимать касаемо последнего дня и авто действий по сокращению перед и после»
+    const lowB=r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'';
+    h+=ozKnTil(r,w,til,lowB)||til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
     h+=ozGrTil(r,til);   // 01.12 VEDU п.7: свой график показа (вкл/выкл по часам — у Озона расписания нет)
     h+=til('Стратегия',o.str||'ставки вручную',o.auto?'кампанию создал Озон':'','ozstr');
-    h+=oz2Til('Товары в кампании',f0(Object.keys(r.nm||{}).length),'добавить или убрать','prods',key,lk)}
+    /* 02.12 Андрей (кадр, перечеркнул) «удалить»: плитка «Товары в кампании» снята; добавить товар — из листа товара «Товар в кампанию», лист ozProds остался (d_oz2.js) */}
   else{h+=til('Оплата',rkType(r),o.k==='all'?'процент «все товары» меняется только в кабинете Озона':'процент с заказа — у каждого товара свой')+til('Расход сегодня',rub(rkAll(r,[T]).s),'по отчёту Озона');
     if(o.k==='sel')h+=oz2CpoTil(nm,lk)}   // 29.11 [9]: процент «за заказ» товара, вкл/выкл, «Морковск» (d_oz2.js)
   return `<div class="cts ${st.c}"><div class="s"><i></i><div><small>Кампания</small><b>${st.t}</b>${pzWhy(r)?`<small class="pzw">${pzWhy(r)}</small>`:''}</div></div>${r.st===9?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:`<button class="ctgo go press${lk}" type="button" data-act="st" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>Запустить</button>`}</div>
@@ -6722,17 +6722,19 @@ function ozKnDni(r){const d0=r&&r.oz&&r.oz.d0;if(!d0||r.pay!=='cpc')return null;
   D.days.forEach((d,i)=>{ix[d]=i;const k=Math.round((new Date(d+'T12:00')-t0)/864e5);if(((k%7)+7)%7===6)L.add(i)});
   (D.ist||[]).filter(z=>z.kab==='oz'&&String(z.cid)===String(r.id)&&OZKNRX.test(z.chto||'')).forEach(z=>{const i=ix[z.t.slice(0,10)];if(i!=null)(A[i]=A[i]||[]).push(z.chto)});
   return {L,A}}
-function ozKnTil(r,w,til){const p=ozKnPlan(r);if(!p)return '';const a=Object.assign({},r.oz.av||{});if(r.st===9){delete a.o3;delete a.vp}
+function ozKnTil(r,w,til,low){const p=ozKnPlan(r);if(!p)return '';const a=Object.assign({},r.oz.av||{});if(r.st===9){delete a.o3;delete a.vp}
   const sub=a.o3?'<b class="ctmin" style="color:#f5a524;white-space:normal">выключена правилом 3 дней</b>'
     :a.vp?'<b class="ctmin" style="color:#f5a524;white-space:normal">выключена на этот день · включу '+dm(a.vp)+'</b>'
     :a.vr?'урезал '+ozTys(a.vr[0])+' → '+ozTys(a.vr[1])+' · верну '+dm(p.nw)
     :a.kv!=null?'выключу на этот день · включу '+dm(p.nw)
     :a.kn===p.d0?'урезка не понадобилась'
     :'урезка '+dm(ozD(p.d0,4))+' с 12:00 · вернём '+dm(p.nw);
-  return til('Последний день недели',ozWdd(p.end),sub,'ozkn')}
+  return til('Остаток недели',r.bud==null?'—':rub(r.bud),'до '+ozWdd(p.end)+' · '+sub,'ozkn',low||'')}   // 02.12 «Объединить»: остаток недели + последний день в одной плитке
 function ozKnV(id){const r=RK[id];if(!r)return;const p=ozKnPlan(r);if(!p)return;
   const H=(D.ist||[]).filter(z=>z.kab==='oz'&&String(z.cid)===String(id)&&OZKNRX.test(z.chto||'')).slice(0,12);
-  sheet(()=>({t:'Последний день недели',s:ozTop(r),h:`<div class="card"><div class="kv"><span>Неделя бюджета</span><b>${ozWdd(p.d0)} – ${ozWdd(p.end)}</b><span>Последний день</span><b>${ozWdd(p.end)}</b><span>Новая неделя</span><b>${ozWdd(p.nw)}</b></div></div>
+  const o=r.oz||{},key=r.id+'|'+(Object.keys(r.nm||{})[0]||''),lk=UPR?'':' nolk';
+  sheet(()=>({t:'Остаток недели',s:ozTop(r),h:`<div class="card"><div class="kv"><span>Остаток</span><b>${r.bud==null?'—':rub(r.bud)}${o.b?' из '+f0(o.b)+' ₽':''}</b><span>Неделя бюджета</span><b>${ozWdd(p.d0)} – ${ozWdd(p.end)}</b><span>Последний день</span><b>${ozWdd(p.end)}</b><span>Новая неделя</span><b>${ozWdd(p.nw)}</b></div>
+      <button class="btn press${lk}" type="button" data-act="dep" data-rk="${key}" style="width:100%;margin-top:12px">Изменить бюджет недели</button></div>
     <div class="hrw"><h3>Что сделаю сам</h3></div>
     ${p.L.length?p.L.map(x=>`<div class="ev evw"><time class="${x.k==='x'?'bad':x.k==='b'?'good':''}">${x.w}</time><div class="w">${x.t}</div></div>`).join(''):'<div class="muted">На этой неделе ничего.</div>'}
     <div class="note">Зачем: в последние 1–2 дня недели Озон старается потратить весь остаток бюджета — по 25% недели в день, дороже обычного. Поэтому накануне урезаю бюджет до «потрачено + обычный расход», а в новую неделю возвращаю. Если и после урезки последний день дал рекламу выше 25% от заказов, дальше эту кампанию в последний день выключаю с 00:00 и включаю в первый день новой недели.</div>
