@@ -4694,13 +4694,22 @@ function txIn(q,text){q=txNorm(q);const t=txNorm(text);if(!q||!t)return 0;if((' 
   const tw=t.split(' '),ts=new Set(tw);
   for(const w of q.split(' ')){if(w.length<=3){if(!ts.has(w))return 0}else{const st=w.slice(0,Math.max(4,w.length-2));if(!tw.some(x=>x.startsWith(st)))return 0}}
   return 1}
+/* 02.12 Андрей «Как такое возможно» (запрос «септики» — «слова есть, но не подряд»): у запроса из одного слова «не подряд» не бывает —
+   в карточке это слово в другой форме («септик», «септиков»). Пометка ≈ теперь говорит, что именно: «в другой форме» или «не подряд».
+   txs — тексты, где совпало по словам (название/описание); текста нет — общее «по словам». short — короткая для узкого столбца Озона. */
+function txSl(q,txs,short){const w=txNorm(q).split(' ').filter(Boolean);
+  if(w.length<2)return short?'≈ др. форма':'≈ в другой форме';
+  const tl=(txs||[]).filter(x=>x!=null);if(!tl.length)return '≈ по словам';
+  const ex=tl.some(x=>{const s=new Set(txNorm(x).split(' '));return w.every(y=>s.has(y))});
+  return ex?(short?'≈ не подряд':'≈ слова есть, но не подряд'):(short?'≈ др. форма':'≈ слова в другой форме')}
+function txSlNm(nm,q,r,short){const t=TOV[nm]||{};return txSl(q,[r[0]===1?t.tt:null,r[1]===1?t.ds:null],short)}
 /* [в названии, в описании]: 2 — дословно, 1 — все слова есть, 0 — нет; null — текста карточки нет в данных */
 function txRes(nm,q){const t=TOV[nm];if(!t)return null;if(t.txr&&t.txr[q])return t.txr[q];if(t.ds==null)return null;return [txIn(q,t.tt),txIn(q,t.ds)]}
 function txkTag(nm,q){const r=txRes(nm,q);if(!r)return '';
   const [a,b]=r,m=Math.max(a,b);
-  const tx=a===2&&b===2?'✓ в названии и описании':a===2?'✓ в названии':b===2?'✓ в описании':m===1?'≈ слова есть, но не подряд':'✗ нет в тексте';
+  const tx=a===2&&b===2?'✓ в названии и описании':a===2?'✓ в названии':b===2?'✓ в описании':m===1?txSlNm(nm,q,r):'✗ нет в тексте';
   return `<small class="txk ${m===2?'ok':m===1?'sl':'no'}">${tx}</small>`}
-const txCell=v=>v===2?'<span class="txk ok">✓ есть</span>':v===1?'<span class="txk sl">≈ по словам</span>':'<span class="txk no">✗ нет</span>';
+const txCell=(v,q,x)=>v===2?'<span class="txk ok">✓ есть</span>':v===1?`<span class="txk sl">${txSl(q,[x],1)}</span>`:'<span class="txk no">✗ нет</span>';
 const txWhen=s=>{if(!s)return '';const d=String(s),day=d.slice(0,10);return (day===D.today?'сегодня':day.slice(8,10)+'.'+day.slice(5,7))+' в '+d.slice(11,16)};
 let TXK=0;
 /* 02.12: выбранные кластеры + выбранные запросы внутри кластеров и «остальные запросы товара» (FR.selQ), без повторов */
@@ -4713,8 +4722,8 @@ function openTxk(id,nm){const qs=txSel();if(!qs.length){toast('Отметьте 
         +`<span class="muted">Текст карточки — ${esc(txWhen(t.tat)||'нет даты')}${tl!=null?` · название ${tl} знаков из 60`:''}${dl!=null?` · описание ${f0(dl)} знаков, предел обычно 2 000`:''}</span></div>`
       :`<div class="note" style="margin-top:0">Текста этой карточки в данных ещё нет — нажмите «Проверить сейчас».</div>`;
     h+=`<table class="txkt"><thead><tr><th>Фраза</th><th>Название</th><th>Описание</th></tr></thead><tbody>`
-      +res.map(([q,r])=>`<tr><td>${esc(q)}</td>${r?`<td>${txCell(r[0])}</td><td>${txCell(r[1])}</td>`:'<td class="muted">—</td><td class="muted">—</td>'}</tr>`).join('')+`</tbody></table>`;
-    h+=`<div class="muted" style="font-size:12px;margin:8px 2px 0">✓ — фраза стоит дословно, ≈ — все слова есть, но не подряд или в другой форме. Тексты карточек перечитываются раз в сутки, ночью.</div>`;
+      +res.map(([q,r])=>`<tr><td>${esc(q)}</td>${r?`<td>${txCell(r[0],q,t.tt)}</td><td>${txCell(r[1],q,t.ds)}</td>`:'<td class="muted">—</td><td class="muted">—</td>'}</tr>`).join('')+`</tbody></table>`;
+    h+=`<div class="muted" style="font-size:12px;margin:8px 2px 0">✓ — фраза стоит дословно, ≈ — дословно нет: слова стоят не подряд или в другой форме (например, «септик» вместо «септики»). Тексты карточек перечитываются раз в сутки, ночью.</div>`;
     /* 02.12 Андрей: «чтобы после нажатия отправлялись в бота, дописывал текст, добавлял грамотно, если впритык — решал» —
        «✍️ Вписать в описание» шлёт выбранные фразы сторожу (txadd), тот кладёт заявку боту; бот вписывает их в описание на ВБ, Озоне и Маркете,
        итог — в «ВБ Маркетолог К». В кабинете с этой кнопки сразу ничего не меняется. */
@@ -7240,9 +7249,9 @@ const ozSigOn=x=>!ozOn()||!S.ozsig||ozSigs(x).includes(S.ozsig);
    Отчёт Озона по поисковым запросам (oz_kw.py → oz.json kw, раз в 3 часа). По запросу Озон отдаёт только показы и клики:
    расход ≈ клики × средняя цена клика кампании за период — так и подписано; заказов по запросу нет.
    «(Каталог)» в списке — показ в категории, не поисковый запрос. Только кампании «Поиск» (у «Поиск+рек» Озон отчёт не даёт). */
-/* 02.12 короткая пометка (столбец запроса на телефоне узкий): ✓ дословно в названии/описании, ≈ слова есть не подряд, ✗ нет — правило txIn как у ВБ */
+/* 02.12 короткая пометка (столбец запроса на телефоне узкий): ✓ дословно в названии/описании, ≈ не подряд / ≈ др. форма (02.12, txSl в d_txk.js), ✗ нет — правило txIn как у ВБ */
 function ozTxk(nm,q){const r=txRes(nm,q);if(!r)return '';const [a,b]=r,m=Math.max(a,b);
-  return `<small class="txk ${m===2?'ok':m===1?'sl':'no'}">${a===2&&b===2?'✓ назв. и опис.':a===2?'✓ в назв.':b===2?'✓ в опис.':m===1?'≈ по словам':'✗ нет в тексте'}</small>`}
+  return `<small class="txk ${m===2?'ok':m===1?'sl':'no'}">${a===2&&b===2?'✓ назв. и опис.':a===2?'✓ в назв.':b===2?'✓ в опис.':m===1?txSlNm(nm,q,r,1):'✗ нет в тексте'}</small>`}
 function ozKw(r,nm){if(!(r.pl||[]).includes('search'))return '';
   const L=OZD&&OZD.kw&&OZD.kw[r.id+'|'+nm];
   let h=`<div class="hrw"><h3>${OZL}Запросы кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
@@ -7266,7 +7275,7 @@ function ozKw(r,nm){if(!(r.pl||[]).includes('search'))return '';
   h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>Запрос</th><th>Показы</th><th>Клики</th><th>CTR</th><th>≈ Расход</th><th>Место</th></tr></thead><tbody>`
     +sh.map(x=>`<tr${/\(Каталог\)$/.test(x.q)?' class="kat"':''}><td>${esc(x.q)}${tq(x)?ozTxk(nm,x.q):''}</td><td class="num">${f0(x.v)}</td><td class="num">${f0(x.c)}</td><td class="num">${x.v&&!pr(x)?f1(100*x.c/x.v)+'%':'—'}</td><td class="num">${cpc!=null&&x.c?f0(x.c*cpc)+' ₽':'—'}</td><td class="num">${mc(x)}</td></tr>`).join('')
     +`</tbody></table>${allB}`
-    +`<div class="muted tnote">По запросу Озон даёт только показы и клики. Расход по расчёту: клики × средняя цена клика кампании (${cpc!=null?rub2(cpc):'—'}); заказов по запросу Озон не отдаёт. Клики запросов ${f0(tc)} из ${f0(a.c)} у кампании.${tr.length?` В тексте карточки дословно ${t2} из ${tr.length} запросов${t0?', совсем нет — '+t0:''} (название и описание на '+esc(txWhen(tt_.tat))+'): ✓ — стоит дословно, ≈ — все слова есть, но не подряд.`:''} «(Каталог)» — показ в категории, не поиск. Место — замер в кабинете Озона («Что влияет на место в поиске», Москва) по всем запросам кампаний раз в 4 часа днём (главные запросы товара — ещё 3 раза в день), место есть у ${nM} из ${sh.filter(x=>!pr(x)&&!/\(Каталог\)$/.test(x.q)).length}; «← N» — прошлый замер; «—» — ещё не мерили или товара нет в первых местах.${at?' Отчёт Озона на '+esc(at.slice(8,10)+'.'+at.slice(5,7)+' '+at.slice(11,16))+' МСК.':''}</div></div>`;
+    +`<div class="muted tnote">По запросу Озон даёт только показы и клики. Расход по расчёту: клики × средняя цена клика кампании (${cpc!=null?rub2(cpc):'—'}); заказов по запросу Озон не отдаёт. Клики запросов ${f0(tc)} из ${f0(a.c)} у кампании.${tr.length?` В тексте карточки дословно ${t2} из ${tr.length} запросов${t0?', совсем нет — '+t0:''} (название и описание на '+esc(txWhen(tt_.tat))+'): ✓ — стоит дословно; ≈ не подряд — слова стоят врозь; ≈ др. форма — слово в другой форме («септик» вместо «септики»).`:''} «(Каталог)» — показ в категории, не поиск. Место — замер в кабинете Озона («Что влияет на место в поиске», Москва) по всем запросам кампаний раз в 4 часа днём (главные запросы товара — ещё 3 раза в день), место есть у ${nM} из ${sh.filter(x=>!pr(x)&&!/\(Каталог\)$/.test(x.q)).length}; «← N» — прошлый замер; «—» — ещё не мерили или товара нет в первых местах.${at?' Отчёт Озона на '+esc(at.slice(8,10)+'.'+at.slice(5,7)+' '+at.slice(11,16))+' МСК.':''}</div></div>`;
   return h}
 /* 02.12 места по дням (см. выше): строки — те же запросы таблицы, без «прочих» и «(Каталог)»; ячейка — как у ВБ (cellIn: зелёный/красный к прошлому замеру) */
 function ozKwD(nm,sh){const MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
