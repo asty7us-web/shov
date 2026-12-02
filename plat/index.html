@@ -718,7 +718,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='6154ac59b1';
+const VER='84a7f0455d';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -726,7 +726,7 @@ function setView(v){S.v=v;S.sel=null;PS.set('v',v);$$('#tabs button').forEach(b=
 function render(){
   EV=events();navSave();
   const f={obz:vObz,kal:vKal,pl:vPl,ist:vIst}[S.v]||vObz;
-  app.innerHTML='<div class="view">'+f()+'</div>';after[S.v]&&after[S.v]();selBar()}
+  const y0=scrollY;app.innerHTML='<div class="view">'+f()+'</div>';after[S.v]&&after[S.v]();selBar();if(Math.abs(scrollY-y0)>1)scrollTo(0,y0)}  // перерисовка место на странице не теряет (03.12)
 const after={};
 
 function nextPrihod(d){return EV.find(x=>x.kind==='in'&&x.d>d&&live(x))}
@@ -929,10 +929,13 @@ function weekDays(w,pv,base){
   if(!any)h='<div class="card empty">На этой неделе в календаре пусто</div>';
   if(w<wkS(D.today))h+='<p class="note">Прошлые недели — как было в календаре. Что ушло по банку на самом деле — во вкладке «История», раздел «Факт по банку».</p>';
   return h}
+/* полосу недель двигаем только вбок — страницу вверх не дёргаем (Андрей 03.12: после переноса не прыгать наверх) */
+function wkCenter(b,sm){const wk=b&&b.closest('#wk');if(!wk)return;const br=b.getBoundingClientRect(),wr=wk.getBoundingClientRect(),l=wk.scrollLeft+br.left-wr.left-(wk.clientWidth-br.width)/2;
+  try{wk.scrollTo({left:Math.max(0,l),behavior:sm?'smooth':'auto'})}catch(x){wk.scrollLeft=Math.max(0,l)}}
 after.kal=()=>{
-  const wk=$('#wk'),a=wk&&wk.querySelector('[aria-pressed="true"]');if(a)a.scrollIntoView({inline:'center',block:'nearest'});
+  const wk=$('#wk'),a=wk&&wk.querySelector('[aria-pressed="true"]');if(a)wkCenter(a);
   wk&&wk.addEventListener('click',e=>{const b=e.target.closest('.wb');if(!b)return;buzz();S.wk=b.dataset.w;navSave();$$('#wk .wb').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
-    b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});swapDays()});
+    wkCenter(b,1);swapDays()});
   if(S.dayFocus){const el=document.getElementById('d'+S.dayFocus);S.dayFocus=null;if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),80)}
   // свайп влево-вправо — соседняя неделя
   const dz=$('#days');let x0=null,y0=0;
@@ -940,7 +943,7 @@ after.kal=()=>{
   kalDrag(dz);
   dz.addEventListener('touchend',e=>{if(x0==null)return;if(KDRAG||Date.now()-KDRAG_END<500){x0=null;return}const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
     if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){const W=weeks(),i=W.indexOf(S.wk),j=i+(dx<0?1:-1);if(j>=0&&j<W.length){S.wk=W[j];navSave();buzz();
-      $$('#wk .wb').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w===S.wk?'true':'false'));const b=$('#wk [aria-pressed="true"]');b&&b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});swapDays(dx<0?1:-1)}}},{passive:true})};
+      $$('#wk .wb').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w===S.wk?'true':'false'));const b=$('#wk [aria-pressed="true"]');wkCenter(b,1);swapDays(dx<0?1:-1)}}},{passive:true})};
 /* «Календарь»: подержать платёж ~0,3 с и вести пальцем — соседние мягко расступаются (как столбцы в «Рекламе», Андрей 01.12).
    Отпустил в другом дне — перенос на этот день; порядок внутри дня запоминается. Мышью — зажать и потянуть. */
 let KDRAG=false,KDRAG_END=0;
