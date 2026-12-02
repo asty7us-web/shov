@@ -1548,6 +1548,8 @@ body.mjob #runp{display:none}
 .klq{border-radius:12px;background:var(--card);padding:2px 10px}
 .klq>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:.5px solid var(--line);font-size:13px;line-height:1.3}
 .klq>div:last-child{border-bottom:0}
+/* 02.12 галочка у запроса кластера и «остальных запросов товара» */
+.klq>div.klqs{justify-content:flex-start;align-items:center}.klq>div.klqs>span{flex:1}.klck{width:26px;height:28px;margin-left:-4px}.t1 .klqs{display:flex;align-items:center;gap:2px}.t1 .klqs>span{min-width:0}
 .klq span{min-width:0;overflow-wrap:anywhere;color:var(--ink)}
 .klq em{flex:none;font-style:normal;font-weight:650;color:var(--ink2);white-space:nowrap}.klq em.z{color:var(--ink3);font-weight:500}
 .kls .klm{display:block;margin:6px 2px 0;font-size:13px}
@@ -1790,6 +1792,8 @@ button.mpg.mprow{width:100%;border:0;font:inherit;color:inherit;text-align:left;
 /* 01.12 VEDU п.10: лимит на рекламу Озона в «Ещё», кнопка «В Excel» у таблиц Озона */
 .ozlim{margin:0 0 12px}.ozlim>summary{gap:5px;flex-wrap:wrap}.ozlim>summary b.bad,.ozlim td.bad{color:var(--bad)}.ozlim>summary b.good,.ozlim td.good{color:var(--good)}.ozlim .card{margin-bottom:10px}
 .ozavto td,.ozavto td b,.ozavto td small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important}.ozavto td small{display:block;line-height:1.35}.ozavto td.num{white-space:nowrap!important;vertical-align:top;width:1%}.ozavto .ozavb{margin-top:6px}
+/* 02.12 VEDU п.12: выбранный день — «поставить бюджет с дня» и «войти в акцию в день» (класс on у кнопки дня) */
+.chip.on[data-ozbpd],.chip.on[data-ozakd]{background:color-mix(in srgb,#0a84ff 18%,transparent);color:#0a84ff;box-shadow:inset 0 0 0 1.5px #0a84ff;font-weight:600}
 
 /* 29.11 [9] Озон: списки кампаний и товаров в листах управления (d_oz2.js) */
 .ozl2{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -3011,7 +3015,7 @@ function jamRows(nm){return (((KL.kab[S.kab]||{}).jam||{})[nm])||[]}
 /* 24.11 Андрей «ко всем применено»: у остальных запросов — та же пометка «есть / нет в тексте» */
 function jamHtml(nm,skip){const L=jamRows(nm).filter(q=>!skip.has(q.t.trim().toLowerCase()));if(!L.length)return '';
   let h=`<div class="tw tws"><table><thead><tr><th>Запрос</th><th>Частота, нед.</th><th>Место: было → стало</th><th>Переходы</th><th>В корзину</th><th>Заказы</th></tr></thead><tbody>`;
-  for(const q of L.slice(0,150))h+=`<tr style="cursor:default"><td class="t1">${esc(q.t)}${txkTag(nm,q.t)}</td><td class="num">${f0(q.f)}</td><td>${move(q.p0,q.p)}</td><td class="num">${f0(q.op)}</td><td class="num">${f0(q.cart)}</td><td class="num">${f0(q.o)}</td></tr>`;
+  for(const q of L.slice(0,150))h+=`<tr style="cursor:default"><td class="t1"><div class="klqs"><label class="ck klck"><input type="checkbox" data-frq="${esc(q.t)}"${FR.selQ.has(q.t)?' checked':''} aria-label="Выбрать запрос"></label><span>${esc(q.t)}${txkTag(nm,q.t)}</span></div></td><td class="num">${f0(q.f)}</td><td>${move(q.p0,q.p)}</td><td class="num">${f0(q.op)}</td><td class="num">${f0(q.cart)}</td><td class="num">${f0(q.o)}</td></tr>`;
   return h+'</tbody></table></div>'}
 
 /* ───────── Акции ───────── */
@@ -3737,7 +3741,7 @@ function matrix(rows,attr){const days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i
 const MXLG='<div class="lg"><span><i style="background:var(--good)"></i>место лучше</span><span><i style="background:var(--bad)"></i>хуже</span><span>«8 ← 111» — с рекламой 8-е, без неё 111-е</span><span>«м» — замер Марплы</span></div>';
 
 /* фразы кампании — одна таблица: выбор нескольких, исключить / вернуть, сортировка по любому столбцу, место «сейчас» по нажатию */
-const FR={key:'',sel:new Set(),all:false,f:'act',sort:'s',dir:-1,sort2:null,dir2:-1,tm:null,busy:new Set(),jam:false,note:'',mh:0,op:new Set(),opA:new Set()};   // op — раскрытые кластеры (состав), opA — раскрытые целиком
+const FR={key:'',sel:new Set(),all:false,f:'act',sort:'s',dir:-1,sort2:null,dir2:-1,tm:null,busy:new Set(),jam:false,note:'',mh:0,op:new Set(),opA:new Set(),selQ:new Set()};   // 02.12 selQ — выбранные запросы внутри кластера и «остальные запросы товара» (только для «Текст» и «Скопировать»)   // op — раскрытые кластеры (состав), opA — раскрытые целиком
 function frAll(id,nm){const t=TOV[nm];if(!t||!KL||!((KL.kab[S.kab]||{}).k||{})[id+'|'+nm])return null;
   const sv={sort:S.kw.sort,dir:S.kw.dir};S.kw.sort='s';S.kw.dir=-1;const L=kwData(t,+id);Object.assign(S.kw,sv);return L}
 function frSort(L){const KS={t:e=>e.t.toLowerCase(),b:e=>e.b||null,f:e=>e.f||null,s:e=>e.a.s,o:e=>e.a.o,cpo:e=>e.cpo,p:e=>e.pn,v:e=>e.a.v||null,c:e=>e.a.c,ctr:e=>e.a.v?e.a.c/e.a.v:null,cpc:e=>e.a.c?e.a.s/e.a.c:null,a:e=>e.a.a},key=KS[FR.sort]||(e=>e.a.s),key2=FR.sort2&&FR.sort2!==FR.sort?KS[FR.sort2]:null;
@@ -3756,7 +3760,7 @@ function frCols(man,cpc){if(!TBL.fr)TBL.fr={nosort:1,sort:['s',-1],cols:Object.k
   const L=tblCols('fr').map(c=>c.k).filter(k=>k!=='q'&&(k!=='b'||man)&&!(cpc&&(k==='v'||k==='ctr')));
   /* 17.11 Андрей «очень сложно и долго, как в Марпле сделай управление» — ставка всегда сразу за фразой (была в конце, за датами, на телефоне не видно) */
   return L.includes('b')?['b'].concat(L.filter(k=>k!=='b')):L}
-function frBlock(id,nm){const key=id+'|'+nm;if(FR.key!==key){FR.key=key;FR.sel=new Set();FR.all=false;FR.f='auto';FR.tm=null;FR.jam=false;FR.note='';FR.mh=0;FR.op=new Set();FR.opA=new Set()}   // FR.busy не сбрасываем: замер мест мог ещё идти — он сам уберёт свои фразы
+function frBlock(id,nm){const key=id+'|'+nm;if(FR.key!==key){FR.key=key;FR.sel=new Set();FR.all=false;FR.f='auto';FR.tm=null;FR.jam=false;FR.note='';FR.mh=0;FR.op=new Set();FR.opA=new Set();FR.selQ=new Set()}   // FR.busy не сбрасываем: замер мест мог ещё идти — он сам уберёт свои фразы
   if(!KL)return '<div class="sk" style="height:90px"></div>';
   if(!frAll(id,nm))return '<div class="note" style="margin-top:0">По этой кампании ВБ не отдал поисковых кластеров за 30 дней.</div>';
   /* 21.11 Андрей «где ключи … если они исключены то это видно как в марпла» (Авто Утеплитель 4х7: 49 из 49 исключены, лист показывал «Активные · 0» и «фраз нет»):
@@ -3786,8 +3790,10 @@ function frBlock(id,nm){const key=id+'|'+nm;if(FR.key!==key){FR.key=key;FR.sel=n
   if(L.length>show.length)h+=`<div style="margin-top:8px"><button class="btn gray sm press" type="button" data-act="frmore" style="width:100%">Показать все ${L.length}</button></div>`;
   /* 14.11 Андрей: «снизу куча текста не понятного» — под таблицей одна строка: что нажимается (было семь предложений) */
   h+=`<div class="muted tnote">Нажмите: на кластер — из каких запросов он состоит, на место — снимется заново, на дату — время замеров, на столбец — сортировка. Частота — запросов за месяц.${rr&&rr.pay==='cpc'?' Кампания за клик: исключать фразы ВБ здесь не даёт.':''}${FR.note?' <b>'+esc(FR.note)+'</b>':''}</div>`+MXLG;
-  const lk=UPR?'':' nolk',n=FR.sel.size,xs=[...FR.sel].filter(q=>(all.find(e=>e.t===q)||{}).xall).length;
-  h+=n?`<div class="selbar"><button class="btn sm gray press num" type="button" data-act="frclr" aria-label="Снять выбор" title="Снять выбор">✕ ${n}</button><button class="btn sm gray press" type="button" data-act="frcopy" style="flex:none" title="Скопировать выбранные фразы">Скопировать</button>${n-xs&&canMin?`<button class="btn sm red press${lk}" type="button" data-act="frminus" data-add="1">Исключить${xs?' '+(n-xs):''}</button>`:''}${xs?`<button class="btn sm press${lk}" type="button" data-act="frminus" data-add="0">Вернуть${n-xs?' '+xs:''}</button>`:''}${man?`<button class="btn sm press${lk}" type="button" data-act="frbid" style="flex:none">Ставка · ${n}</button>`:''}${mBtn('Прожать выбранные · '+n,lk,1)}<button class="btn sm gray press" type="button" data-act="frtxt" data-rk="${id}|${nm}" title="Есть ли выбранные фразы в названии и описании карточки">Текст · ${n}</button></div>`
+  const lk=UPR?'':' nolk',n=FR.sel.size,nq=FR.selQ.size,xs=[...FR.sel].filter(q=>(all.find(e=>e.t===q)||{}).xall).length;
+  /* 02.12 Андрей (кадр: обвёл запросы кластера «✗ нет в тексте») «возможность добавлять и их» — у запросов кластера и «остальных запросов товара» тоже галочки.
+     Такой запрос идёт только в «Текст» (вписать в описание) и «Скопировать»: исключение, ставка и места у ВБ — на весь кластер */
+  h+=n+nq?`<div class="selbar"><button class="btn sm gray press num" type="button" data-act="frclr" aria-label="Снять выбор" title="Снять выбор">✕ ${n+nq}</button><button class="btn sm gray press" type="button" data-act="frcopy" style="flex:none" title="Скопировать выбранные фразы">Скопировать</button>${n&&n-xs&&canMin?`<button class="btn sm red press${lk}" type="button" data-act="frminus" data-add="1">Исключить${xs?' '+(n-xs):''}</button>`:''}${xs?`<button class="btn sm press${lk}" type="button" data-act="frminus" data-add="0">Вернуть${n-xs?' '+xs:''}</button>`:''}${man&&n?`<button class="btn sm press${lk}" type="button" data-act="frbid" style="flex:none">Ставка · ${n}</button>`:''}${n?mBtn('Прожать выбранные · '+n,lk,1):''}<button class="btn sm gray press" type="button" data-act="frtxt" data-rk="${id}|${nm}" title="Есть ли выбранные фразы в названии и описании карточки">Текст · ${n+nq}</button></div>`
     :`<div class="acts" style="grid-template-columns:1fr">${mBtn('Прожать места · '+show.length+' '+(show.length%10===1&&show.length%100!==11?'фраза':show.length%10>=2&&show.length%10<=4&&(show.length%100<12||show.length%100>14)?'фразы':'фраз'),lk)}</div>`;
   if(K.jam){const sk=new Set(all.map(e=>e.t.trim().toLowerCase())),nj=jamRows(nm).filter(q=>!sk.has(q.t.trim().toLowerCase())).length;
     if(nj)h+=`<div class="hrw"><h3>Остальные запросы товара · ${nj}</h3><button class="lnk" type="button" data-act="frjam">${FR.jam?'свернуть':'показать'}</button></div>`
@@ -3816,7 +3822,7 @@ function klSost(t,id,nm){const z=klOf(t),go=`<button class="btn gray sm press kl
   if(!z||!z.q||!z.q.length)return `<div class="klq"><div><span>${esc(t)}${txkTag(nm,t)}</span><em class="num z">главный</em>${wbq(t)}</div></div><div class="klno"><b>Остальной состав кластера пока не собран.</b> Он собирается раз в 3 недели, только по Каб 1 — для главных кластеров кампаний, которые работают.</div>${go}`;
   const all=FR.opA.has(t),L=all?z.q:z.q.slice(0,KLN),wk=z.q.some(x=>!x[1]&&x[2]);
   let h=`<div class="klh"><b>Из каких запросов состоит · ${f0(z.n||z.q.length)}</b><span>частота за месяц</span></div><div class="klq">`
-    +L.map(x=>`<div><span>${esc(x[0])}${txkTag(nm,x[0])}</span><em class="num${x[1]||x[2]?'':' z'}">${x[1]?f0(x[1]):x[2]?f0(x[2])+' / нед.':'—'}</em>${wbq(x[0])}</div>`).join('')+'</div>';
+    +L.map(x=>`<div class="klqs"><label class="ck klck"><input type="checkbox" data-frq="${esc(x[0])}"${FR.selQ.has(x[0])?' checked':''} aria-label="Выбрать запрос"></label><span>${esc(x[0])}${txkTag(nm,x[0])}</span><em class="num${x[1]||x[2]?'':' z'}">${x[1]?f0(x[1]):x[2]?f0(x[2])+' / нед.':'—'}</em>${wbq(x[0])}</div>`).join('')+'</div>';
   if(z.q.length>L.length)h+=`<button class="lnk klm" type="button" data-klm="${esc(t)}">ещё ${z.q.length-L.length} ›</button>`;
   h+=`<div class="muted tnote">${(z.n||0)>z.q.length?'Здесь '+z.q.length+' из '+f0(z.n)+', частые — сверху. ':''}«—» — редкие написания, в отчёте ВБ «Поисковые запросы» их нет.${wk?' «/ нед.» — частота за неделю.':''}${z.f?' Наш подсчёт частоты кластера — '+f0(z.f)+' в месяц.':''} Снято в кабинете ВБ${z.d?' '+dm(z.d):''}${z.c&&+z.c!==+id?' по другой кампании с этим кластером':''}.</div>`;
   return h+go}
@@ -4566,10 +4572,10 @@ function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk
   else if(a==='adinfo')openAdInfo(rk);   // 15.11 Андрей «Автопополнение не реагирует кнопка»: было всплывающее сообщение внизу — теперь лист, как у других плиток
   else if(a==='frmore'){FR.all=true;redraw()}
   else if(a==='frjam'){FR.jam=!FR.jam;redraw()}
-  else if(a==='frtxt')openTxk(+rk[0],rk[1]);else if(a==='frtxtgo')actTxk(+rk[0],rk[1]);   // 24.11 ключи в названии и описании
-  else if(a==='frclr'){FR.sel=new Set();redraw()}
+  else if(a==='frtxt')openTxk(+rk[0],rk[1]);else if(a==='frtxtgo')actTxk(+rk[0],rk[1]);else if(a==='frtxtadd')actTxa(+rk[0],rk[1]);   // 24.11 ключи в названии и описании
+  else if(a==='frclr'){FR.sel=new Set();FR.selQ=new Set();redraw()}
   /* 16.11 Андрей «чтобы мог выбрать и скопировать запрос» — выбранные галочками фразы копируются, каждая с новой строки */
-  else if(a==='frcopy'){const t=[...FR.sel].join(String.fromCharCode(10)),ok=()=>toast(FR.sel.size>1?'Скопировал фраз: '+FR.sel.size:'Скопировал: «'+t.slice(0,60)+'»'),
+  else if(a==='frcopy'){const cq=txSel(),t=cq.join(String.fromCharCode(10)),ok=()=>toast(cq.length>1?'Скопировал фраз: '+cq.length:'Скопировал: «'+t.slice(0,60)+'»'),
       old=()=>{const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(x);x.select();let r=false;try{r=document.execCommand('copy')}catch(_){}x.remove();r?ok():toast('Не получилось скопировать')};
     if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,old);else old()}
   /* 17.11 Андрей «чтобы можно было копировать название рк» — без пароля, тем же способом, что фразы */
@@ -4683,8 +4689,10 @@ function txkTag(nm,q){const r=txRes(nm,q);if(!r)return '';
 const txCell=v=>v===2?'<span class="txk ok">✓ есть</span>':v===1?'<span class="txk sl">≈ по словам</span>':'<span class="txk no">✗ нет</span>';
 const txWhen=s=>{if(!s)return '';const d=String(s),day=d.slice(0,10);return (day===D.today?'сегодня':day.slice(8,10)+'.'+day.slice(5,7))+' в '+d.slice(11,16)};
 let TXK=0;
-function openTxk(id,nm){const qs=[...FR.sel];if(!qs.length){toast('Отметьте фразы галочками');return}
-  sheet(()=>{const t=TOV[nm]||{},L=[...FR.sel].length?[...FR.sel]:qs,res=L.map(q=>[q,txRes(nm,q)]),have=res.some(x=>x[1]);
+/* 02.12: выбранные кластеры + выбранные запросы внутри кластеров и «остальные запросы товара» (FR.selQ), без повторов */
+const txSel=()=>[...new Set([...FR.sel,...(FR.selQ||[])])];
+function openTxk(id,nm){const qs=txSel();if(!qs.length){toast('Отметьте фразы галочками');return}
+  sheet(()=>{const t=TOV[nm]||{},L=txSel().length?txSel():qs,res=L.map(q=>[q,txRes(nm,q)]),have=res.some(x=>x[1]);
     const n2=res.filter(x=>x[1]&&Math.max(...x[1])===2).length,n0=res.filter(x=>x[1]&&Math.max(...x[1])===0).length;
     const dl=t.dl!=null?t.dl:t.ds!=null?String(t.ds).length:null,tl=t.tl!=null?t.tl:t.tt!=null?String(t.tt).length:null;
     let h=have?`<div class="note" style="margin-top:0"><b>Дословно: ${n2} из ${L.length}</b>${n0?` · нет совсем: <b class="bad">${n0}</b>`:''}<br>`
@@ -4693,12 +4701,25 @@ function openTxk(id,nm){const qs=[...FR.sel];if(!qs.length){toast('Отметь�
     h+=`<table class="txkt"><thead><tr><th>Фраза</th><th>Название</th><th>Описание</th></tr></thead><tbody>`
       +res.map(([q,r])=>`<tr><td>${esc(q)}</td>${r?`<td>${txCell(r[0])}</td><td>${txCell(r[1])}</td>`:'<td class="muted">—</td><td class="muted">—</td>'}</tr>`).join('')+`</tbody></table>`;
     h+=`<div class="muted" style="font-size:12px;margin:8px 2px 0">✓ — фраза стоит дословно, ≈ — все слова есть, но не подряд или в другой форме. Тексты карточек перечитываются раз в сутки, ночью.</div>`;
-    h+=`<div class="acts" style="grid-template-columns:1fr;margin-top:12px"><button class="btn press${UPR?'':' nolk'}" type="button" id="txkb" data-act="frtxtgo" data-rk="${id}|${nm}"${TXK?' disabled':''}>${TXK?'<span class="sp"></span>Читаю ВБ…':'⟳ Проверить сейчас'}</button></div>`;
+    /* 02.12 Андрей: «чтобы после нажатия отправлялись в бота, дописывал текст, добавлял грамотно, если впритык — решал» —
+       «✍️ Вписать в описание» шлёт выбранные фразы сторожу (txadd), тот кладёт заявку боту; бот вписывает их в описание на ВБ, Озоне и Маркете,
+       итог — в «ВБ Маркетолог К». В кабинете с этой кнопки сразу ничего не меняется. */
+    const nAdd=res.filter(x=>!x[1]||x[1][1]!==2).length;
+    h+=`<div class="acts" style="grid-template-columns:1fr;margin-top:12px"><button class="btn press${UPR?'':' nolk'}" type="button" id="txab" data-act="frtxtadd" data-rk="${id}|${nm}"${TXA?' disabled':''}>${TXA?'<span class="sp"></span>Отправляю…':'✍️ Вписать в описание'+(nAdd?' · '+nAdd:'')}</button>`
+      +`<button class="btn gray press${UPR?'':' nolk'}" type="button" id="txkb" data-act="frtxtgo" data-rk="${id}|${nm}"${TXK?' disabled':''}>${TXK?'<span class="sp"></span>Читаю ВБ…':'⟳ Проверить сейчас'}</button></div>`
+      +`<div class="muted" style="font-size:12px;margin:6px 2px 0">Бот впишет фразы дословно и связным текстом в описание на ВБ, Озоне и Маркете; не влезает — сам ужмёт текст. Итог придёт в «ВБ Маркетолог К».</div>`;
     return {t:'Ключи в тексте',s:esc((t.art||nm)+'')+' · выбрано '+L.length,h}},true)}
-async function actTxk(id,nm){if(TXK||!need())return;const qs=[...FR.sel];if(!qs.length){toast('Отметьте фразы галочками');return}
+async function actTxk(id,nm){if(TXK||!need())return;const qs=txSel();if(!qs.length){toast('Отметьте фразы галочками');return}
   TXK=1;redraw();
   try{const r=await quick({k:'txt',nm:+nm,q:qs.slice(0,30)},()=>{const b=$('#txkb');if(b)b.innerHTML='<span class="sp"></span>Читаю ВБ…'},60000);TXK=0;redraw();toast(r.msg||'Текст перечитан')}
   catch(e){TXK=0;redraw()}}
+let TXA=0;
+async function actTxa(id,nm){if(TXA||!need())return;const qs=txSel();if(!qs.length){toast('Отметьте фразы галочками');return}
+  const L=qs.filter(q=>{const r=txRes(nm,q);return !r||r[1]!==2});
+  if(!L.length){toast('Все выбранные фразы уже стоят в описании дословно');return}
+  const t=TOV[nm]||{},r0=RK[id]||{};TXA=1;redraw();
+  try{const r=await quick({k:'txadd',nm:+nm,q:L.slice(0,30),rk:id,art:t.art||'',rkn:r0.name||''},()=>{const b=$('#txab');if(b)b.innerHTML='<span class="sp"></span>Отправляю…'},60000);TXA=0;redraw();toast(r.msg||'Отправил в бота')}
+  catch(e){TXA=0;redraw()}}
 
 /* ── 15.11 Андрей («ВБ Маркетолог К»): траты кампании по часам. ВБ по часам не отдаёт — сервис каждые 30 минут запоминает «сколько с начала дня» (chasy.py), за час = разница замеров.
    18.11 Андрей (скрин, «совершенно непонятно, читай не читай, надо по-другому»): вместо двух графиков с точками и абзаца — вывод одной фразой, таблица по частям дня
@@ -5641,7 +5662,7 @@ async function pollRes(){await Promise.all(NH.map(async h=>{try{const r=await fe
 const RUNW={status:['Меняю статус кампании в кабинете ВБ','обычно до полминуты',45],bid:['Ставлю ставку в кабинете ВБ','обычно до полминуты',45],deposit:['Пополняю бюджет кампании','обычно до полминуты',45],
   limit:['Сохраняю лимит дня','обычно до полминуты',45],price:['Меняю цену в кабинете ВБ','обычно до полминуты',45],create:['Создаю кампанию в кабинете ВБ','обычно около минуты',90],note:['Сохраняю заметку','несколько секунд',30],
   minus:['Меняю минус-фразы кампании','обычно до полминуты',45],klbid:['Ставлю ставку запроса','обычно до полминуты',45],grafik:['Сохраняю график показа','обычно до полминуты',45],bidder:['Сохраняю настройки биддера','обычно до полминуты',45],
-  grtpl:['Сохраняю шаблон часов','несколько секунд',30],nst:['Сохраняю настройки уведомлений','несколько секунд',30],rkref:['Перечитываю кампанию из ВБ','обычно 5–20 секунд',40],txt:['Читаю текст карточки из ВБ','несколько секунд',40],mesto:['Снимаю место в выдаче ВБ','обычно до минуты',90],
+  grtpl:['Сохраняю шаблон часов','несколько секунд',30],nst:['Сохраняю настройки уведомлений','несколько секунд',30],rkref:['Перечитываю кампанию из ВБ','обычно 5–20 секунд',40],txadd:['Отправляю фразы в бота','несколько секунд',30],txt:['Читаю текст карточки из ВБ','несколько секунд',40],mesto:['Снимаю место в выдаче ВБ','обычно до минуты',90],
   mesta:['Запускаю замер мест','ответ за несколько секунд, сам замер — около 20 минут в фоне',45],refresh_fast:['Собираю свежие данные из ВБ','около двух минут',200],refresh_full:['Собираю все данные заново','15–30 минут, страницу можно закрыть',2100],
   bally:['Оформляю акцию в кабинете ВБ','до 5 минут',240],ballystop:['Останавливаю акцию в кабинете ВБ','до 5 минут',240],zony:['Меняю места показа в ВБ','обычно до 20 секунд',60],rename:['Меняю название в ВБ','обычно до 10 секунд',45],
   /* 27.11 «А/Б» (d_ab.js) */abfoto:['Читаю фото и кампании товара','обычно несколько секунд',40],abup:['Сохраняю фото с телефона','обычно до 20 секунд',60],abstart:['Запускаю тест: ставлю первое фото','обычно до минуты',90],
@@ -6286,6 +6307,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
 });
 document.addEventListener('change',e=>{const x=e.target;if(!x||x.type!=='checkbox')return;
   if(x.dataset.frc!=null){if(x.checked)FR.sel.add(x.dataset.frc);else FR.sel.delete(x.dataset.frc);redraw()}
+  else if(x.dataset.frq!=null){if(x.checked)FR.selQ.add(x.dataset.frq);else FR.selQ.delete(x.dataset.frq);redraw()}   // 02.12 запрос кластера → «Текст»
   else if(x.id==='frall'){const k=FR.key.split('|'),z=frShown(k[0],k[1]);if(x.checked)for(const r of z.show)FR.sel.add(r.t);else FR.sel=new Set();redraw()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;unfz();render(true)}else if(e.target.dataset&&e.target.dataset.nstv){const b=$('#nstBtn');if(b)b.disabled=false}});
 document.addEventListener('submit',e=>{if(e.target.id==='uf'){e.preventDefault();const p=$('#up').value.toLowerCase().replace(/[\s‐-―−]+/g,m=>/\s/.test(m[0])?'':'-');if(!p)return;   /* 14.11: телефон сам ставит заглавную букву и длинное тире — раньше из-за этого «пароль не подошёл» */$('#ugo').disabled=true;$('#uerr').textContent='';
@@ -6538,7 +6560,7 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
     if(sv==='целевой расход')h+=oz2Til('Цель расхода',e.cir?ozPc(e.cir)+' %':'—','доля расходов от заказов · ставку подбирает Озон','cir',key,lk);
     else if(sv==='вывод в топ')h+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
     else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:'')+(cb?' · у конкурентов '+rub2(cb):''),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
-    h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить')+ozAuTxt(ozAu(r)),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
+    h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить')+ozAuTxt(ozAu(r))+((p=>p?' · с '+dm(p.d)+' станет '+f0(p.wb)+' ₽':'')(ozBplWait(r)[0])),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
     const lowB=r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'';
     h+=ozKnTil(r,w,til,lowB)||til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
     h+=ozGrTil(r,til);   // 01.12 VEDU п.7: свой график показа (вкл/выкл по часам — у Озона расписания нет)
@@ -6701,7 +6723,8 @@ function ozApply(z){if(!z||!OZK)return;
   for(const id in z.rk||{}){const r=OZK.rk.find(x=>String(x.id)===String(id));if(!r)continue;const u=z.rk[id];
     if(u.bid)for(const s in u.bid){const e=r.nm[s];if(!e)continue;const p=Object.keys(e.b||{})[0]||(r.pl||[])[0]||'search';e.b=Object.assign({},e.b,{[p]:Math.round(u.bid[s]*100)})}
     if(u.b!=null){r.oz=r.oz||{};const was=+r.oz.b||0;r.oz.b=u.b;if(r.bud!=null)r.bud=Math.max(0,r.bud+(u.b-was))}
-    if(u.st){r.st=u.st==='run'?9:11;if(r.oz&&u.as!=null)r.oz.as=u.as}}
+    if(u.st){r.st=u.st==='run'?9:11;if(r.oz&&u.as!=null)r.oz.as=u.as}
+    if(u.bpl){r.oz=r.oz||{};r.oz.bpl=u.bpl}}   // 02.12 VEDU п.12 план бюджета (ozbud с днём / planoff)
   for(const s in z.ak||{}){const t=OZK.tov.find(x=>String(x.nm)===String(s));if(!t)continue;
     for(const id in z.ak[s]){const a=(t.ak||[]).find(x=>String(x.id)===String(id)),u=z.ak[s][id];if(a){if('pl' in u){a.pl=u.pl||null;a.plp=u.plp||null;continue}a.uch=u.uch?1:0;a.ap=u.ap||null;a.st=u.uch?'участвует'+(u.ap?' по '+f0(u.ap)+' ₽':''):'не участвует'}}}
   for(const s in z.pr||{}){const t=OZK.tov.find(x=>String(x.nm)===String(s));if(t)t.pr=Object.assign({},t.pr||{},z.pr[s])}   // 01.12 цена с сайта (ozpr)
@@ -6736,7 +6759,7 @@ function ozActBud(id,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWe
      <label class="fld"><span>Новый бюджет, ₽ в неделю · сейчас ${cur?f0(cur):'—'}</span><input class="inp num" id="ozdv" inputmode="numeric" value="${v0||cur||''}"></label>
      <div class="chips">${[-1000,1000,2000,5000].map(k=>`<button class="chip press" type="button" data-ozdp="${k}">${k>0?'+ ':'− '}${f0(Math.abs(k))} ₽</button>`).join('')}${w?`<button class="chip press" type="button" data-ozdv="${Math.max(100,Math.ceil((w.sp+200)/100)*100)}">потрачено + 200 ₽</button>`:''}</div>
      <div class="cmp"><div><small>Было</small><b class="num">${cur?f0(cur)+' ₽':'—'}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ozdnew">${cur?f0(cur)+' ₽':'—'}</b></div></div>
-     <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Сохранить бюджет')}${secHist('deposit',id)}`,
+     <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Сохранить бюджет')}${ozBplHtml(r,w)}${secHist('deposit',id)}`,
      after:()=>{const inp=$('#ozdv'),up=()=>{const v=Math.round(ozNum(inp.value)),ok=isFinite(v)&&v>=100&&v<=500000;
         $('#ozdnew').textContent=isFinite(v)?f0(v)+' ₽':'—';
         $('#berr').textContent=!isFinite(v)?'':!ok?'Бюджет от 100 до 500 000 ₽ в неделю.':w&&v<=w.sp?'Меньше уже потраченного за неделю ('+f0(w.sp)+' ₽) — кампания встанет до новой недели.':'';
@@ -6744,7 +6767,24 @@ function ozActBud(id,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWe
        inp.oninput=up;up();
        document.querySelectorAll('[data-ozdp]').forEach(b=>b.onclick=()=>{const v=isFinite(ozNum(inp.value))?Math.round(ozNum(inp.value)):cur;inp.value=String(Math.max(100,v+ +b.dataset.ozdp));up()});
        document.querySelectorAll('[data-ozdv]').forEach(b=>b.onclick=()=>{inp.value=b.dataset.ozdv;up()});
-       $('#okBtn').onclick=()=>run({k:'ozbud',kab:'oz',cid:String(id),rub:Math.round(ozNum(inp.value)),was:cur})}}),true)}
+       const db=()=>{['#ozbpl','#ozbpo'].forEach(q=>{const b=$(q);if(b)b.remove()})};
+       $('#okBtn').onclick=()=>{db();run({k:'ozbud',kab:'oz',cid:String(id),rub:Math.round(ozNum(inp.value)),was:cur})};
+       let dsel=(document.querySelector('[data-ozbpd].on')||{}).dataset;dsel=dsel&&dsel.ozbpd;   // 02.12 п.12: план бюджета с дня
+       document.querySelectorAll('[data-ozbpd]').forEach(b=>b.onclick=()=>{dsel=b.dataset.ozbpd;document.querySelectorAll('[data-ozbpd]').forEach(x=>x.classList.toggle('on',x===b));$('#ozbpden').textContent='Поставить с '+ozWdd(dsel)});
+       const bd=$('#ozbpden');if(bd)bd.onclick=()=>{const v=Math.round(ozNum(inp.value));if(!(v>=100&&v<=500000)||!dsel)return;db();run({k:'ozbud',kab:'oz',cid:String(id),rub:v,den:dsel,was:cur})};
+       const bo=$('#ozbpo');if(bo)bo.onclick=()=>{db();run({k:'ozbud',kab:'oz',cid:String(id),to:'planoff'})}}}),true)}
+/* 02.12 VEDU п.12 «план бюджета»: бюджет недели с выбранного дня. План лежит в ozon_svodka/rk_budget_plan.json (r.oz.bpl из oz_sbor),
+   ставит его rk_budget_plan.py в начале того дня (из rk_sos.py раз в 20 мин), проверяет в кабинете и пишет в «Маркетолог К».
+   По умолчанию — первый день новой недели кампании: посреди недели Озон тратит новый бюджет как можно быстрее */
+const ozBplWait=r=>((r&&r.oz&&r.oz.bpl)||[]).filter(p=>!p.done).sort((a,b)=>a.d<b.d?-1:1);
+function ozBplHtml(r,w){const tod=D.days[T],nw=w&&w.d0?ozD(w.d0,7):null,dts=[];for(let i=1;i<=7;i++)dts.push(ozD(tod,i));
+  if(nw&&!dts.includes(nw))dts.push(nw);const d0=nw&&nw>tod?nw:dts[0],pend=ozBplWait(r),done=((r.oz&&r.oz.bpl)||[]).filter(p=>p.done);
+  return `<div id="ozbpl"><div class="muted" style="margin:12px 2px 6px;font-size:13px">Или поставить этот бюджет с дня${nw?' — лучше с начала новой недели кампании, '+ozWdd(nw):''}:</div>
+    <div class="chips">${dts.map(d=>`<button class="chip press${d===d0?' on':''}" type="button" data-ozbpd="${d}">${ozWdd(d)}${d===nw?' · новая неделя':''}</button>`).join('')}</div>
+    <button class="btn press" type="button" id="ozbpden" style="width:100%;margin-top:8px">Поставить с ${ozWdd(d0)}</button></div>
+  ${pend.length?`<div class="note" style="margin-top:10px">Запланировано: ${pend.map(p=>'с '+ozWdd(p.d)+' — '+f0(p.wb)+' ₽ в неделю').join('; ')}. Поставлю в начале дня, проверю в кабинете и напишу в «Маркетолог К».</div>
+    <button class="btn gray press" type="button" id="ozbpo" style="width:100%;margin-top:8px">Отменить план</button>`:''}
+  ${done.length?`<div class="muted" style="margin-top:8px;font-size:12px">По плану за 2 недели: ${done.map(p=>dm(p.d)+' → '+f0(p.wb)+' ₽'+(/выкл/.test(p.done)?' (кампания не работала — не ставил)':/уже/.test(p.done)?' (уже стоял)':'')).join('; ')}</div>`:''}`}
 /* 29.11 «Стратегия» — лист-пояснение. 02.12 п.11: кнопка «Сменить стратегию или место» → новая кампания с товарами этой (ozPere, d_oz2.js) */
 function ozStrV(id){const r=RK[id];if(!r)return;const o=r.oz||{},s=o.str||'ставки вручную';
   sheet(()=>({t:'Стратегия',s:ozTop(r),h:`<div class="cmp"><div><small>Сейчас</small><b>${esc(s)}</b></div></div>
@@ -6811,6 +6851,7 @@ function ozKnPlan(r){const o=r&&r.oz||{},a=Object.assign({},o.av||{}),d0=o.d0;if
   else if(tod<=end&&o.b)L.push({w:ozWdd(cut)+' с 12:00',t:`урежу бюджет до «потрачено + обычный расход», если Озон начнёт тратить остаток быстрее обычного (не ниже 2 тыс)`,k:'p'},{w:ozWdd(nw),t:'верну бюджет как был',k:'p'});
   if(a.vp)L.push({w:'сейчас',t:'выключена на последний день недели',k:'x'},{w:ozWdd(a.vp),t:'включу обратно',k:'p'});
   else if(a.kv!=null)L.push({w:ozWdd(end)+' с 00:00',t:'выключу на последний день'+(a.kv?` — в прошлый раз в этот день реклама была ${esc(a.kv)}${/зак/.test(a.kv)?'':' от заказов'}`:''),k:'p'},{w:ozWdd(nw),t:'включу обратно',k:'p'});
+  ozBplWait(r).forEach(p=>L.push({w:ozWdd(p.d)+' в начале дня',t:`бюджет станет ${ozTys(p.wb)} в неделю — по плану`,k:'p'}));   // 02.12 п.12
   return {d0,end,nw,L}}
 const OZKNRX=/конец недели|конца недели|последний день|новая неделя|22\.11|3 дней/i;
 /* дни на графике «По дням»: L — последние дни недель кампании (индексы D.days), A — {индекс: [что сделали сами в этот день]} */
