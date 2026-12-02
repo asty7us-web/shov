@@ -1932,6 +1932,25 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 #sht .shtb .btn{height:38px;font-size:14px;padding:0 10px}
 #sht .shtb .btn.sec{background:var(--fill);color:var(--ink)}
 
+/* 02.12 сводка дня Озона (d_ozsvd.js) — как картинка «топ-10 по заказам» сводки 22:00 */
+details.ozsvdt summary .good,details.ozsvdt summary .bad{margin-left:6px}
+.ozsvt{font-size:12.5px;line-height:1.35;margin:0 0 8px}
+.ozsvl{display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
+.ozsvr{display:block;width:100%;text-align:left;background:var(--card);border-radius:14px;padding:10px 12px;border:0;color:inherit;font:inherit}
+.ozsvh{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+.ozsvh .nm{font-weight:700;font-size:15px;line-height:1.25;color:var(--ink);overflow-wrap:break-word}
+.ozsvo{font-size:12px;line-height:1.3;color:var(--ink3);margin:2px 0 6px}
+.ozsvc{font-size:16px;white-space:nowrap}
+.ozsvb{display:grid;grid-template-columns:92px 1fr 64px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.ozsvb>span:first-child{color:var(--ink3)}
+.ozsvb>i{display:block;height:12px;border-radius:6px;background:var(--card2);overflow:hidden}
+.ozsvb>i>b{display:block;height:100%;border-radius:6px;background:var(--acc)}
+.ozsvb.u>i>b{background:var(--acc);opacity:.35}
+.ozsvb>.num{text-align:right}
+.ozsvb.u>.num{color:var(--ink3)}
+.ozsvd{font-size:12.5px;margin-top:4px}
+details.ozsvdt .seg{margin:0 0 8px}
+
 /* 24.11 ключи в названии и описании карточки (d_txk.js) */
 .txk{font-weight:600}
 small.txk{display:block;font-size:11px;margin-top:2px;opacity:.9}
@@ -2980,7 +2999,7 @@ function vTov(){
      // «Заказы | Выкупы» — из кабинета ВБ; у Озона воронка карточки в листе товара   // 17.11 блок «Заказы | Выкупы» как в приложении ВБ (d_zch.js), встаёт сразу под «Данные на…»
   let h=fresh();
   /* 17.11 Андрей (кадр плиток Каб 1): «Клики не надо, реклама руб не надо, нужно дрррк, дрр, продажи руб, и все» — три плитки вместо шести */
-  h+=mpvBlock();if(ozOn()&&typeof ozFinBlock==='function')h+=ozFinBlock();   // 02.12 Андрей: баланс и выплаты Озона под дашбордом (d_oz.js ozFinBlock) · 21.11 Андрей «Дашборд по всем МП добавь в рекламу на главной вверху» (d_mpv.js)
+  h+=mpvBlock();if(ozOn()&&typeof ozFinBlock==='function')h+=ozFinBlock();if(ozOn()&&typeof ozSvodBlock==='function')h+=ozSvodBlock();   /* 02.12 Андрей «такую сводку… в сервис реклама»: сводка дня Озона (d_ozsvd.js) */   // 02.12 Андрей: баланс и выплаты Озона под дашбордом (d_oz.js ozFinBlock) · 21.11 Андрей «Дашборд по всем МП добавь в рекламу на главной вверху» (d_mpv.js)
   h+=zc+`<div class="tiles t3">
    <div class="tile"><div class="l">ДРР</div><div class="v num ${dcls(a.drr)}">${pc(a.drr)}</div><div class="d">${jn(b?delta(a.drr,b.drr,1):'','норма до '+NORMA+'%')}</div></div>
    <div class="tile"><div class="l">ДРР РК</div><div class="v num ${dcls(a.drrk)}">${isFinite(a.drrk)?pc(a.drrk):'нет зак.'}</div><div class="d">${b&&isFinite(a.drrk)&&isFinite(b.drrk)?delta(a.drrk,b.drrk,1):'к заказам с рекламы'}</div></div>
@@ -6350,7 +6369,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
   if(x=c('[data-ozn]')){const n=+x.dataset.ozn;if(S.kab!=='oz'){S.kab='oz';RS.set('kab','oz');prep();closeAll();sync();render()}openProd(n);return}   // 01.12 лента заказов Озона → лист товара Озона
   if(x=c('.rk[data-rk], tr[data-rk]')){const [id,nm]=x.dataset.rk.split('|'),w=x.closest('[data-rctx]');   // соседи для свайпа: список раздела «Кампании» или кампании того же товара
     openRk(+id,nm,x.dataset.ctx==='rk'?rkRows().map(z=>[z.r.id,z.nm]):w?w.dataset.rctx.split(',').map(p=>p.split('|')).filter(p=>RK[p[0]]):null);return}
-  if(x=c('.pc[data-nm], tr[data-nm]')){openProd(+x.dataset.nm,S.tab==='tov'&&!SHS.length?tovRows().map(z=>z.t.nm):null);return}
+  if(x=c('.pc[data-nm], tr[data-nm], .ozsvr[data-nm]')){openProd(+x.dataset.nm,S.tab==='tov'&&!SHS.length?tovRows().map(z=>z.t.nm):null);return}
 });
 document.addEventListener('change',e=>{const x=e.target;if(!x||x.type!=='checkbox')return;
   if(x.dataset.frc!=null){if(x.checked)FR.sel.add(x.dataset.frc);else FR.sel.delete(x.dataset.frc);redraw()}
@@ -7381,6 +7400,32 @@ function ozRzBlock(){const z=OZD&&OZD.rz;if(!z||!z.txt)return '';
     <div class="ozrzb">${pill}${ozRzTxt(z)}<div class="muted tnote">${kto} Неделя — понедельник–воскресенье, сравнение с ${dm(z.pw[0])}–${dm(z.pw[1])}. Заказы — все заказы товара (с отменами), как в таблице; ДРР — реклама ÷ заказы ₽.</div>
     ${H.length?`<details class="abdt"><summary>Прошлые недели · ${H.length}</summary>${H.map(h=>`<div class="ozrzh"><b>${dm(h.wk[0])}–${dm(h.wk[1])}</b>${ozRzTxt(h)}</div>`).join('')}</details>`:''}</div></details>`}
 Object.assign(window.REK,{ozRzChk,ozRzBlock,ozRz:()=>OZD&&OZD.rz});   // для проверок test_page.py
+
+/* ───────── 02.12 Андрей (Маркетолог К): «Такую сводку надо как-то красиво нам… Я про сервис реклама» ─────────
+   Сводка дня Озона, как картинка «Озон: топ-10 по заказам» вечерней сводки 22:00 (ozon_svodka.py d_zak), только живая:
+   заказы сегодня против обычного дня (среднее 7 дней до сегодня), топ-10 товаров по заказам за 7 дней (сегодня включительно) —
+   полоски «сегодня / обычный день», остатки ФБО (регионов · шт к продаже, oz_sbor fk/fa) и ФБС, доля рекламы сегодня и за 7 дней.
+   Нажатие на товар — его лист. Цифры — те же t.o.q / t.o.r и pAgg, что в карточках товаров ниже. */
+function ozSvodBlock(){if(!ozOn()||!K||!K.tov||!D||T<8)return '';
+  if(typeof SEGCB==='object')SEGCB.ozsvd=v=>{S.ozsvd=v;render(true)};
+  const mskNow=()=>new Date(Date.now()+3*3600e3).toISOString().replace('T',' '),zT=!K.tov.some(t=>t.o&&t.o.q&&t.o.q[T]>0),mode=S.ozsvd||(zT||+mskNow().slice(11,13)<12?'v':'t'),X=mode==='v'?T-1:T;   // до 12:00 МСК (и пока за сегодня нет заказов) — сразу вчера: полный день, а не начало дня против целого (Р-61)
+  const tod=[X],p7=[],l7=[];for(let i=X-7;i<X;i++)p7.push(i);for(let i=X-6;i<=X;i++)l7.push(i);
+  let rS=0,rU=0;for(const t of K.tov){rS+=sum(t.o&&t.o.r,tod);rU+=sum(t.o&&t.o.r,p7)/7}
+  const top=K.tov.filter(t=>sum(t.o&&t.o.q,l7)>0).sort((a,b)=>sum(b.o.q,l7)-sum(a.o.q,l7)).slice(0,10);if(!top.length)return '';
+  const ch=(v,u)=>u>0?Math.round((v/u-1)*100):null,chT=c=>c==null?'':`<b class="${c>=0?'good':'bad'}">${c>=0?'▲':'▼'} ${Math.abs(c)}%</b>`;
+  const idet=X===T&&D.days[T]===mskDay(),at=ozAt().slice(11,16),cR=ch(rS,rU);
+  const R=top.map(t=>{const v=t.o.q[X]||0,u=sum(t.o.q,p7)/7;return {t,v,u,c:ch(v,u),a1:pAgg(t,tod),a7:pAgg(t,l7)}}),mx=Math.max(1,...R.map(x=>Math.max(x.v,x.u)));
+  const sk=t=>{const fa=t.fa!=null?t.fa:fboR(t),fb=fa>0?`ФБО: ${t.fk?t.fk+' рег. · ':''}${f0(fa)} шт`:'<span class="bad">ФБО: нет</span>',fs=t.fbs>0?`ФБС: ${f0(t.fbs)} шт`:'<span class="bad">ФБС: нет</span>';return fb+' · '+fs};
+  const dr=a=>a.s>0||a.or>0?`<b class="${dcls(a.drr)}">${drrT(a.drr)}</b>`:'<b>—</b>';
+  const rows=R.map(x=>`<button class="ozsvr press" type="button" data-nm="${x.t.nm}">
+    <div class="ozsvh"><span class="nm">${esc(x.t.art)}</span><span class="ozsvc num">${x.c==null?'':chT(x.c)}</span></div><div class="ozsvo">${sk(x.t)}</div>
+    <div class="ozsvb"><span>${X===T?'Сегодня':'Вчера'}</span><i><b style="width:${Math.max(2,x.v/mx*100).toFixed(1)}%"></b></i><b class="num">${f0(x.v)} шт</b></div>
+    <div class="ozsvb u"><span>Обычный день</span><i><b style="width:${Math.max(2,x.u/mx*100).toFixed(1)}%"></b></i><span class="num">${f1(x.u)} шт</span></div>
+    <div class="ozsvd muted">доля рекламы ${X===T?'сегодня':'вчера'} ${dr(x.a1)} · 7 дней ${dr(x.a7)}</div></button>`).join('');
+  return `<details class="abdt ozsvdt" open><summary>Сводка ${X===T?'дня':'вчера'} · заказы ${f1(rS/1000)} тыс ₽ ${cR==null?'':chT(cR)}</summary>
+    ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · обычный день ${f1(rU/1000)} тыс ₽ — среднее 7 прошлых дней · топ-10 по заказам за 7 дней</div>
+    <div class="ozsvl">${rows}</div>
+    <div class="muted tnote">Доля рекламы — вся реклама товара к его заказам; зелёная — ниже цели ${NORMA}%. ФБО — регионов со складом Озона и штук к продаже. Нажмите товар — откроется его лист.</div></details>`}
 
 })();
 </script>
