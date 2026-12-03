@@ -6035,7 +6035,10 @@ function actLim(id,nm){if(!need())return;const r=RK[id],ol=ourLim(r),cpc=r.pay==
 /* 24.11 «в блоке цен акций»: inl=1 — вывод в листе товара, кнопка без id, нажатие — data-act="prallin" в doAct */
 function prHist(nm,inl){const L=evSvern((D.ist||[]).filter(z=>z.kab===S.kab&&String(z.nm)===String(nm)&&!z.cid&&z.kto!=='заметка'&&/^цена/i.test(z.chto||'')));
   const t=TOV[nm],first=L.length?L[L.length-1].t.slice(0,10):D.today,pd=((t&&t.pd)||[]).filter(x=>D.days[x[0]]&&D.days[x[0]]<first).reverse(),all=!!S.prAll,n=L.length+pd.length;
-  let h=`<div class="hrw" style="margin-top:18px"><h3>История цены</h3></div>`;
+  /* 03.12 Андрей (кадр «История цены» Лопаты раскрыта, стрелка от заголовка вправо): «Свернуть сверху» — у раскрытой истории кнопка «Свернуть» и в шапке блока,
+     не только в самом низу длинного списка (ВБ и Озон, лист товара и лист «Изменить цену») */
+  const big=L.length>15||pd.length,top=all&&big?`<button type="button" class="pill press${inl?'':' prtop'}" ${inl?'data-act="prallin"':''} aria-expanded="true" style="margin-left:auto;cursor:pointer">Свернуть ▴</button>`:'';
+  let h=`<div class="hrw" style="margin-top:18px;align-items:center"><h3>История цены</h3>${top}</div>`;
   if(!n)return h+'<div class="note" style="margin-top:0">Изменений пока не было.</div>';
   h+=L.length?'<div>'+(all?L:L.slice(0,15)).map(z=>evX(z,1)).join('')+'</div>':'<div class="note" style="margin-top:0">Смен цены в журнале нет.</div>';
   if(all&&pd.length)h+=`<div class="muted tnote" style="margin-top:12px">До ${dm(first)} — цена по дням: по заказам (середина за день), в дни без заказов — по снимку витрины из панели; журнала смен тогда не было</div><div class="prpd">`
@@ -6078,7 +6081,7 @@ function actPrice(nm,target,ak,out){if(!need())return;const t=TOV[nm];if(!t||!t.
         const m1=$('#dm1'),p1=$('#dp1');if(m1)m1.onclick=()=>{dF=Math.max(c.dmin,c.d-1);up()};if(p1)p1.onclick=()=>{dF=Math.min(95,c.d+1);up()};
         $('#perr').textContent=c.p<=0?'Не получается посчитать цену.':'';$('#okBtn').disabled=c.p<=0;
         $('#okBtn').onclick=()=>oz?run({k:'ozpr',kab:'oz',sku:String(nm),price:v,old:c.p,was:[P,cur]}):run({k:'price',nm:+nm,price:c.p,disc:c.d,target:v,was:[P,Dc],ak:ak&&!out?ak.id:null,akn:ak&&!out?ak.name:null,akout:ak&&out?ak.name:null,akid:ak?ak.id:null})};
-       $('#pv').oninput=()=>{dF=null;up()};up();const ha=$('#prall');if(ha)ha.onclick=()=>{S.prAll=!S.prAll;redraw()}}}),true)}
+       $('#pv').oninput=()=>{dF=null;up()};up();const ha=$('#prall');if(ha)ha.onclick=()=>{S.prAll=!S.prAll;redraw()};document.querySelectorAll('.prtop').forEach(b=>b.onclick=()=>{S.prAll=false;redraw()})}}),true)}
 /* новая кампания товара; названия — как принято в кабинете: «СПС» — за клик, «ПОИСК» — за показы, «АВТО» — единая ставка */
 function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.bal||{},mt=(K.cfg.minTopUp||100000)/100,td=D.today.slice(8,10)+'.'+D.today.slice(5,7)+'.'+D.today.slice(0,4);
   const TY={sps:['СПС','за клик, только поиск'],poisk:['ПОИСК','за показы, только поиск'],avto:['АВТО','единая ставка: поиск и рекомендации']};
@@ -6913,7 +6916,7 @@ function ozActSt(id){const r=RK[id];if(!r)return;const on=r.st!==9,left=r.bud;
      ${on&&r.pay==='cpc'&&left!=null&&left<200?`<div class="note w">От бюджета недели осталось ${f0(Math.max(0,left))} ₽ — Озон может не запустить её до новой недели.</div>`:''}
      ${on?'':'<div class="note">Сама не включится — только вручную, здесь или в кабинете.</div>'}
      ${RUNBOX(on?'Включить':'Выключить')}${secHist('status',id)}`,after:()=>{$('#okBtn').onclick=()=>run({k:'ozst',kab:'oz',cid:String(id),to:on?'on':'off'})}}),true)}
-/* акция Озона: войти по цене не выше предельной (её даёт Озон — a.plan), сменить цену в акции или выйти. Наша цена товара не меняется */
+/* акция Озона: войти по цене не выше предельной (её даёт Озон — a.plan), сменить цену в акции или выйти. 03.12: единая цена Озона — цена в акции становится ценой товара (oz_upr.do_ozak) */
 function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===String(aid));if(!a)return;
   sheet(()=>{const P=t.pr&&t.pr.f,mx=a.plan,def=Math.floor(Math.min(mx||P||0,P||mx||0)),bl=/блокир/i.test(a.st||''),
       oth=(t.ak||[]).filter(x=>x.uch&&String(x.id)!==String(a.id)&&!akFut(x)),othMin=oth.reduce((m,x)=>x.ap&&(!m||x.ap<m)?x.ap:m,0);
@@ -6938,7 +6941,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
         <button class="btn press" type="button" id="ozakden" style="width:100%;margin-top:8px">Войти ${ozWdd(dd0)}</button></div>`:''}
       ${!a.uch&&a.pl?`<button class="btn gray press" type="button" id="ozakpo" style="width:100%;margin-top:8px">Отменить план</button>`:''}
       ${a.uch?`<button class="btn gray press" type="button" id="ozaout" style="width:100%;margin-top:8px">Выйти из акции</button>`:''}
-      <div class="muted tnote">Озон возьмёт товар в акцию по этой цене, если она не выше предельной. Наша цена товара не меняется.${ozEl(a)?' Продвижение при цене считается по правилу Озона (сверено с кабинетом).':''} Сервис проверит участие в кабинете и ответит фактом.</div>${secHist('akcii',null,nm)}`,
+      <div class="muted tnote">Озон возьмёт товар в акцию по этой цене, если она не выше предельной. С 1 декабря у Озона единая цена: цена в акции становится ценой товара. Если она равна нынешней, Озон не берёт — войду на 1 ₽ ниже.${ozEl(a)?' Продвижение при цене считается по правилу Озона (сверено с кабинетом).':''} Сервис проверит участие в кабинете и ответит фактом.</div>${secHist('akcii',null,nm)}`,
      after:()=>{const inp=$('#ozav'),up=()=>{const v=Math.round(ozNum(inp.value)),ok=isFinite(v)&&v>0&&(!mx||v<=mx+0.5);
         const bo=ozBoostAt(a,v);$('#ozanew').textContent=isFinite(v)?f0(v)+' ₽'+(P&&v<P?' (−'+f0(100*(P-v)/P)+'%)':'')+(bo?' · +'+ozPc(bo)+'% в поиске':''):'—';
         $('#berr').textContent=!isFinite(v)?'':!ok?'Цена выше предельной '+f0(mx)+' ₽ — Озон не примет.':ozEl(a)&&v<a.emax-0.5?'Ниже '+f0(a.emax)+' ₽ продвижение уже не растёт — скидка лишняя.':'';
