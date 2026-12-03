@@ -1876,6 +1876,9 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 .otph img{width:100%;height:100%;object-fit:cover;display:block}
 .pill.oau{color:#f5a524;border-color:#f5a52466}
 
+/* 03.12 галочки у запросов Озона (d_ozkw.js ozCk) */
+.ozck{display:inline-block;margin-right:7px;vertical-align:-3px}
+
 /* 14.11 Андрей: «прожатие — кнопка заметная, как у Марплы, зелёным наливается по мере поступления данных, как в Эпл» — d_novoe.js mBtn */
 .mbtn{position:relative;overflow:hidden;width:100%;height:50px;border:0;border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:16px;letter-spacing:-.01em;
   color:#fff;background:var(--good);box-shadow:0 6px 18px -8px rgba(22,144,74,.55);display:flex;align-items:center;justify-content:center;padding:0 16px;isolation:isolate}
@@ -4211,9 +4214,8 @@ function rkCenaAk(t,nm,cx,e,nohd){if(!t||!t.pr)return '';const aks=(t.ak||[]).fi
 function prodRk(t,nm,ix,pp,a,W,P,rctx){
   /* 14.11 Андрей (кадр листа товара, обвёл блок кампаний): «обведи красиво эффект перелива света… очень аккуратно мягко и подпиши Рекламные кампании» — рамка .rkbox (a_css_k.css) */
   let h=`<div class="rkbox"><div class="rkcap">Рекламные кампании</div><div class="hrw rkhd"><h3>Работают <b class="num">${W.filter(r=>rkSt(r).w).length}</b>${W.some(r=>!rkSt(r).w)?` <small class="muted">· на паузе ${W.filter(r=>!rkSt(r).w).length}</small>`:''}</h3><span class="muted num">${perZa()}</span></div>`;
-  if(W.length>1){const aw=pAgg(t,ix,true);
-    if(Math.abs((aw.s||0)-(a.s||0))>=1){const bw=pp?pAgg(t,pp,true):null;
-      h+=kpi4({drr:aw.drr,pdrr:bw&&bw.drr,drrk:aw.drrk,s:aw.s,ps:bw&&bw.s,q:aw.q,z:aw.q,ql:'Заказы с рекламы / всего',qa:aw.oq,qd:'всего у товара <b>'+f0(aw.oq)+' шт</b>'})+'<div style="height:10px"></div>'}}
+  /* 03.12 Андрей (Маркетолог К, кадр «Теплолента 60мм», перечеркнул плитки «ДРР от всего / РК · Траты · Заказы с рекламы / всего» над кампаниями): «Убираем» —
+     те же цифры есть в главных плитках листа выше. Было — d_novoe.js.bak_20261203_vb2 */
   h+=W.length?`<div class="rows" data-rctx="${rctx}">`+W.map(r=>rkRow(r,nm,ix)).join('')+'</div>':'<div class="note" style="margin-top:0">Сейчас ни одна кампания товара не работает.</div>';
   /* только что созданная с сайта кампания (r.nov, applyPatch) трат ещё не имеет — её не прячем в свёрнутую строку, она стоит сразу под работающими */
   const Pn=P.filter(r=>r.nov),Po=P.filter(r=>!r.nov);
@@ -4771,8 +4773,9 @@ function openTxk(id,nm){const qs=txSel();if(!qs.length){toast('Отметьте 
        итог — в «ВБ Маркетолог К». В кабинете с этой кнопки сразу ничего не меняется. */
     const nAdd=res.filter(x=>!x[1]||x[1][1]!==2).length;
     h+=`<div class="acts" style="grid-template-columns:1fr;margin-top:12px"><button class="btn press${UPR?'':' nolk'}" type="button" id="txab" data-act="frtxtadd" data-rk="${id}|${nm}"${TXA?' disabled':''}>${TXA?'<span class="sp"></span>Отправляю…':'✍️ Вписать в описание'+(nAdd?' · '+nAdd:'')}</button>`
-      +`<button class="btn gray press${UPR?'':' nolk'}" type="button" id="txkb" data-act="frtxtgo" data-rk="${id}|${nm}"${TXK?' disabled':''}>${TXK?'<span class="sp"></span>Читаю ВБ…':'⟳ Проверить сейчас'}</button></div>`
-      +`<div class="muted" style="font-size:12px;margin:6px 2px 0">Бот впишет фразы дословно и связным текстом в описание на ВБ, Озоне и Маркете; не влезает — сам ужмёт текст. Итог придёт в «ВБ Маркетолог К».</div>`;
+      /* 03.12 Озон (Маркетолог К): «Проверить сейчас» перечитывает карточку ВБ — у Озона кнопки нет, текст Озона перечитывает ночной сбор */
+      +(isOz()?'':`<button class="btn gray press${UPR?'':' nolk'}" type="button" id="txkb" data-act="frtxtgo" data-rk="${id}|${nm}"${TXK?' disabled':''}>${TXK?'<span class="sp"></span>Читаю ВБ…':'⟳ Проверить сейчас'}</button>`)+`</div>`
+      +`<div class="muted" style="font-size:12px;margin:6px 2px 0">Бот впишет фразы дословно и связным текстом в описание на ВБ, Озоне и Маркете; не влезает — сам ужмёт текст. Итог придёт в «${isOz()?'Маркетолог К':'ВБ Маркетолог К'}».</div>`;
     return {t:'Ключи в тексте',s:esc((t.art||nm)+'')+' · выбрано '+L.length,h}},true)}
 async function actTxk(id,nm){if(TXK||!need())return;const qs=txSel();if(!qs.length){toast('Отметьте фразы галочками');return}
   TXK=1;redraw();
@@ -4783,7 +4786,7 @@ async function actTxa(id,nm){if(TXA||!need())return;const qs=txSel();if(!qs.leng
   const L=qs.filter(q=>{const r=txRes(nm,q);return !r||r[1]!==2});
   if(!L.length){toast('Все выбранные фразы уже стоят в описании дословно');return}
   const t=TOV[nm]||{},r0=RK[id]||{};TXA=1;redraw();
-  try{const r=await quick({k:'txadd',nm:+nm,q:L.slice(0,30),rk:id,art:t.art||'',rkn:r0.name||''},()=>{const b=$('#txab');if(b)b.innerHTML='<span class="sp"></span>Отправляю…'},60000);TXA=0;redraw();toast(r.msg||'Отправил в бота')}
+  try{const r=await quick({k:'txadd',nm:+nm,q:L.slice(0,30),rk:id,art:t.art||'',rkn:r0.name||''},()=>{const b=$('#txab');if(b)b.innerHTML='<span class="sp"></span>Отправляю…'},60000);TXA=0;redraw();toast(isOz()?'Отправил в бота, фраз: '+L.slice(0,30).length+' — впишет в описание на Озоне, ВБ и Маркете, итог — в «Маркетолог К» минут через 10':(r.msg||'Отправил в бота'))}
   catch(e){TXA=0;redraw()}}
 
 /* ── 15.11 Андрей («ВБ Маркетолог К»): траты кампании по часам. ВБ по часам не отдаёт — сервис каждые 30 минут запоминает «сколько с начала дня» (chasy.py), за час = разница замеров.
@@ -7321,7 +7324,7 @@ const ozSigOn=x=>!ozOn()||!S.ozsig||ozSigs(x).includes(S.ozsig);
 /* 02.12 короткая пометка (столбец запроса на телефоне узкий): ✓ дословно в названии/описании, ≈ не подряд / ≈ др. форма (02.12, txSl в d_txk.js), ✗ нет — правило txIn как у ВБ */
 function ozTxk(nm,q){const r=txRes(nm,q);if(!r)return '';const [a,b]=r,m=Math.max(a,b);
   return `<small class="txk ${m===2?'ok':m===1?'sl':'no'}">${a===2&&b===2?'✓ назв. и опис.':a===2?'✓ в назв.':b===2?'✓ в опис.':m===1?txSlNm(nm,q,r,1):'✗ нет в тексте'}</small>`}
-function ozKw(r,nm){if(!(r.pl||[]).includes('search'))return ozMst(r,nm);   // 03.12: «Поиск+рек» и «за заказ» — места товара (ozMst ниже)
+function ozKw(r,nm){ozSelKey(r,nm);if(!(r.pl||[]).includes('search'))return ozMst(r,nm);   // 03.12: «Поиск+рек» и «за заказ» — места товара (ozMst ниже)
   const L=OZD&&OZD.kw&&OZD.kw[r.id+'|'+nm];
   let h=`<div class="hrw"><h3>${OZL}Запросы кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
   if(!L||!L.length)return h+'<div class="note">Запросов этой кампании Озон пока не отдал: отчёт собирается раз в 3 часа, у кампании без показов за 14 дней их нет.</div>';
@@ -7329,7 +7332,7 @@ function ozKw(r,nm){if(!(r.pl||[]).includes('search'))return ozMst(r,nm);   // 0
   for(const [q,dd] of L){let v=0,c=0;for(const [d,vv,cc] of dd)if(ds.has(d)){v+=vv;c+=cc}if(!v&&!c)continue;tc+=c;R.push({q,v,c})}
   if(!R.length)return h+'<div class="note">За этот период запросов нет — выберите период длиннее (Озон хранит 14 дней).</div>';
   const pr=x=>/^прочие запросы/.test(x.q);R.sort((x,y)=>pr(x)-pr(y)||y.c-x.c||y.v-x.v);   // «прочие» — всегда последней строкой
-  const sh=S.ozkwAll?R:R.filter(x=>!pr(x)).slice(0,15).concat(R.filter(pr)),at=OZD.kw_at||'';
+  const sh=S.ozkwAll?R:R.filter(x=>!pr(x)).slice(0,15).concat(R.filter(pr)),at=OZD.kw_at||'';OZSH=sh.filter(x=>!pr(x)).map(x=>x.q);
   /* 01.12 Андрей «а места что на ВБ также нельзя?»: место — последний замер «Конкурентов» в кабинете Озона (Москва, 3 раза в день), «← N» — замер до него;
      02.12 VEDU п.18: + свой замер по всем запросам кампаний (oz_mesta.py, раз в 4 ч), oz_sbor берёт более свежий */
   const MS=(OZD.mst||{})[String(nm)]||{},mz=x=>MS[x.q.toLowerCase().trim()],mc=x=>{const m=mz(x);return m?`<b>${f0(m[0])}</b>${m[2]&&m[2]!==m[0]?`<small class="muted"> ← ${f0(m[2])}</small>`:''}`:'—'},nM=sh.filter(mz).length;
@@ -7340,18 +7343,18 @@ function ozKw(r,nm){if(!(r.pl||[]).includes('search'))return ozMst(r,nm);   // 0
   const sw=`<div class="chips" style="margin:0 0 4px"><button class="chip press" type="button" data-act="ozkwd" data-v="0" aria-pressed="${!S.ozkwD}">Показы и клики</button><button class="chip press" type="button" data-act="ozkwd" data-v="1" aria-pressed="${!!S.ozkwD}">Места по дням</button></div>`,
     allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
   if(S.ozkwD){const z=ozKwD(nm,sh);
-    return h+`<div class="card ozkw">${sw}${z.h}${allB}<div class="muted tnote">Место наших товаров в поиске Озона (кабинет «Что влияет на место в поиске», Москва): последний замер за день, под ним время. Зелёный — выше, чем в прошлый замер, красный — ниже. Места есть у ${z.nz} из ${z.n} запросов; «–» — в этот день не мерили или товара нет в выдаче. Замер по всем запросам кампаний — раз в 4 часа днём, история копится со 2 декабря; главные запросы товара — с конца октября.</div></div>`}
-  h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>Запрос</th><th>Показы</th><th>Клики</th><th>CTR</th><th>≈ Расход</th><th>Место</th></tr></thead><tbody>`
-    +sh.map(x=>`<tr${/\(Каталог\)$/.test(x.q)?' class="kat"':''}><td>${esc(x.q)}${tq(x)?ozTxk(nm,x.q):''}</td><td class="num">${f0(x.v)}</td><td class="num">${f0(x.c)}</td><td class="num">${x.v&&!pr(x)?f1(100*x.c/x.v)+'%':'—'}</td><td class="num">${cpc!=null&&x.c?f0(x.c*cpc)+' ₽':'—'}</td><td class="num">${mc(x)}</td></tr>`).join('')
-    +`</tbody></table>${allB}`
+    return h+`<div class="card ozkw">${sw}${z.h}${ozSelBar(r,nm)}${allB}<div class="muted tnote">Место наших товаров в поиске Озона (кабинет «Что влияет на место в поиске», Москва): последний замер за день, под ним время. Зелёный — выше, чем в прошлый замер, красный — ниже. Места есть у ${z.nz} из ${z.n} запросов; «–» — в этот день не мерили или товара нет в выдаче. Замер по всем запросам кампаний — раз в 4 часа днём, история копится со 2 декабря; главные запросы товара — с конца октября.</div></div>`}
+  h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>${ozCkAll()}Запрос</th><th>Показы</th><th>Клики</th><th>CTR</th><th>≈ Расход</th><th>Место</th></tr></thead><tbody>`
+    +sh.map(x=>`<tr${/\(Каталог\)$/.test(x.q)?' class="kat"':''}><td>${pr(x)?'':ozCk(x.q)}${esc(x.q)}${tq(x)?ozTxk(nm,x.q):''}</td><td class="num">${f0(x.v)}</td><td class="num">${f0(x.c)}</td><td class="num">${x.v&&!pr(x)?f1(100*x.c/x.v)+'%':'—'}</td><td class="num">${cpc!=null&&x.c?f0(x.c*cpc)+' ₽':'—'}</td><td class="num">${mc(x)}</td></tr>`).join('')
+    +`</tbody></table>${ozSelBar(r,nm)}${allB}`
     +`<div class="muted tnote">По запросу Озон даёт только показы и клики. Расход по расчёту: клики × средняя цена клика кампании (${cpc!=null?rub2(cpc):'—'}); заказов по запросу Озон не отдаёт. Клики запросов ${f0(tc)} из ${f0(a.c)} у кампании.${tr.length?` В тексте карточки дословно ${t2} из ${tr.length} запросов${t0?', совсем нет — '+t0:''} (название и описание на '+esc(txWhen(tt_.tat))+'): ✓ — стоит дословно; ≈ не подряд — слова стоят врозь; ≈ др. форма — слово в другой форме («септик» вместо «септики»).`:''} «(Каталог)» — показ в категории, не поиск. Место — замер в кабинете Озона («Что влияет на место в поиске», Москва) по всем запросам кампаний раз в 4 часа днём (главные запросы товара — ещё 3 раза в день), место есть у ${nM} из ${sh.filter(x=>!pr(x)&&!/\(Каталог\)$/.test(x.q)).length}; «← N» — прошлый замер; «—» — ещё не мерили или товара нет в первых местах.${at?' Отчёт Озона на '+esc(at.slice(8,10)+'.'+at.slice(5,7)+' '+at.slice(11,16))+' МСК.':''}</div></div>`;
   return h}
 /* 02.12 места по дням (см. выше): строки — те же запросы таблицы, без «прочих» и «(Каталог)»; ячейка — как у ВБ (cellIn: зелёный/красный к прошлому замеру) */
 function ozKwD(nm,sh){const MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
   const rows=sh.filter(x=>!/^прочие запросы/.test(x.q)&&!/\(Каталог\)$/.test(x.q));let nz=0;
-  let h='<div class="mxw"><table class="mx ozmx"><thead><tr><th class="q">Запрос</th>'+days.map(i=>`<th>${i===T?'сегодня':D.days[i].slice(8,10)+'.'+D.days[i].slice(5,7)}</th>`).join('')+'</tr></thead><tbody>';
+  let h='<div class="mxw"><table class="mx ozmx"><thead><tr><th class="q">${ozCkAll()}Запрос</th>'+days.map(i=>`<th>${i===T?'сегодня':D.days[i].slice(8,10)+'.'+D.days[i].slice(5,7)}</th>`).join('')+'</tr></thead><tbody>';
   for(const x of rows){const m=MD[x.q.toLowerCase().trim()]||{},cs=days.map(i=>{const v=m[D.days[i]];return v?{v:v[0],hm:v[1]}:null});if(cs.some(Boolean))nz++;
-    h+=`<tr><td class="q"><b>${esc(x.q)}</b>${x.c!=null?`<small class="num">${f0(x.c)} кл. · ${f0(x.v)} пок.</small>`:x.g?'<small class="muted">главный</small>':''}</td>`
+    h+=`<tr${FR.selQ.has(x.q)?' class="sel"':''}><td class="q">${ozCk(x.q)}<b>${esc(x.q)}</b>${x.c!=null?`<small class="num">${f0(x.c)} кл. · ${f0(x.v)} пок.</small>`:x.g?'<small class="muted">главный</small>':''}</td>`
       +cs.map((c,k)=>{let p=null;for(let j=k+1;j<cs.length;j++)if(cs[j]){p=cs[j];break}return '<td>'+cellIn(c,p)+(c?`<small class="num mhm">${esc(c.hm||'')}</small>`:'')+'</td>'}).join('')+'</tr>'}
   return {h:h+'</tbody></table></div>',nz,n:rows.length}}
 
@@ -7359,21 +7362,33 @@ function ozKwD(nm,sh){const MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},days=[];for
    отчёта запросов Озон не даёт — проверено 03.12: phrases/json по такой кампании → 400. Поэтому вместо таблицы запросов кампании — места ТОВАРА
    по всем запросам, что мы замеряем (oz.json mst: «Конкуренты» в кабинете 3 раза в день + свой замер oz_mesta раз в 4 ч), по дням — mstd.
    Показов и кликов по запросу тут нет. Порядок: главные запросы товара («Конкуренты», mstg) первыми, дальше по месту. */
-function ozMst(r,nm){const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},G=new Set((((OZD&&OZD.mstg)||{})[String(nm)])||[]),ks=Object.keys(MS);
+function ozMst(r,nm){ozSelKey(r,nm);const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},G=new Set((((OZD&&OZD.mstg)||{})[String(nm)])||[]),ks=Object.keys(MS);
   let h=`<div class="hrw"><h3>${OZL}Места товара в поиске</h3><span class="muted" style="font-size:12.5px">наш замер · Москва</span></div>`;
   if(!ks.length)return h+'<div class="note">Запросов этой кампании Озон не отдаёт: такой отчёт есть только у кампаний «Поиск». Своих замеров мест у этого товара пока нет.</div>';
   const R=ks.map(q=>({q,m:MS[q],g:G.has(q)})).sort((x,y)=>(y.g-x.g)||(x.m[0]-y.m[0]));
-  const sh=S.ozkwAll?R:R.slice(0,15),nG=R.filter(x=>x.g).length;
+  const sh=S.ozkwAll?R:R.slice(0,15),nG=R.filter(x=>x.g).length;OZSH=sh.map(x=>x.q);
   const sw=`<div class="chips" style="margin:0 0 4px"><button class="chip press" type="button" data-act="ozkwd" data-v="0" aria-pressed="${!S.ozkwD}">Место сейчас</button><button class="chip press" type="button" data-act="ozkwd" data-v="1" aria-pressed="${!!S.ozkwD}">Места по дням</button></div>`,
     allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
   const nt=`Озон отдаёт запросы с показами и кликами только у кампаний «Поиск», у «Поиск+рек» такого отчёта нет. Поэтому здесь место самого товара в поиске Озона (Москва) по запросам, которые мы замеряем: главные запросы товара — 3 раза в день, остальные — раз в 4 часа днём. Сверху ${nG?nG+' главных, дальше ':''}по месту.`;
   if(S.ozkwD){const z=ozKwD(nm,sh);
-    return h+`<div class="card ozkw">${sw}${z.h}${allB}<div class="muted tnote">${nt} Последний замер за день, под ним время; зелёный — выше прошлого замера, красный — ниже. Места есть у ${z.nz} из ${z.n}; по всем запросам история копится с 3 декабря.</div></div>`}
+    return h+`<div class="card ozkw">${sw}${z.h}${ozSelBar(r,nm)}${allB}<div class="muted tnote">${nt} Последний замер за день, под ним время; зелёный — выше прошлого замера, красный — ниже. Места есть у ${z.nz} из ${z.n}; по всем запросам история копится с 3 декабря.</div></div>`}
   const tq=()=>typeof txkTag==='function';
-  h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>Запрос</th><th>Место</th><th>Замер</th></tr></thead><tbody>`
-    +sh.map(x=>{const m=x.m,t=String(m[1]||'');return `<tr><td>${x.g?'<b>'+esc(x.q)+'</b>':esc(x.q)}${tq()?ozTxk(nm,x.q):''}</td><td class="num"><b>${f0(m[0])}</b>${m[2]&&m[2]!==m[0]?`<small class="${m[2]>m[0]?'up':'dn'}"> ← ${f0(m[2])}</small>`:''}</td><td class="num muted">${esc(t.slice(3,5)+'.'+t.slice(0,2)+' '+t.slice(6,11))}</td></tr>`}).join('')
-    +`</tbody></table>${allB}<div class="muted tnote">${nt} «← N» — прошлый замер. Жирным — главные запросы товара.</div></div>`;
+  h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>${ozCkAll()}Запрос</th><th>Место</th><th>Замер</th></tr></thead><tbody>`
+    +sh.map(x=>{const m=x.m,t=String(m[1]||'');return `<tr${FR.selQ.has(x.q)?' class="sel"':''}><td>${ozCk(x.q)}${x.g?'<b>'+esc(x.q)+'</b>':esc(x.q)}${tq()?ozTxk(nm,x.q):''}</td><td class="num"><b>${f0(m[0])}</b>${m[2]&&m[2]!==m[0]?`<small class="${m[2]>m[0]?'up':'dn'}"> ← ${f0(m[2])}</small>`:''}</td><td class="num muted">${esc(t.slice(3,5)+'.'+t.slice(0,2)+' '+t.slice(6,11))}</td></tr>`}).join('')
+    +`</tbody></table>${ozSelBar(r,nm)}${allB}<div class="muted tnote">${nt} «← N» — прошлый замер. Жирным — главные запросы товара.</div></div>`;
   return h}
+
+/* 03.12 Андрей (кадры «Места товара в поиске» 40мм): «Такой же функционал чтобы можно копировать текст и прочее», «Что же кроме ставок все как в ВБ сделай» —
+   галочки у запросов (те же FR.selQ, что у ВБ «остальные запросы товара»), «выбрать все» в шапке, внизу панель как у ВБ: ✕ N · Скопировать · Текст
+   (есть ли запросы в названии/описании и «✍️ Вписать в описание»). Ставок по запросу у Озона нет; «Исключить» — у Озона нет минус-фраз по API (не делаем);
+   «Прожать места» — свой замер идёт раз в 4 ч (oz_mesta.py), по кнопке пока нет. Было — d_ozkw.js.bak_20261203_vb2 */
+let OZSH=[];
+function ozSelKey(r,nm){const key='oz'+r.id+'|'+nm;if(FR.key!==key){FR.key=key;FR.sel=new Set();FR.selQ=new Set();FR.all=false}}
+const ozCk=q=>`<label class="ck ozck"><input type="checkbox" data-frq="${esc(q)}"${FR.selQ.has(q)?' checked':''} aria-label="Выбрать"></label>`;
+const ozCkAll=()=>{const n=OZSH.length&&OZSH.every(q=>FR.selQ.has(q));return `<label class="ck ozck"><input type="checkbox" id="ozfrall"${n?' checked':''} aria-label="Выбрать все"></label>`};
+function ozSelBar(r,nm){const n=FR.selQ.size;if(!n)return '';
+  return `<div class="selbar"><button class="btn sm gray press num" type="button" data-act="frclr" aria-label="Снять выбор" title="Снять выбор">✕ ${n}</button><button class="btn sm gray press" type="button" data-act="frcopy" style="flex:none" title="Скопировать выбранные запросы">Скопировать</button><button class="btn sm gray press" type="button" data-act="frtxt" data-rk="${r.id}|${nm}" title="Есть ли выбранные запросы в названии и описании карточки">Текст · ${n}</button></div>`}
+document.addEventListener('change',e=>{const x=e.target;if(!x||x.id!=='ozfrall')return;if(x.checked)for(const q of OZSH)FR.selQ.add(q);else FR.selQ=new Set();redraw()});
 
 /* ───────── 01.12 VEDU п.8 (Маркетолог К): советник ставки Озона по товару в кампании «за клик» + прогноз «было → стало» ─────────
    Андрей 28.10: ДРР не выше 15% по панели (вся реклама / выручка продаж); отчёты рекламы считают от заказов — там держать ниже,
@@ -7414,9 +7429,16 @@ function ozSovProg(o,x){if(!o||o.k==='rano'||!(x>0))return null;const q=x/o.bid,
 function ozSovHtml(o,x){const p=ozSovProg(o,x);if(!p)return '';const r=(l,a,b)=>`<div class="ozsvr"><span>${l}</span><b class="num">${a}</b><i>→</i><b class="num">${b}</b></div>`;
   return `<div class="ozsvp">${r('цена клика ≈',rub2(p.cpc0),rub2(p.cpc1))}${r('ДРР кампании ≈',f1(p.drr0)+'%',f1(p.drr1)+'%')}${p.c1!=null?r('кликов в день ≈',f0(p.c0),f0(p.c1)):r('расход в день ≈',rub(p.s0),rub(p.s1))}
     <div class="muted" style="font-size:12px;margin-top:4px">${p.c1!=null?'Бюджет недели тот же — денег уйдёт столько же, кликов меньше.':'При тех же кликах. Сколько кликов добавит ставка, заранее не скажу — смотрим через 3 дня.'} Даже если Озон спишет всю ставку, ДРР не выше <b class="num">${f1(p.max1)}%</b>.</div></div>`}
+/* 03.12 Андрей (кадр совета 40мм Поиск+рек: «потолок 3 ₽», «ниже 6 ₽ Озон не примет», «у конкурентов 43 ₽ — ДРР 83,5%»): «Странные данные».
+   Потолок ниже минимума Озона — прямо так и пишем (ставкой цель не взять); ставка конкурентов — одной строкой, без ДРР-фантазии на чужой ставке. Было — .bak_20261203_vb2 */
+function ozSovPot(o){const mn=o.mn||0,cb=o.cb;
+  const p=mn&&o.pot<mn?` Для цели ${f1(o.cel)}% клик должен стоить не больше ${rub2(Math.max(o.pot,0))}, а меньше ${rub2(mn)} Озон не берёт — ставкой цель не взять, только ростом клик→заказ (карточка, цена).`
+    :` Потолок ставки — ${rub2(o.pot)}: при нём ДРР уложится в цель, даже если Озон спишет всю ставку.`;
+  const c=cb?(cb>o.bid*2?` Ставка конкурентов около ${rub2(cb)} — нам невыгодна: клик→заказ у нас ${f1(100*o.cr)}%.`:` Ставка конкурентов около ${rub2(cb)}.`):'';
+  return p+c}
 function ozSovBlock(o){if(!o)return '';
   const cls=o.k==='nizh'||o.k==='min'?'bad':o.k==='vverh'?'good':'muted';
-  const base=o.k==='rano'?'':`<div class="muted" style="font-size:12px;margin-top:4px">За ${o.n} дн.: ${f0(o.a.c)} кликов → ${f0(o.a.o)} заказов (клик→заказ ${f1(100*o.cr)}%), цена клика ${rub2(o.cpc)} (${f0(100*o.kf)}% ставки), ДРР ${f1(o.drr)}%. Цель от заказов ${f1(o.cel)}% = ${f1(o.celP)}% по панели${o.vyk?' × выкуп '+f0(100*o.vyk)+'%':''}. Потолок ставки — ${rub2(o.pot)}: при нём ДРР уложится в цель, даже если Озон спишет всю ставку.${o.cb?' У конкурентов около '+rub2(o.cb)+(o.cb>o.bid?' — при такой ставке ДРР ≈ '+f1(o.drr*o.cb/o.bid)+'%':'')+'.':''}</div>`;
+  const base=o.k==='rano'?'':`<div class="muted" style="font-size:12px;margin-top:4px">За ${o.n} дн.: ${f0(o.a.c)} кликов → ${f0(o.a.o)} заказов (клик→заказ ${f1(100*o.cr)}%), цена клика ${rub2(o.cpc)} (${f0(100*o.kf)}% ставки), ДРР ${f1(o.drr)}%. Цель от заказов ${f1(o.cel)}% = ${f1(o.celP)}% по панели${o.vyk?' × выкуп '+f0(100*o.vyk)+'%':''}. ${ozSovPot(o)}</div>`;
   return `<div class="ozsv"><div><small class="muted">Совет по ставке</small> <b class="${cls}">${o.t}</b></div><div style="font-size:13px;margin-top:2px">${o.why}</div>${base}</div>`}
 /* плитка в управлении кампанией (рядом со «Ставкой») */
 function ozSovTil(r,nm,til){const o=ozSov(r,nm);if(!o)return '';const ar=o.k==='nizh'?'↓ ':o.k==='vverh'?'↑ ':'';
