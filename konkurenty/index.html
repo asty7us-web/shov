@@ -541,7 +541,7 @@ main{max-width:1240px;margin:0 auto;padding:6px 14px calc(96px + env(safe-area-i
 .rk:first-of-type{border-top:0}
 .rk>i{width:8px;height:8px;border-radius:50%;background:var(--ink3)}.rk.on>i{background:var(--good)}
 .rk b{font-size:13.5px;font-weight:650}.rk small{grid-column:2/4;font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-3px}
-.rk .vl{font-size:14px;font-weight:700;text-align:right}.rk:not(.on){opacity:.6}
+.rk .vl{font-size:14px;font-weight:700;text-align:right}a.rk{color:inherit;text-decoration:none;cursor:pointer}.rk .rkar{font-style:normal;color:var(--acc);margin-left:5px;font-weight:700}.rk:not(.on){opacity:.6}
 .vt2{display:flex;padding:2px;border-radius:9px;background:var(--fill)}
 .vt2 button{padding:4px 10px;border-radius:7px;font-size:12px;font-weight:600;color:var(--ink2)}
 .vt2 button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -1614,10 +1614,15 @@ const adCell=(v,c,p)=>{const x=adParts(c&&c.sku&&p?snapRow(p,c.sku):null);
   return `<span class="rkv" title="${esc(x.kinds.map(k=>KTIP[k]||k).join('; '))}">${x.cpc?N1.format(x.cpc)+' ₽':'—'}<small>${esc(x.kinds.join(' '))}</small></span>`};
 /* наши РК по товару — все сразу: за клик (₽ на товар) и за заказ (% от цены); снимок кабинета раз в 30 мин */
 const tys=b=>b?NF.format(Math.round(b/100)/10)+' тыс/нед':'без лимита';
+/* 03.12 Андрей «только для меня и по Озону и по ВБ в рекламу прыг»: строка кампании открывает её лист в «Рекламе» (адрес #sh=rk-<номер>-<товар>, e_sheets.shOpen).
+   Только там, где «Реклама» открыта с управлением (rek.upr в памяти браузера — это телефон и компьютер Андрея); у остальных строка как была */
+const REKUPR=(()=>{try{return !!localStorage.getItem('rek.upr')}catch(e){return false}})();
+const rkTag=(r,sku,cls)=>REKUPR&&r.id?[`<a class="${cls} rkgo press" href="../reklama/#sh=rk-${encodeURIComponent(r.id)}-${encodeURIComponent(sku)}&kb=${OZ?'oz':'kab1'}&tb=tov" title="Открыть кампанию в «Рекламе»">`,'</a>']:[`<div class="${cls}">`,'</div>'];
+const rkGo=r=>REKUPR&&r.id?'<em class="rkar">↗</em>':'';
 function ourRk(p){
   const rk=p.rk||[],me=snapRow(p,p.sku),on=rk.filter(r=>r.on).length;
-  const rows=rk.map(r=>`<div class="rk${r.on?' on':''}"><i></i><b>${r.k==='клик'?'За клик'+(r.m?' · '+esc(r.m):''):r.k==='заказ'?'За заказ · выбранные товары':'За заказ · весь ассортимент'}</b><span class="vl num">${ok(r.bid)?(r.k==='клик'?N1.format(r.bid)+' ₽':NF.format(r.bid)+'%'):''}</span>
-    <small>${r.on?'идёт':'выключена'}${r.k==='клик'?' · '+tys(r.b):''}${r.t&&r.k==='клик'?' · '+esc(r.t.replace(/^Оплата за клик /,'')):''}</small></div>`).join('');
+  const rows=rk.map(r=>{const [a0,a1]=rkTag(r,p.sku,'rk'+(r.on?' on':''));return `${a0}<i></i><b>${r.k==='клик'?'За клик'+(r.m?' · '+esc(r.m):''):r.k==='заказ'?'За заказ · выбранные товары':'За заказ · весь ассортимент'}${rkGo(r)}</b><span class="vl num">${ok(r.bid)?(r.k==='клик'?N1.format(r.bid)+' ₽':NF.format(r.bid)+'%'):''}</span>
+    <small>${r.on?'идёт':'выключена'}${r.k==='клик'?' · '+tys(r.b):''}${r.t&&r.k==='клик'?' · '+esc(r.t.replace(/^Оплата за клик /,'')):''}</small>${a1}`}).join('');
   return `<div class="card mc reveal" data-f="rk"><h3>Наша реклама по товару<em>${rk.length?on+' из '+rk.length+' '+plur(rk.length,'идёт','идут','идут'):''}</em></h3>
    <div class="verdict mut">${me?'В выдаче сейчас: '+esc(adTxt(me)):'В выдаче по главному ключу нас не видно'}</div>
    ${rows||'<div class="mut" style="font-size:13px;padding:4px 0 6px">Кампаний с этим товаром нет.</div>'}</div>`;
@@ -2226,8 +2231,8 @@ function cenyBlock(p){
 /* наша реклама по товару на ВБ (12.11 вечер): кампании Каб 1 из кабинета — идёт или на паузе, за показы или за клики, ставка, расход за 7 дней, остаток бюджета */
 function ourRkWb(p){
   if(!Array.isArray(p.rk))return '';const rk=p.rk,o=p.our||{},on=rk.filter(r=>r.on).length;
-  const rows=rk.map(r=>`<div class="rk${r.on?' on':''}"><i></i><b>${esc(r.t||'Кампания')}</b><span class="vl num">${ok(r.bid)?N1.format(r.bid)+' ₽':''}</span>
-    <small>${r.on?'идёт':'на паузе'}${r.pay?' · '+esc(r.pay):''}${r.pl?' · '+esc(r.pl):''}${ok(r.s7)&&r.s7>0?' · за 7 дн '+fr(r.s7):''}${r.on&&ok(r.bud)?' · остаток бюджета '+fr(r.bud):''}</small></div>`).join('');
+  const rows=rk.map(r=>{const [a0,a1]=rkTag(r,p.sku,'rk'+(r.on?' on':''));return `${a0}<i></i><b>${esc(r.t||'Кампания')}${rkGo(r)}</b><span class="vl num">${ok(r.bid)?N1.format(r.bid)+' ₽':''}</span>
+    <small>${r.on?'идёт':'на паузе'}${r.pay?' · '+esc(r.pay):''}${r.pl?' · '+esc(r.pl):''}${ok(r.s7)&&r.s7>0?' · за 7 дн '+fr(r.s7):''}${r.on&&ok(r.bud)?' · остаток бюджета '+fr(r.bud):''}</small>${a1}`}).join('');
   return `<div class="card mc reveal" data-f="rk"><h3>Наша реклама по товару<em>${rk.length?on+' из '+rk.length+' '+plur(on,'идёт','идут','идут'):''}</em></h3>
    <div class="verdict">${ok(o.drr)?`<span class="${o.drr<=15?'up':o.drr<=25?'mut':'dn'}">Доля рекламы от заказов за 7 дней: ${fp(o.drr)}</span>${ok(o.ad_day)&&o.ad_day>0?' · '+fr(o.ad_day)+' в день':''}`:`<span class="mut">${on?'Реклама идёт, заказов за 7 дней нет — доля не считается':'За 7 дней расхода на рекламу нет'}</span>`}</div>
    ${rows||'<div class="mut" style="font-size:13px;padding:4px 0 6px">Кампаний с этим товаром нет.</div>'}
