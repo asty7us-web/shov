@@ -876,6 +876,20 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .vgic{display:flex;align-items:center;justify-content:center;font:800 22px var(--fd);color:var(--ink2);background:var(--fill)!important}
 .vgdn li small .bad{font-weight:600}
 
+/* 04.12 свой бустер CTR (d_ab.js abBst) */
+.abbst{background:var(--card);border-radius:var(--r);box-shadow:var(--sh1);padding:10px 12px;margin:6px 0 4px}
+.abbst>summary{display:flex;align-items:baseline;gap:10px;cursor:pointer;list-style:none;font-size:15px}
+.abbst>summary::-webkit-details-marker{display:none}
+.abbst>summary .muted{font-size:13px}
+.abbr{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:.5px solid var(--line)}
+.abbr:first-of-type{margin-top:8px}
+.abbr .tph{flex:none;width:42px;height:56px;border-radius:9px}
+.abbm{flex:1;min-width:0;display:grid;gap:2px}.abbm small{font-size:12.5px;line-height:1.3}
+.abbst .abbr .abbtn{flex:none;width:auto;min-width:72px;height:38px;margin:0;padding:0 16px;border-radius:12px;font-size:15px}
+.abbn{font-size:12px;line-height:1.35;margin-top:8px}
+.abav{display:flex;gap:10px;align-items:flex-start;margin:10px 2px;cursor:pointer}.abav input{width:22px;height:22px;flex:none;margin-top:1px}
+.abav span{display:grid;gap:2px}.abav small{font-size:12.5px;color:var(--ink2)}
+
 /* 18.11 «Когда работает реклама» (d_chasy.js): вывод фразой и таблица по частям дня */
 .chv{font-size:15px;line-height:1.4;margin:2px 4px 10px;color:var(--ink)}
 .chv b.good,.chq .pr.good{color:var(--good)}.chv b.bad,.chq .pr.bad{color:var(--bad)}
@@ -2747,7 +2761,7 @@ const foto=t=>{const u=t?(t.foto||fotoNm(t.nm)):'';return u?` style="background-
    «нет данных» — только если отчёт ВБ не прочитался */
 const ost1=(l,v)=>`<span class="pill num${v==null?'':v>0?'':' b'}">${l}: ${v==null?'нет данных':f0(v)+' шт'}</span>`;
 const fboR=t=>t?(t.ff??t.fbo):null;   // 27.11 Андрей: ФБО факт — можно заказать на витрине
-const ostPills=t=>{if(!t)return '';const h=(t.ff!=null&&t.ff<(t.fbo||0))?`<span class="pill num${t.ff>0?'':' b'}" title="на складах ВБ / можно заказать">FBO ${f0(t.fbo)}/${f0(t.ff)}</span>`:ost1('FBO',t.fbo);   /* 27.11 Андрей: «через палку FBO 12/2» — склады ВБ / можно заказать; вторая цифра только когда заказать можно меньше, чем в отчёте */return h+ost1('FBS',t.fbs);};
+const ostPills=t=>{if(!t)return '';const h=(t.ff!=null&&t.ff<(t.fbo||0))?`<span class="pill num${t.ff>0?'':' b'}" title="на складах ВБ / можно заказать">FBO ${f0(t.fbo)}/${f0(t.ff)}</span>`:(isOz()&&t.fk!=null&&t.fbo>0?`<span class="pill num${t.fk<4?' b':''}" title="на складах Озона · регионов с остатком">FBO: ${f0(t.fbo)} шт · ${t.fk} рег.</span>`:ost1('FBO',t.fbo));   /* 04.12 Озон: сколько регионов (кластеров) с остатком — меньше 4 красным (правило Андрея «отключаем до 4 кластеров») */   /* 27.11 Андрей: «через палку FBO 12/2» — склады ВБ / можно заказать; вторая цифра только когда заказать можно меньше, чем в отчёте */return h+ost1('FBS',t.fbs);};
 /* 15.11 Андрей «цену поменял, пуш говорит прошло, а тут не участвуем»: участие в акциях кабинет перечитывается со сбором (раз в 30 мин),
    поэтому после входа ценой с сайта до перечитки строка акции пишет «вход HH:MM · ждём ВБ», а не «не участвуем» */
 const akZhd=(nm,x)=>{if(x.uch||!K||!K.lk_at)return null;const z=(D.ist||[]).find(i=>i.kab===S.kab&&i.nm==nm&&i.t>K.lk_at&&String(i.chto||'').indexOf('вход в акцию «'+String(x.name||'').slice(0,50)+'»')>=0);return z?z.t.slice(11,16):null};
@@ -4110,13 +4124,18 @@ function openProd(nm,ctx){if(!TOV[nm])return;const i=ctx?ctx.indexOf(+nm):-1;
 /* 14.11 Андрей: «кнопку открывается или просто блок… гистограмма 2 недели остатки на фбо динамика и фбс также, может лучше ниже блок открыв» —
    нажатие на остатки в листе товара раскрывает под ними две гистограммы за 14 дней: склады ВБ и свой склад (отчёт ВБ «История остатков по дням»;
    сегодня — свежий остаток, как в плашках) */
-function ostHist(t){const od=K.oh_d||[],ix=[],at={};od.forEach((d,k)=>{const i=D.days.indexOf(d);if(i>=0){ix.push(i);at[i]=k}});if(!ix.length)return '';
+/* 04.12 Андрей (Озон, кадр шапки Теплоленты 60мм): «как на ВБ сделай шапку… чтобы раскрывались остатки» — у Озона то же раскрытие: гистограммы
+   «Склады Озона» / «Свой склад» (снимок остатка по дням копит oz_sbor в ost_day с 02.12) и ниже ФБО по регионам Озона (t.fkl, к продаже) */
+function ostHist(t){const od=K.oh_d||[],ix=[],at={};od.forEach((d,k)=>{const i=D.days.indexOf(d);if(i>=0){ix.push(i);at[i]=k}});
+  const oz=isOz(),SK=oz?'Склады Озона':'Склады ВБ',kl=oz&&t.fkl&&t.fkl.length?`<div class="hrw"><h3>Склады Озона по регионам</h3><span class="muted num" style="font-size:12.5px">${t.fkl.length} рег. · ${f0(t.fkl.reduce((x,z)=>x+z[1],0))} шт к продаже</span></div>`
+    +`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px">${t.fkl.map(z=>`<span class="pill num">${esc(z[0])}: ${f0(z[1])} шт</span>`).join('')}</div>`:'';
+  if(!ix.length)return kl?`<div class="osh">${kl}</div>`:'';
   const v=(j,cur)=>i=>{const k=at[i];if(i===T&&cur!=null)return cur;return k==null?null:t.oh[j][k]};
   const one=(j,ttl,cur,col)=>{const f=v(j,cur),fs=ix.map(f).filter(x=>x!=null),a=fs[0],b=fs[fs.length-1],dd=b-a;
-    return `<div class="hrw"><h3>${ttl}, шт</h3><span class="muted num" style="font-size:12.5px">${fs.length?`сейчас ${f0(b)} · за 2 недели ${dd>0?'▲ +'+f0(dd):dd<0?'▼ '+f0(dd):'без изменений'}`:''}</span></div><div class="sal1">`
+    return `<div class="hrw"><h3>${ttl}, шт</h3><span class="muted num" style="font-size:12.5px">${fs.length?`сейчас ${f0(b)} · за ${ix.length>=14?'2 недели':ix.length+' дн.'} ${dd>0?'▲ +'+f0(dd):dd<0?'▼ '+f0(dd):'без изменений'}`:''}</span></div><div class="sal1">`
       +chart({ix,h:96,val:f,col:i=>f(i)?col:'var(--bad,#e5484d)',top:i=>{const x=f(i);return x==null?'':x>=1e4?(x/1e3).toFixed(0)+'к':x>=1e3?(x/1e3).toFixed(1).replace('.0','')+'к':x},
-        read:i=>`<b>${dlab(i)}${i===T?' (сейчас)':''}</b> · ${ttl==='Склады ВБ'?'склады ВБ':'свой склад'}: <b>${f0(f(i)||0)} шт</b>`})+'</div>'};
-  return `<div class="osh">${one(0,'Склады ВБ',t.fbo,'var(--acc)')}${one(1,'Свой склад',t.fbs,'var(--acc2,var(--acc))')}</div>`}
+        read:i=>`<b>${dlab(i)}${i===T?' (сейчас)':''}</b> · ${ttl===SK?SK.toLowerCase():'свой склад'}: <b>${f0(f(i)||0)} шт</b>`})+'</div>'};
+  return `<div class="osh">${one(0,SK,t.fbo,'var(--acc)')}${one(1,'Свой склад',t.fbs,'var(--acc2,var(--acc))')}${oz&&ix.length<14?`<div class="muted tnote">У Озона истории остатков нет — копим сами с 02.12, дней пока ${ix.length}.</div>`:''}${kl}</div>`}
 /* 18.11 Андрей (кадр листа товара, обвёл «Продажи по дням» и «По дням: ДРР и заказы»): «пусть свёрнуты и будут каждый с раскрытием» — каждый график открывается своей строкой;
    открыто / закрыто помним до перезагрузки страницы (при смене периода и товара не схлопывается) */
 let PGF={};
@@ -4152,7 +4171,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — из тела убраны большое фото с ценой (div.prh), кнопка «Товар на ВБ» (div.wbln) и плашки остатков: они в шапке. Нижняя цена автоакций, блокировка снижения и «со складов ВБ» остаются здесь */
   const metaRest=(t.am&&(t.am[0]||t.am[1])?`<span class="pill num">${t.am[0]?'нижняя цена автоакций '+f0(t.am[0])+' ₽'+(t.am[2]?' до '+dm(t.am[2]):''):''}${t.am[1]?(t.am[0]?' · ':'')+'снижение цены в автоакциях заблокировано':''}</span>`:'')+(a.oq&&a.wb?`<span class="pill num">со складов ВБ ${pc(100*a.wb/a.oq)} заказов</span>`:'');
   let h=perSeg()+(metaRest?`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px">${metaRest}</div>`:'');
-  if(t.oh&&S.ostOpen)h+=ostHist(t);
+  if((t.oh||t.fkl)&&S.ostOpen)h+=ostHist(t);
   if(ostNet(t)&&W.length)h+='<div class="note b">'+(fboR(t)===0&&t.fbo>0?`На складах ВБ по отчёту ${f0(t.fbo)} шт, но заказать нельзя ни одной, а реклама идёт.`:'Товара нет ни на складах '+MPN()+', ни на своём складе, а реклама идёт.')+'</div>';
   h+=panBlock(t,a);   // 14.11 23:08 Андрей: «по панели надо видеть сверху ситуацию, необязательно сразу 3 периода» — сразу под ценой и остатками, один период
   h+='AKROW';   /* 24.11 Андрей (кадр листа товара Сетка20х20_10м): «в таких разделах тоже надо работу с акциями блок» — как в листе кампании, свёрнутой строкой «Акции» под «Показателями» (они по-прежнему выше акций); блок «Акции ВБ» снизу переехал сюда */
@@ -4223,7 +4242,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — обёртка span.rkphw, фото span.shph без data-nm2 (мы уже в товаре), под ним кнопка цены и «у покуп.» как в шапке кампании. В подсказке кнопки цены — до скидки и наша скидка */
   const ph=`<span class="rkphw"><span class="shph"><span class="ph"${foto(t)}></span></span>${t.pr&&t.pr.f?(isOz()?ozPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:''})()}${otzHead(t)}</span>`;
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — под названием span.rkchips: остатки с кнопкой osbt rkos, артикул, номер, «Товар ↗». Подзаголовок «N из M · листайте вбок · предмет · № · кабинет» убран. Кнопок кампании (Название, ✎, ⟳, РК ↗) нет */
-  const prodHead=`<span class="rkchips">${t.oh?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)}<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>${tovLnk(nm)+konkLnk(nm)}</span>`;
+  const prodHead=`<span class="rkchips">${(t.oh||t.fkl)?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)}<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>${tovLnk(nm)+konkLnk(nm)}</span>`;
   return {ph,t:esc(t.art)+`<span class="tti"><button type="button" class="tti1 press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул" aria-label="Скопировать артикул"></button></span>`,s:prodHead,h}}   // 24.11: копия артикула — значком сразу после названия, как ✎ ⧉ у кампании   // 14.11 (четвёртый заход): фото и в шапке — «Всегда картинка должна быть»
 /* кампании в листе товара (14.11 Андрей 08:10: «пусть рк будет выше в товаре и заметнее»): работающие — сразу под главными цифрами, заголовок крупный,
    с числом; строки рисует rkRow (e_sheets.js). Сводка «все работающие вместе» — только когда она отличается от главных цифр над ней (часть трат за период
@@ -4441,7 +4460,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   /* 24.11 Андрей «где пропало, что за рк, какие зоны показа сверху» (17.11 их унесли под строку «Сегодня», она ушла вниз за «Управлением» и плитками): вид и места показа — сразу под периодом */
   h+=`<div class="rktyp"><span class="pill wb">${rkType(r)}</span><span class="pill">${rkZone(r)}</span></div>`;
   /* 17.11 Андрей «куда делась кнопочка по ФБС, был динамику» — плашки FBO/FBS в шапке листа кампании тоже открывают «остатки по дням», как в листе товара */
-  if(t&&t.oh&&S.ostOpen)h+=ostHist(t);
+  if(t&&(t.oh||t.fkl)&&S.ostOpen)h+=ostHist(t);
   /* 14.11 Андрей: «открыть товар не надо отдельно банер просто значек должен быть у рк и по нему попадаеш в товар», «переход из рекла комап в товар в сервисе
      не на вб надо кнопку рядом» — голубой полосы «Товар кампании … Открыть товар» больше нет: фото товара стоит первым в листе (нажатие — лист товара),
      и такая же кнопка с фото «Товар здесь» — в ряду ссылок рядом с кабинетом ВБ и карточкой на ВБ. Состояние, ставка и бюджет — в блоке управления ниже */
@@ -4537,7 +4556,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
     :`<span class="shph"><span class="ph"${foto({nm})}></span></span>`;
   /* 15.11 Андрей «несуразно получилось, картинка уменьшилась, писанины больше, сделай читабельно чётко»: одна короткая серая строка + плашки одной строкой (мелкие), фото крупнее */
   /* 15.11 Андрей «писанина лишняя» (обвёл «2 из 2 · листайте вбок · № … · с … · запуск …»): в шапке кампании только плашки */
-  const rkHead=`<span class="rkchips">${t?(t.oh?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)):''}${t?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул">⧉ ${esc(t.art)}</button>`:''}${isOz()?'':`<button type="button" class="pill rkcp press${UPR?'':' nolk'}" id="rkrefb" data-act="rkref" data-rk="${id}|${nm}"${RKREF===r.id?' disabled':''} title="Перечитать кампанию из ВБ">${RKREF===r.id?'<span class="sp"></span>Перечитываю…':'⟳ '+(r.ref?esc(r.ref):'Обновить')}</button>`}<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>${isOz()?`<a class="pill rklk press" href="https://seller.ozon.ru/app/advertisement/product/${r.oz&&r.oz.k==='sel'?'cpo/selected':r.oz&&r.oz.k==='all'?'cpo/all':'cpc/'+id}" target="_blank" rel="noopener" title="Кампания в кабинете Озона">${OZL}РК ↗</a>`:`<a class="pill rklk press" href="https://cmp.wildberries.ru/campaigns/edit/${id}" target="_blank" rel="noopener"><b class="rkw" aria-hidden="true"></b>РК ↗</a>`}${t?tovLnk(nm)+konkLnk(nm):''}</span>`;
+  const rkHead=`<span class="rkchips">${t?((t.oh||t.fkl)?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)):''}${t?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул">⧉ ${esc(t.art)}</button>`:''}${isOz()?'':`<button type="button" class="pill rkcp press${UPR?'':' nolk'}" id="rkrefb" data-act="rkref" data-rk="${id}|${nm}"${RKREF===r.id?' disabled':''} title="Перечитать кампанию из ВБ">${RKREF===r.id?'<span class="sp"></span>Перечитываю…':'⟳ '+(r.ref?esc(r.ref):'Обновить')}</button>`}<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>${isOz()?`<a class="pill rklk press" href="https://seller.ozon.ru/app/advertisement/product/${r.oz&&r.oz.k==='sel'?'cpo/selected':r.oz&&r.oz.k==='all'?'cpo/all':'cpc/'+id}" target="_blank" rel="noopener" title="Кампания в кабинете Озона">${OZL}РК ↗</a>`:`<a class="pill rklk press" href="https://cmp.wildberries.ru/campaigns/edit/${id}" target="_blank" rel="noopener"><b class="rkw" aria-hidden="true"></b>РК ↗</a>`}${t?tovLnk(nm)+konkLnk(nm):''}</span>`;
   /* 24.11 Андрей (кадр, стрелки от «✎» и «⧉ Название» к концу названия): «перенеси сразу после названия рк карандашик и копия, только значки, слова не надо, сократим бороду» */
   return {ph,t:esc(r.name)+`<span class="tti">${isOz()?'':`<button type="button" class="tti1 press${UPR?'':' nolk'}" data-act="rename" data-rk="${id}|${nm}" title="Переименовать кампанию" aria-label="Переименовать кампанию"></button>`}<button type="button" class="tti1 press" data-act="rkcopy" data-rk="${id}|${nm}" title="Скопировать название кампании" aria-label="Скопировать название кампании"></button></span>`,s:rkHead+(r.nov?'<span class="pill a nov rknov rknovp">новая · цифры через ~30 мин</span>':''),h,
     after:()=>{if(!isOz()&&!KL&&(srch||zon))loadKl().then(()=>{const x=$('#rkkw');if(x)x.innerHTML=frBlock(id,nm);const z=$('#rkzon');if(z)z.innerHTML=zonBlock(id,nm)}).catch(()=>{})}}}
@@ -5239,10 +5258,18 @@ function abConfH(x,big){const c=x.conf,L=abVar(x,x.leader);
 /* ── раздел ── */
 function vAb(){const L=abList(),oth=abAll().length-L.length;
   let h=`<button class="btn abnew press" type="button" data-act="abnew"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Новый тест</button>`;
+  h+=abBst();   // 04.12 свой бустер CTR (buster.py)
   if(!L.length)return h+`<div class="empty abempty"><b>Тестов пока нет</b>Нажмите «Новый тест». Главное фото: сервис по очереди ставит фото главным в поисковой кампании и считает, какое чаще открывают. Воронка: две галереи карточки по суткам — где чаще кладут в корзину и заказывают.${oth?`<br><br>В другом кабинете тестов: ${oth}.`:''}</div>`;
   const G=[['Нужно решение',L.filter(x=>x.status==='done'||x.status==='error')],['Идут',L.filter(abLive)],['Завершённые за 30 дней',L.filter(x=>x.status==='stopped'||x.status==='win')]];
   for(const [t,a] of G)if(a.length)h+=`<div class="abgh">${t} · ${a.length}</div><div class="abgr">`+a.sort((p,q)=>(q.started||0)-(p.started||0)).map(x=>abIsV(x)?abvCard(x):abCard(x)).join('')+'</div>';
   if(oth)h+=`<div class="muted abkab">В другом кабинете тестов: ${oth}</div>`;
+  return h}
+/* 04.12 свой бустер CTR главного фото (buster.py, BUSTER.md; Андрей 03.12 «где он… бустер в разделе, управлять — реклама Озон, ВБ»):
+   кто отстаёт по CTR (сигнал считает сбор) → «Тест» открывает тот же мастер с включённым «автоматом бустера» */
+function abBst(){const B=isOz()?D.bsto:D.buster;if(!B)return '';const L=(B.tov||[]).filter(z=>(z.kab||'')===S.kab&&TOV[z.nm]),ok=B.ok||{},n=L.filter(z=>!z.test).length;
+  let h=`<details class="abbst"${n?' open':''}><summary><b>🚀 Бустер</b><span class="muted">${L.length?'отстают по CTR: '+L.length:'отстающих по CTR нет'}</span></summary>`;
+  h+=L.map(z=>{const t=TOV[z.nm];return `<div class="abbr"><i class="tph"${foto(t)}></i><div class="abbm"><b>${esc(t.art)}</b>${(z.prich||[]).map(p=>`<small>${esc(p)}</small>`).join('')}${z.ctr7!=null?`<small class="muted">CTR рекламы ${pc(z.ctr7)} ← было ${pc(z.ctrp)} · ${abKs(z.v7)} пок. за 7 дн</small>`:''}</div>${z.test?'<span class="pill">тест идёт</span>':`<button class="btn press abbtn" type="button" data-act="abbst" data-n="${z.nm}">Тест</button>`}</div>`}).join('');
+  h+=`<div class="muted abbn">Сигнал: CTR рекламы за 7 дней упал на 15% и больше к 14 дням до них при тех же показах${isOz()?'':', или CTR карточки ниже середины конкурентов из «Сравнения карточек»'}. Тест бустера сам снимает явно слабое фото и ставит победителя при уверенности от 95%. В тест — только одобренные фото${ok.vsego?' (одобрено '+ok.da+' из '+ok.vsego+')':''}.</div></details>`;
   return h}
 /* 02.12 Маркетолог К — карточка теста Озона без открытия (Андрей 01.12: «первый победитель… чтобы не приходилось открывать, что там важно —
    срок + лимит по показам, CTR у каждого, телефон идеально подстроен»): вместо «прошлый тест (до сайта) / мерило» — срок и смена фото,
@@ -5255,7 +5282,7 @@ function abOzCard(x,st,pr){const W=abVar(x,x.winner),L=abVar(x,x.leader),c=x.con
   const ok=top&&(W||(c!=null&&c>=.95));
   const pl=x.status==='done'?'все фото набрали дни — выберите победителя':abLive(x)?f0(pr.got)+' из '+f0(pr.need)+' дней'+(pr.left?' · осталось '+pr.left:''):'';
   let h=`<button class="abc abcoz press" type="button" data-act="abopen" data-t="${esc(x.id)}"><div class="abm">
-    <div class="abt"><b>${abArt(x)}</b><span class="pill abs ${st[1]}">${st[0]}</span></div>
+    <div class="abt"><b>${abArt(x)}${x.set&&x.set.avto?' 🚀':''}</b><span class="pill abs ${st[1]}">${st[0]}</span></div>
     <small class="abpl absrok">${esc(srok)}</small><div class="abvz">`;
   V.forEach((v,i)=>{const k=abCtr(v),f=i===0&&top&&v.id===top.id;
     h+=`<div class="abvzi${f?(ok?' top g':' top'):''}${v.excl?' x':''}"><i${abBg(v.img)}></i><b>${esc(v.label||v.id)} ${k!=null?pc(k):'—'}</b><small>${v.excl?'снят':abKs(v.v)+' пок.'}</small></div>`});
@@ -5275,7 +5302,7 @@ function abCard(x){const st=AB_ST[x.status]||[x.status||'—',''],pr=abProg(x),L
   else line='<div class="ablead muted">Лидера пока нет — мало показов</div>';
   const pl=x.status==='done'?(pr.dn?'все фото набрали дни':'все фото набрали показы')+' — выберите победителя':f0(pr.got)+' из '+f0(pr.need)+(pr.dn?' дней':' показов')+(pr.left?' · осталось '+pr.left:'');
   return `<button class="abc press" type="button" data-act="abopen" data-t="${esc(x.id)}"><i class="abph"${abBg(abImg(x))}></i><div class="abm">
-    <div class="abt"><b>${abArt(x)}</b><span class="pill abs ${st[1]}">${st[0]}</span></div>
+    <div class="abt"><b>${abArt(x)}${x.set&&x.set.avto?' 🚀':''}</b><span class="pill abs ${st[1]}">${st[0]}</span></div>
     ${abName(x)?`<small>${abName(x)}</small>`:''}${rk?`<small>${abOz(x)?'':'РК: '}${esc(rk)}</small>`:''}
     ${abLive(x)||x.status==='done'?`<div class="abbar"><i style="width:${Math.round(100*pr.p)}%"></i></div><small class="abpl">${pl}</small>`:''}
     ${x.wait?'<div class="abwait"><span class="sp"></span>ставлю фото в карточку… до нескольких минут</div>':''}${line}${x.status==='error'?`<div class="aberr">${esc(x.err||'Сбой — тест остановлен, исходное фото возвращено')}</div>`:''}</div></button>`}
@@ -5403,13 +5430,13 @@ function abW3(){const t=TOV[ABW.nm]||{},r=((ABW.f||{}).rk||[]).find(z=>+z.cid===
     return {t:'Новый тест',s:'шаг 3 из 3 · запуск',h:abSteps(3)+`<div class="abtv"><i class="tph"${foto(t)}></i><div><b>${esc(t.art||'')}</b><small>${esc(r.name||'')}</small></div></div>`+abStrip()
       +`<div class="note">${n} фото по очереди, по суткам: каждый день в 00:10 МСК главным встаёт следующее (A B C, потом C B A — так неделя не перекосит). Сегодня главное — исходное. Каждому фото — <b id="abs3">${N}</b> дн., всего около <b id="abs4">${n*N}</b> дн.${pv?' Реклама товара сейчас даёт ~'+f0(pv)+' показов в день.':''}</div>`
       +`<label class="fld"><span>Дней на каждое фото</span><input class="inp" id="abd" type="number" inputmode="numeric" min="2" max="14" step="1" value="${N}"></label><div class="muted abdef">Меньше 3 дней — уверенности обычно не хватает: дни сильно отличаются друг от друга.</div>`
-      +'<div class="aberr" id="abserr" hidden></div><div class="abacts"><button class="btn press full abbig" type="button" data-act="abstart1">Запустить</button></div>'}}
+      +'<label class="abav"><input type="checkbox" id="abav"'+(ABW.avto?' checked':'')+'><span><b>🚀 Автомат бустера</b><small>явно слабое фото снимется само, победитель от 95% встанет главным сам</small></span></label>'+'<div class="aberr" id="abserr" hidden></div><div class="abacts"><button class="btn press full abbig" type="button" data-act="abstart1">Запустить</button></div>'}}
   return {t:'Новый тест',s:'шаг 3 из 3 · запуск',h:abSteps(3)+`<div class="abtv"><i class="tph"${foto(t)}></i><div><b>${esc(t.art||'')}</b><small>РК: ${esc(r.name||ABW.cid)}</small></div></div>`+abStrip()
     +`<div class="note">${n} ${abWord(n,'фото','фото','фото')} по кругу: каждые <b id="abs1">${f0(s.krug)}</b> показов или <b id="abs2">${s.minut}</b> мин главным встаёт следующее. Фото выбывает, когда наберёт <b id="abs3">${f0(s.pokazy)}</b> показов. Всего нужно около <b id="abs4">${f0(n*s.pokazy)}</b> показов.</div>`
     +`<details class="abdt abset"><summary>Настройки</summary><label class="fld"><span>Показов на каждое фото</span><input class="inp" id="abp" type="number" inputmode="numeric" min="1000" max="100000" step="500" value="${s.pokazy}"></label>
       <label class="fld"><span>Круг: смена фото после стольких показов</span><input class="inp" id="abk" type="number" inputmode="numeric" min="100" step="100" value="${s.krug}"></label>
       <label class="fld"><span>…или после стольких минут</span><input class="inp" id="abm" type="number" inputmode="numeric" min="10" max="240" step="5" value="${s.minut}"></label><div class="muted abdef">По умолчанию 10 000 / 1 000 / 50 мин — как в Марпле.</div></details>`
-    +'<div class="aberr" id="abserr" hidden></div><div class="abacts"><button class="btn press full abbig" type="button" data-act="abstart1">Запустить</button></div>'}}
+    +'<label class="abav"><input type="checkbox" id="abav"'+(ABW.avto?' checked':'')+'><span><b>🚀 Автомат бустера</b><small>явно слабое фото снимется само, победитель от 95% встанет главным сам</small></span></label>'+'<div class="aberr" id="abserr" hidden></div><div class="abacts"><button class="btn press full abbig" type="button" data-act="abstart1">Запустить</button></div>'}}
 /* показы рекламы товара в день — среднее за 7 прошлых дней по его кампаниям (подсказка в мастере Озона) */
 function abOzPok(t){let s=0;for(const id of (t&&t.rk)||[]){const e=RK[id]&&RK[id].nm&&RK[id].nm[t.nm],v=e&&e.d&&e.d.v;if(v)for(let i=Math.max(0,T-7);i<T;i++)s+=+v[i]||0}return Math.round(s/7)}
 function abReadSet(){const g=id=>{const e=$('#'+id);return e?Math.round(parseFloat(String(e.value).replace(/\s/g,'').replace(',','.'))):NaN};
@@ -5421,10 +5448,11 @@ function abReadSet(){const g=id=>{const e=$('#'+id);return e?Math.round(parseFlo
   ABW.set={pokazy:p,krug:k,minut:m};return ''}
 function abStart1(){if(!need())return;if(!ABW||!ABW.nm||!ABW.cid||!abNSel()){toast('Сначала выберите товар, кампанию и фото');return}
   const e=abReadSet(),eb=$('#abserr');if(e){if(eb){eb.textContent=e;eb.hidden=false}const d=$('#sbody details.abset');if(d)d.open=true;return}
+  {const av=$('#abav');ABW.avto=!!(av&&av.checked);if(ABW.avto)ABW.set.avto=1;else delete ABW.set.avto}   // 04.12 бустер
   const t=TOV[ABW.nm]||{},r=((ABW.f||{}).rk||[]).find(z=>+z.cid===+ABW.cid)||{},s=ABW.set,n=abNSel()+1,vars=abChosen().map(v=>v.src);
   const cmd={k:'abstart',kab:S.kab,nm:+ABW.nm,cid:+ABW.cid,name:String(t.tt||t.art||'').slice(0,80),set:Object.assign({},s),vars};
-  sheet(()=>({t:'Запустить А/Б-тест?',s:esc(t.art||''),h:`<div class="cmp abcmp"><div><small>Сейчас</small><b>главное — исходное фото, теста нет</b></div><div class="ar">→</div><div><small>Станет</small><b>${n} фото ${isOz()?'по суткам':'по кругу'}</b></div></div>`+abStrip()
-    +(isOz()?`<div class="note">Смена фото раз в сутки в 00:10 МСК, по ${f0(s.dni)} дн. на фото. Сегодня главное — исходное. Цену, ставки и акции тест не трогает. Главное фото навсегда меняете только вы — кнопкой «Поставить победителя».</div>`:`<div class="note">РК «${esc(r.name||ABW.cid)}». Смена каждые ${f0(s.krug)} показов или ${s.minut} мин, по ${f0(s.pokazy)} показов на фото. Лимит дня и график кампании действуют и во время теста: кампания на паузе — тест ждёт. Цену, ставки и акции тест не трогает.</div>`)
+  sheet(()=>({t:'Запустить А/Б-тест?',s:esc(t.art||''),h:`<div class="cmp abcmp"><div><small>Сейчас</small><b>главное — исходное фото, теста нет</b></div><div class="ar">→</div><div><small>Станет</small><b>${n} фото ${isOz()?'по суткам':'по кругу'}</b></div></div>`+abStrip()+(s.avto?'<div class="note">🚀 Автомат бустера включён: явно слабое фото снимется само, победитель от 95% встанет главным сам.</div>':'')
+    +(isOz()?`<div class="note">Смена фото раз в сутки в 00:10 МСК, по ${f0(s.dni)} дн. на фото. Сегодня главное — исходное. Цену, ставки и акции тест не трогает. ${s.avto?'Победителя от 95% поставит автомат бустера.':'Главное фото навсегда меняете только вы — кнопкой «Поставить победителя».'}</div>`:`<div class="note">РК «${esc(r.name||ABW.cid)}». Смена каждые ${f0(s.krug)} показов или ${s.minut} мин, по ${f0(s.pokazy)} показов на фото. Лимит дня и график кампании действуют и во время теста: кампания на паузе — тест ждёт. Цену, ставки и акции тест не трогает.</div>`)
     +RUNBOX('Запустить тест'),after:()=>{$('#okBtn').onclick=()=>run(cmd,r2=>{const x=r2&&r2.patch&&r2.patch.ab_test;ABW=null;closeAll();if(S.tab!=='ab')go('ab');else render(true);if(x)setTimeout(()=>abOpen(x.id),S.tab==='ab'?0:450)})}}),true)}
 /* фото с телефона: сжать, вложением в ntfy, sha256, команда abup */
 async function abShrink(file){if(file.type&&!/^image\//.test(file.type))throw new Error('Это не картинка — выберите фото');
@@ -5489,6 +5517,7 @@ function abAct(a,ds){const x=ds.t!=null?abGet(ds.t):null;
   else if(a==='absel'){if(!ABW)return;const k=ds.k,i=ABW.sel.indexOf(k),LIM=ABW.tip==='vor'?29:9;if(i>=0)ABW.sel.splice(i,1);else if(abNSel()>=LIM){toast('Не больше '+LIM+' фото');return}else ABW.sel.push(k);redraw()}
   else if(a==='abw3'){if(ABW&&ABW.cid&&abNSel())sheet(abW3)}
   else if(a==='abstart1')abStart1();
+  else if(a==='abbst'){if(need()){abNew();if(ABW){ABW.avto=1;abPick(+ds.n)}}}   // 04.12 бустер: мастер сразу с товаром и автоматом
   else if(!x)toast('Тест не найден — обновите данные');
   else if(a==='abref')abRef(x,document.querySelector('#sbody [data-act=abref]'));
   else if(!need())return;
@@ -6615,6 +6644,7 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
   D.ist=(D.ist||[]).filter(z=>z.kab!=='oz').concat(OZD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);
   /* 01.12 «А/Б» Озона: тесты из oz.enc.json (oz_ab.py) — в общий список D.ab с kab 'oz'; ответ сторожа новее — оставляем его */
   {D.ab=D.ab&&Array.isArray(D.ab.tests)?D.ab:{tests:[]};const L=D.ab.tests;
+   D.bsto=OZD.buster||null;   // 04.12 бустер Озона (buster.py → oz_sbor)
    for(const t of (OZD.ab&&OZD.ab.tests)||[]){t.kab='oz';const i=L.findIndex(x=>x&&String(x.id)===String(t.id));if(i<0)L.push(t);else if((t.upd||0)>=(L[i].upd||0))L[i]=t}}
   ozPmem();if(ozOn())prep()}
 const ozArt=sku=>{const t=OZK&&OZK.tov.find(x=>String(x.nm)===String(sku));return t?t.art:String(sku)};
