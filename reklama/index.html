@@ -1168,7 +1168,7 @@ html,body{overscroll-behavior-y:contain}
 
 /* 01.12 Андрей (кадр «По дням» листа кампании Озона): последний день недели кампании и дни автодействий (урезка бюджета, выкл/вкл) видны на графике */
 .xl span .chd.av{background:#f5a524}
-.xl span .chw{display:block;width:12px;height:3px;border-radius:2px;background:#f5a524;margin:2px auto 0;opacity:.85}
+.xl span .chw{display:block;width:16px;height:5px;border-radius:3px;background:#f5a524;margin:3px auto 0}   /* 04.12 Андрей «надо понимать посл дни рк» — черта крупнее и без прозрачности */
 
 /* 14.11 Андрей в «К»: «тему космоса в рекламе не полноценно, ниче не движется, аффирмаций нет, надо как везде».
    «Космос» как в Склейках и Юнитке (код перенесён из skleykipp.html): по фону мерцают звёзды и пролетают метеоры (#spDeco),
@@ -3028,14 +3028,14 @@ const CHLGf=()=>'<div class="lg" style="margin-top:6px"><span><i style="backgrou
    итог периода над графиком, высота — расход или ДРР, внутри — заказы товара, шт; линия — норма. Возвращает {tabs, body} */
 function dmChart(ix,get,o){o=o||{};const dmo=S.rkdm==='o'?'o':'s',zk=x=>x.s>=1&&!x.or;
   const dbt=(v,l)=>`<button type="button" class="press" data-act="rkdm" data-k="${v}" aria-pressed="${dmo===v}">${l}</button>`;
-  const body=chart({ix,h:176,mh:72,read0:itogDn(ix,get),dot:o.dot,
+  const body=chart({ix,h:176,mh:72,read0:itogDn(ix,get),dot:o.dot,dotc:o.dotc,mk:o.mk,
     val:i=>{const x=get(i);if(dmo==='s')return x.s>=1?x.s:null;return zk(x)?Infinity:x.s>=1?x.drr:null},cap:dmo==='s'?0:60,line:dmo==='s'?0:NORMA,
     ax:dmo==='s'?{f:axNum}:{f:v=>f0(v)+'%'},
     col:i=>{const x=get(i);return zk(x)?'var(--bad)':dcol(x.drr)},
     inn:i=>{const x=get(i);return x.s>=1&&x.oq?f0(x.oq):''},
     top:i=>{const x=get(i);if(x.s<1)return '';if(dmo==='s')return zk(x)?`<span class="t0 bd">${ksh(x.s)}</span><span class="z0">0 зак</span>`:ksh(x.s);if(zk(x))return '<span class="z0">0 зак</span>';return f0(x.drr)+'%'},
-    read:i=>{const g=get(i),nz=zk(g);return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · реклама ${rub(g.s)} · ДРР общий <b class="${nz?'bad':dcls(g.drr)}">${nz?'заказов нет':pc(g.drr)}</b> · заказы ${f0(g.oq)} шт на ${rub(g.or)}${g.q?' · из них с рекламы '+f0(g.q)+' шт':''}${o.dot&&o.dot(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''}`}})
-    +`<div class="muted tnote">${dmo==='s'?'Высота — расход за день, цвет — ДРР общий, внутри — заказы товара, шт.':'ДРР общий — расход к заказам всего товара; внутри — заказы товара, шт.'} Линия — норма ${NORMA}%. Над графиком — итог периода; нажмите на день — его цифры, ещё раз — снова период.</div>`;
+    read:i=>{const g=get(i),nz=zk(g);return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · реклама ${rub(g.s)} · ДРР общий <b class="${nz?'bad':dcls(g.drr)}">${nz?'заказов нет':pc(g.drr)}</b> · заказы ${f0(g.oq)} шт на ${rub(g.or)}${g.q?' · из них с рекламы '+f0(g.q)+' шт':''}${o.dot&&o.dot(i)&&!(o.dotc&&o.dotc(i))?' · <span style="color:var(--acc)">в этот день меняли</span>':''}${o.mkt?o.mkt(i)||'':''}`}})
+    +`<div class="muted tnote">${dmo==='s'?'Высота — расход за день, цвет — ДРР общий, внутри — заказы товара, шт.':'ДРР общий — расход к заказам всего товара; внутри — заказы товара, шт.'} Линия — норма ${NORMA}%.${o.mkn||''} Над графиком — итог периода; нажмите на день — его цифры, ещё раз — снова период.</div>`;
   return {tabs:`<span class="pnqs">${dbt('o','ДРР общий')}${dbt('s','Расход')}</span>`,body}}
 function dayChart(get,mode){   // get(i)→{s,or,oq,q,c,v,cpo,drr}
   const ix=PIc();if(mode==='drr')return drrChart(ix,get,{h:136})+CHLGf();
@@ -4163,6 +4163,11 @@ function drKpi(k,L,O,s,rsp){if(isOz()||(!L.length&&!O.length))return {};
     qb+=`<div class="drh">Пришли с рекламы других товаров · <b class="num">${f0(q)} шт на ${kr(sp)} ₽</b></div>
       <div class="muted tnote">Кликнули на рекламу другого нашего товара, а купили этот. Они уже в заказах товара, в «с рекламы» не входят. Ниже — чья реклама привела.</div>`+drLi(O)}
   return {drrd,qk:k,qx,qb:`<div class="drbox" data-drb="${k}"${PGF[k]?'':' hidden'}>${qb}</div>`}}
+/* 04.12 Андрей (Озон, кадр листа Пленки, «По дням: ДРР и заказы»): «надо понимать посл дни рк тут и в рк в этом разделе» — в листе товара Озона те же метки,
+   что в листе кампании (ozKnDni): последний день недели каждой работающей кампании за клик и дни, когда я сам урезал/возвращал бюджет. L: день → названия кампаний */
+function ozWkTov(t){const L={},A={},N=[];let n=0;for(const id of t.rk||[]){const r=RK[id];if(!r||!rkLive(r))continue;const k=ozKnDni(r);if(!k)continue;n++;
+    const nm=esc(String(r.name||id).slice(0,40));N.push(ozWkNext(r)+(t.rk.length>1?' — '+nm:''));k.L.forEach(i=>{(L[i]=L[i]||[]).push(nm)});for(const i in k.A)(A[i]=A[i]||[]).push(...k.A[i].map(x=>nm+' — '+esc(String(x).split(' — ')[0].slice(0,70))))}
+  return n?{L,A,N}:null}
 function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?pAgg(t,pp):null,td=pAgg(t,[T]),y=T>0?pAgg(t,[T-1]):null,y2=T>1?pAgg(t,[T-2]):null,W=wrk(t),P=t.rk.map(id=>RK[id]).filter(r=>r&&!rkLive(r));
   const memo={},gm=i=>memo[i]||(memo[i]=pAgg(t,[i])),pn=t.pan||{},cx=[];for(let i=Math.max(0,T-Math.max(13,S.per-1));i<=T;i++)cx.push(i);
   const rctx=t.rk.map(id=>id+'|'+nm).join(',');
@@ -4196,7 +4201,9 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
     :gfBlk('drr','По дням: ДРР и заказы',nzo?'заказов не было':td.oq&&td.drr!=null&&isFinite(td.drr)?'ДРР сегодня '+pc(td.drr):td.s>=1?'сегодня без заказов':'сегодня без трат','',
       (nzo?`<div class="note b nzq nzo" style="margin:0 0 8px">Заказов за период не было — столбики показывают траты <span class="num">· ${cx.length} дн.</span></div>`:'')
       /* 01.12 Андрей «В товаре тоже такой блок надо без рк»: у ВБ — как в кампании (dmChart, d_views.js), переключатель над графиком внутри раскрытия; Озон-ветку не трогаю (ведёт Маркетолог К) */
-      +(()=>{const m=dmChart(cx,gm,{dot:i=>cd.has(i)});return `<div class="hrw" style="justify-content:flex-end;margin-top:2px">${m.tabs}</div>`+m.body})());   /* 02.12 Маркетолог К (очередь Озона п.19): и на Озоне тот же блок — «ДРР общий | Расход», без «ДРР РК» */
+      +(()=>{const W=isOz()?ozWkTov(t):null,m=dmChart(cx,gm,W?{dot:i=>cd.has(i)||!!W.A[i],dotc:i=>W.A[i]&&!cd.has(i)?'av':'',mk:i=>W.L[i]?'<i class="chw"></i>':'',
+        mkt:i=>(W.L[i]?' · <span style="color:#f5a524">последний день недели: '+W.L[i].join(', ')+'</span>':'')+(W.A[i]?' · <span style="color:#f5a524">сам: '+W.A[i].join('; ')+'</span>':''),
+        mkn:' <b style="color:#f5a524">Ближайший последний день недели: '+W.N.join('; ')+'.</b> Оранжевая черта под днём — последний день недели бюджета кампании (у каждой кампании своя неделя), оранжевая точка — в этот день сам урезал бюджет, вернул его или выключал/включал.'}:{dot:i=>cd.has(i)});return `<div class="hrw" style="justify-content:flex-end;margin-top:2px">${m.tabs}</div>`+m.body})());   /* 02.12 Маркетолог К (очередь Озона п.19): и на Озоне тот же блок — «ДРР общий | Расход», без «ДРР РК» */
   /* 14.11 Андрей 08:10: «пусть рк будет выше в товаре и заметнее» — кампании товара сразу под главными цифрами (раньше стояли после гистограмм,
      таблицы по дням и «Что меняли»), заголовок крупный, с числом; кампании на паузе — свёрнутой строкой «На паузе · N ›» под работающими */
   h+=prodRk(t,nm,ix,pp,a,W,P,rctx);
@@ -4514,7 +4521,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
     
     top:i=>{const x=g(i);if(x.s<1)return '';if(dmo==='s')return zk(x)?`<span class="t0 bd">${ksh(x.s)}</span><span class="z0">0 зак</span>`:ksh(x.s);if(zk(x))return '<span class="z0">0 зак</span>';return f0(dv(x))+'%'},   // 15.11 Андрей «расход не виден цифры»: в «Расход» сумма над каждым столбиком
     read:i=>{const x=g(i),dk=x.sp?100*x.s/x.sp:(x.s>=1?Infinity:null),nz=v=>v!=null&&!isFinite(v);return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · расход ${rub(x.s)} · ДРР общий <b class="${!x.or&&x.s>=1?'bad':dcls(x.drr)}">${!x.or&&x.s>=1?'заказов нет':pc(x.drr)}</b> · ДРР РК <b class="${nz(dk)?'bad':dcls(dk)}">${nz(dk)?'заказов нет':pc(dk)}</b> · заказы товара <b>${f0(x.oq)} шт</b>, с этой рекламы <b>${f0(x.q)}</b> · клики ${f0(x.c)}${x.v?' из '+f0(x.v)+' показов':''}${cd.has(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''}${okn&&okn.L.has(i)?' · <span style="color:#f5a524">последний день недели</span>':''}${okn&&okn.A[i]?' · <span style="color:#f5a524">сам: '+okn.A[i].map(t=>esc(String(t).split(' — ')[0].slice(0,90))).join('; ')+'</span>':''}`}})
-    +`<div class="muted tnote">${dmo==='s'?'Высота — расход за день, цвет — ДРР общий, внутри — заказы товара, шт.':dmo==='k'?'ДРР РК — расход к заказам, которые '+MPN()+' отнёс к этой рекламе; внутри — эти заказы, шт.':'ДРР общий — расход к заказам всего товара; внутри — заказы товара, шт.'} Линия — норма ${NORMA}%.${okn?' Оранжевая черта под днём — последний день недели кампании, оранжевая точка — в этот день сам урезал бюджет, вернул его или выключал/включал.':''} Над графиком — итог периода; нажмите на день — его цифры, ещё раз — снова период.</div>`;
+    +`<div class="muted tnote">${dmo==='s'?'Высота — расход за день, цвет — ДРР общий, внутри — заказы товара, шт.':dmo==='k'?'ДРР РК — расход к заказам, которые '+MPN()+' отнёс к этой рекламе; внутри — эти заказы, шт.':'ДРР общий — расход к заказам всего товара; внутри — заказы товара, шт.'} Линия — норма ${NORMA}%.${okn?' <b style="color:#f5a524">Ближайший последний день недели: '+ozWkNext(r)+'.</b> Оранжевая черта под днём — последний день недели кампании, оранжевая точка — в этот день сам урезал бюджет, вернул его или выключал/включал.':''} Над графиком — итог периода; нажмите на день — его цифры, ещё раз — снова период.</div>`;
   /* 14.11 Андрей: «…надо еще показать табличного типа как в марпле… показы клики спм спс, дрр рк, дрр, затраты, заказы кол-во, корзины» — таблица по дням
      (dayTbl — d_tabl.js); g(i) уже отдаёт v, c, a, q, s, sp, or, oq */
   const pz=e.ps,spl=pz&&(r.pl||[]).includes('combined')?i=>{const x=g(i),p={v:pz.v?pz.v[i]||0:0,c:pz.c?pz.c[i]||0:0,a:pz.a?pz.a[i]||0:0,q:pz.q?pz.q[i]||0:0,s:pz.s?pz.s[i]||0:0},m=k=>Math.max(0,(x[k]||0)-p[k]);
@@ -7052,6 +7059,9 @@ function ozKnDni(r){const d0=r&&r.oz&&r.oz.d0;if(!d0||r.pay!=='cpc')return null;
   D.days.forEach((d,i)=>{ix[d]=i;const k=Math.round((new Date(d+'T12:00')-t0)/864e5);if(((k%7)+7)%7===6)L.add(i)});
   (D.ist||[]).filter(z=>z.kab==='oz'&&String(z.cid)===String(r.id)&&OZKNRX.test(z.chto||'')).forEach(z=>{const i=ix[z.t.slice(0,10)];if(i!=null)(A[i]=A[i]||[]).push(z.chto)});
   return {L,A}}
+/* 04.12 Андрей «надо понимать посл дни рк»: ближайший последний день недели кампании (сегодня или вперёд) — «пт 05.12» */
+function ozWkNext(r){const d0=r&&r.oz&&r.oz.d0;if(!d0)return '';const t0=new Date(d0+'T12:00'),td=new Date(D.days[T]+'T12:00'),k=Math.round((td-t0)/864e5),add=(6-((k%7)+7)%7);
+  const x=new Date(td.getTime()+add*864e5);return (add===0?'сегодня, ':add===1?'завтра, ':'')+OZWD[(x.getDay()+6)%7]+' '+String(x.getDate()).padStart(2,'0')+'.'+String(x.getMonth()+1).padStart(2,'0')}
 function ozKnTil(r,w,til,low){const p=ozKnPlan(r);if(!p)return '';const a=Object.assign({},r.oz.av||{});if(r.st===9){delete a.o3;delete a.vp}
   const sub=a.o3?'<b class="ctmin" style="color:#f5a524;white-space:normal">выключена правилом 3 дней</b>'
     :a.vp?'<b class="ctmin" style="color:#f5a524;white-space:normal">выключена на этот день · включу '+dm(a.vp)+'</b>'
