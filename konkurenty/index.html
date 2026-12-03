@@ -2477,7 +2477,12 @@ const SRM=[['cnt','Заказы'],['views','Показы'],['ctr','CTR'],['cc','
 function srWho(p,H){const cs=p.comps||[];
   return H.nms.map((n,i)=>{const c=cs.find(x=>String(x.sku)===n)||{},cm=H.com[n]||{};
     const nm=i===0?'Мы':c.seller?short(c.seller):(cm.brand&&cm.brand!=='без бренда'?short(cm.brand):String(cm.name||'SKU '+n).slice(0,18).trim()+'…');
-    return {sku:n,us:i===0,nm,photo:i===0?(p.photo||(p.our_card||{}).photo):c.photo,col:i===0?'var(--acc)':SRC[(i-1)%SRC.length],cm}})}
+    // 03.12 Андрей «что будет при смене конкурентов»: old — выбыл из последнего сравнения (H.cur): в таблицу не идёт, на графике пунктиром
+    const old=i>0&&Array.isArray(H.cur)&&H.cur.length>0&&!H.cur.includes(n);
+    return {sku:n,us:i===0,old,nm,photo:i===0?(p.photo||(p.our_card||{}).photo):(c.photo||cm.photo),col:i===0?'var(--acc)':SRC[(i-1)%SRC.length],cm}})}
+// 03.12 Андрей «должны быть картинки товаров со ссылкой на карточку ВБ, а у нас и на карточку в рекламу»: шапка столбца — фото → карточка ВБ,
+// у нашего товара ещё «Реклама ↗» на лист товара (видно только там, где «Реклама» открыта с управлением, как rkTag)
+const srHead=(w,lead)=>`<a href="${esc(M.link(w.sku))}" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none" title="Открыть карточку на ВБ">${img(w.photo).replace('<img','<img style="width:44px;height:44px;border-radius:10px;object-fit:cover;display:block;margin:0 auto 3px;border:2px solid '+w.col+'"')}<span style="font-size:11.5px">${esc(w.nm)}</span></a>${lead?'<div class="mut" style="font-size:10.5px;font-weight:500">лидер</div>':''}${w.us&&REKUPR?`<a class="press" href="../reklama/#sh=tov-${encodeURIComponent(w.sku)}&kb=kab1&tb=tov" style="font-size:10.5px;font-weight:600;color:var(--acc)">Реклама ↗</a>`:''}`;
 function srSum(H,n,i0,i1){const I=k=>H.kk.indexOf(k),rows=(H.f[n]||[]).slice(i0,i1).filter(Boolean);
   const s=k=>rows.reduce((a,r)=>a+(r[I(k)]||0),0);
   const o={days:rows.length,views:s('viewCount'),open:s('openCard'),cart:s('addToCart'),cnt:s('orders'),sum:s('ordersSum'),b:s('buyoutCount'),c:s('cancelCount')};
@@ -2505,13 +2510,13 @@ function srChart(p,H,W0){
   svg+=tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--ink3)">${fv(v)}</text>`).join('');
   svg+=days.map((d,i)=>(i%step&&i!==n-1)?'':`<text x="${X(i).toFixed(1)}" y="${Hh-8}" text-anchor="middle" font-size="11" fill="var(--ink3)">${ddmm(d)}</text>`).join('');
   svg+=(H.snimki||[]).map(sd=>{const i=days.indexOf(sd)>=0?days.indexOf(sd):days.findIndex(d=>d>sd);return i<0?'':`<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${T}" y2="${Hh-B}" stroke="var(--ink3)" stroke-dasharray="3 4" stroke-width="1"/>`}).join('');
-  svg+=ser.slice(1).map(s=>`<path d="${path(s.v)}" fill="none" stroke="${s.w.col}" stroke-opacity=".8" stroke-width="1.6" stroke-linejoin="round"/>`).join('');
+  svg+=ser.slice(1).map(s=>`<path d="${path(s.v)}" fill="none" stroke="${s.w.col}" stroke-opacity="${s.w.old?'.55':'.8'}" stroke-width="1.6" stroke-linejoin="round"${s.w.old?' stroke-dasharray="5 4"':''}/>`).join('');
   svg+=`<path d="${path(ser[0].v)}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
   const cw=(W-L-R)/(n-1);
   svg+=days.map((d,i)=>`<rect x="${(X(i)-cw/2).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${Hh}" fill="transparent" data-tip="${esc(['<b>'+ddmm(d)+'</b>'].concat(ser.map(s=>esc(s.w.nm)+': '+(ok(s.v[i])?fv(s.v[i]):'—'))).join('<br>'))}"/>`).join('');
   svg+='</svg>';
-  const lg=`<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:2px 0 6px">${who.map(w=>`<span><i style="display:inline-block;width:16px;height:${w.us?3:2}px;border-radius:2px;background:${w.col};vertical-align:middle;margin-right:5px"></i>${esc(w.nm)}</span>`).join('')}</div>`;
-  return lg+svg+`<div class="note" style="margin:6px 0 0">${['ctr','cc','co'].includes(m)?'Конверсия — за 7 дней, заканчивающихся этим днём: по одному дню она скачет. ':''}${inv?'Место: выше на графике — выше в выдаче. ':''}${m==='price'?'Цена — средняя цена покупателя за день по данным ВБ (со скидкой ВБ). ':''}Пунктир — день сравнения. Наведите или нажмите на день — цифры всех.</div>`;
+  const lg=`<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:2px 0 6px">${who.map(w=>`<span><i style="display:inline-block;width:16px;height:${w.us?3:2}px;border-radius:2px;${w.old?'opacity:.55;':''}background:${w.col};vertical-align:middle;margin-right:5px"></i>${esc(w.nm)}${w.old?' <span class="mut">(выбыл)</span>':''}</span>`).join('')}</div>`;
+  return lg+svg+`<div class="note" style="margin:6px 0 0">${['ctr','cc','co'].includes(m)?'Конверсия — за 7 дней, заканчивающихся этим днём: по одному дню она скачет. ':''}${inv?'Место: выше на графике — выше в выдаче. ':''}${m==='price'?'Цена — средняя цена покупателя за день по данным ВБ (со скидкой ВБ). ':''}Вертикальный пунктир — день сравнения. Нажми на день — цифры всех.</div>`;
 }
 function vSr(p){
   const H=p.srh,head=`<h1 class="lt reveal">${mpi(MP,'big')}Сравнение карточек</h1>`;
@@ -2520,7 +2525,7 @@ function vSr(p){
     <div class="card pad reveal"><b>Где уже есть сравнение</b>${have.length?`<div style="display:grid;gap:6px;margin-top:8px">${have.map(x=>`<button class="br press" data-pick="${x.sku}" style="grid-template-columns:36px 1fr auto;width:100%;text-align:left">${img(pphoto(x)).replace('<img','<img style="width:36px;height:36px;border-radius:10px"')}<span class="nm"><b style="color:var(--ink)">${esc(x.offer_id)}</b></span><span class="vl mut">от ${esc(ddmm(x.srh.den))}</span></button>`).join('')}</div>`:'<div class="mut" style="margin-top:6px">Пока нигде.</div>'}
     <div class="note" style="margin:10px 0 0">Сравнение делает кабинет ВБ Каб 1: наш товар и до 4 конкурентов из листа «Конкуренты». Каждое новое — 1 из месячного лимита кабинета, тот же набор 3 дня открывается бесплатно. Каждое сравнение копится здесь по дням.</div></div>`}
   const who=srWho(p,H),n=H.days.length,per=+(S.srp??28),i0=per?Math.max(0,n-per):0;
-  const st=who.map(w=>Object.assign(srSum(H,w.sku,i0,n),{w}));
+  const st=who.filter(w=>!w.old).map(w=>Object.assign(srSum(H,w.sku,i0,n),{w}));
   const us=st[0],cs=st.slice(1),lead=cs.slice().sort((a,b)=>b.cnt-a.cnt)[0];
   const mid=k=>med(cs.map(o=>o[k]));
   const age=Math.round((Date.now()-new Date(H.den+'T00:00:00+03:00'))/864e5);
@@ -2531,17 +2536,18 @@ function vSr(p){
   const g=gaps[0];
   const verdict=g&&g.r<0.95?`<div class="verdict">Больше всего теряем на шаге «${g.nm}»: у нас ${srF(g.k,us[g.k])}, у середины конкурентов ${srF(g.k,g.m)}${ok(g.l)?`, у лидера ${srF(g.k,g.l)}`:''}. Здесь решает ${g.why}.</div>`
     :gaps.length?`<div class="verdict">На всех шагах воронки мы не хуже середины конкурентов${lead&&lead.cnt>us.cnt?`, отстаём только числом заказов: у лидера ${fi(lead.cnt)} шт против наших ${fi(us.cnt)}, значит дело в показах`:''}.</div>`:'';
-  const ROWS=[['Показы','views'],['CTR: показ → карточка','ctr'],['Открытий карточки','open'],['Карточка → корзина','cc'],['Корзина → заказ','co'],['Заказы, шт','cnt'],['Заказы, ₽','sum'],['Выкуп','vyk'],['Выручка ≈ заказы ₽ × выкуп','rev'],['Средняя цена заказа','price'],['Среднее место в выдаче','pos',1]];
-  const th=`<tr><th></th>${st.map(o=>`<th style="text-align:center;font-size:11.5px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${o.w.col};margin-right:4px"></span>${esc(o.w.nm)}${o===lead?'<div class="mut" style="font-size:10.5px;font-weight:500">лидер</div>':''}</th>`).join('')}<th style="text-align:center;font-size:11.5px">Середина<div class="mut" style="font-size:10.5px;font-weight:500">конкурентов</div></th></tr>`;
-  const tb=ROWS.map(([nm,k,low])=>{const md=mid(k),gr=k==='price'?'':srGrade(us[k],md,lead&&lead[k],low);   // цену не красим: дороже — не значит лучше
-    return `<tr><td><b style="font-size:12.5px;font-weight:600">${nm}</b></td>${st.map((o,j)=>`<td class="num" style="text-align:center">${j===0&&gr?`<span class="pc ${gr}" style="min-width:0;height:22px;font-size:12px">${srF(k,o[k])}</span>`:srF(k,o[k])}</td>`).join('')}<td class="num mut" style="text-align:center">${srF(k,md)}</td></tr>`}).join('');
+  // 03.12 Андрей «Стр, клики и прочее сократи»: подписи коротко, полное название и как считается — по нажатию на подпись
+  const ROWS=[['Показы','views',0,'Показы карточки в поиске и каталоге ВБ'],['CTR','ctr',0,'Показ → карточка: какая доля увидевших открыла карточку'],['Клики','open',0,'Открытий карточки'],['В корзину','cc',0,'Карточка → корзина: доля открывших, кто положил в корзину'],['В заказ','co',0,'Корзина → заказ: доля положивших, кто заказал'],['Заказы','cnt',0,'Заказы, штук'],['Выкуп','vyk',0,'Доля выкупленных среди выкупленных и отменённых'],['Выручка','rev',0,'Выручка ≈ заказано в рублях × доля выкупа'],['Цена','price',0,'Средняя цена заказа для покупателя (со скидкой ВБ)'],['Место','pos',1,'Среднее место в выдаче']];
+  const th=`<tr><th></th>${st.map(o=>`<th style="text-align:center;vertical-align:top;padding:4px 2px">${srHead(o.w,o===lead)}</th>`).join('')}<th style="text-align:center;font-size:11.5px;vertical-align:bottom">Середина<div class="mut" style="font-size:10.5px;font-weight:500">конкурентов</div></th></tr>`;
+  const tb=ROWS.map(([nm,k,low,full])=>{const md=mid(k),gr=k==='price'?'':srGrade(us[k],md,lead&&lead[k],low);   // цену не красим: дороже — не значит лучше
+    return `<tr><td data-tip="${esc('<b>'+esc(nm)+'</b>'+esc(full))}" style="cursor:help"><b style="font-size:12.5px;font-weight:600;border-bottom:1px dotted var(--ink3)">${nm}</b></td>${st.map((o,j)=>`<td class="num" style="text-align:center">${j===0&&gr?`<span class="pc ${gr}" style="min-width:0;height:22px;font-size:12px">${srF(k,o[k])}</span>`:srF(k,o[k])}</td>`).join('')}<td class="num mut" style="text-align:center">${srF(k,md)}</td></tr>`}).join('');
   const tbl=`<div class="card sv reveal" id="srt" style="overflow-x:auto"><table style="min-width:${150+70*(st.length+1)}px"><thead>${th}</thead><tbody>${tb}</tbody></table></div>
-    <div class="note">Наша клетка: красная — хуже середины конкурентов на 10% и больше, жёлтая — не хуже середины, но отстаём от лидера, зелёная — как лидер или лучше. Мало данных (меньше 30 открытий, 10 корзин или 10 выкупов) — «—», процент не считаем. Выкуп — доля выкупленных среди выкупленных и отменённых за эти дни.</div>`;
+    <div class="note">Наша клетка: красная — хуже середины, жёлтая — хуже лидера, зелёная — как лидер. «—» — мало данных. Нажми на подпись строки — что это.</div>`;
   // выручка и реклама
   const rv=st.filter(o=>o.sum>0).sort((a,b)=>(b.rev??b.sum)-(a.rev??a.sum)),mx=Math.max(...rv.map(o=>o.rev??o.sum),1);
   const rev=`<div class="card mc reveal" id="srv"><h3>Выручка и реклама<em>${esc(ddmm(d1))}–${esc(ddmm(d2))}</em></h3>${rv.map(o=>{const c=o.w.cm||{};const r=o.rev??o.sum;
     return `<div class="br" style="grid-template-columns:30px 1fr auto;align-items:center" data-tip="${esc('<b>'+esc(o.w.nm)+'</b>Заказано '+fk(o.sum)+' ('+fi(o.cnt)+' шт)<br>Выкуп '+srF('vyk',o.vyk)+'<br>Выручка ≈ '+fk(o.rev)+'<br>Цена на витрине '+fr(c.price)+(c.dlv!=null?'<br>Доставка '+c.dlv+' дн':''))}">${img(o.w.photo).replace('<img','<img style="width:30px;height:30px;border-radius:9px"')}<span class="nm" style="white-space:normal"><b style="color:var(--ink)">${esc(o.w.nm)}</b> · ${c.in_ad?'<span style="color:var(--warn)">в рекламе</span>':'без рекламы'}${c.promo?` · акций ${c.promo}`:''}${ok(c.rating)?` · ★ ${N1.format(c.rating)}, ${fi(c.fb)} отз.`:''}<span style="display:block;height:6px;border-radius:3px;background:var(--fill);margin-top:5px"><i style="display:block;height:6px;border-radius:3px;background:${o.w.col};width:${(100*r/mx).toFixed(0)}%"></i></span></span><span class="vl num">${fk(r)}${o.rev==null?'<div class="mut" style="font-size:10.5px">заказано</div>':''}</span></div>`}).join('')}
-    <div class="note" style="margin:8px 0 0">Выручка ≈ заказано в рублях × доля выкупа: деньги, которые останутся после отказов. Реклама, акции, рейтинг — на день сравнения ${esc(ddmm(H.den))}. Сколько конкурент тратит на рекламу, ВБ не показывает — только идёт она или нет.</div></div>`;
+    <div class="note" style="margin:8px 0 0">Выручка ≈ заказано × выкуп. Реклама и рейтинг — на ${esc(ddmm(H.den))}; сколько конкурент тратит на рекламу, ВБ не показывает.</div></div>`;
   // запросы
   const q=(H.q||[]).filter(x=>x&&x.nm);
   const qb=q.length?`<div class="sec"><h2>Запросы</h2><span>${q.length}</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;align-items:start" id="srq">${q.map(x=>{
@@ -2550,16 +2556,25 @@ function vSr(p){
       return `<div class="card mc reveal"><h3>${esc(x.t)}<em>${ok(x.f)?'частота '+fi(x.f):''}</em></h3><table style="width:100%;font-size:12.5px;border-collapse:collapse"><tr class="mut" style="font-size:11px"><td></td><td style="text-align:center">место</td><td style="text-align:center">открытий</td><td style="text-align:center">в корзину</td><td style="text-align:center">в заказ</td></tr>${rows.map((r,j)=>{
         const gc=j===0?srGrade(r.cc,mc,bc):'',go=j===0?srGrade(r.oc,mo,bo):'';const cell=(v,gr)=>gr?`<span class="pc ${gr}" style="min-width:0;height:20px;font-size:11.5px">${srF('cc',v)}</span>`:srF('cc',v);
         return `<tr style="${j===0?'font-weight:700':''}"><td style="padding:3px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.w.col};margin-right:5px"></span>${esc(r.w.nm)}</td><td class="num" style="text-align:center">${ok(r.pos)&&r.pos?fi(r.pos):'—'}</td><td class="num" style="text-align:center">${fi(r.op)}</td><td class="num" style="text-align:center">${cell(r.cc,gc)}</td><td class="num" style="text-align:center">${cell(r.oc,go)}</td></tr>`}).join('')}</table></div>`}).join('')}</div>
-    <div class="note">По каждому запросу за период сравнения ${esc(ddmm(H.days[Math.max(0,n-29)]||H.den))}–${esc(ddmm(H.den))}: среднее место, сколько раз открыли карточку с этого запроса, какая доля открывших положила в корзину и заказала. Меньше 30 открытий — процент не считаем. Наша строка: красная — хуже середины конкурентов, жёлтая — хуже лидера.</div>`:'';
-  const pch=`<div class="pbar"><span class="vt2 sgm">${SRP.map(([k,nm])=>`<button class="${per===k?'on':''}" data-srp="${k}">${nm}</button>`).join('')}</span></div>`;
+    <div class="note">Запросы — из последнего сравнения, ${esc(ddmm(H.days[Math.max(0,n-29)]||H.den))}–${esc(ddmm(H.den))}. Меньше 30 открытий — процент не считаем.</div>`:'';
+  // 03.12 Андрей «что по периодам — как искать, встроить понятно»: на кнопке её даты, под кнопками одна строка
+  const pd=k=>{const a=H.days[k?Math.max(0,n-k):0],b=H.days[n-1];return a&&b?ddmm(a)+'–'+ddmm(b):''};
+  const pch=`<div class="pbar"><span class="vt2 sgm" style="max-width:100%;overflow-x:auto;scrollbar-width:none">${SRP.map(([k,nm])=>`<button class="${per===k?'on':''}" data-srp="${k}" style="white-space:nowrap;line-height:1.15">${nm}<span style="display:block;font-size:10px;opacity:.75">${pd(k)}</span></button>`).join('')}</span></div>
+  <div class="note" style="margin:4px 0 8px">Цифры — сумма за выбранные дни. «Всё время» — все накопленные дни.</div>`;
   const mch=`<div class="pbar"><span class="vt2 sgm" style="max-width:100%;overflow-x:auto;scrollbar-width:none">${SRM.map(([k,nm])=>`<button class="${(S.srm||'cnt')===k?'on':''}" data-srm="${k}" style="white-space:nowrap">${nm}</button>`).join('')}</span></div>`;
-  return head+`<p class="sub reveal">Кабинет ВБ, «Сравнение карточек»: мы и ${cs.length} ${plur(cs.length,'конкурент','конкурента','конкурентов')}. Последнее сравнение ${esc(ddmm(H.den))}${age>10?` — ${age} дн назад, свежих дней нет`:''}, всего ${H.snimki.length}. Дни ${esc(ddmm(H.days[0]))}–${esc(ddmm(d2))}, день сравнения неполный и не считается.</p>
+  // 03.12 Андрей «что будет при смене конкурентов»: кто был в каждом сравнении и с какой даты; выбывшие — только на графике пунктиром
+  const wn={};srWho(p,H).forEach(w=>{wn[w.sku]=w.nm});
+  const so=Object.keys(H.sost||{}).sort();let prev=null;
+  const sostL=so.map(d=>{const a=H.sost[d]||[],nw=prev?a.filter(x=>!prev.includes(x)):[],gone=prev?prev.filter(x=>!a.includes(x)):[];prev=a;
+    return `<div>${esc(ddmm(d))}: ${a.map(x=>esc(wn[x]||x)+(nw.includes(x)?' <b style="color:var(--acc)">новый</b>':'')).join(', ')}${gone.length?` · <span class="mut">выбыл ${gone.map(x=>esc(wn[x]||x)).join(', ')}</span>`:''}</div>`}).join('');
+  const sost=`<div class="note" style="margin:6px 0 8px">${sostL?`<b>Состав по сравнениям</b>${sostL}`:''}Сменили конкурента — новый приходит с цифрами за 30 дней до сравнения, выбывший остаётся только на графике пунктиром.</div>`;
+  return head+`<p class="sub reveal">Мы и ${cs.length} ${plur(cs.length,'конкурент','конкурента','конкурентов')}, сравнение от ${esc(ddmm(H.den))}${age>10?` (${age} дн назад)`:''}, всего ${H.snimki.length}. День сравнения неполный, не считается.</p>
   ${pch}${verdict}
   <div class="sec"><h2>Воронка</h2><span>${esc(ddmm(d1))}–${esc(ddmm(d2))}</span></div>${tbl}
   ${rev}
   ${qb}
   <div class="sec"><h2>История по дням</h2><span>${n} дн</span></div>${mch}<div class="card mc reveal" id="srg">${srChart(p,H)}</div>
-  <div class="note">История копится: каждое новое сравнение этого товара дописывает дни, старые не пропадают. Сравнение кабинет держит 72 часа — здесь оно остаётся навсегда.</div>`;
+  ${sost}`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-srp],[data-srm]');if(!b)return;
   if(b.dataset.srp!=null){S.srp=+b.dataset.srp;KS.set('srp',S.srp)}else{S.srm=b.dataset.srm;KS.set('srm',S.srm)}
