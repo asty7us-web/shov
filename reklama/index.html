@@ -1904,6 +1904,10 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.mbtn .mbf{transition:none}.mbtn .mbf::after,.plb .mwait i,.plb .mwt,.plb .mfresh{animation:none}}
 .fr td small.mhm{display:block;text-align:center;margin-top:2px;font-size:10px;color:var(--ink3);font-weight:600;line-height:1}
 
+/* 03.12 буст / без буста под местом */
+.bst{font-weight:700;font-size:9.5px;color:var(--good);letter-spacing:.2px}.bst.nb{color:var(--ink3);font-weight:600}
+.mx td small.mhm{display:block;text-align:center;margin-top:2px;font-size:10px;line-height:1}
+
 /* 15.11 Андрей «неудобно с этими стрелками, размашисто всё»: лист «Столбцы» компактный — ручка ⠿ вместо стрелок, строки ниже, пояснение в одну строку, переключатель меньше */
 .colr{gap:10px;padding:7px 0}
 .colr b{font-size:14.5px}
@@ -2305,6 +2309,19 @@ body.ptrout #view{opacity:.35;transition:opacity .16s ease}
 }
 @media (max-width:385px){#kabSeg button,#kabSeg button.ozb{min-width:40px;padding:0 3px!important;font-size:10px!important}}
 
+/* 03.12 Андрей (кадр шапки листа, обвёл фото, цену и звёзды): «криво блок весь надо аккуратно подбить везде в рекламе» —
+   колонка под фото одной ширины во всех листах (товар и кампания, ВБ и Озон): фото, цена, «у покуп.», звёзды и отзывы — по центру,
+   звёзды отдельной строкой над «4,8 · 380 отз.», ничего не выпирает влево; «назад» — сверху на уровне середины фото, а не у цены */
+.shh>.bk{align-self:flex-start;margin-top:20px}
+.shh .rkphw{width:96px;align-items:center;text-align:center;gap:4px}
+.shh .rkphw>*{max-width:100%}
+.shh .rkphw .rkpr{text-align:center}
+.shh .rkphw .rkby{margin-top:0;white-space:normal}
+.shh .rkphw .rkby .rkbyk{display:block}
+.shh .rkphw .rkot{margin-top:0;white-space:normal}
+.shh .rkphw .rkot .zv{display:block;width:fit-content;margin:0 auto 2px}
+@media (max-width:379px){.shh .rkphw{width:86px}.shh>.bk{margin-top:14px}}
+
 </style>
 </head>
 <body>
@@ -2530,10 +2547,16 @@ async function openKey(enc,pass){
 async function gunzip(u8){if(!('DecompressionStream' in window))throw new Error('NO_GZ');
   return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
 const LOCAL=/^(localhost|127\.|192\.168\.)/.test(location.hostname);
+/* 03.12 Андрей «Не хочет озон вкл» (телефон: «Загружаю данные Озона…» и ничего): запрос, повисший в свёрнутой вкладке, держал все следующие нажатия.
+   Теперь у скачивания предел по времени — повис, обрываем, и следующее нажатие качает заново */
+async function fetchJ(u,o,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(u,Object.assign({},o,{signal:c.signal}));return {ok:r.ok,st:r.status,j:r.ok?await r.json():null}}finally{clearTimeout(t)}}
 async function fetchEnc(name,fresh){
   /* сразу после обновления GitHub Pages ещё раздаёт старый файл — свежий берём прямо из репозитория */
-  if(fresh&&!LOCAL){try{const r=await fetch('https://raw.githubusercontent.com/asty7us-web/shov/main/reklama/'+name+'?t='+Date.now(),{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}}
-  const r=await fetch(name+(fresh?'?t='+Date.now():''),{cache:'no-cache'});if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');return r.json()}
+  if(fresh&&!LOCAL){try{const x=await fetchJ('https://raw.githubusercontent.com/asty7us-web/shov/main/reklama/'+name+'?t='+Date.now(),{cache:'no-store'},20000);if(x.ok)return x.j}catch(e){}}
+  let x;try{x=await fetchJ(name+(fresh?'?t='+Date.now():''),{cache:'no-cache'},30000)}
+  catch(e){throw new Error(e&&e.name==='AbortError'?'Данные долго не приходят — нажмите ещё раз':(e.message||e))}
+  if(!x.ok)throw new Error('Данные не загрузились ('+x.st+')');return x.j}
 async function decFile(enc,dk){
   let plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)));
   if(enc.z)plain=await gunzip(plain);return JSON.parse(new TextDecoder().decode(plain))}
@@ -3790,7 +3813,9 @@ function cellIn(c,p,tm){if(!c)return '<span class="c n">–</span>';
   if(tm)return `<span class="c n tm num">${c.src==='w'?'среднее за день':esc(c.hm||'')+(c.src==='m'?' м':'')}</span>`;
   const v=c.deep?1e9:c.v,pv=p?(p.deep?1e9:p.v):null,cls=c.deep?' b':pv==null||v===pv?'':v<pv?' g':' r';
   return `<span class="c${cls}${c.src==='w'?' w':''}">${c.src==='w'?'~':''}${cellTx(c)}${c.o?`<span class="org">← ${plTx(c.o)}</span>`:c.od?`<span class="org">← ${plTx(c.od)}+</span>`:''}${c.src==='m'?'<sup>м</sup>':''}${c.ad&&c.src==='s'?'<i></i>':''}</span>`}
-const mxCell=(c,p,tm)=>'<td>'+cellIn(c,p,tm)+'</td>';
+/* 03.12 Андрей «почему не показывает буст не буст»: под местом — был ли товар в рекламе в момент своего замера: «буст» — показывался в рекламе, «без буста» — кампания в это время стояла (лимит дня, график, бюджет) или рекламы нет */
+const bstTag=c=>!c||c.src!=='s'||c.ad==null?'':c.ad?'<b class="bst">буст</b>':'<b class="bst nb">без буста</b>';
+const mxCell=(c,p,tm)=>'<td>'+cellIn(c,p,tm)+(tm||!bstTag(c)?'':'<small class="mhm">'+bstTag(c)+'</small>')+'</td>';
 function matrix(rows,attr){const days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
   let h='<div class="mxw"><table class="mx"><thead><tr><th class="q">Фраза</th>'+days.map(i=>`<th>${i===T?'сегодня':D.days[i].slice(8,10)+'.'+D.days[i].slice(5,7)}</th>`).join('')+'</tr></thead><tbody>';
   for(const e of rows){const cs=days.map(i=>cellOf(e,i));
@@ -3798,7 +3823,7 @@ function matrix(rows,attr){const days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i
       +cs.map((c,k)=>{let p=null;for(let j=k+1;j<cs.length;j++)if(cs[j]){p=cs[j];break}return mxCell(c,p)}).join('')+'</tr>'}
   return h+'</tbody></table></div>'}
 /* 14.11 Андрей: «снизу куча текста не понятного» — подпись к местам короче: только то, без чего цифру не прочитать */
-const MXLG='<div class="lg"><span><i style="background:var(--good)"></i>место лучше</span><span><i style="background:var(--bad)"></i>хуже</span><span>«8 ← 111» — с рекламой 8-е, без неё 111-е</span><span>«м» — замер Марплы</span></div>';
+const MXLG='<div class="lg"><span><i style="background:var(--good)"></i>место лучше</span><span><i style="background:var(--bad)"></i>хуже</span><span>«8 ← 111» — с рекламой 8-е, без неё 111-е</span><span>«буст» — в момент замера товар был в рекламе, «без буста» — реклама стояла (лимит, график)</span><span>«м» — замер Марплы</span></div>';
 
 /* фразы кампании — одна таблица: выбор нескольких, исключить / вернуть, сортировка по любому столбцу, место «сейчас» по нажатию */
 const FR={key:'',sel:new Set(),all:false,f:'act',sort:'s',dir:-1,sort2:null,dir2:-1,tm:null,busy:new Set(),jam:false,note:'',mh:0,op:new Set(),opA:new Set(),selQ:new Set()};   // 02.12 selQ — выбранные запросы внутри кластера и «остальные запросы товара» (только для «Текст» и «Скопировать»)   // op — раскрытые кластеры (состав), opA — раскрытые целиком
@@ -3842,9 +3867,9 @@ function frBlock(id,nm){const key=id+'|'+nm;if(FR.key!==key){FR.key=key;FR.sel=n
   function dH(){return !dn?'':days.slice(1).map(i=>`<th class="dh">${D.days[i].slice(8,10)}.${D.days[i].slice(5,7)}</th>`).join('')}
   const ncol=1+fc.filter(k=>k!=='dn').length+(dn?days.length-1:0);
   for(const e of show){const cs=days.map(i=>cellOf(e,i)),c0=cs[0],busy=FR.busy.has(nm+'|'+e.t),on=FR.sel.has(e.t),op=FR.op.has(e.t);let p0=null;for(let j=1;j<cs.length;j++)if(cs[j]){p0=cs[j];break}
-    const dC=!dn?'':cs.slice(1).map((c,k)=>{let p=null;for(let j=k+2;j<cs.length;j++)if(cs[j]){p=cs[j];break}return FR.tm===days[k+1]?mxCell(c,p,true):'<td>'+cellIn(c,p)+(c?`<small class="num mhm">${c.src==='w'?'среднее':c.nt?(c.nf?esc(c.hm)+'<br>':'')+c.nf+' из '+c.nt:esc(c.hm||'')}</small>`:'')+'</td>'}).join('');   /* 17.11 Андрей (кадр, обвёл даты): «тут время погрузки надо» — у прошлого дня под местом и время, когда нашли (16:28–19:24), и «N из M» */ /* 17.11 Андрей «под датой писать во сколько было» — время замера под каждым прошлым днём, как у сегодняшнего */
+    const dC=!dn?'':cs.slice(1).map((c,k)=>{let p=null;for(let j=k+2;j<cs.length;j++)if(cs[j]){p=cs[j];break}return FR.tm===days[k+1]?mxCell(c,p,true):'<td>'+cellIn(c,p)+(c?`<small class="num mhm">${bstTag(c)?bstTag(c)+'<br>':''}${c.src==='w'?'среднее':c.nt?(c.nf?esc(c.hm)+'<br>':'')+c.nf+' из '+c.nt:esc(c.hm||'')}</small>`:'')+'</td>'}).join('');   /* 17.11 Андрей (кадр, обвёл даты): «тут время погрузки надо» — у прошлого дня под местом и время, когда нашли (16:28–19:24), и «N из M» */ /* 17.11 Андрей «под датой писать во сколько было» — время замера под каждым прошлым днём, как у сегодняшнего */
     h+=`<tr class="${e.xall?'x':''}${on?' sel':''}${op?' klop':''}"><td class="q"><div class="qw"><label class="ck"><input type="checkbox" data-frc="${esc(e.t)}"${on?' checked':''} aria-label="Выбрать"></label><button class="qn klo${op?' on':''}" type="button" data-klo="${esc(e.t)}" aria-expanded="${op}" title="Из каких запросов состоит кластер"><span class="qt"><b>${esc(e.t)}</b>${txkTag(nm,e.t)}${e.xall?'<small class="bad">исключена</small>':e.b&&!fc.includes('b')?`<small class="num">своя ставка ${kop(e.b)}</small>`:''}</span><i class="kla" aria-hidden="true">›</i></button></div></td>`
-      +fc.map(k=>k==='p'?`<td><button class="plb press" type="button" data-frm="${esc(e.t)}" title="Снять место сейчас">${busy?'<span class="c n mwait"><i></i></span><small class="mwt">снимаю…</small>':c0?`<span class="${FR.fresh&&FR.fresh.has(nm+'|'+e.t)?'mfresh':''}">`+cellIn(c0,p0)+`</span><small class="num">${c0.src==='w'?'среднее':esc(c0.hm||'')}</small>`:'<span class="c n">–</span><small>снять</small>'}</button></td>\u0001`:k==='dn'?'\u0002':k==='b'?`<td class="kbt"><button class="kb num press${e.b?' own':''}${lkb}" type="button" data-kbe="${id}|${nm}|${esc(e.t)}" title="Нажмите — впишите ставку прямо здесь">${f0((e.b||bs||0)/100)}<small>${e.b?'своя':'общая'}</small></button></td>`:k==='f'?`<td class="num">${e.f?kr(e.f):'—'}</td>`:k==='v'?`<td class="num">${e.a.v?f0(e.a.v):'—'}</td>`:k==='c'?`<td class="num">${e.a.c?f0(e.a.c):'—'}</td>`:k==='ctr'?`<td class="num">${e.a.v?pc(100*e.a.c/e.a.v):'—'}</td>`:k==='cpc'?`<td class="num">${e.a.c?rub2(e.a.s/e.a.c):'—'}</td>`:k==='s'?`<td class="num ${sbad(e.a.s,e.a.o)}">${e.a.s?f0(e.a.s):'—'}</td>`:k==='a'?`<td class="num">${e.a.a?f0(e.a.a):'—'}</td>`:k==='o'?`<td class="num">${e.a.o?f0(e.a.o):e.a.s?'<b class="bad">0</b>':'—'}</td>`:k==='cpo'?`<td class="num">${e.cpo==null?'—':isFinite(e.cpo)?f0(e.cpo):'<span class="bad">нет</span>'}</td>`:'').join('').replace('\u0001',dC).replace('\u0002',fc.includes('p')?'':dC)+'</tr>'
+      +fc.map(k=>k==='p'?`<td><button class="plb press" type="button" data-frm="${esc(e.t)}" title="Снять место сейчас">${busy?'<span class="c n mwait"><i></i></span><small class="mwt">снимаю…</small>':c0?`<span class="${FR.fresh&&FR.fresh.has(nm+'|'+e.t)?'mfresh':''}">`+cellIn(c0,p0)+`</span><small class="num">${bstTag(c0)?bstTag(c0)+'<br>':''}${c0.src==='w'?'среднее':esc(c0.hm||'')}</small>`:'<span class="c n">–</span><small>снять</small>'}</button></td>\u0001`:k==='dn'?'\u0002':k==='b'?`<td class="kbt"><button class="kb num press${e.b?' own':''}${lkb}" type="button" data-kbe="${id}|${nm}|${esc(e.t)}" title="Нажмите — впишите ставку прямо здесь">${f0((e.b||bs||0)/100)}<small>${e.b?'своя':'общая'}</small></button></td>`:k==='f'?`<td class="num">${e.f?kr(e.f):'—'}</td>`:k==='v'?`<td class="num">${e.a.v?f0(e.a.v):'—'}</td>`:k==='c'?`<td class="num">${e.a.c?f0(e.a.c):'—'}</td>`:k==='ctr'?`<td class="num">${e.a.v?pc(100*e.a.c/e.a.v):'—'}</td>`:k==='cpc'?`<td class="num">${e.a.c?rub2(e.a.s/e.a.c):'—'}</td>`:k==='s'?`<td class="num ${sbad(e.a.s,e.a.o)}">${e.a.s?f0(e.a.s):'—'}</td>`:k==='a'?`<td class="num">${e.a.a?f0(e.a.a):'—'}</td>`:k==='o'?`<td class="num">${e.a.o?f0(e.a.o):e.a.s?'<b class="bad">0</b>':'—'}</td>`:k==='cpo'?`<td class="num">${e.cpo==null?'—':isFinite(e.cpo)?f0(e.cpo):'<span class="bad">нет</span>'}</td>`:'').join('').replace('\u0001',dC).replace('\u0002',fc.includes('p')?'':dC)+'</tr>'
       +(op?klRow(e.t,id,nm,ncol):'')}
   h+='</tbody></table></div>';
   if(L.length>show.length)h+=`<div style="margin-top:8px"><button class="btn gray sm press" type="button" data-act="frmore" style="width:100%">Показать все ${L.length}</button></div>`;
@@ -6805,7 +6830,7 @@ function ozEsh(){let h=ozFresh(1);const sv=OZD.sv||{};
 /* ───────── переключение и нажатия. Озон грузится при первом нажатии «Озон»; дальше переключение — общим обработчиком кабинета (e_sheets.js).
    На Озоне кнопки действий ВБ перехватываем до общих обработчиков (capture): свои листы ставки, бюджета недели, запуска, акции ───────── */
 async function ozGo(){if(OZK&&ozOn())return;
-  try{if(!OZK){toast('Загружаю данные Озона…');await ozLoad()}}catch(e){toast('Данные Озона не загрузились: '+(e.message||e));return}
+  try{if(!OZK){toast('Загружаю данные Озона…');try{await ozLoad()}catch(e1){await ozLoad(true)}}}catch(e){toast('Данные Озона не загрузились: '+(e.message||e));return}   // 03.12 не пришло — сразу ещё раз свежим
   S.kab='oz';RS.set('kab','oz');S.kw.cid=0;S.ist.nm=0;S.ist.cid=0;if(OZHIDE.includes(S.tab)){S.tab='tov';RS.set('tab','tov')}
   S.q='';unfz();prep();closeAll();sync();render()}
 /* 01.12 Андрей «обновление как на ВБ нельзя или там не так»: кнопка в шапке на Озоне — тот же лист, что у ВБ: показать собранное или собрать сейчас (сторож запускает oz_sbor.py, ≈10 мин) */
