@@ -2482,7 +2482,7 @@ function srWho(p,H){const cs=p.comps||[];
     return {sku:n,us:i===0,old,nm,photo:i===0?(p.photo||(p.our_card||{}).photo):(c.photo||cm.photo),col:i===0?'var(--acc)':SRC[(i-1)%SRC.length],cm}})}
 // 03.12 Андрей «должны быть картинки товаров со ссылкой на карточку ВБ, а у нас и на карточку в рекламу»: шапка столбца — фото → карточка ВБ,
 // у нашего товара ещё «Реклама ↗» на лист товара (видно только там, где «Реклама» открыта с управлением, как rkTag)
-const srHead=(w,lead)=>`<a href="${esc(M.link(w.sku))}" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none" title="Открыть карточку на ВБ">${img(w.photo).replace('<img','<img style="width:44px;height:44px;border-radius:10px;object-fit:cover;display:block;margin:0 auto 3px;border:2px solid '+w.col+'"')}<span style="font-size:11.5px">${esc(w.nm)}</span></a>${lead?'<div class="mut" style="font-size:10.5px;font-weight:500">лидер</div>':''}${w.us&&REKUPR?`<a class="press" href="../reklama/#sh=tov-${encodeURIComponent(w.sku)}&kb=kab1&tb=tov" style="font-size:10.5px;font-weight:600;color:var(--acc)">Реклама ↗</a>`:''}`;
+const srHead=(w,lead)=>`<a href="${esc(M.link(w.sku))}" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none" title="Открыть карточку на ВБ">${img(w.photo).replace('<img','<img style="width:44px;height:44px;border-radius:10px;object-fit:cover;display:block;margin:0 auto 3px;border:2px solid '+w.col+'"')}<span style="font-size:11.5px">${esc(w.nm)}</span></a>${ok((w.cm||{}).price)?`<div class="num" style="font-size:11.5px;font-weight:700">${fr(w.cm.price)}</div>`:''}${lead?'<div class="mut" style="font-size:10.5px;font-weight:500">лидер</div>':''}${w.us&&REKUPR?`<a class="press" href="../reklama/#sh=tov-${encodeURIComponent(w.sku)}&kb=kab1&tb=tov" style="font-size:10.5px;font-weight:600;color:var(--acc)">Реклама ↗</a>`:''}`;
 function srSum(H,n,i0,i1){const I=k=>H.kk.indexOf(k),rows=(H.f[n]||[]).slice(i0,i1).filter(Boolean);
   const s=k=>rows.reduce((a,r)=>a+(r[I(k)]||0),0);
   const o={days:rows.length,views:s('viewCount'),open:s('openCard'),cart:s('addToCart'),cnt:s('orders'),sum:s('ordersSum'),b:s('buyoutCount'),c:s('cancelCount')};
@@ -2570,7 +2570,8 @@ function vSr(p){
   const sost=`<div class="note" style="margin:6px 0 8px">${sostL?`<b>Состав по сравнениям</b>${sostL}`:''}Сменили конкурента — новый приходит с цифрами за 30 дней до сравнения, выбывший остаётся только на графике пунктиром.</div>`;
   return head+`<p class="sub reveal">Мы и ${cs.length} ${plur(cs.length,'конкурент','конкурента','конкурентов')}, сравнение от ${esc(ddmm(H.den))}${age>10?` (${age} дн назад)`:''}, всего ${H.snimki.length}. День сравнения неполный, не считается.</p>
   ${pch}${verdict}
-  <div class="sec"><h2>Воронка</h2><span>${esc(ddmm(d1))}–${esc(ddmm(d2))}</span></div>${tbl}
+  <div class="sec"><h2>Воронка</h2><span>${esc(ddmm(d1))}–${esc(ddmm(d2))}</span></div>
+  <div class="note" style="margin:0 0 6px">Данные ВБ за ${esc(ddmm(d1))}–${esc(ddmm(d2))}, сняты ${esc(ddmm(H.den))}${String(H.at||'').length>11?' в '+esc(String(H.at).slice(11,16)):''}. Цена под фото — из сравнения ВБ на день снятия.</div>${tbl}
   ${rev}
   ${qb}
   <div class="sec"><h2>История по дням</h2><span>${n} дн</span></div>${mch}<div class="card mc reveal" id="srg">${srChart(p,H)}</div>
