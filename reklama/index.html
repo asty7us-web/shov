@@ -3193,7 +3193,7 @@ function evSvern(L){const M=new Map(),out=[];for(const z of L){if(!z.avto||(z.de
   return out}
 function evHtml(z,full,bez){const w=WHO[z.kto]||['',z.kto||''],t=z.nm&&TOV[z.nm],r=z.cid&&RK[z.cid],e=evShort(z),sv=z.kto==='сервис';
   const ch=e.by&&e.st?` <span class="muted">${esc(e.by)}</span> → <b>${esc(e.st)}</b>`:e.st?` <b>${esc(e.st)}</b>`:e.by?` <span class="muted">${esc(e.by)}</span>`:'';
-  return `<div class="ev"><time>${full?dm(z.t.slice(0,10))+'<br>':''}${z.t.slice(11,16)}</time><div class="w">${bez||sv?'':`<span class="who ${w[0]}">${w[1]}</span>`}${full||!t?'':`<b>${esc(t.art)}</b> — `}${esc(e.ch)}${ch}${e.tl?` <small class="muted">${esc(e.tl)}</small>`:''}${z._n>1?` <small class="muted">· ${z._n} раз с ${dm(z._d0)}</small>`:''}${z.tag?` <span class="pill">${esc(z.tag)}</span>`:''}${r&&!bez?`<small class="rkn">${esc(r.name)}</small>`:''}</div></div>`}
+  return `<div class="ev"><time>${full?dm(z.t.slice(0,10))+'<br>':''}${z.t.slice(11,16)}</time><div class="w">${bez||sv?'':`<span class="who ${w[0]}">${w[1]}</span>`}${full||!t?'':`<b>${esc(t.art)}</b> — `}${esc(e.ch)}${ch}${e.tl?` <small class="muted">${esc(e.tl)}</small>`:''}${z._n>1?` <small class="muted">· ${z._n} раз с ${dm(z._d0)}</small>`:''}${z.tag?` <span class="pill">${esc(z.tag)}</span>`:''}${typeof ozAuEv==='function'?ozAuEv(z):''}${r&&!bez?`<small class="rkn">${esc(r.name)}</small>`:''}</div></div>`}   // 03.12 Озон: % аукционов на момент правки бюджета (d_oz.js)
 /* ───────── Ещё ───────── */
 const NST_DEF={on:false,bud:{on:true,v:150},   // как в strazh.py: пока человек не включил — бот молчит
 lim:{on:true},stop:{on:true},pos:{on:true,v:10},drr:{on:true,v:30,min:500},klik:{on:true,v:60},lk:{on:false},ak:{on:true},tok:{on:true}};
@@ -6620,6 +6620,16 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
 const ozArt=sku=>{const t=OZK&&OZK.tov.find(x=>String(x.nm)===String(sku));return t?t.art:String(sku)};
 /* 29.11 Андрей «почему нет данных по тому, что просит увеличить»: доля аукционов, в которых Озон показывает кампанию (кабинет, weekly_budget.budgetUtilization; снимает страж раз в 30 мин). Ниже порога (80%) Озон пишет «увеличьте бюджет». Суммы Озон не даёт. Замер старше 2 дней не показываем. */
 const ozAu=r=>{const a=r&&r.oz&&r.oz.au;if(!a||a[0]==null)return null;const d=new Date(a[2]+'T00:00');if(!(Date.now()-d<2.5*864e5))return null;return {p:+a[0],g:+a[1]||80,d:a[2],low:+a[0]<(+a[1]||80)}};
+/* 03.12 Андрей (кадр истории бюджета 60мм: «Тут надо видеть какой тогда был проц вхождения»): у записей о бюджете Озона — доля аукционов
+   на момент правки (последний замер стража до неё, не старше 12 ч) и через сутки. Замеры копятся с 03.12 (r.oz.aui из rk_auk_ist.json). */
+const OZ_AUI0='2026-12-03 23:00';
+function ozAuEv(z){if(!ozOn()||!z||!z.cid||!/бюджет/i.test(z.chto||''))return '';const r=RK[z.cid],L=(r&&r.oz&&r.oz.aui)||[],t=String(z.t||'').replace('T',' ').slice(0,16);
+  if(!t)return '';const ms=x=>new Date(x.replace(' ','T')+':00+03:00').getTime(),T=ms(t);
+  let b=null;for(const x of L){if(x[0]<=t)b=x;else break}if(b&&T-ms(b[0])>12*36e5)b=null;
+  if(!b)return t<OZ_AUI0?' <small class="muted">· аукционы тогда не записывали — пишем с 03.12 23:00</small>':'';
+  let a=null;for(const x of L){const d=ms(x[0])-T;if(d>=18*36e5&&d<=30*36e5){a=x;break}}
+  const c=p=>p<80?'style="color:#f5a524"':'';
+  return ` <small class="muted">· аукционы до правки <b ${c(b[1])}>${b[1]}%</b>${a?`, через сутки <b ${c(a[1])}>${a[1]}%</b>`:''}</small>`}
 const ozAuTxt=u=>u?(u.low?`<b class="ctmin" style="color:#f5a524;white-space:normal"><span class="sep"> · </span>Озон просит больше: ${u.p}% аукционов</b>`:`<b class="ctmin" style="white-space:normal"><span class="sep"> · </span>${u.p}% аукционов</b>`):'';
 const ozWeek=r=>{const o=r&&r.oz;if(!o||!o.wk)return null;return {from:OZWD[o.wk[0]]||'',to:OZWD[o.wk[1]]||'',sp:+o.wsp||0,d0:o.d0||''}};
 const ozBidR=(r,nm)=>{const e=r&&r.nm[nm],v=e&&e.b?Object.values(e.b):[];return v.length?v[0]/100:null};   // ставка за клик, ₽
@@ -7527,7 +7537,7 @@ function ozSovV(id,nm){const r=RK[id];if(!r)return;nm=String(nm||Object.keys(r.n
     after:()=>{const b=$('#ozsvgo');if(b)b.onclick=()=>{if(!need())return;closeAll();setTimeout(()=>ozActBid(id,nm,o.nb),60)}}}),true)}
 document.addEventListener('click',e=>{if(!ozOn())return;const x=e.target.closest&&e.target.closest('[data-act="ozsov"]');if(!x)return;
   e.stopPropagation();const rk=(x.dataset.rk||'').split('|');ozSovV(+rk[0],rk[1])},true);
-Object.assign(window.REK,{ozSov,ozSovProg,ozSovV,ozSovId:(id,nm)=>ozSov(RK[id],nm),ozSovVse:()=>Object.values(RK).filter(r=>r.pay==='cpc').flatMap(r=>Object.keys(r.nm).map(nm=>{const o=ozSov(r,nm);return o?[r.id,nm,o.k,o.t,o.bid,o.nb||null,o.pot||null,o.drr==null?null:+o.drr.toFixed(1),+o.cel.toFixed(1),o.a.c,o.a.o,o.kf==null?null:+o.kf.toFixed(2)]:null}).filter(Boolean))});   // для проверок test_page.py
+Object.assign(window.REK,{ozSov,ozSovProg,ozSovV,ozAuEv,ozSovId:(id,nm)=>ozSov(RK[id],nm),ozSovVse:()=>Object.values(RK).filter(r=>r.pay==='cpc').flatMap(r=>Object.keys(r.nm).map(nm=>{const o=ozSov(r,nm);return o?[r.id,nm,o.k,o.t,o.bid,o.nb||null,o.pot||null,o.drr==null?null:+o.drr.toFixed(1),+o.cel.toFixed(1),o.a.c,o.a.o,o.kf==null?null:+o.kf.toFixed(2)]:null}).filter(Boolean))});   // для проверок test_page.py
 
 /* ── 01.12 VEDU п.9 (Маркетолог К): недельный разбор рекламы Озона словами над таблицей «Товары».
    Пишет Claude раз в неделю (oz_razbor.py, понедельник), но только из цифр таблицы: программа сверяет каждую цифру со строкой
