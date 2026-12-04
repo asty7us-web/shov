@@ -7035,10 +7035,11 @@ function ozActBud(id,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWe
      <label class="fld"><span>Новый бюджет, ₽ в неделю · сейчас ${cur?f0(cur):'—'}</span><input class="inp num" id="ozdv" inputmode="numeric" value="${v0||cur||''}"></label>
      <div class="chips">${[-2000,-1000,1000,2000,5000].map(k=>`<button class="chip press" type="button" data-ozdp="${k}">${k>0?'+ ':'− '}${f0(Math.abs(k))} ₽</button>`).join('')}${w?`<button class="chip press" type="button" data-ozdv="${Math.max(100,Math.ceil((w.sp+200)/100)*100)}">потрачено + 200 ₽</button>`:''}</div>
      <div class="cmp"><div><small>Было</small><b class="num">${cur?f0(cur)+' ₽':'—'}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ozdnew">${cur?f0(cur)+' ₽':'—'}</b></div></div>
-     <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Сохранить бюджет')}${ozBplHtml(r,w)}${secHist('deposit',id)}`,
+     <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div><div id="ozdkw"></div>${RUNBOX('Сохранить бюджет')}${ozBplHtml(r,w)}${secHist('deposit',id)}`,
      after:()=>{const inp=$('#ozdv'),up=()=>{const v=Math.round(ozNum(inp.value)),ok=isFinite(v)&&v>=100&&v<=500000;
         $('#ozdnew').textContent=isFinite(v)?f0(v)+' ₽':'—';
         $('#berr').textContent=!isFinite(v)?'':!ok?'Бюджет от 100 до 500 000 ₽ в неделю.':w&&v<=w.sp?'Меньше уже потраченного за неделю ('+f0(w.sp)+' ₽) — кампания встанет до новой недели.':'';
+        const kw=ok&&v>cur?ozKonW(r,w,v):'';$('#ozdkw').innerHTML=kw;$('#okBtn').textContent=kw?'Всё равно сейчас':'Сохранить бюджет';
         $('#okBtn').disabled=!ok||v===Math.round(cur)};
        inp.oninput=up;up();
        document.querySelectorAll('[data-ozdp]').forEach(b=>b.onclick=()=>{const v=isFinite(ozNum(inp.value))?Math.round(ozNum(inp.value)):cur;inp.value=String(Math.max(100,v+ +b.dataset.ozdp));up()});
@@ -7141,6 +7142,14 @@ function ozWkNext(r){const d0=r&&r.oz&&r.oz.d0;if(!d0)return '';const t0=new Dat
 /* 04.12 Андрей (кадр «По дням» Пленки теплосберегающей, 03.12 расход 2 044 ₽ при обычных ~710): «Как такое пропустили, я просил в этом разделе
    показывать посл дни» — Озон делит остаток недельного бюджета на оставшиеся дни: подняли бюджет за 2–3 дня до конца недели — в день уйдёт
    в разы больше обычного. Над графиком красной строкой: сколько осталось, на сколько дней, по сколько в день выйдет против обычного (медиана 7 дней) */
+/* 04.12 Андрей «бардак… давай исправим» (плёнка 03.12 04:40 с сайта 5 → 9 тыс за 2 дня до конца недели: за день 2 044 ₽ вместо ~710):
+   прибавка в последние 3 дня недели кампании — Озон делит остаток на оставшиеся дни (свод Р-28). Предупреждаю в листе бюджета,
+   главная кнопка становится «Всё равно сейчас», ниже — «поставить с начала новой недели» */
+function ozKonW(r,w,v){if(!r||!r.oz||!r.oz.d0||!w)return '';const t0=new Date(r.oz.d0+'T12:00'),td=new Date(D.days[T]+'T12:00'),k=Math.round((td-t0)/864e5),add=6-((k%7)+7)%7;
+  if(add>2)return '';const hr=new Date(Date.now()+3*3600e3).getUTCHours(),nd=add+Math.max(0.1,(24-hr)/24),ost=Math.max(0,v-w.sp),per=ost/nd,u0=[];
+  for(let i=T-7;i<T;i++){if(i<0)continue;const s=rkAll(r,[i]).s;if(s>=1)u0.push(s)}u0.sort((a,b)=>a-b);const u=u0.length>=3?u0[Math.floor(u0.length/2)]:0;
+  if(u&&!(per>1.5*u&&per-u>=300))return '';
+  return `<div class="note b" style="margin-top:8px"><b>Конец недели кампании</b> (последний день — ${ozWkNext(r)}): Озон разложит остаток ${f0(ost)} ₽ на ~${f1(nd)} дн. — ~${f0(per)} ₽ в день${u?', обычно ~'+f0(u)+' ₽':''}. Так 03.12 плёнка за день потратила 2 044 ₽ вместо ~710. Лучше поставить этот бюджет с начала новой недели — кнопка ниже.</div>`}
 function ozPace(r){if(!r||r.pay!=='cpc'||!(r.bud>0)||!r.oz||!r.oz.d0||!rkLive(r))return '';const t0=new Date(r.oz.d0+'T12:00'),td=new Date(D.days[T]+'T12:00'),k=Math.round((td-t0)/864e5),add=6-((k%7)+7)%7;
   const hr=new Date(Date.now()+3*3600e3).getUTCHours(),nd=add+Math.max(0.1,(24-hr)/24),v=[];for(let i=T-7;i<T;i++){if(i<0)continue;const s=rkAll(r,[i]).s;if(s>=1)v.push(s)}
   if(v.length<3)return '';v.sort((a,b)=>a-b);const u=v[Math.floor(v.length/2)],per=r.bud/nd;if(!(per>1.5*u&&per-u>=300))return '';
