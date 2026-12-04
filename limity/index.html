@@ -213,6 +213,27 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
 .inp{width:100%;font:inherit;padding:11px 12px;border-radius:12px;border:.5px solid var(--line);background:var(--card2);color:var(--ink);margin:10px 0 8px}
 .btn{width:100%;font:inherit;font-weight:650;padding:11px;border:0;border-radius:12px;background:var(--acc);color:var(--on-acc);cursor:pointer}
 .note{font-size:12.5px;color:var(--ink3);margin:16px 4px 0;line-height:1.5}
+/* 04.12 «размашисто, в стиле рекламы»: помощники по моделям */
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:22px 20px 20px;margin-top:12px;color:#fff;
+  background:radial-gradient(120% 90% at 100% 0,#ff7ac6 0,transparent 55%),radial-gradient(90% 80% at 0 100%,#3fd0ff 0,transparent 60%),linear-gradient(135deg,#3b2bd6,#13123a);box-shadow:var(--sh2)}
+.hero .k{font:700 12px/1 var(--f);letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.hero .w{font:800 30px/1.08 var(--fd);letter-spacing:-.02em;margin:10px 0 6px}
+.hero .s{font-size:14.5px;opacity:.9;line-height:1.4}
+.hero .st{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.hero .st div{flex:1;min-width:92px;background:rgba(255,255,255,.14);border-radius:16px;padding:10px 12px;backdrop-filter:blur(6px)}
+.hero .st b{display:block;font:800 26px/1.05 var(--fd)}
+.hero .st span{font-size:12px;opacity:.85}
+.rk{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--card);box-shadow:var(--sh1);margin-top:10px}
+.rk .n{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:800 20px var(--fd);background:var(--fill);color:var(--ink2)}
+.rk.g1 .n{background:linear-gradient(135deg,#ffd76a,#f59e0b);color:#3a2500}.rk.g2 .n{background:linear-gradient(135deg,#e5e7ef,#9aa1b5);color:#222}.rk.g3 .n{background:linear-gradient(135deg,#f3b58a,#b8642e);color:#2a1100}
+.rk.me{outline:2px dashed var(--acc);outline-offset:-2px}
+.rk .t{font:700 16px/1.2 var(--fd)}.rk .d{font-size:12.5px;color:var(--ink3);margin-top:3px}
+.rk .r{text-align:right}.rk .r b{font:800 22px/1 var(--fd);display:block}.rk .r span{font-size:12px;color:var(--ink3)}
+.rk .r b.ok{color:var(--good)}.rk .r b.w{color:var(--warn)}.rk .r b.b{color:var(--bad)}
+.vs{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+.mc .big{font:800 44px/1 var(--fd);letter-spacing:-.03em;margin:12px 0 4px}
+.mc .big small{font-size:15px;font-weight:600;color:var(--ink3);margin-left:6px}
+.mc .nas{font-size:12.5px;color:var(--ink3);margin-top:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -396,7 +417,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='694a26097a';
+const VER='ccbc461ec3';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -470,16 +491,40 @@ function render(){
   h+=sp.map(x=>`<div class="it" data-tip="${esc(x.n)}: ${f1(x.d)}% расхода, запусков ${x.z}"><span class="n">${esc(x.n)}</span><div class="bar"><i style="width:${x.d/mx*100}%"></i></div><span class="v num">${f1(x.d)}%</span></div>`).join('')||'<p class="muted small">Нет данных.</p>';
   h+=`<div class="note" style="margin:10px 2px 0">Доля от всего расхода Claude за 24 часа, по расчёту по цене слов. Запусков: ${K.zapuskov||0}.</div></div>`;
 
-  h+='<h3>Помощники за 7 дней — экономия</h3><div class="grid">';
-  for(const p of (P.spisok||[])){
-    const t={'работает':'ok','пассажир':'b','проверяем мало':'w'}[p.metka]||'n';
-    const pr=p.prov?Math.round(p.ok*100/p.prov):null;
-    h+=`<div class="card m"><div class="hd"><span class="nm">${esc(p.kto)}</span><span class="tag ${t}">${esc(p.metka)}</span></div>
-    <div class="big num">${p.zad}<small>заданий</small></div>
-    <div class="pom"><span class="muted">Проверено</span><span class="num">${p.prov}</span><span class="muted">Верно</span><span class="num">${p.ok}${pr!=null?' ('+pr+'%)':''}</span><span class="muted">Поправили</span><span class="num">${p.pp}</span><span class="muted">Не годилось</span><span class="num">${p.ng}</span>${p.nout!=null?`<span class="muted">Из них на ноутбуке</span><span class="num">${p.nout}</span>`:''}</div></div>`}
-  h+='</div>';
-  if((P.dni||[]).length)h+=`<div class="card" style="margin-top:12px"><div class="nm" style="font-weight:650">Задания Компостеру по дням</div>${cols(P.dni.map(x=>({t:x.d,v:x.komp,l:x.d+': '+x.komp+' заданий Компостеру, Опенроутеру '+x.or})),'заданий')}</div>`;
-  h+=`<p class="note">Пассажир — проверено 5 и больше, а верно меньше 60%. «Проверяем мало» — заданий много, проверено меньше трети. В «К» и «ПультК» помощники не работают.<br>Обновляется раз в 15 минут.</p>`;
+  // 04.12 Андрей: «опенроутер какие модели… каждую отдельно… компостер какой именно, какие настройки… время в сравнении с тобой… размашисто, в стиле рекламы»
+  const MD=D.modeli||{},PB=(MD.proba||{}).modeli||[],CL=(MD.claude||{});
+  const tm=s=>s==null?'—':s<90?Math.round(s)+' с':Math.round(s/60)+' мин';
+  const me=PB.find(x=>x.grp==='claude');
+  PB.forEach(x=>{x.sr=x.iz?x.sek_sum/x.iz:null});
+  const rang=PB.slice().sort((a,b)=>(b.verno-a.verno)||((a.sr||1e9)-(b.sr||1e9)));
+  const best=rang.find(x=>x.grp!=='claude');
+  if(best){
+    const raz=me&&me.sr&&best.sr?me.sr/best.sr:null;
+    h+=`<div class="hero"><div class="k">Лучший помощник · проба ${esc((MD.proba||{}).at||'')}</div>
+    <div class="w">${esc(best.nazv)}</div><div class="s">${esc(best.gde)} · ${esc(best.nastr)}</div>
+    <div class="st"><div><b>${best.verno} из ${best.iz}</b><span>верно</span></div><div><b>${tm(best.sr)}</b><span>в среднем на задание</span></div>
+    ${raz?`<div><b>×${f1(raz>=1?raz:1/raz)}</b><span>${raz>=1?'быстрее меня':'дольше меня'}</span></div>`:''}</div></div>`}
+  if(rang.length){
+    h+='<h3>Проба: одни и те же задания всем</h3>';
+    rang.forEach((x,i)=>{const c=x.verno===x.iz?'ok':x.verno>0?'w':'b';const isMe=x.grp==='claude';
+      const raz=!isMe&&me&&me.sr&&x.sr?me.sr/x.sr:null;
+      h+=`<div class="rk ${i<3?'g'+(i+1):''} ${isMe?'me':''}" data-tip="${esc(x.rez.map(r=>r.k+': '+r.otvet+(r.verno?' ✓':' ✗')+', '+tm(r.sek)).join(' · '))}"><div class="n">${i+1}</div>
+      <div><div class="t">${esc(x.nazv)}</div><div class="d">${esc(x.gde)} · ${esc(x.nastr)}</div>${raz?`<span class="vs">${raz>=1?'в '+f1(raz)+' раза быстрее меня':'в '+f1(1/raz)+' раза медленнее меня'}</span>`:''}</div>
+      <div class="r"><b class="${c}">${x.verno}/${x.iz}</b><span>${tm(x.sr)}</span></div></div>`});
+    h+=`<p class="note">Задания: ${esc(((MD.proba||{}).zadaniya||[]).map(z=>z.nazv).join(', '))}. Ответ сверяет программа, не модель. Место — сначала верность, потом среднее время.</p>`}
+  const SP=(MD.spisok||[]);
+  if(SP.length){
+    h+='<h3>В работе за 7 дней — каждая модель</h3><div class="grid">';
+    for(const x of SP){const t=x.toch==null?'n':x.toch>=75?'ok':x.toch>=60?'w':'b';
+      const tagT=x.prov<5?'проверено мало':x.toch>=75?'годится':x.toch>=60?'средне':'пассажир';
+      h+=`<div class="card m mc"><div class="hd"><span class="nm">${esc(x.nazv)}</span><span class="tag ${x.prov<5?'n':t}">${tagT}</span></div>
+      <div class="nas">${esc(x.gde)} · ${esc(x.nastr||'')}</div>
+      <div class="big num">${x.prov<5?(x.prov?x.ok+' из '+x.prov:'—')+'<small>проверок мало</small>':x.toch+'%<small>верно</small>'}</div>
+      <div class="pom"><span class="muted">Заданий</span><span class="num">${x.zad}</span><span class="muted">Сбой или пусто</span><span class="num">${x.sboy}${x.zad?' ('+Math.round(x.sboy*100/x.zad)+'%)':''}</span>
+      ${x.bereg?`<span class="muted">Не запускали — берегли запас</span><span class="num">${x.bereg}</span>`:''}<span class="muted">Проверено</span><span class="num">${x.prov} · поправили ${x.pp}, не годилось ${x.ng}</span><span class="muted">Время на задание</span><span class="num">${tm(x.sek)}</span></div></div>`}
+    h+='</div>';
+    h+=`<p class="note">Для сравнения: мой ответ в чате целиком (найти, проверить, сделать, написать) — ${tm(CL.med)}, по ${CL.n||0} ответам за неделю. Это не одно задание, поэтому честное сравнение скорости — в пробе выше.<br>
+    Пассажир — проверено 5+, верно меньше 60%. В «К» и «ПультК» помощники не работают. Обновляется раз в 15 минут.</p>`}
   $('#app').innerHTML=h;$('#upd').textContent=D.at||'';
 }
 /* подсказка при наведении/касании */
