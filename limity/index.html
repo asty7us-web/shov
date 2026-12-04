@@ -227,7 +227,7 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
 <main id="app"><div class="lock" id="lock"><div class="card">
   <div style="font:700 19px var(--fd)">Лимиты</div>
   <p class="muted" id="lockMsg">Открываю…</p>
-  <form id="lockF" hidden><input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Пароль сервисов"><button class="btn" type="submit">Открыть</button></form>
+  <form id="lockF" hidden><input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Пароль «Лимитов»"><button class="btn" type="submit">Открыть</button></form>
 </div></div></main>
 <div class="tip" id="tip"></div>
 <script>/*SVC:JS*/
@@ -240,6 +240,8 @@ const BUH=/^\/(shov\/panel|uchet)\//;
 window.svcBuh=on=>{try{on?localStorage.setItem('svc.buh','1'):localStorage.removeItem('svc.buh')}catch(e){}
   m.querySelectorAll('a.svc-it').forEach(a=>{a.hidden=!!on&&!BUH.test(new URL(a.href,location.href).pathname)})};
 try{if(localStorage.getItem('svc.buh')==='1')svcBuh(true)}catch(e){}
+/* 04.12 Андрей «Лимиты только я вижу»: пункт «Лимиты» виден только там, где их уже открыли своим паролем (lim.dk) */
+try{if(!localStorage.getItem('lim.dk'))m.querySelectorAll('a.svc-it[href="/shov/limity/"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})}catch(e){}
 const prerender=()=>{   // пока выбирают — соседние сервисы уже открываются в фоне (Chrome), переход мгновенный
   if(pre)return;pre=true;
   try{if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules')))return;
@@ -394,30 +396,27 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='02846cd2dc';
+const VER='694a26097a';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
-const PS=LS('lim.'),SH=LS('shov.');
+const PS=LS('lim.');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const b64u8=s=>{const b=atob(s),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);return u};
 const u8b64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
 const f1=v=>v==null?'—':(Math.round(v*10)/10).toString().replace('.',',');
 let D=null,DK=null;
-/* ключ: общий пароль сервисов (как «Календарь») */
+/* ключ: свой пароль Андрея (04.12 «Лимиты только я вижу»), общий пароль сервисов не подходит; после входа ключ помнится в этом браузере */
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64u8(salt),iterations:iter},base,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function unwrap(key,slot){try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(slot.iv)},key,b64u8(slot.wk)))}catch(e){return null}}
 async function openKey(enc,pass){
-  const own=enc.keys.find(s=>s.r==='own');
-  if(!pass){
-    const c=PS.get('dk',null);if(c&&c.id===enc.kid)return b64u8(c.k);
-    const kc=SH.get('kc',null);
-    if(own&&kc&&kc.salt===own.salt){const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(kc.k),'AES-GCM',false,['decrypt']),own);if(dk)return dk}
-    let p=SH.get('pass','');if(!p){try{p=JSON.parse(localStorage.getItem('unitka.pass')||'""')}catch(e){p=''}}
-    if(!p)throw new Error('NEED_PASS');pass=p}
-  const key=await pbk(pass,own.salt,enc.iter),dk=await unwrap(key,own);
+  const sl=enc.keys.find(s=>s.r==='a');
+  if(!pass){const c=PS.get('dk',null);if(c&&c.id===enc.kid)return b64u8(c.k);
+    const kc=PS.get('kc',null);if(kc&&kc.salt===sl.salt){const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(kc.k),'AES-GCM',false,['decrypt']),sl);if(dk)return dk}
+    throw new Error('NEED_PASS')}
+  const key=await pbk(pass.trim(),sl.salt,enc.iter),dk=await unwrap(key,sl);
   if(!dk)throw new Error('BAD_PASS');
-  SH.set('pass',pass);try{SH.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}
+  try{PS.set('kc',{salt:sl.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}
   return dk}
 async function gunzip(u8){const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
 async function load(pass){
@@ -490,7 +489,7 @@ document.addEventListener('pointermove',e=>{if(tip.style.opacity!=='0'){const x=
 async function start(pass){
   try{D=await load(pass);render()}
   catch(e){const m=$('#lockMsg');if(!m){return}
-    if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){$('#lockF').hidden=false;m.textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите пароль сервисов'}else m.textContent=e.message}}
+    if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){$('#lockF').hidden=false;m.textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите пароль «Лимитов»'}else m.textContent=e.message}}
 document.addEventListener('submit',e=>{if(e.target.id==='lockF'){e.preventDefault();start($('#pw').value)}});
 $('#rfBtn').onclick=()=>location.reload();
 $('#thBtn').onclick=()=>{const L=['auto','light','dark','space'];let t=PS.get('theme','auto');t=L[(L.indexOf(t)+1)%L.length];PS.set('theme',t);
