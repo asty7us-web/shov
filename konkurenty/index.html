@@ -178,6 +178,8 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 @keyframes svc-ptrin{from{opacity:.55}}
 :root[data-lite="1"] .svc-ptr,:root[data-lite="1"] .svc-ptr svg,:root[data-lite="1"] .svc-ptr .pt{transition:none!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){.svc-ptr,.svc-ptr svg{transition:none!important;animation:none!important}html.svc-ptrin body>main{animation:none}}
+/* 03.12 Андрей «единый механизм везде, как в рекламе, этих всплывает»: всплывающие сообщения внизу убираются нажатием и смахиванием */
+#toast,#snk,.snk,.toast{touch-action:none}
 /*/SVC:CSS*/
 .ctx{flex:1;min-width:0;display:flex;align-items:center;gap:8px;opacity:0;transform:translateY(6px);transition:opacity .3s var(--ease),transform .4s var(--out);pointer-events:none}
 .top.mini .ctx{opacity:1;transform:none;pointer-events:auto}
@@ -1174,6 +1176,20 @@ const end=e=>{const z=g;g=null;if(!z||!z.on)return;if(e.type!=='touchend'||z.d<T
   const fin=()=>setTimeout(()=>{busy=false;hide()},Math.max(0,600-(Date.now()-t0)));Promise.race([pr,new Promise(r=>setTimeout(r,30000))]).then(fin,fin)};
 document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
 window.svcReload=full})();
+/* 03.12 Андрей «единый механизм везде, как в рекламе, этих всплывает»: сообщение внизу (#toast, #snk) — нажал или смахнул вбок/вниз, и оно ушло,
+   как в «Реклама» (там своё swOff — его сообщения помечены data-sw, их не трогаем). Кнопки внутри («Отменить») работают как раньше */
+(()=>{const SEL='#toast,#snk,.snk,.toast';let z=null;
+const clr=el=>{el.style.translate='';el.style.opacity='';el.style.transition=''};
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest(SEL);if(!el||el.dataset.sw||e.button>0||e.target.closest('button,a'))return;
+  z={el,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,mv:false};try{el.setPointerCapture(e.pointerId)}catch(x){}},true);
+document.addEventListener('pointermove',e=>{if(!z||e.pointerId!==z.id)return;const dx=e.clientX-z.x,dy=e.clientY-z.y;z.dx=dx;z.dy=dy;
+  if(Math.abs(dx)>8||Math.abs(dy)>8)z.mv=true;if(!z.mv)return;const el=z.el;el.style.transition='none';el.style.translate=`${dx}px ${Math.max(0,dy)}px`;
+  el.style.opacity=String(Math.max(.2,1-Math.max(Math.abs(dx)/240,Math.max(0,dy)/100)))},true);
+const end=e=>{if(!z||e.pointerId!==z.id)return;const q=z;z=null;const el=q.el,side=Math.abs(q.dx)>70,vert=q.dy>30;
+  if(e.type==='pointerup'&&(!q.mv||side||vert)){if(q.mv){el.style.transition='translate .22s ease-out,opacity .22s ease-out';el.style.translate=side?`${q.dx>0?'110vw':'-110vw'} 0`:'0 160%';el.style.opacity='0'}
+    el.classList.remove('on');setTimeout(()=>clr(el),340)}
+  else{el.style.transition='translate .2s ease-out,opacity .2s ease-out';el.style.translate='';el.style.opacity='';setTimeout(()=>clr(el),220)}};
+document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true)})();
 /*/SVC:JS*/</script>
 <div class="topsp" id="topsp"></div>
 <div id="spWrap"></div>
@@ -1470,8 +1486,18 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-tip]');if
 /* ---------- лист снизу ---------- */
 const shw=$('#shw'),sheet=$('#sheet');
 // head — неподвижная шапка листа над прокруткой (поиск), cls — 'tall': лист на всю высоту
-function openSheet(html,head,cls){const sb=$('#sbody');delete sb.dataset.comp;delete sb.dataset.pend;delete sb.dataset.other;delete sb.dataset.prod;sb.innerHTML=html;$('#shd').innerHTML=head||'';sheet.className='sheet'+(cls?' '+cls:'');shw.classList.add('on');document.body.style.overflow='hidden';$('#sbody').scrollTop=0;reveal($('#sbody'))}
-function closeSheet(){SBACK=null;shw.classList.remove('on');document.body.style.overflow='';sheet.style.transform=''}
+function openSheet(html,head,cls){const sb=$('#sbody');delete sb.dataset.comp;delete sb.dataset.pend;delete sb.dataset.other;delete sb.dataset.prod;delete sb.dataset.qlist;sb.innerHTML=html;$('#shd').innerHTML=head||'';sheet.className='sheet'+(cls?' '+cls:'');shw.classList.add('on');document.body.style.overflow='hidden';$('#sbody').scrollTop=0;reveal($('#sbody'));setTimeout(shSave,0)}
+function closeSheet(){SBACK=null;shw.classList.remove('on');document.body.style.overflow='';sheet.style.transform='';try{sessionStorage.removeItem('konk.sh')}catch(e){}}
+/* 03.12 Андрей «нажимаешь на товар, потом назад — этот сбрасывает»: открыл товар на площадке и вернулся — телефон перезагружает страницу,
+   лист «Другие из топа» / «Ждут решения» / карточка конкурента пропадали. Помним открытый лист, место в нём и поиск — после перезагрузки открываем снова */
+function shSave(){try{const sb=$('#sbody'),d=sb.dataset;
+  if(!shw.classList.contains('on')||!(d.other||d.pend||d.comp)){sessionStorage.removeItem('konk.sh');return}
+  sessionStorage.setItem('konk.sh',JSON.stringify({mp:MP,p:P&&P.sku,k:d.comp?'comp':d.other?'other':'pend',c:d.comp||'',y:Math.round(sb.scrollTop),b:SBACK,q:{oq:KQ.oq.q,pq2:KQ.pq2.q},t:Date.now()}))}catch(e){}}
+function shRestore(){let s=null;try{s=JSON.parse(sessionStorage.getItem('konk.sh')||'null')}catch(e){}
+  if(!s||s.mp!==MP||!P||s.p!==P.sku||Date.now()-s.t>3600e3)return;
+  try{KQ.oq.q=(s.q||{}).oq||'';KQ.pq2.q=(s.q||{}).pq2||'';
+    if(s.k==='other')otherSheet(P,true);else if(s.k==='pend')pendSheet(P,true);else{SBACK=s.b||null;compSheet(P,s.c)}
+    const sb=$('#sbody');if(shw.classList.contains('on'))requestAnimationFrame(()=>{sb.scrollTop=s.y||0;shSave()})}catch(e){}}
 /* 01.11 Андрей: «в «Других из топа» выбираешь, потом «назад» закрывает всех» — из карточки конкурента «назад» (и Esc) ведёт к списку,
    откуда её открыли, на то же место; крестик и тап мимо листа закрывают всё */
 let SBACK=null;
@@ -1482,6 +1508,8 @@ function sheetBack(){
   if(!sb.dataset.other&&!sb.dataset.pend){closeSheet();return}   // список опустел — нечего показывать
   sb.scrollTop=b.y;
 }
+{let rq=0;$('#sbody').addEventListener('scroll',()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;shSave()})},{passive:true})}
+addEventListener('pagehide',shSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)shSave()});
 $('#scrim').onclick=closeSheet;$('#sx').onclick=closeSheet;addEventListener('keydown',e=>{if(e.key==='Escape'&&shw.classList.contains('on'))sheetBack()});
 (()=>{let y0=null,dy=0;const g=$('#grab');
   g.addEventListener('pointerdown',e=>{if(innerWidth>=760)return;y0=e.clientY;dy=0;sheet.style.transition='none';g.setPointerCapture(e.pointerId)});
@@ -1869,10 +1897,12 @@ const qKey=(o,c)=>o+':'+c;
 const koUrl=(d,our,comp,link)=>OZ?`https://www.ozon.ru/product/${comp}/?ko=${d}-${our}`:(u=>u+(u.includes('?')?'&':'?')+`ko=${d}-${MP}.${encodeURIComponent(our)}.${encodeURIComponent(comp)}`)(link||M.link(comp));
 const koKb=mid=>OZ?[[{text:'✅ Применить',callback_data:'ko:b:'+mid+':'},{text:'✖ Отмена',callback_data:'ko:c:'+mid+':'}]]:[[{text:'⏳ Применится само за 10 минут',callback_data:'ko:x:'+mid+':'}]];
 const qOf=(p,c)=>Q.find(x=>x.our===p.sku&&x.comp===c);
+// 03.12: кого уже отменяли до отправки — чтобы в списке решений было видно «перерешал»; чистится после «Отправить»
+const qxMark=(o,c)=>{const z=KS.get('qx',{});z[o+':'+c]=Date.now();KS.set('qx',z)},qxHas=(o,c)=>!!(KS.get('qx',{}))[o+':'+c];
 function qSet(p,c,d){
   const i=Q.findIndex(x=>x.our===p.sku&&x.comp===c.sku);
-  if(i>=0&&Q[i].d===d&&!Q[i].sent)Q.splice(i,1);
-  else{if(i>=0)Q.splice(i,1);Q.push({d,our:p.sku,comp:c.sku,seller:cnm(c),offer:p.offer_id,link:c.link})}
+  if(i>=0&&Q[i].d===d&&!Q[i].sent){Q.splice(i,1);qxMark(p.sku,c.sku)}
+  else{const re=i>=0||qxHas(p.sku,c.sku);if(i>=0)Q.splice(i,1);Q.push({d,our:p.sku,comp:c.sku,seller:cnm(c),offer:p.offer_id,link:c.link,t:Date.now(),re:re?1:0})}
   KS.set('q',Q);qbar();
 }
 /* 01.11 Андрей: «нажимаешь убрать — внешне ничего не меняется»: решение видно сразу, ещё до «Отправить» — убранный пропадает
@@ -1899,7 +1929,7 @@ function snack(html,undo){
 function decided(p,c,card,inComp){
   const q=qOf(p,c.sku);
   const redraw=()=>{qView();const y=scrollY;render(false);window.scrollTo(0,y);if(shw.classList.contains('on'))resheet()};
-  const undo=()=>{const i=Q.findIndex(x=>x.our===p.sku&&x.comp===c.sku&&!x.sent);if(i>=0){Q.splice(i,1);KS.set('q',Q);qbar()}redraw()};
+  const undo=()=>{const i=Q.findIndex(x=>x.our===p.sku&&x.comp===c.sku&&!x.sent);if(i>=0){Q.splice(i,1);qxMark(p.sku,c.sku);KS.set('q',Q);qbar()}redraw()};
   if(!q){redraw();return}   // нажали второй раз — решение снято
   snack(`${q.d==='y'?'✅ Взят':'✖ Убран'}: <b>${esc(cnm(c))}</b>`,undo);
   // лист конкурента: открыт из списка — назад к списку (решённый из него уже ушёл), иначе закрыть — в топе его уже нет
@@ -1912,11 +1942,29 @@ function qClean(){   // решение уже применено (видно в 
     if((x.d==='y'||x.d==='a')&&c&&c.status==='yes')return false;if(x.d==='n'&&!c&&!(p.rejected||[]).some(r=>r.sku===x.comp))return false;return true});
   KS.set('q',Q);
 }
+/* 03.12 Андрей: «неочевидно, какие решения я случайно отменил и заново» — нажать на «N решений» → весь список очереди
+   по товарам: что взято / убрано / добавлено, когда, «перерешал» — если решение по этому конкуренту меняли; ✖ — убрать одно */
+function qListSheet(keep){
+  const sb=$('#sbody'),y=keep?sb.scrollTop:0,un=Q.filter(x=>!x.sent),L=un.length?un:Q.filter(x=>x.sent&&!x.hide);
+  if(!L.length){closeSheet();return}
+  const by={};L.slice().sort((a,b)=>(b.t||0)-(a.t||0)).forEach(x=>(by[x.our]=by[x.our]||[]).push(x));
+  const tm=t=>t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+  const dn=x=>x.d==='y'?'✅ Взять':x.d==='a'?'➕ Добавить':'✖ Убрать';
+  const rows=Object.entries(by).map(([our,xs])=>{const p=D.products.find(q=>String(q.sku)===String(our));
+    return `<div class="card" style="padding:10px 12px;margin-bottom:10px"><button class="lnk press" data-go="${esc(our)}" style="display:block;margin-bottom:6px;text-align:left"><b>${esc((p||{}).offer_id||xs[0].offer||our)}</b> ›</button>`
+     +xs.map(x=>{const c=p?cAny(p,x.comp):null;
+       return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.18))">
+        ${c&&c.photo?`<span style="width:34px;height:44px;flex:none;border-radius:6px;overflow:hidden">${img(c.photo)}</span>`:''}
+        <div style="flex:1;min-width:0"><b>${dn(x)}</b> ${esc(x.seller||'SKU '+x.comp)}<div class="s" style="opacity:.7;font-size:12.5px">${x.sent?'отправлено '+tm(x.sent):tm(x.t)}${x.re?' · перерешал':''}</div></div>
+        ${x.sent?'':`<button class="ico press" data-qdel="${esc(our)}|${esc(x.comp)}" aria-label="Убрать это решение" title="Убрать это решение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:15px;height:15px"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</div>`}).join('')+'</div>'}).join('');
+  openSheet(`<div class="note" style="margin:0 0 10px">${un.length?'Всё, что уйдёт по «Отправить», — сверху последние. «перерешал» — решение по этому конкуренту меняли. Лишнее — крестиком справа.':'Уже отправлено, применится само за 10 минут.'}</div>${rows}`,
+    `<b style="font-size:17px">${un.length?L.length+' '+plur(L.length,'решение','решения','решений')+' к отправке':'Отправлено: '+L.length}</b>`);
+  sb.dataset.qlist=1;sb.scrollTop=y}
 function qbar(){
   const n=Q.filter(x=>!x.sent).length,s=Q.filter(x=>x.sent&&!x.hide).length,b=$('#qbar');
   b.hidden=!n&&!s;
-  b.innerHTML=n?`<span style="white-space:nowrap"><b>${n} ${plur(n,'решение','решения','решений')}</b></span><button class="btn press" id="qsend">Отправить</button><button class="ico press" id="qclr" aria-label="Сбросить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`
-   :`<span>${IC.clock} Отправлено: ${s}. Применится само за 10 минут</span><button class="ico press" id="qclr" aria-label="Скрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+  b.innerHTML=n?`<button class="lnk press" id="qlist" style="white-space:nowrap;color:inherit" aria-label="Показать все решения"><b>${n} ${plur(n,'решение','решения','решений')}</b> <span style="opacity:.7">›</span></button><button class="btn press" id="qsend">Отправить</button><button class="ico press" id="qclr" aria-label="Сбросить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`
+   :`<button class="lnk press" id="qlist" style="color:inherit;text-align:left">${IC.clock} Отправлено: ${s}. Применится само за 10 минут ›</button><button class="ico press" id="qclr" aria-label="Скрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
   document.body.classList.toggle('hasq',!b.hidden);
 }
 // 11.11 Андрей: «▶ Начать» у предложения — с подтверждением; задачу берёт нужный чат, бот пишет там план и дальше ведём в чате
@@ -2013,7 +2061,8 @@ async function qSend(){
   }catch(e){toast('Не отправилось: нет связи. Попробуйте ещё раз')}
 }
 function qDone(){
-  const items=Q.filter(x=>!x.sent),now=Date.now();items.forEach(x=>x.sent=now);KS.set('q',Q);qbar();
+  const items=Q.filter(x=>!x.sent),now=Date.now();items.forEach(x=>x.sent=now);KS.set('q',Q);KS.set('qx',{});qbar();
+  if($('#sbody').dataset.qlist&&shw.classList.contains('on'))qListSheet(true);
   qView();const y=scrollY;render(false);window.scrollTo(0,y);   // подписи «нажмите «Отправить»» → «отправлено»
   toast('Отправлено — применится само за 10 минут');
 }
@@ -2068,11 +2117,15 @@ function otherSheet(p,keep){
    <div class="adv">${rs.map(c=>pick(p,Object.assign({},c,{status:'other'}))).join('')||'<div class="mut">Список пуст.</div>'}</div>`,hd,cls);
   $('#sbody').dataset.other=p.sku;kqWire('oq',rs);
 }
+/* 03.12 Андрей «что не проверено и когда попал сюда — дату»: since — день, с которого кандидат в списке (konkurenty_ozon
+ej_since.py, учёт с 03.12);
+   «не проверен» — модель ещё не сравнивала его с нашим по фото (новых смотрит раз в 21 день, у товара — pick.at) */
+const REJ0='2026-12-03';
 function pick(p,c){
   const q=qOf(p,c.sku),v=c.v||(c.j||{}).v,why=c.why||((c.j||{}).diff||(c.j||{}).why)||'';
   return `<div class="card pk${q&&q.d==='n'?' gone':''}" data-pk="${c.sku}"><button class="pkm press" data-comp="${c.sku}">${img(c.photo)}<div style="min-width:0"><b>${esc(cnm(c))}</b>
    <div class="s">${sal7(c)||(ok(c.sum7)?fk(c.sum7)+' за 7 дн':'продажи не видны')}${ok(c.price)?' · '+fr(c.price):''}</div>
-   <div class="w">${v==='same'?'<b>Тот же.</b> ':v==='almost'?'<b>Почти такой же.</b> ':v==='other'?'<b>Другой.</b> ':''}${esc(why.slice(0,140))}</div></div></button>${qBtns(p,c)}</div>`;
+   <div class="w">${c.since?`В списке с ${ddmm(c.since)}${c.since===REJ0?' или раньше':''}. `:''}${!v&&why==='не проверен'?`<b>Не сверяли по фото.</b> Модель сравнивает новых с нашим раз в 21 день${(p.pick||{}).at?`, последний раз ${ddmm(p.pick.at)}`:''}.`:(v==='same'?'<b>Тот же.</b> ':v==='almost'?'<b>Почти такой же.</b> ':v==='other'?'<b>Другой.</b> ':'')+esc(why.slice(0,140))}</div></div></button>${qBtns(p,c)}</div>`;
 }
 function zakup(p){
   const z=p.zakup||{};if(!(z.donors28||[]).length)return '';
@@ -2709,6 +2762,9 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#qall')){const ps=allC(P).filter(c=>c.status==='pending');ps.forEach(c=>{const q=qOf(P,c.sku);if(!q||q.d!=='y')qSet(P,c,'y')});
     qView();render(false);closeSheet();snack(`✅ Взяты все: ${ps.length}`,()=>{ps.forEach(c=>{const i=Q.findIndex(x=>x.our===P.sku&&x.comp===c.sku&&!x.sent);if(i>=0)Q.splice(i,1)});KS.set('q',Q);qbar();qView();render(false)});return}
   if(e.target.closest('#qsend')){qSend();return}
+  if(e.target.closest('#qlist')){qListSheet();return}
+  const qd=e.target.closest('[data-qdel]');if(qd){const [o,c]=qd.dataset.qdel.split('|'),i=Q.findIndex(x=>String(x.our)===o&&String(x.comp)===c&&!x.sent);
+    if(i>=0){qxMark(Q[i].our,Q[i].comp);Q.splice(i,1);KS.set('q',Q);qbar();qView();const y=scrollY;render(false);window.scrollTo(0,y)}qListSheet(true);return}
   // крестик: есть неотправленные — сбросить их; только отправленные — спрятать плашку, а убранные так и остаются скрытыми до применения
   if(e.target.closest('#qclr')){if(Q.some(x=>!x.sent))Q=Q.filter(x=>x.sent);else Q.forEach(x=>x.hide=1);KS.set('q',Q);qbar();qView();const y=scrollY;render(false);window.scrollTo(0,y);if(shw.classList.contains('on'))resheet();return}
   if(e.target.closest('[data-sback]')){sheetBack();return}
@@ -2746,7 +2802,8 @@ function start(d){D=d;PHO=d.pho||{};mpWarm();if(Object.keys(rgGet()).length)setT
   if(pick&&P.sku===S.sku)setTimeout(()=>pendN(P)?pendSheet(P):otherSheet(P),500);
   // 26.10 Андрей: «обновление возвращает на главную» — страница строится после расшифровки данных, браузер не успевал вернуть прокрутку: возвращаем сами
   if(!hs){let y=null;try{y=JSON.parse(sessionStorage.getItem('konk.y')||'null')}catch(e){}
-    if(y&&y.t===S.t&&y.s===S.sku&&y.y>0)requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,y.y)))}}
+    if(y&&y.t===S.t&&y.s===S.sku&&y.y>0)requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,y.y)));
+    shRestore()}}
 try{history.scrollRestoration='manual'}catch(e){}
 document.addEventListener('touchstart',()=>{},{passive:true});   // без этого Safari на iPhone не показывает нажатие (:active)
 const saveY=()=>{try{sessionStorage.setItem('konk.y',JSON.stringify({y:Math.round(scrollY),t:S.t,s:S.sku}))}catch(e){}};
