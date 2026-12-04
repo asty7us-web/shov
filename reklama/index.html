@@ -3385,7 +3385,7 @@ function tblHtml(id,rows,attr,cls){const st=tblSt(id),cols=tblCols(id);   // cls
   let h=`<div class="tw ${cls||'tws'}" data-tbl="${id}"><table><thead><tr>`+cols.map(c=>`<th data-ts="${id}|${c.k}"${st.sort===c.k?` aria-sort="${st.dir<0?'descending':'ascending'}"`:st.sort2===c.k?` data-s2="${st.dir2<0?'d':'a'}"`:''}${c.t?` title="${esc(c.t)}"`:''}>${c.l}${c.sub?`<small class="ths">${c.sub}</small>`:''}${st.sort2&&st.sort===c.k?'<i class="sn">1</i>':st.sort2===c.k?'<i class="sn">2</i>':''}</th>`).join('')+'</tr></thead><tbody>';
   for(const r of rows)h+=`<tr ${attr(r)}>`+cols.map((c,i)=>`<td class="${i?'num':'t1'}${c.cls?' '+(c.cls(r)||''):''}">${c.h(r)}</td>`).join('')+'</tr>';
   return h+'</tbody></table></div>'}
-const tblBtn=id=>`<button class="chip press" type="button" data-act="cols" data-id="${id}">Столбцы</button>`+(ozOn()?`<button class="chip press" type="button" data-ozxls="${id}">В Excel</button>`:'');   // 01.12 VEDU п.10: выгрузка таблицы — только Озон (ozXls в d_oz.js)
+const tblBtn=id=>`<button class="chip press" type="button" data-act="cols" data-id="${id}">Столбцы</button>`+(ozOn()||isYm()?`<button class="chip press" type="button" data-ozxls="${id}">В Excel</button>`:'');   // 01.12 VEDU п.10: выгрузка таблицы — только Озон (ozXls в d_oz.js)
 /* 02.12 Андрей «при нажатии сбрасывало»: столбец в таблице склейки сортирует только товары внутри склеек — сами склейки остаются на своих местах (FRZ.skl), иначе якорь прокрутки попадал в другую склейку */
 function tblClick(id,k){const st=tblSt(id),c=TBL[id].cols.find(x=>x.k===k);if(!c)return;if(st.sort===k){st.dir=-st.dir;st.sort2=null}else{st.sort2=st.sort;st.dir2=st.dir;st.sort=k;st.dir=c.asc?1:-1}tblSave(id,st);if(id==='skc')delete FRZ.sklIn;else unfz();tblFlip(id,()=>{if(SHS.length)redraw();render('y')})}
 /* перетаскивание строки столбца: строка едет за пальцем, соседи плавно уступают место на половине высоты; у края листа — прокрутка; отпустил — порядок сохранён.
@@ -7049,7 +7049,7 @@ function ozXls(id){const w=$(`.tw[data-tbl="${id}"]`);if(!w){toast('Таблиц
   const L=[...w.querySelectorAll('tr')].map(tr=>[...tr.children].map(cell).join(';'));
   const nm={tov:'товары',rk:'кампании',skl:'склейка',skb:'без склейки'}[id]||id.replace(/^d_/,'по дням ');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  a.download=`Озон ${nm} ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Скачано: '+(L.length-1)+' строк')}
+  a.download=`${isYm()?'Маркет':'Озон'} ${nm} ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Скачано: '+(L.length-1)+' строк')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ozxls]');if(!b)return;e.preventDefault();e.stopPropagation();ozXls(b.dataset.ozxls)},true);
 
 /* 02.12 VEDU п.10г (Маркетолог К): автоправила Озона с переключателями — сторожа сами урезают бюджет, выключают, снижают ставку по правилам Андрея.
