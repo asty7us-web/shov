@@ -3112,7 +3112,7 @@ function vTov(){
   for(const {t,a,w} of rows){const m=pmar(t),nP=t.rk.length-w;
     /* подписи под цифрами не наезжают на 360 и 390: сумма заказов и «с рекламы» ушли на вторую строку (было «заказы · 185,7 тыс» и «цена заказа РК» в одну) */
     h+=`<button class="pc press" type="button" data-nm="${t.nm}"><div class="ph"${foto(t)}></div><div style="min-width:0"><div class="nm">${esc(t.art)}</div>
-      <div class="meta">${w?`<span class="pill g"><i></i>${w} РК работа${w===1?'ет':'ют'}</span>`:'<span class="pill">реклама на паузе</span>'}${nP>0&&w?`<span class="pill">${nP} на паузе</span>`:''}${t.pr?`<span class="pill num">${f0(t.pr.f)} ₽</span>`:''}${m!=null?`<span class="pill ${m>=10?'g':m>=0?'w':'b'} num">маржа ${pc(m)}</span>`:''}${ostPills(t)}</div></div>
+      <div class="meta">${w?`<span class="pill g"><i></i>${w} РК работа${w===1?'ет':'ют'}</span>`:'<span class="pill">реклама на паузе</span>'}${nP>0&&w?`<span class="pill">${nP} на паузе</span>`:''}${typeof ozSigAuP==='function'?ozSigAuP(t):''}${t.pr?`<span class="pill num">${f0(t.pr.f)} ₽</span>`:''}${m!=null?`<span class="pill ${m>=10?'g':m>=0?'w':'b'} num">маржа ${pc(m)}</span>`:''}${ostPills(t)}</div></div>
       <div class="kpi"><div><b class="num ${dcls(a.drr)}">${drrT(a.drr)}</b><span>ДРР</span></div><div><b class="num">${kr(a.s)} ₽</b><span>реклама</span></div><div><b class="num">${f0(a.oq)} шт</b><span class="num">заказы${a.or?'<br>'+kr(a.or)+' ₽':''}</span></div><div><b class="num">${a.cpo==null?'—':isFinite(a.cpo)?f0(a.cpo)+' ₽':'нет'}</b><span>цена заказа<br>с рекламы</span></div></div>
       <div class="spark" data-m="${sm}">${spark(six,i=>pAgg(t,[i]),sm,one)}</div></button>`}
   return h+'</div>'}
@@ -7571,6 +7571,7 @@ const ozSigOn=x=>{const k=sigK();return !k||sigX(x).includes(k)};
 const ozAuLow=t=>wrk(t).map(r=>({r,u:ozAu(r)})).filter(z=>z.u&&z.u.low).sort((a,b)=>a.u.p-b.u.p);
 const ozSigAu=x=>{if(!ozOn()||sigK()!=='prosit'||!x||!x.t)return '';const L=ozAuLow(x.t);if(!L.length)return '';
   return `<br><b class="oau" style="color:#f5a524" title="Доля аукционов, где Озон показывает кампанию (кабинет). Порог Озона ${L[0].u.g}%">аукционов ${L.map(z=>z.u.p+'%').join(', ')} из ${L[0].u.g}%</b>`};
+const ozSigAuP=t=>{if(!ozOn()||sigK()!=='prosit'||!t)return '';const L=ozAuLow(t);return L.length?`<span class="pill num oau" title="Доля аукционов, где Озон показывает кампанию (кабинет). Порог Озона ${L[0].u.g}%">аукционов ${L.map(z=>z.u.p+'%').join(', ')} из ${L[0].u.g}%</span>`:''};   // то же в плитке товара (d_views.js)
 const ozAuRng=all=>{const v=[];for(const x of all)if(x&&x.t&&ozSigOn(x))for(const z of ozAuLow(x.t))v.push(z.u.p);if(!v.length)return '';
   return ` Сейчас у отобранных: ${v.length} ${v.length%10===1&&v.length%100!==11?'кампания':v.length%10>=2&&v.length%10<=4&&(v.length%100<10||v.length%100>=20)?'кампании':'кампаний'}, от ${Math.min(...v)}% до ${Math.max(...v)}% аукционов.`};
 
