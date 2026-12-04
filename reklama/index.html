@@ -1992,6 +1992,8 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 /* 04.12 п.32: в тёмных/прозрачных темах шторка сливалась с фоном — плотная подложка и размытие под ней (оба вида) */
 #sht .shtc,#sht.sht2 .shtly{-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5)}
 :root:is([data-theme="kosmos"],[data-theme="space"]) #sht .shtc,:root:is([data-theme="kosmos"],[data-theme="space"]) #sht.sht2 .shtly{background:rgba(10,13,44,.96)}
+/* колокольчик на телефоне не влезал (шапка шире экрана на ~47 px): пока он горит, слово «Реклама» прячем — значок и меню сервисов остаются */
+@media (max-width:560px){.hdr.shtb-on .svc-nm{display:none}}
 
 /* 02.12 сводка дня Озона (d_ozsvd.js) — как картинка «топ-10 по заказам» сводки 22:00 */
 details.ozsvdt summary .good,details.ozsvdt summary .bad{margin-left:6px}
@@ -6750,12 +6752,12 @@ function shtDraw1(force){const L=shtItems(),sig=L.map(x=>x.key).join(',')+'|'+SH
   el._L=vis;requestAnimationFrame(()=>el.classList.add('on'))}
 
 /* ── вид «как в телефоне» ── */
-function shtBell(n){const b0=$('#shtBell');if(!SHT2()){if(b0)b0.hidden=true;return}
+function shtBell(n){const b0=$('#shtBell');if(!SHT2()){if(b0){b0.hidden=true;const hd=$('.hdr');if(hd)hd.classList.remove('shtb-on')}return}
   let b=b0;if(!b){const row=$('.hdr .hrow');if(!row)return;b=document.createElement('button');b.id='shtBell';b.type='button';b.className='ib press shtbell';
     b.title='Уведомления';b.setAttribute('aria-label','Уведомления');
     b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9"/><path d="M10.3 20.5a2 2 0 0 0 3.4 0"/></svg><b class="shtbn"></b>';
     row.insertBefore(b,$('#refBtn')||null);b.onclick=e=>{e.preventDefault();SHT_OPEN=!SHT_OPEN;SHT_EXP=SHT_OPEN;shtDraw2(true)}}
-  b.hidden=!n;const c=b.querySelector('.shtbn');if(c)c.textContent=n>9?'9+':String(n||'')}
+  b.hidden=!n;const hd=$('.hdr');if(hd)hd.classList.toggle('shtb-on',!!n);const c=b.querySelector('.shtbn');if(c)c.textContent=n>9?'9+':String(n||'')}
 function shtToBell(L,dir){const el=$('#sht');clearTimeout(SHT_TM);shtMark('shtSeen',L.map(x=>x.key));SHT_OPEN=false;SHT_EXP=false;
   if(el){el.classList.add(dir==='l'?'goL':dir==='r'?'goR':'goB');setTimeout(()=>{el.classList.remove('on','goL','goR','goB');const c=el.querySelector('.shtc');if(c)c.style.cssText='';SHT_SIG='';shtDraw2(true)},330)}
   const b=$('#shtBell');if(b){b.classList.remove('ring');void b.offsetWidth;b.classList.add('ring')}}
