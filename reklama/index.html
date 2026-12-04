@@ -3084,7 +3084,10 @@ function render(keep){const an=keep&&keep!=='y'&&scrollY>0?(()=>{const C=documen
     /* 17.11 Андрей «при смене срока … как-то дёргано»: держим на месте то, что в середине экрана — строку товара открытой склейки или карточку, а не первую карточку сверху (у неё менялась высота, и всё ниже прыгало) */
     if(an){const c=document.querySelectorAll('#view .card, #view .pc, #view .rk')[an[0]],e=c&&(an[2]?c.querySelector('tr[data-nm="'+an[2]+'"]'):c);if(e){const d=e.getBoundingClientRect().top-an[1];if(Math.abs(d)>1)scrollTo(0,scrollY+d)}}}else scrollTo(0,0);if(q){const e=$('#q');if(e)e.focus()}}   // 25.11 Андрей «картинка уходит»: якорь прокрутки — и карточки .card (склейки), и .pc / .rk (товары, кампании)
 /* смена раздела: вперёд — страница уезжает влево, назад — вправо */
-function go(tab){if(!TABS.includes(tab)||(isOz()&&OZHIDE.includes(tab))||(isYm()&&YMHIDE.includes(tab)))tab='tov';if(tab===S.tab){sync();render();return}const d=TABS.indexOf(tab)-TABS.indexOf(S.tab);
+/* 04.12 [ВМ] Андрей «назад не туда»: «назад» на телефоне вёл всегда в «Товары» — теперь в раздел, откуда пришли (TBH — стек разделов, tabBack — шаг назад по нему) */
+const TBH=[];let TBB=false;
+function tabBack(){while(TBH.length){const t=TBH.pop();if(t!==S.tab&&TABS.includes(t)&&!(isOz()&&OZHIDE.includes(t))&&!(isYm()&&YMHIDE.includes(t))){TBB=true;try{go(t)}finally{TBB=false}return true}}return false}
+function go(tab){if(!TABS.includes(tab)||(isOz()&&OZHIDE.includes(tab))||(isYm()&&YMHIDE.includes(tab)))tab='tov';if(tab===S.tab){sync();render();return}if(!TBB){TBH.push(S.tab);if(TBH.length>20)TBH.shift()}const d=TABS.indexOf(tab)-TABS.indexOf(S.tab);
   smooth(d>0?'fwd':'back',()=>{vcPut();S.tab=tab;RS.set('tab',tab);S.q='';unfz();sync();if(!vcTake()){VGO=true;try{render()}finally{VGO=false}}});K3.call('go',K3MAP[tab])}
 const agoMin=()=>atMin();
 /* 14.11 Андрей: «время обновл стоит, а если 3 дня назад как» — рядом с датой словами: «вчера», «3 дня назад» (красным), сегодняшние, но давние — «5 ч назад» */
@@ -3372,7 +3375,8 @@ function tblSt(id){const T0=TBL[id],s=RS.get('tb.'+id,null)||{},all=T0.cols.map(
   return {ord:[fx].concat(ord.filter(k=>k!==fx)),hid,sort:so,dir:all.includes(s.sort)?s.dir:T0.sort[1],sort2:all.includes(s.sort2)&&s.sort2!==so?s.sort2:null,dir2:s.dir2===1?1:-1}}
 const tblSave=(id,st)=>RS.set('tb.'+id,{ord:st.ord,hid:[...st.hid],sort:st.sort,dir:st.dir,sort2:st.sort2||null,dir2:st.dir2===1?1:-1,kn:TBL[id].cols.map(c=>c.k)});
 /* 30.11 Маркетолог К (VEDU п.6): столбец с mp:'oz' — только на Озоне, mp:'wb' — только на ВБ; без mp — на обоих */
-const tcOn=c=>!!c&&(!c.mp||c.mp===(ozOn()?'oz':isYm()?'ym':'wb'));
+const YMNOC=['bid','bud','lim','fbo','ff'];   // 04.12 Маркет: столбцы ВБ (ставка ₽, бюджет, лимит, склады ВБ) скрыты — у Маркета свои (mp:'ym')
+const tcOn=c=>!!c&&(!c.mp||c.mp===(ozOn()?'oz':isYm()?'ym':'wb'))&&!(isYm()&&!c.mp&&YMNOC.includes(c.k));
 const tblCols=id=>{const st=tblSt(id);return st.ord.map(k=>TBL[id].cols.find(c=>c.k===k)).filter(c=>tcOn(c)&&!st.hid.has(c.k))};
 function tblSort(id,rows){const st=tblSt(id),C=TBL[id].cols.filter(tcOn),c=C.find(x=>x.k===st.sort)||C[0],c2=st.sort2?C.find(x=>x.k===st.sort2):null;   // «нет данных» — всегда внизу, «нет заказов» (∞) — как самое большое
   const nv=v=>v==null||(typeof v==='number'&&isNaN(v))?null:v===Infinity?1e15:v,cmp=(a,b,d)=>a==null?(b==null?0:1):b==null?-1:(a<b?-1:a>b?1:0)*d;
@@ -3483,6 +3487,8 @@ TBL.tov={sort:['drr',-1],cols:[
   {k:'p1',mp:'oz',l:'Прибыль на шт',sub:'после рекламы',t:'средний чек панели × маржа до рекламы (панель, месяц) − реклама за срок ÷ вручено шт, ₽',v:x=>ozX(x).p1,h:x=>ozX(x).p1==null?'—':f0(ozX(x).p1),cls:x=>{const v=ozX(x).p1;return v==null?'':v<0?'bad':''}},
   {k:'fbo',mp:'wb',l:'Склады ВБ, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
   {k:'ff',mp:'wb',l:'Можно заказать, шт',v:x=>typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(typeof x.t.ff==='undefined'?null:x.t.ff)},
+  {k:'yfbo',mp:'ym',l:'Склады Маркета, шт',t:'склад Маркета (FBY)',v:x=>x.t?x.t.fbo:null,h:x=>ostCell(x.t?x.t.fbo:null)},
+  {k:'ybid',mp:'ym',l:'Ставка API',t:'ставка «Кампании (API)», % от цены; «—» — товара в ней нет',v:x=>x.t&&x.t.ym?x.t.ym.bid:null,h:x=>x.t&&x.t.ym&&x.t.ym.bid?ymPct(x.t.ym.bid):'—'},
   {k:'ofbo',mp:'oz',l:'Склады Озона, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
   {k:'dz',mp:'oz',l:'Дней запаса',sub:'ФБО',t:'склады Озона ÷ заказы в день за последние 14 дней (без сегодня)',v:x=>ozX(x).dz,h:x=>{const v=ozX(x).dz;return v==null?'<span class="muted">нет продаж</span>':v===0?'<b class="bad">0</b>':f0(v)},cls:x=>{const v=ozX(x).dz;return v==null?'':v<7?'bad':v<14?'warnc':''}},
   {k:'fbs',l:'Свой склад, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
@@ -3515,6 +3521,8 @@ TBL.rk={sort:['cr',-1],cols:[   /* 04.12 Андрей «Сортировка п�
   {k:'lim',l:'Лимит дня, ₽',def:0,v:x=>limR(x.r),h:x=>{const v=limR(x.r);if(v!=null)return f0(v);return limGoNet(x.r)?`<b>⚠ нет</b><small>не задан — может уйти весь бюджет · сегодня ${rub(tdR(x).s)}</small>`:'нет'},cls:x=>limGoNet(x.r)?'warnc':''},
   {k:'fbo',l:'Склады ВБ, шт',v:x=>x.t?x.t.fbo:null,h:x=>ostCell(x.t?x.t.fbo:null)},
   {k:'ff',l:'Можно заказать, шт',v:x=>!x.t||typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(!x.t||typeof x.t.ff==='undefined'?null:x.t.ff)},
+  {k:'yfbo',mp:'ym',l:'Склады Маркета, шт',t:'склад Маркета (FBY)',v:x=>x.t?x.t.fbo:null,h:x=>ostCell(x.t?x.t.fbo:null)},
+  {k:'ybid',mp:'ym',l:'Ставка API',t:'ставка «Кампании (API)», % от цены; «—» — товара в ней нет',v:x=>x.t&&x.t.ym?x.t.ym.bid:null,h:x=>x.t&&x.t.ym&&x.t.ym.bid?ymPct(x.t.ym.bid):'—'},
   {k:'fbs',l:'Свой склад, шт',v:x=>x.t?x.t.fbs:null,h:x=>ostCell(x.t?x.t.fbs:null)},
   {k:'td',l:'Расход сегодня, ₽',def:0,v:x=>tdR(x).s,h:x=>f0(tdR(x).s),cls:x=>sbad(tdR(x).s,tdR(x).q)},
   {k:'bd',l:'Биддер',def:0,v:x=>{const e=x.r.nm[x.nm]||{};return bdOn(e.bd)&&e.bd.src==='svoi'?2:x.r.mar&&x.r.mar.bid&&x.r.mar.bid.length?1:0},
@@ -6767,8 +6775,8 @@ async function boot(pass){
 function ptrNote(pm){const nm=[...new Set((pm||[]).map(x=>x.n).filter(Boolean))];
   runRes({k:'_ptr'},'g',atTx()+(pm&&pm.length?' · ваши изменения применены ('+pm.length+(nm.length?': '+nm.slice(0,3).join(', ').toLowerCase():'')+'), в данных закрепятся со сбором':' · все ваши изменения уже в данных'))}
 $('#lock').addEventListener('submit',e=>{e.preventDefault();const p=$('#pw').value.trim();if(!p)return;$('#pwgo').disabled=true;$('#pwerr').textContent='';boot(p)});
-if(window.svcBack)svcBack({pop:[()=>navBack()],main:()=>{if(S.tab!=='tov'){go('tov');return true}return false},home:()=>{}});
-window.REK={secHist,evSvern,get shNav(){const x=SHS[SHS.length-1];return x&&x.nav?{i:x.nav.i,n:x.nav.n}:null},actStatus,noLim,get D(){return D},get KL(){return KL},S,go,pAgg,kabAgg,rkAgg,PI,PP,calcPrice,openProd,openRk,openKw,kwData,tovRows,render,loadKl,get TOV(){return TOV},get RK(){return RK},get K(){return K},rkSt,get upr(){return UPR},applyPatch,shMark,bdAll,openNotes,rkRows,marPer,grHex,actPerenos,navBack,applyTheme,minTxt,
+if(window.svcBack)svcBack({pop:[()=>navBack()],main:()=>{if(tabBack())return true;if(S.tab!=='tov'){go('tov');return true}return false},home:()=>{}});
+window.REK={secHist,evSvern,tabBack,get shNav(){const x=SHS[SHS.length-1];return x&&x.nav?{i:x.nav.i,n:x.nav.n}:null},actStatus,noLim,get D(){return D},get KL(){return KL},S,go,pAgg,kabAgg,rkAgg,PI,PP,calcPrice,openProd,openRk,openKw,kwData,tovRows,render,loadKl,get TOV(){return TOV},get RK(){return RK},get K(){return K},rkSt,get upr(){return UPR},applyPatch,shMark,bdAll,openNotes,rkRows,marPer,grHex,actPerenos,navBack,applyTheme,minTxt,
   FR,FRZ,TBL,tblSt,tblCols,sklRows,sklAgg,openSkl,openCols,openRef,openIst,frShown,cellOf,blLive,buyer,onSeg0,get T(){return T},
   get SHS(){return SHS},get WQ(){return WQ},get WAIT(){return WAIT},get LC(){return LC},
   prOur,prNum,rknMerge,pmemMerge,pmemSave,ptrDo,ptrVer:v=>{PVER=v},get pver(){return PVER},reload,run,runRes,toast,navType,fotoNm};   // 14.11 (четвёртый заход): наша цена по дням из журнала, память новых кампаний, «потянуть — обновить» — для проверок   // 14.11: стопка листов и очередь команд — для проверок test_page.py (подставные ответы)
