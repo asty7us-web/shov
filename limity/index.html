@@ -417,7 +417,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='988c43a3de';
+const VER='80b52588bb';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -481,7 +481,9 @@ function render(){
   h+='<h3>Курсор и Грок</h3><div class="grid">';
   h+=meter({nm:'Сервер: Компостер, Грок и Грок Бот (картинки)',v:S.pct,marks:[80,90],sub:`Один вход, один запас на неделю. Сброс ${esc(S.do||'—')}. Снято ${esc(S.t||'—')}.<br>С 80% — картинки только к ближайшему сроку, с 90% — новых не давать.`});
   h+=meter({nm:'Ноутбук: Компостер и Грок',v:N.auto,sub:`Месячный запас, обновится ${esc(N.do||'—')}. Снято ${esc(N.t||'—')}.`,rows:[['Выбранные модели (Opus 4.8 бота ноутбука)',f1(N.api)+'%'],['Всего по ноутбуку',f1(N.vsego)+'%']]});
-  h+=meter({nm:'Ноутбук: Грок Бот (картинки)',v:null,lvl:'ok',tag:'n',tagT:'нет цифры',sub:'Свой недельный запас картинок. Программа не отдаёт его наружу — цифра пока видна только в её окне на ноутбуке.'});
+  const G=N.gb;
+  h+=G?meter({nm:'Ноутбук: Грок Бот (картинки)',v:G.v,marks:[80,90],sub:`Свой аккаунт, своя неделя. Сброс ${esc(G.do||'—')}. Цифра программы от ${esc(G.t||'—')}.`})
+      :meter({nm:'Ноутбук: Грок Бот (картинки)',v:null,lvl:'ok',tag:'n',tagT:'нет цифры',sub:'Свой недельный запас картинок. Цифру программы ещё не сняли.'});
   h+='</div>';
   const nh=(N.hist||[]);
   if(nh.length>1)h+=`<div class="card" style="margin-top:12px"><div class="nm" style="font-weight:650">Ноутбук: выбранные модели по снимкам</div>${cols(nh.map(x=>({t:x.t,v:x.api,l:x.t+': выбранные '+f1(x.api)+'%, Компостер '+f1(x.auto)+'%'})),'% месяца',100)}</div>`;
