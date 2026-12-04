@@ -2535,7 +2535,20 @@ function srWho(p,H){const cs=p.comps||[];
     return {sku:n,us:i===0,old,nm,photo:i===0?(p.photo||(p.our_card||{}).photo):(c.photo||cm.photo),col:i===0?'var(--acc)':SRC[(i-1)%SRC.length],cm}})}
 // 03.12 Андрей «должны быть картинки товаров со ссылкой на карточку ВБ, а у нас и на карточку в рекламу»: шапка столбца — фото → карточка ВБ,
 // у нашего товара ещё «Реклама ↗» на лист товара (видно только там, где «Реклама» открыта с управлением, как rkTag)
-const srHead=(w,lead)=>`<a href="${esc(M.link(w.sku))}" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none" title="Открыть карточку на ВБ">${img(w.photo).replace('<img','<img style="width:44px;height:44px;border-radius:10px;object-fit:cover;display:block;margin:0 auto 3px;border:2px solid '+w.col+'"')}<span style="font-size:11.5px">${esc(w.nm)}</span></a>${ok((w.cm||{}).price)?`<div class="num" style="font-size:11.5px;font-weight:700">${fr(w.cm.price)}</div>`:''}${lead?'<div class="mut" style="font-size:10.5px;font-weight:500">лидер</div>':''}${w.us&&REKUPR?`<a class="press" href="../reklama/#sh=tov-${encodeURIComponent(w.sku)}&kb=kab1&tb=tov" style="font-size:10.5px;font-weight:600;color:var(--acc)">Реклама ↗</a>`:''}`;
+/* 04.12 Маркетолог К (Андрей «При нажатии сначала можно было картинку увеличить посмотреть»): фото в шапке — сначала крупно,
+   в нём «Открыть на ВБ ↗» (и «Реклама ↗» у нашего); закрыть — нажать мимо */
+let SRZ=[];
+const srBig=w=>{const u=(/^ph\//.test(w.photo||'')&&PHO[w.photo])||w.photo||'';return u.replace(/\/(c246x328|c516x688|c300x400|tm)\//,'/big/')};
+function srZoom(i){const z=SRZ[i];if(!z)return;let o=document.getElementById('srzoom');
+  if(!o){o=document.createElement('div');o.id='srzoom';o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.addEventListener('click',e=>{if(!e.target.closest('a'))o.remove()});document.body.appendChild(o)}
+  o.innerHTML=`<div style="display:grid;justify-items:center;gap:8px;max-width:min(94vw,520px);color:#fff;text-align:center">
+    <img src="${esc(z.big)}" data-o="${esc(z.sm)}" alt="" style="max-width:100%;max-height:68vh;border-radius:14px;background:#fff" onerror="if(this.dataset.o){this.src=this.dataset.o;this.removeAttribute('data-o')}">
+    <b style="font-size:15px">${esc(z.nm)}${z.pr?' · '+esc(z.pr):''}</b>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><a href="${esc(z.href)}" target="_blank" rel="noopener" style="padding:9px 14px;border-radius:12px;background:#fff;color:#111;font-weight:700;text-decoration:none">Открыть на ВБ ↗</a>${z.rek?`<a href="${esc(z.rek)}" style="padding:9px 14px;border-radius:12px;background:#fff;color:#111;font-weight:700;text-decoration:none">Реклама ↗</a>`:''}</div>
+    <small style="opacity:.7">нажми мимо — закрыть</small></div>`}
+const srHead=(w,lead)=>{const rek=w.us&&REKUPR?`../reklama/#sh=tov-${encodeURIComponent(w.sku)}&kb=kab1&tb=tov`:'',k=SRZ.push({big:srBig(w),sm:(/^ph\//.test(w.photo||'')&&PHO[w.photo])||w.photo||'',nm:w.nm,pr:ok((w.cm||{}).price)?fr(w.cm.price):'',href:M.link(w.sku),rek})-1;
+  return `<button type="button" class="press" onclick="srZoom(${k})" style="display:block;color:inherit;background:none;border:0;padding:0;margin:0 auto;font:inherit;cursor:zoom-in" title="Посмотреть фото крупно">${img(w.photo).replace('<img','<img style="width:44px;height:44px;border-radius:10px;object-fit:cover;display:block;margin:0 auto 3px;border:2px solid '+w.col+'"')}<span style="font-size:11.5px">${esc(w.nm)}</span></button>${ok((w.cm||{}).price)?`<div class="num" style="font-size:11.5px;font-weight:700">${fr(w.cm.price)}</div>`:''}${lead?'<div class="mut" style="font-size:10.5px;font-weight:500">лидер</div>':''}${w.us&&REKUPR?`<a class="press" href="../reklama/#sh=tov-${encodeURIComponent(w.sku)}&kb=kab1&tb=tov" style="font-size:10.5px;font-weight:600;color:var(--acc)">Реклама ↗</a>`:''}`};
 function srSum(H,n,i0,i1){const I=k=>H.kk.indexOf(k),rows=(H.f[n]||[]).slice(i0,i1).filter(Boolean);
   const s=k=>rows.reduce((a,r)=>a+(r[I(k)]||0),0);
   const o={days:rows.length,views:s('viewCount'),open:s('openCard'),cart:s('addToCart'),cnt:s('orders'),sum:s('ordersSum'),b:s('buyoutCount'),c:s('cancelCount')};
@@ -2571,7 +2584,7 @@ function srChart(p,H,W0){
   const lg=`<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:2px 0 6px">${who.map(w=>`<span><i style="display:inline-block;width:16px;height:${w.us?3:2}px;border-radius:2px;${w.old?'opacity:.55;':''}background:${w.col};vertical-align:middle;margin-right:5px"></i>${esc(w.nm)}${w.old?' <span class="mut">(выбыл)</span>':''}</span>`).join('')}</div>`;
   return lg+svg+`<div class="note" style="margin:6px 0 0">${['ctr','cc','co'].includes(m)?'Конверсия — за 7 дней, заканчивающихся этим днём: по одному дню она скачет. ':''}${inv?'Место: выше на графике — выше в выдаче. ':''}${m==='price'?'Цена — средняя цена покупателя за день по данным ВБ (со скидкой ВБ). ':''}Вертикальный пунктир — день сравнения. Нажми на день — цифры всех.</div>`;
 }
-function vSr(p){
+function vSr(p){SRZ=[];
   const H=p.srh,head=`<h1 class="lt reveal">${mpi(MP,'big')}Сравнение карточек</h1>`;
   if(!H){const have=D.products.filter(x=>x.srh);
     return head+`<p class="sub reveal">По этому товару «Сравнения карточек» ВБ ещё не делали.</p>
@@ -2597,10 +2610,21 @@ function vSr(p){
   const tbl=`<div class="card sv reveal" id="srt" style="overflow-x:auto"><table style="min-width:${150+70*(st.length+1)}px"><thead>${th}</thead><tbody>${tb}</tbody></table></div>
     <div class="note">Наша клетка: красная — хуже середины, жёлтая — хуже лидера, зелёная — как лидер. «—» — мало данных. Нажми на подпись строки — что это.</div>`;
   // выручка и реклама
+  // выручка и реклама — 04.12 Маркетолог К (Андрей «Неясно что как зачем»): сверху вывод одной-двумя фразами (кто зарабатывает больше/почти как мы
+  // и чем берёт — ценой, рекламой, акциями), у строки — место, доля от нашей выручки и «чем берёт» словами; фото — крупно по нажатию
   const rv=st.filter(o=>o.sum>0).sort((a,b)=>(b.rev??b.sum)-(a.rev??a.sum)),mx=Math.max(...rv.map(o=>o.rev??o.sum),1);
-  const rev=`<div class="card mc reveal" id="srv"><h3>Выручка и реклама<em>${esc(ddmm(d1))}–${esc(ddmm(d2))}</em></h3>${rv.map(o=>{const c=o.w.cm||{};const r=o.rev??o.sum;
-    return `<div class="br" style="grid-template-columns:30px 1fr auto;align-items:center" data-tip="${esc('<b>'+esc(o.w.nm)+'</b>Заказано '+fk(o.sum)+' ('+fi(o.cnt)+' шт)<br>Выкуп '+srF('vyk',o.vyk)+'<br>Выручка ≈ '+fk(o.rev)+'<br>Цена на витрине '+fr(c.price)+(c.dlv!=null?'<br>Доставка '+c.dlv+' дн':''))}">${img(o.w.photo).replace('<img','<img style="width:30px;height:30px;border-radius:9px"')}<span class="nm" style="white-space:normal"><b style="color:var(--ink)">${esc(o.w.nm)}</b> · ${c.in_ad?'<span style="color:var(--warn)">в рекламе</span>':'без рекламы'}${c.promo?` · акций ${c.promo}`:''}${ok(c.rating)?` · ★ ${N1.format(c.rating)}, ${fi(c.fb)} отз.`:''}<span style="display:block;height:6px;border-radius:3px;background:var(--fill);margin-top:5px"><i style="display:block;height:6px;border-radius:3px;background:${o.w.col};width:${(100*r/mx).toFixed(0)}%"></i></span></span><span class="vl num">${fk(r)}${o.rev==null?'<div class="mut" style="font-size:10.5px">заказано</div>':''}</span></div>`}).join('')}
-    <div class="note" style="margin:8px 0 0">Выручка ≈ заказано × выкуп. Реклама и рейтинг — на ${esc(ddmm(H.den))}; сколько конкурент тратит на рекламу, ВБ не показывает.</div></div>`;
+  const R=o=>o.rev??o.sum,usO=rv.find(o=>o.w.us),usR=usO?R(usO):0,usP=usO&&usO.w.cm?usO.w.cm.price:null,place=usO?rv.indexOf(usO)+1:0;
+  const kak=o=>{const c=o.w.cm||{},a=[];if(!o.w.us&&ok(c.price)&&ok(usP)&&usP>0){const d=c.price/usP;if(d<=.8)a.push('дешевле нас в '+N1.format(1/d)+' раза');else if(d>=1.2)a.push('дороже нас');else a.push('цена как у нас')}
+    a.push(c.in_ad?'с рекламой':'без рекламы');if(c.promo)a.push('акций '+c.promo);return a.join(', ')};
+  let vyv='';if(usO){const big=rv.filter(o=>!o.w.us&&R(o)>=usR*.8);
+    vyv=`Мы ${place===1?'первые':'на '+place+'-м месте'} по выручке из ${rv.length}.`+(big.length?' '+big.map(o=>`${esc(o.w.nm)} — ${Math.round(100*R(o)/usR)}% нашей выручки, ${kak(o)}.`).join(' '):' Остальные зарабатывают меньше 80% от нас.');
+    const sa=rv.find(o=>!o.w.us&&!(o.w.cm||{}).in_ad&&R(o)>=usR*.5);if(sa)vyv+=` Раз ${esc(sa.w.nm)} продаёт без рекламы, у него держит органика: цена, отзывы, место в поиске.`}
+  const rev=`<div class="card mc reveal" id="srv"><h3>Кто сколько заработал<em>${esc(ddmm(d1))}–${esc(ddmm(d2))}</em></h3>
+    <div class="note" style="margin:0 0 8px">Зачем: видно, кто продаёт больше нас и чем берёт — ценой, рекламой или акциями.</div>
+    ${vyv?`<div style="font-size:13.5px;line-height:1.4;margin:0 0 10px"><b>${vyv}</b></div>`:''}${rv.map((o,k)=>{const c=o.w.cm||{};const r=R(o);
+    const z=SRZ.push({big:srBig(o.w),sm:(/^ph\//.test(o.w.photo||'')&&PHO[o.w.photo])||o.w.photo||'',nm:o.w.nm,pr:ok(c.price)?fr(c.price):'',href:M.link(o.w.sku),rek:o.w.us&&REKUPR?`../reklama/#sh=tov-${encodeURIComponent(o.w.sku)}&kb=kab1&tb=tov`:''})-1;
+    return `<div class="br" style="grid-template-columns:30px 1fr auto;align-items:center" data-tip="${esc('<b>'+esc(o.w.nm)+'</b>Заказано '+fk(o.sum)+' ('+fi(o.cnt)+' шт)<br>Выкуп '+srF('vyk',o.vyk)+'<br>Выручка ≈ '+fk(o.rev)+'<br>Цена на витрине '+fr(c.price)+(c.dlv!=null?'<br>Доставка '+c.dlv+' дн':''))}"><button type="button" class="press" onclick="event.stopPropagation();srZoom(${z})" style="background:none;border:0;padding:0;cursor:zoom-in">${img(o.w.photo).replace('<img','<img style="width:30px;height:30px;border-radius:9px"')}</button><span class="nm" style="white-space:normal"><b style="color:var(--ink)">${k+1}. ${esc(o.w.nm)}</b>${ok(c.price)?' · '+fr(c.price):''}<span style="display:block;font-size:12px;color:var(--ink3)">${o.w.us?(c.in_ad?'с рекламой':'без рекламы')+(c.promo?', акций '+c.promo:''):kak(o)}${ok(c.rating)?` · ★ ${N1.format(c.rating)}, ${fi(c.fb)} отз.`:''}</span><span style="display:block;height:6px;border-radius:3px;background:var(--fill);margin-top:5px"><i style="display:block;height:6px;border-radius:3px;background:${o.w.col};width:${(100*r/mx).toFixed(0)}%"></i></span></span><span class="vl num">${fk(r)}${!o.w.us&&usR?`<div class="mut" style="font-size:10.5px">${Math.round(100*r/usR)}% от нас</div>`:''}${o.rev==null?'<div class="mut" style="font-size:10.5px">заказано</div>':''}</span></div>`}).join('')}
+    <div class="note" style="margin:8px 0 0">Выручка ≈ заказано × выкуп. Цена, реклама и рейтинг — на ${esc(ddmm(H.den))}. Сколько конкурент тратит на рекламу, ВБ не показывает. Нажми на фото — крупно.</div></div>`;
   // запросы
   const q=(H.q||[]).filter(x=>x&&x.nm);
   const qb=q.length?`<div class="sec"><h2>Запросы</h2><span>${q.length}</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;align-items:start" id="srq">${q.map(x=>{
@@ -2660,7 +2684,7 @@ const TOUR={
   {sel:'.jr',t:'Показы есть, заказов нет',d:'Чужие запросы — убрать из названия и описания, свои — поднимать позицию.'}],
  sr:[
   {sel:'#srt',t:'Воронка: мы и конкуренты',d:'Те же шаги у нас и у конкурентов из «Сравнения карточек» ВБ. Наша клетка красная — хуже середины конкурентов, жёлтая — отстаём от лидера.'},
-  {sel:'#srv',t:'Выручка и реклама',d:'Заказано в рублях × выкуп. Идёт ли у конкурента реклама и сколько у него акций — на день сравнения.'},
+  {sel:'#srv',t:'Кто сколько заработал',d:'Выручка = заказано в рублях × выкуп. Сверху вывод: кто зарабатывает почти как мы или больше и чем берёт — ценой, рекламой, акциями.'},
   {sel:'#srq',t:'Запросы',d:'По каждому главному запросу: место, открытия, доля в корзину и в заказ — у нас и у них.'},
   {sel:'#srg',t:'История по дням',d:'Всё время, что копятся сравнения. Выберите, что смотреть: заказы, показы, конверсии, цену или место.'}],
  sklad:[
