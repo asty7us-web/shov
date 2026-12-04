@@ -168,6 +168,8 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 @keyframes svc-ptrin{from{opacity:.55}}
 :root[data-lite="1"] .svc-ptr,:root[data-lite="1"] .svc-ptr svg,:root[data-lite="1"] .svc-ptr .pt{transition:none!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){.svc-ptr,.svc-ptr svg{transition:none!important;animation:none!important}html.svc-ptrin body>main{animation:none}}
+/* 03.12 Андрей «единый механизм везде, как в рекламе, этих всплывает»: всплывающие сообщения внизу убираются нажатием и смахиванием */
+#toast,#snk,.snk,.toast{touch-action:none}
 /*/SVC:CSS*/
 main{max-width:1180px;margin:0 auto;padding:6px 14px 0}
 h2{font:700 22px/1.2 var(--fd);letter-spacing:-.02em;margin:20px 2px 10px}
@@ -572,6 +574,20 @@ const end=e=>{const z=g;g=null;if(!z||!z.on)return;if(e.type!=='touchend'||z.d<T
   const fin=()=>setTimeout(()=>{busy=false;hide()},Math.max(0,600-(Date.now()-t0)));Promise.race([pr,new Promise(r=>setTimeout(r,30000))]).then(fin,fin)};
 document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
 window.svcReload=full})();
+/* 03.12 Андрей «единый механизм везде, как в рекламе, этих всплывает»: сообщение внизу (#toast, #snk) — нажал или смахнул вбок/вниз, и оно ушло,
+   как в «Реклама» (там своё swOff — его сообщения помечены data-sw, их не трогаем). Кнопки внутри («Отменить») работают как раньше */
+(()=>{const SEL='#toast,#snk,.snk,.toast';let z=null;
+const clr=el=>{el.style.translate='';el.style.opacity='';el.style.transition=''};
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest(SEL);if(!el||el.dataset.sw||e.button>0||e.target.closest('button,a'))return;
+  z={el,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,mv:false};try{el.setPointerCapture(e.pointerId)}catch(x){}},true);
+document.addEventListener('pointermove',e=>{if(!z||e.pointerId!==z.id)return;const dx=e.clientX-z.x,dy=e.clientY-z.y;z.dx=dx;z.dy=dy;
+  if(Math.abs(dx)>8||Math.abs(dy)>8)z.mv=true;if(!z.mv)return;const el=z.el;el.style.transition='none';el.style.translate=`${dx}px ${Math.max(0,dy)}px`;
+  el.style.opacity=String(Math.max(.2,1-Math.max(Math.abs(dx)/240,Math.max(0,dy)/100)))},true);
+const end=e=>{if(!z||e.pointerId!==z.id)return;const q=z;z=null;const el=q.el,side=Math.abs(q.dx)>70,vert=q.dy>30;
+  if(e.type==='pointerup'&&(!q.mv||side||vert)){if(q.mv){el.style.transition='translate .22s ease-out,opacity .22s ease-out';el.style.translate=side?`${q.dx>0?'110vw':'-110vw'} 0`:'0 160%';el.style.opacity='0'}
+    el.classList.remove('on');setTimeout(()=>clr(el),340)}
+  else{el.style.transition='translate .2s ease-out,opacity .2s ease-out';el.style.translate='';el.style.opacity='';setTimeout(()=>clr(el),220)}};
+document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true)})();
 /*/SVC:JS*/</script>
 <script>
 (()=>{
@@ -668,7 +684,7 @@ function events(){
     if(p.ch.t&&p.ch.t!==x.t){if(!x.o_t)x.o_t=x.t;x.t=p.ch.t}if(x.o_t&&x.o_t===x.t)delete x.o_t;
     if(p.ch.sht!=null&&p.ch.sht!==(x.sht||0)){if(x.o_sht==null)x.o_sht=x.sht||0;x.sht=p.ch.sht||null}if(x.o_sht!=null&&x.o_sht===(x.sht||0))delete x.o_sht;
     if(p.ch.prim!=null&&p.ch.prim!==(x.prim||'')){if(x.o_prim==null)x.o_prim=x.prim||'';x.prim=p.ch.prim||null}if(x.o_prim!=null&&x.o_prim===(x.prim||''))delete x.o_prim;
-    for(const k of ['paid','note','off','cat'])if(k in p.ch)x[k]=p.ch[k];
+    for(const k of ['paid','note','off','cat','dost'])if(k in p.ch)x[k]=p.ch[k];
     if(x.o_cat&&x.o_cat===x.cat)delete x.o_cat;
     if(p.ch.vernut){delete x.paid;delete x.off;delete x.note;if(x.o_cat){x.cat=x.o_cat;delete x.o_cat}if(x.o_d){x.d=x.o_d;delete x.o_d}if(x.o_kop!=null){x.kop=x.o_kop;delete x.o_kop}if(x.o_t){x.t=x.o_t;delete x.o_t}if(x.o_prim!=null){x.prim=x.o_prim||null;delete x.o_prim}if(x.o_sht!=null){x.sht=x.o_sht||null;delete x.o_sht}}
   }
@@ -718,7 +734,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='84a7f0455d';
+const VER='d78be08a1f';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -1054,6 +1070,24 @@ $('#scrim').onclick=closeSheet;
   const g=$('#grab');g.addEventListener('touchstart',st,{passive:true});g.addEventListener('touchmove',mv,{passive:true});g.addEventListener('touchend',en);
   shb.addEventListener('touchstart',e=>{if(shb.scrollTop<=0)st(e)},{passive:true});shb.addEventListener('touchmove',e=>{if(y0!=null&&shb.scrollTop<=0)mv(e)},{passive:true});shb.addEventListener('touchend',en)})();
 
+/* доставка товара закупки (Андрей 04.12, «К1»: «он заносит срок до ФФ, ты рассчитываешь примерные сроки … лучше на этапе
+   календаря ещё определять всё это, а потом после создания поставок — конкретика»): дата на ФФ, склад, артикул, сколько на какую площадку.
+   Сроки — из edet\edet.json: середина «сдача → приёмка» по своим поставкам за 2 мес + дни на ФФ. Видно в «Рекламе» в «Что едет». */
+const DSM=[['ВБ','dsW'],['Озон','dsO'],['Маркет','dsY']];
+function dsHtml(x){const o=x.dost||{},k=o.k||{},ar=((D.edet||{}).arts||[]);
+  return '<div class="grp"><div class="gl">Доставка товара</div><div class="row2"><div><div class="gl">Артикул</div><input class="inp" id="dsA" list="dsAL" maxlength="60" placeholder="как в МоёмСкладе" value="'+esc(o.art||'')+'"><datalist id="dsAL">'+ar.map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist></div>'+
+    '<div><div class="gl">Придёт на ФФ</div><input class="inp" id="dsF" type="date" value="'+esc(o.ff||'')+'"></div></div>'+
+    '<div style="margin-top:9px"><div class="gl">Склад ФФ</div><input class="inp" id="dsS" maxlength="40" placeholder="Например: Свиблово" value="'+esc(o.skl||'')+'"></div>'+
+    '<div class="row3" style="margin-top:9px">'+DSM.map(([m,i])=>'<div><div class="gl">'+m+', шт</div><input class="inp num" id="'+i+'" inputmode="numeric" placeholder="сколько" value="'+(k[m]||'')+'"></div>').join('')+'</div>'+
+    '<p class="note" id="dsP" style="margin:6px 2px 0"></p></div>'}
+function dsRead(){const o={},v=i=>($('#'+i)||{}).value||'';if(v('dsF'))o.ff=v('dsF');if(v('dsS').trim())o.skl=v('dsS').trim();if(v('dsA').trim())o.art=v('dsA').trim();
+  const k={};DSM.forEach(([m,i])=>{const n=parseInt(v(i).replace(/\s/g,''),10);if(n>0)k[m]=n});if(Object.keys(k).length)o.k=k;return o}
+const dsCh=x=>!!$('#dsF')&&JSON.stringify(dsRead())!==JSON.stringify((()=>{const o=x.dost||{},r={};['ff','skl','art','k'].forEach(z=>{if(o[z])r[z]=o[z]});return r})());
+function dsProg(){const e=$('#dsP');if(!e)return;const o=dsRead(),sr=(D.edet||{}).sroki||{};
+  if(!o.ff){e.textContent='Укажите дату на ФФ — посчитаю примерно, когда товар будет на площадках.';return}
+  const mps=DSM.map(z=>z[0]).filter(m=>o.k&&o.k[m]);const L=(mps.length?mps:DSM.map(z=>z[0])).filter(m=>sr[m]);
+  if(!L.length){e.textContent='Сроков по площадкам пока нет.';return}
+  const ff=sr.ff_dn||2;e.textContent='Примерно на площадке: '+L.map(m=>m+' к '+dl(add(o.ff,ff+sr[m].dn))).join(' · ')+'. Считал: '+ff+' дн. на ФФ + от сдачи до приёмки по нашим поставкам ('+L.map(m=>m+' '+sr[m].dn+' дн.').join(', ')+').'}
 function evSheet(id){
   const x=EV.find(e=>e.id===id);if(!x)return;
   const np=nextPrihod(x.d);let nd=x.d,nk=x.kop;
@@ -1085,6 +1119,7 @@ function evSheet(id){
       '<div class="grp"><div class="gl">Сумма, ₽</div><input class="inp num" id="nk" inputmode="decimal" value="'+Math.round(x.kop/100)+'"></div>')+
     (cats.length?'<div class="grp"><div class="gl">Статья</div><div class="qk" id="ec">'+cats.map(k=>'<button type="button" data-c="'+k+'" class="'+(k===x.cat?'on':'')+'"><span class="dot" style="background:'+KC[k]+';margin-right:6px"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div></div>':'')+
     '<div class="grp"><div class="gl">Заметка</div><input class="inp" id="nn" maxlength="120" placeholder="Например: договорились с банком" value="'+esc(x.note||'')+'"></div>'+
+    ((x.kind==='out'&&(x.cat==='zakup'||x.dost))?dsHtml(x):'')+
     (kv.length?'<div class="grp"><div class="kv">'+kv.join('')+'</div></div>':'')+
     '<button class="btn" id="bSave" type="button" disabled>Сохранить</button>'+
     '<button class="btn sec" id="bCopy" type="button">Создать копию</button>'+
@@ -1094,14 +1129,14 @@ function evSheet(id){
     (x.src==='prog'?'<p class="note">Прогноз: средний приход этого дня недели за ноябрь. Сумму и дату можно поправить — правка держится, пока прогноз не пересчитают.</p>':'');
   openSheet(h,()=>{
     const save=$('#bSave'),dirty=()=>{const k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100);
-      save.disabled=!($('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat||($('#nt').value.trim()&&$('#nt').value.trim()!==x.t)||$('#np').value.trim()!==(x.prim||'')||($('#ns')&&shtV($('#ns').value)!==(x.sht||0)))};
-    ['nd','nk','nn','nt','np','ns','nc'].forEach(i=>{const e=$('#'+i);e&&e.addEventListener('input',dirty)});
+      save.disabled=!(dsCh(x)||$('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat||($('#nt').value.trim()&&$('#nt').value.trim()!==x.t)||$('#np').value.trim()!==(x.prim||'')||($('#ns')&&shtV($('#ns').value)!==(x.sht||0)))};
+    ['nd','nk','nn','nt','np','ns','nc','dsA','dsF','dsS','dsW','dsO','dsY'].forEach(i=>{const e=$('#'+i);e&&e.addEventListener('input',()=>{dsProg();dirty()})});dsProg();
     shtCena('#ns','#nc','#nk',dirty);
     $$('#ec button').forEach(b=>b.onclick=()=>{nc=b.dataset.c;buzz(5);$$('#ec button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     $$('#mv button').forEach(b=>b.onclick=()=>{buzz();const d=b.dataset.d||add(x.d,+b.dataset.n);$('#nd').value=d;$$('#mv button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     const tp=$('#tPaid');tp&&(tp.onclick=()=>{const on=!x.paid;tp.querySelector('.sw').classList.toggle('on',on);buzz(12);send({op:'izm',id:x.id,ch:{paid:on}},on?'Отмечено: оплачено':'Снята отметка оплаты');setTimeout(closeSheet,260)});
     save.onclick=()=>{const ch={},d=$('#nd').value,k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100),n=$('#nn').value.trim(),t=$('#nt').value.trim(),pm=$('#np').value.trim();
-      if(t&&t!==x.t)ch.t=t;if(pm!==(x.prim||''))ch.prim=pm;if(d&&d!==x.d)ch.d=d;if(isFinite(k)&&k>0&&k!==x.kop)ch.kop=k;if(n!==(x.note||''))ch.note=n;if(nc!==x.cat)ch.cat=nc;if($('#ns')){const sh=shtV($('#ns').value);if(sh!==(x.sht||0))ch.sht=sh}if(!Object.keys(ch).length)return;
+      if(t&&t!==x.t)ch.t=t;if(pm!==(x.prim||''))ch.prim=pm;if(d&&d!==x.d)ch.d=d;if(isFinite(k)&&k>0&&k!==x.kop)ch.kop=k;if(n!==(x.note||''))ch.note=n;if(nc!==x.cat)ch.cat=nc;if($('#ns')){const sh=shtV($('#ns').value);if(sh!==(x.sht||0))ch.sht=sh}if(dsCh(x))ch.dost=dsRead();if(!Object.keys(ch).length)return;
       buzz(14);send({op:'izm',id:x.id,ch},ch.d?'Перенесено на '+dl(ch.d):ch.cat?'Статья: '+(KN()[ch.cat]||ch.cat):ch.t?'Название: '+ch.t:ch.sht!=null&&Object.keys(ch).length===1?(ch.sht?'Штук: '+NF.format(ch.sht):'Штуки стёрты'):'Сохранено');closeSheet()};
     $('#bCopy').onclick=()=>{buzz(8);addSheet({t:x.t,kop:x.kop,d:x.d,cat:x.cat,sht:x.sht})};
     const bb=$('#bBack');bb&&(bb.onclick=()=>{buzz();send({op:'izm',id:x.id,ch:{vernut:1}},'Вернул как в календаре');closeSheet()});
