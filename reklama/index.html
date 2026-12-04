@@ -5327,11 +5327,19 @@ function abCard(x){const st=AB_ST[x.status]||[x.status||'—',''],pr=abProg(x),L
   else if(L)line=`<div class="ablead">Лидер <b>${esc(L.label||L.id)}</b>${abCtr(L)!=null?' · CTR '+pc(abCtr(L)):''}${c!=null?' · уверенность '+Math.round(100*c)+'%':''}</div>`+(c!=null?`<div class="abbar sm ${c>=.95?'g':c>=.8?'w':''}"><i style="width:${Math.round(100*c)}%"></i></div>`:'');
   else line='<div class="ablead muted">Лидера пока нет — мало показов</div>';
   const pl=x.status==='done'?(pr.dn?'все фото набрали дни':'все фото набрали показы')+' — выберите победителя':f0(pr.got)+' из '+f0(pr.need)+(pr.dn?' дней':' показов')+(pr.left?' · осталось '+pr.left:'');
+  /* 04.12 Маркетолог К (Андрей «Кто посему» на карточке 20х20): как у Озона — плитки всех фото с CTR и показами без открытия,
+     первым победитель/лидер, дальше по CTR; срок теста; почему остановлен */
+  const top=W||L,ok=top&&(W||(c!=null&&c>=.95)),t0=x.started||0,t1=abLive(x)?abNow():(x.ended||x.upd||abNow());
+  const V=(x.variants||[]).slice().sort((p,q)=>(top&&p.id===top.id?-1:top&&q.id===top.id?1:0)||((p.excl?1:0)-(q.excl?1:0))||((abCtr(q)||0)-(abCtr(p)||0)));
+  const srok=t0?abTm(t0).slice(0,5)+(abLive(x)?' → сейчас':'–'+abTm(t1).slice(0,5))+(abSet(x).pokazy?' · на фото '+f0(abSet(x).pokazy)+' пок.':''):'';
+  let pz='';if(V.length)pz='<div class="abvz">'+V.map((v,i)=>{const k=abCtr(v),f=i===0&&top&&v.id===top.id;
+    return `<div class="abvzi${f?(ok?' top g':' top'):''}${v.excl?' x':''}"><i${abBg(v.img)}></i><b>${esc(v.label||v.id)} ${k!=null?pc(k):'—'}</b><small>${v.excl?'снят':(v.base?'было · ':'')+abKs(v.v)+' пок.'}</small></div>`}).join('')+'</div>';
+  const why=x.status==='stopped'&&x.err?`<small class="muted">Остановлен: ${esc(x.err.charAt(0).toLowerCase()+x.err.slice(1))}</small>`:'';
   return `<button class="abc press" type="button" data-act="abopen" data-t="${esc(x.id)}"><i class="abph"${abBg(abImg(x))}></i><div class="abm">
     <div class="abt"><b>${abArt(x)}${x.set&&x.set.avto?' 🚀':''}</b><span class="pill abs ${st[1]}">${st[0]}</span></div>
-    ${abName(x)?`<small>${abName(x)}</small>`:''}${rk?`<small>${abOz(x)?'':'РК: '}${esc(rk)}</small>`:''}
+    ${abName(x)?`<small>${abName(x)}</small>`:''}${rk?`<small>${abOz(x)?'':'РК: '}${esc(rk)}</small>`:''}${srok?`<small class="abpl absrok">${esc(srok)}</small>`:''}${pz}
     ${abLive(x)||x.status==='done'?`<div class="abbar"><i style="width:${Math.round(100*pr.p)}%"></i></div><small class="abpl">${pl}</small>`:''}
-    ${x.wait?'<div class="abwait"><span class="sp"></span>ставлю фото в карточку… до нескольких минут</div>':''}${line}${x.status==='error'?`<div class="aberr">${esc(x.err||'Сбой — тест остановлен, исходное фото возвращено')}</div>`:''}</div></button>`}
+    ${x.wait?'<div class="abwait"><span class="sp"></span>ставлю фото в карточку… до нескольких минут</div>':''}${line}${why}${x.status==='error'?`<div class="aberr">${esc(x.err||'Сбой — тест остановлен, исходное фото возвращено')}</div>`:''}</div></button>`}
 
 /* ── лист теста ── */
 function abOpen(id,ctx){const t=abGet(id);if(!t)return;if(typeof shMark==='function')shMark('ab',id);
