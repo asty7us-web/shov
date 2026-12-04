@@ -447,7 +447,7 @@ textarea.inp{height:96px;padding:12px 14px;font-size:16px;font-weight:500;resize
 .cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:var(--card2);border-radius:16px;padding:14px;margin-top:12px}
 .cmp div{min-width:0}
 .cmp small{display:block;font-size:11.5px;color:var(--ink3);font-weight:600}
-.cmp b{display:block;font:700 20px/1.2 var(--fd);letter-spacing:-.02em;white-space:nowrap}
+.cmp b{display:block;font:700 20px/1.2 var(--fd);letter-spacing:-.02em;white-space:normal;overflow-wrap:anywhere}
 .cmp .ar{font-size:20px;color:var(--ink3)}
 .cmp div:last-child b{color:var(--acc)}
 .kv{display:grid;grid-template-columns:1fr auto;gap:5px 14px;font-size:14px;margin-top:10px}
@@ -1973,6 +1973,22 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 #sht .shtb{display:flex;gap:8px}
 #sht .shtb .btn{height:38px;font-size:14px;padding:0 10px}
 #sht .shtb .btn.sec{background:var(--fill);color:var(--ink)}
+/* 04.12 VEDU п.32: вид «как в телефоне» (d_sht.js SHT2): стопка, смахнуть, колокольчик в шапке */
+#sht.sht2 .shtc{position:relative;z-index:2;touch-action:pan-y;transition:transform .25s var(--out),opacity .25s}
+#sht.sht2 .shtc.stk{touch-action:none;cursor:grab}
+#sht.sht2 .shtly{pointer-events:none;max-width:560px;margin:-14px auto 0;height:14px;background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;box-shadow:var(--sh2);position:relative}
+#sht.sht2 .shtly.l1{width:calc(100% - 24px);z-index:1;opacity:.9}
+#sht.sht2 .shtly.l2{width:calc(100% - 48px);margin-top:-8px;z-index:0;opacity:.7}
+#sht.sht2 .shtmore{pointer-events:auto;margin-top:8px;font-size:13px;color:var(--ink3);text-align:center;cursor:pointer}
+#sht.sht2 .shtgrip{width:38px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
+#sht.sht2.goB .shtc,#sht.sht2.goB .shtly{transform:translate(30%,-110%) scale(.3);opacity:0}
+#sht.sht2.goL .shtc{transform:translateX(-120%)!important;opacity:0!important}
+#sht.sht2.goR .shtc{transform:translateX(120%)!important;opacity:0!important}
+#sht.sht2.goL .shtly,#sht.sht2.goR .shtly{opacity:0}
+.shtbell{position:relative}
+.shtbell .shtbn{position:absolute;top:1px;right:0;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--bad);color:#fff;font-size:10.5px;line-height:16px;font-weight:700;text-align:center}
+.shtbell.ring svg{animation:shtring .8s ease}
+@keyframes shtring{0%,100%{transform:rotate(0)}20%{transform:rotate(18deg)}40%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-5deg)}}
 
 /* 02.12 сводка дня Озона (d_ozsvd.js) — как картинка «топ-10 по заказам» сводки 22:00 */
 details.ozsvdt summary .good,details.ozsvdt summary .bad{margin-left:6px}
@@ -5986,7 +6002,7 @@ async function run(cmd,done,o){const box=$('#runbox');if(!box)return false;const
     if(r.st!=='done'){const er=new Error(r.msg||'Не получилось');er.no=1;throw er}
     const b2=mine(),fact=r.msg||'Готово';
     if(b2)b2.innerHTML=runSteps(2)+`<div class="rfact g"><b>✓ ${esc(fact)}</b><small>ответ сервиса · ${mmss(Date.now()-t0)}</small></div>`;
-    pmemSave(r.patch,RUNNM[cmd.k]||'');applyPatch(r.patch);
+    pmemSave(r.patch,RUNNM[cmd.k]||'');applyPatch(r.patch);if(typeof shtRunOk==='function')try{shtRunOk(cmd)}catch(x){}   // 04.12 п.32: команда из шторки прошла — уведомление больше не показываем
     /* 17.11 Андрей (кадр: «Пополнение — готово, запущена», а плитки «пауза, кончился бюджет, 0 ₽»): «статус должен соответствовать» — лист подтверждения закрыли
        до ответа, данные обновились, а открытый лист / раздел остались прежними. Перерисовываем то, что сейчас на экране (форму с полями ввода не трогаем) */
     if(!b2){if(SHS.length){if(!$('#runbox'))redraw()}else render(true)}
@@ -6698,26 +6714,79 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 /* 02.12 VEDU п.22 (Маркетолог К). Андрей: «Когда происходит несоответствие и надо вмешаться пусть будет уведомление как тг на сайте сверху как шторка
    зайти и путь удобный решить». Шторка сверху, как уведомление Телеграма: что разошлось, «Вернуть как ставил» (лист правки с прежним значением —
    дальше как обычно, «было → стало» и пароль) и «Оставить как есть» (больше не напоминать). Общий кусок: площадка кладёт свой источник
-   в SHT_SRC[ключ] = () => [{key, mp, t, s, kto, back(), keep()}]. Озон — ozShtSrc (d_oz.js, сверка oz_audit.py). ВБ — данных сверки на сайте
-   пока нет (audit_pravok.py пишет только в чат), подключить: SHT_SRC.wb. «✕» — скрыть на 12 часов на этом устройстве */
-const SHT_SRC={};let SHT_SIG='',SHT_OPEN=false;
+   в SHT_SRC[ключ] = () => [{key, mp, t, s, kto, at, back(), keep()}]. Озон — ozShtSrc (d_oz.js, сверка oz_audit.py). ВБ — данных сверки на сайте
+   пока нет (audit_pravok.py пишет только в чат), подключить: SHT_SRC.wb. «✕» — скрыть на 12 часов на этом устройстве.
+   04.12 VEDU п.32 (Андрей «Повтор почему»: нажал «Оставить как есть», а шторка вернулась): после «Оставить»/«Вернуть» уведомление уходит сразу;
+   команда прошла (shtRunOk из run(), e_sheets.js) — больше не показываем, пока сверка (x.at) не станет новее нажатия; лист закрыли без команды — вернётся.
+   04.12 п.32 (Андрей «Нужно сделать удобно как в телефоне уведомления») — вид «как в телефоне» (SHT2): смахнуть вбок или вверх — в колокольчик;
+   несколько — стопкой с числом, нажал — раскрылись списком; через 6 с само уезжает в колокольчик в шапке со счётчиком, оттуда открыть заново.
+   Пока на показ Андрею: включается ссылкой ?sht2=1 (выключить ?sht2=0), без неё — прежняя шторка */
+const SHT_SRC={};let SHT_SIG='',SHT_OPEN=false,SHT_EXP=false,SHT_PEND=null,SHT_TM=0,SHT_HOLD=false;const SHT_NOW=new Set();
+try{const m=/[?&]sht2=([01])/.exec(location.search);if(m)RS.set('sht2',+m[1])}catch(e){}
+const SHT2=()=>!!RS.get('sht2',0);
+const shtAt=x=>{const t=x&&x.at?Date.parse(String(x.at).replace(' ','T')+':00+03:00'):0;return isNaN(t)?0:t};
+function shtMark(nm,keys,v){const o=RS.get(nm,{})||{},now=Date.now();for(const k in o)if(now-o[k]>14*864e5)delete o[k];for(const k of keys)o[k]=v||now;RS.set(nm,o)}
 function shtItems(){const L=[];for(const k in SHT_SRC){try{L.push(...(SHT_SRC[k]()||[]))}catch(e){}}
-  const hid=RS.get('shtHid',{})||{},now=Date.now();return L.filter(x=>x&&x.key&&!(hid[x.key]>now))}
+  const now=Date.now();if(SHT_PEND&&!SHT_PEND.run&&now-SHT_PEND.t>300&&!(typeof SHS!=='undefined'&&SHS.length)){SHT_NOW.delete(SHT_PEND.key);SHT_PEND=null}   // лист закрыли без команды
+  const hid=RS.get('shtHid',{})||{},dn=RS.get('shtDone',{})||{};
+  return L.filter(x=>x&&x.key&&!(hid[x.key]>now)&&!SHT_NOW.has(x.key)&&!(dn[x.key]&&(shtAt(x)?dn[x.key]>shtAt(x):now-dn[x.key]<7*864e5)))}
+/* run() (e_sheets.js) после принятой команды: если её начали из шторки — правка решена, больше не показываем */
+function shtRunOk(cmd){if(!SHT_PEND||Date.now()-SHT_PEND.t>15*60e3)return;shtMark('shtDone',[SHT_PEND.key]);SHT_NOW.add(SHT_PEND.key);SHT_PEND=null;SHT_SIG=''}
 function shtHide(L){const hid=RS.get('shtHid',{})||{},now=Date.now();for(const k in hid)if(!(hid[k]>now))delete hid[k];for(const x of L)hid[x.key]=now+12*3600e3;RS.set('shtHid',hid)}
-function shtDraw(force){const L=shtItems(),sig=L.map(x=>x.key).join(',')+'|'+SHT_OPEN;if(!force&&sig===SHT_SIG)return;SHT_SIG=sig;
-  let el=$('#sht');if(!el){el=document.createElement('div');el.id='sht';el.setAttribute('role','alert');document.body.appendChild(el)}
-  if(!L.length){el.classList.remove('on');return}
-  const one=(x,i)=>`<div class="shti"><div class="shtt"><b>${esc(x.mp)} · ${esc(x.t)}</b>${x.kto?`<small>${esc(x.kto)}</small>`:''}</div><div class="shts">${esc(x.s)}</div>
+function shtDraw(force){return SHT2()?shtDraw2(force):shtDraw1(force)}
+const shtOne=(x,i)=>`<div class="shti"><div class="shtt"><b>${esc(x.mp)} · ${esc(x.t)}</b>${x.kto?`<small>${esc(x.kto)}</small>`:''}</div><div class="shts">${esc(x.s)}</div>
     <div class="shtb">${x.back?`<button class="btn press" type="button" data-sht="b|${i}">${esc(x.bl||'Вернуть как ставил')}</button>`:''}<button class="btn sec press" type="button" data-sht="k|${i}">${esc(x.kl||'Оставить как есть')}</button></div></div>`;
+const shtHead=n=>n>1?n+' '+(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'правки':'правок')+' не держатся':'Правка не держится';
+function shtEl(){let el=$('#sht');if(!el){el=document.createElement('div');el.id='sht';el.setAttribute('role','alert');document.body.appendChild(el)}return el}
+function shtDraw1(force){const L=shtItems(),sig=L.map(x=>x.key).join(',')+'|'+SHT_OPEN;shtBell(0);if(!force&&sig===SHT_SIG)return;SHT_SIG=sig;
+  const el=shtEl();el.classList.remove('sht2');
+  if(!L.length){el.classList.remove('on');return}
   const vis=SHT_OPEN?L:L.slice(0,1);
-  el.innerHTML=`<div class="shtc"><div class="shth"><i>!</i><span>${L.length>1?L.length+' правки не держатся':'Правка не держится'}</span>
-    ${L.length>1?`<button class="shtm press" type="button" data-sht="m">${SHT_OPEN?'свернуть':'все '+L.length}</button>`:''}<button class="shtx press" type="button" data-sht="x" aria-label="Скрыть">✕</button></div>${vis.map(one).join('')}</div>`;
-  el._L=L;requestAnimationFrame(()=>el.classList.add('on'))}
+  el.innerHTML=`<div class="shtc"><div class="shth"><i>!</i><span>${shtHead(L.length)}</span>
+    ${L.length>1?`<button class="shtm press" type="button" data-sht="m">${SHT_OPEN?'свернуть':'все '+L.length}</button>`:''}<button class="shtx press" type="button" data-sht="x" aria-label="Скрыть">✕</button></div>${vis.map(shtOne).join('')}</div>`;
+  el._L=vis;requestAnimationFrame(()=>el.classList.add('on'))}
+
+/* ── вид «как в телефоне» ── */
+function shtBell(n){const b0=$('#shtBell');if(!SHT2()){if(b0)b0.hidden=true;return}
+  let b=b0;if(!b){const row=$('.hdr .hrow');if(!row)return;b=document.createElement('button');b.id='shtBell';b.type='button';b.className='ib press shtbell';
+    b.title='Уведомления';b.setAttribute('aria-label','Уведомления');
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9"/><path d="M10.3 20.5a2 2 0 0 0 3.4 0"/></svg><b class="shtbn"></b>';
+    row.insertBefore(b,$('#refBtn')||null);b.onclick=e=>{e.preventDefault();SHT_OPEN=!SHT_OPEN;SHT_EXP=SHT_OPEN;shtDraw2(true)}}
+  b.hidden=!n;const c=b.querySelector('.shtbn');if(c)c.textContent=n>9?'9+':String(n||'')}
+function shtToBell(L,dir){const el=$('#sht');clearTimeout(SHT_TM);shtMark('shtSeen',L.map(x=>x.key));SHT_OPEN=false;SHT_EXP=false;
+  if(el){el.classList.add(dir==='l'?'goL':dir==='r'?'goR':'goB');setTimeout(()=>{el.classList.remove('on','goL','goR','goB');const c=el.querySelector('.shtc');if(c)c.style.cssText='';SHT_SIG='';shtDraw2(true)},330)}
+  const b=$('#shtBell');if(b){b.classList.remove('ring');void b.offsetWidth;b.classList.add('ring')}}
+function shtDraw2(force){const L=shtItems(),seen=RS.get('shtSeen',{})||{};shtBell(L.length);
+  const show=SHT_OPEN?L:L.filter(x=>!seen[x.key]),exp=SHT_EXP||show.length===1,sig=show.map(x=>x.key).join(',')+'|'+SHT_OPEN+'|'+exp;
+  if(!force&&sig===SHT_SIG)return;SHT_SIG=sig;const el=shtEl();el.classList.add('sht2');clearTimeout(SHT_TM);
+  if(!show.length){el.classList.remove('on');SHT_OPEN=false;SHT_EXP=false;return}
+  const n=show.length,vis=exp?show:show.slice(0,1);
+  el.innerHTML=`<div class="shtc${exp?'':' stk'}"><div class="shth"><i>!</i><span>${shtHead(n)}</span>
+    ${n>1&&exp?`<button class="shtm press" type="button" data-sht="m">свернуть</button>`:''}<button class="shtx press" type="button" data-sht="x" aria-label="Убрать в колокольчик">✕</button></div>${vis.map(shtOne).join('')}
+    ${exp?'':`<div class="shtmore" data-sht="m">ещё ${n-1} — нажми, чтобы раскрыть</div>`}<div class="shtgrip" aria-hidden="true"></div></div>${exp||n<2?'':'<div class="shtly l1"></div>'+(n>2?'<div class="shtly l2"></div>':'')}`;
+  el._L=vis;el._S=show;requestAnimationFrame(()=>el.classList.add('on'));
+  if(!SHT_OPEN&&!SHT_EXP)shtAuto(el)}
+function shtAuto(el){clearTimeout(SHT_TM);SHT_TM=setTimeout(()=>{if(SHT_HOLD||SHT_OPEN||SHT_EXP||!el.classList.contains('on'))return;shtToBell(el._S||[],'b')},6000)}
+/* смахнуть: вбок или вверх — в колокольчик; короткое нажатие по стопке — раскрыть */
+let SHT_P=null;
+document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('#sht.sht2 .shtc');if(!c)return;SHT_HOLD=true;
+  if(e.target.closest('button'))return;SHT_P={x:e.clientX,y:e.clientY,c,sc:c.scrollTop}},true);
+document.addEventListener('pointermove',e=>{if(!SHT_P)return;const dx=e.clientX-SHT_P.x,dy=Math.min(0,e.clientY-SHT_P.y);
+  if(SHT_P.c.scrollTop!==SHT_P.sc&&Math.abs(dx)<12)return;
+  if(Math.abs(dx)>6||dy<-6){SHT_P.mv=1;SHT_P.c.style.transition='none';SHT_P.c.style.transform=`translate(${dx}px,${dy}px)`;SHT_P.c.style.opacity=String(Math.max(.25,1-Math.max(Math.abs(dx),-dy*2)/320))}},true);
+function shtUp(e){const P=SHT_P;SHT_P=null;setTimeout(()=>{SHT_HOLD=false;const el=$('#sht');if(el&&el.classList.contains('on')&&!SHT_OPEN&&!SHT_EXP)shtAuto(el)},50);if(!P)return;
+  const dx=e.clientX-P.x,dy=e.clientY-P.y,el=$('#sht');P.c.style.transition='';
+  if(P.mv&&(Math.abs(dx)>70||dy<-40)){shtToBell((el&&el._S)||[],Math.abs(dx)>70?(dx<0?'l':'r'):'b');return}
+  P.c.style.transform='';P.c.style.opacity='';
+  if(!P.mv&&P.c.classList.contains('stk')&&!e.target.closest('button')){SHT_EXP=true;shtDraw2(true)}}
+document.addEventListener('pointerup',shtUp,true);document.addEventListener('pointercancel',shtUp,true);
+
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sht]');if(!b)return;e.preventDefault();e.stopPropagation();
-  const el=$('#sht'),L=(el&&el._L)||[],[a,i]=b.dataset.sht.split('|'),x=L[+i];
-  if(a==='x'){shtHide(L);shtDraw(true);return}
-  if(a==='m'){SHT_OPEN=!SHT_OPEN;shtDraw(true);return}
-  if(!x)return;SHT_OPEN=false;if(el)el.classList.remove('on');SHT_SIG='';
+  const el=$('#sht'),L=(el&&el._L)||[],[a,i]=b.dataset.sht.split('|'),x=L[+i],v2=el&&el.classList.contains('sht2');
+  if(a==='x'){if(v2)shtToBell((el._S)||L,'b');else{shtHide(L);shtDraw(true)}return}
+  if(a==='m'){if(v2){SHT_EXP=!SHT_EXP;if(!SHT_EXP)SHT_OPEN=false}else SHT_OPEN=!SHT_OPEN;shtDraw(true);return}
+  if(!x)return;clearTimeout(SHT_TM);SHT_OPEN=false;SHT_EXP=false;if(el)el.classList.remove('on');SHT_SIG='';
+  SHT_PEND={key:x.key,t:Date.now()};SHT_NOW.add(x.key);if(v2)shtMark('shtSeen',[x.key]);   // уходит сразу; лист закрыли без команды — вернётся (в колокольчик)
   if(a==='b'&&x.back)x.back();else if(a==='k'&&x.keep)x.keep()},true);
 setInterval(()=>{if(!document.hidden&&!(typeof SHS!=='undefined'&&SHS.length))shtDraw()},1500);   // поверх открытого листа не выезжает
 
@@ -6927,11 +6996,12 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* 02.12 VEDU п.17 (Маркетолог К): Андрей 01.12 «аудит всех моих изменений… что-то могло не отработать… каждый день отслеживать и озону аналогичное».
    Правки кнопками сайта (ставка, бюджет, вкл/выкл, цена, акция, график) против того, что стоит в кабинете сейчас, и кто перебил — oz_audit.py, раз в день 09:40 МСК */
+/* 04.12 Андрей «И они все зелёные, думаю надо как-то чуть менять»: правки, что перебил я или правило, — жёлтым, в заголовке их число */
 function ozAudCard(){const A=OZD.aud;if(!A||A.n==null)return '';const ne=A.ne||[],nr=A.norm||[],ot=A.otk||[],nt=A.net||[],bad=ne.length>0;
-  const tg=(x,cl)=>`<tr${x.nm?` class="press" data-nm2="${x.nm}"`:''}><td><small class="muted">${dm(x.t.slice(0,10))} ${x.t.slice(11,16)}</small><br><b>${esc(x.art)}</b></td><td class="${cl}">${esc(x.txt)}</td></tr>`;
+  const tg=(x,cl)=>`<tr${x.nm?` class="press" data-nm2="${x.nm}"`:''}><td><small class="muted">${dm(x.t.slice(0,10))} ${x.t.slice(11,16)}</small><br><b>${esc(x.art)}</b></td><td class="${cl}"${cl==='warn'?' style="color:var(--warn)"':''}>${esc(x.txt)}</td></tr>`;
   const bl=(t,L,cl)=>L.length?`<tr><td colspan="2"><b>${t}</b></td></tr>`+L.map(x=>tg(x,cl)).join(''):'';
-  return `<details class="abdt ozlim ozaud"${bad?' open':''}><summary>Сверка правок · <b class="${bad?'bad':'good'}">${bad?ne.length+' не держатся':'всё держится'}</b> · ${A.sv} из ${A.n} за ${A.dni} дн.</summary>
-    <div class="card">${ne.length||nr.length||ot.length||nt.length?`<table class="ozsv"><tbody>${bl('Не держатся сейчас',ne,'bad')}${bl('Поменяло автоправило или чат по твоему «да» (норма)',nr,'')}${bl('Перебили, потом снова как ставил',ot,'')}${bl('Не проверить',nt,'muted')}${bl('Оставил как есть',A.ost||[],'muted')}</tbody></table>`:''}
+  return `<details class="abdt ozlim ozaud"${bad?' open':''}><summary>Сверка правок · <b class="${bad?'bad':nr.length?'':'good'}"${!bad&&nr.length?' style="color:var(--warn)"':''}>${bad?ne.length+' не держатся':nr.length?'поменял я или правило: '+nr.length:'всё держится'}</b> · ${A.sv} из ${A.n} за ${A.dni} дн.</summary>
+    <div class="card">${ne.length||nr.length||ot.length||nt.length?`<table class="ozsv"><tbody>${bl('Не держатся сейчас',ne,'bad')}${bl('Поменял я или правило — причина записана',nr,'warn')}${bl('Перебили, потом снова как ставил',ot,'')}${bl('Не проверить',nt,'muted')}${bl('Оставил как есть',A.ost||[],'muted')}</tbody></table>`:''}
     <table class="ozsv"><tbody><tr><td>Держатся, как в кабинете</td><td class="num good">${A.ok}</td></tr><tr><td>Не сверяю (цель, топ, «за заказ», товар в кампанию)</td><td class="num">${A.nesv}</td></tr></tbody></table>
     <div class="muted tnote">Твои правки кнопками сайта против того, что стоит в кабинете Озона сейчас; кто перебил — по журналу правок и снимкам кабинета раз в 30 минут. Проверка раз в день, ${dm(A.at.slice(0,10))} ${A.at.slice(11,16)}; итог — в «Маркетолог К».</div></div></details>`}
 
@@ -6957,7 +7027,7 @@ function ozAudKeep(x){sheet(()=>({t:'Оставить как есть?',s:esc(x.
 function ozShtSrc(){if(!ozOn()||!OZD||!OZD.aud||!OZK)return [];
   /* 04.12 Андрей: «Не понял уведомление» — текст по-человечески (ch из oz_audit), «Кто» → «Поменял», на кнопках — какое значение вернём / оставим */
   const zn=(v,a)=>a==null||typeof a==='object'?'':v==='bud'?f0(a)+' ₽/нед':['bid','pr'].includes(v)?f0(a)+' ₽':'';
-  return (OZD.aud.ne||[]).filter(x=>x.key&&!ozAudFixed(x)).map(x=>({key:'oz|'+x.key,mp:'Озон',t:x.art,s:x.ch||x.txt,kto:x.kto&&x.kto!=='кто — в журнале не видно'?'Поменял: '+x.kto:'',
+  return (OZD.aud.ne||[]).filter(x=>x.key&&!ozAudFixed(x)).map(x=>({key:'oz|'+x.key,at:OZD.aud.at,mp:'Озон',t:x.art,s:x.ch||x.txt,kto:x.kto&&x.kto!=='кто — в журнале не видно'?'Поменял: '+x.kto:'',
     bl:zn(x.v,x.z)?'Вернуть '+zn(x.v,x.z):x.v==='st'?(x.z==='on'?'Включить снова':'Выключить снова'):'',kl:zn(x.v,x.cur)?'Оставить '+zn(x.v,x.cur):'',
     back:['bid','bud','st','pr','gr','akin','akout'].includes(x.v)&&x.cid!==undefined?()=>ozAudBack(x):null,keep:()=>ozAudKeep(x)}))}
 SHT_SRC.oz=ozShtSrc;
@@ -7213,7 +7283,7 @@ function ozGrTil(r,til){const g=ourGr(r);
   if(!(g&&g.on))return til('График показа','круглые сутки','включить по часам','gr');
   const same=g.h.every(x=>x===g.h[0]),r1=grRuns(g.h[0]);
   return til('График показа',same?(r1.split(',').length<=2?r1:Math.round(grHours(g)/7)+' ч в день'):grHours(g)+' ч в неделю',(same?'каждый день':'по дням недели')+(g.chk?' · сверено '+esc(g.chk):''),'gr',' on')}
-Object.assign(window.REK,{ozShtSrc,ozAudFixed,shtDraw,shtItems,ozApply,ozGrTil,ozActBid,ozActBud,ozActSt,ozAk,ozGo,ozPoisk,ozCtlV,ozFinBlock,ozLimCard,ozProgTbl});   // для проверок test_page.py (chk_oz, chk_oz_upr)
+Object.assign(window.REK,{ozShtSrc,ozAudFixed,shtDraw,shtItems,shtToBell,shtRunOk,ozApply,ozGrTil,ozActBid,ozActBud,ozActSt,ozAk,ozGo,ozPoisk,ozCtlV,ozFinBlock,ozLimCard,ozProgTbl});   // для проверок test_page.py (chk_oz, chk_oz_upr)
 
 /* ───────── 29.11 [9] Озон: полное управление рекламой с сайта. Андрей: «зачем делать, если пользоваться не могу — нужен полный функционал всех возможностей
    + те, что решили с сервисов добавить, для управления». По документации Performance API (снята 28.11, _k_tmp\oz_perf_api\swagger.json):
