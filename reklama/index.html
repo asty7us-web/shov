@@ -2289,7 +2289,7 @@ html[data-mp="ym"] #tabs [data-tab="skl"],html[data-mp="ym"] #tabs [data-tab="ce
 @media (max-width:440px){.hrow{gap:3px}.hrow #kabSeg{gap:0}.hrow #kabSeg button,.hrow #kabSeg button.ozb{min-width:37px;padding:0 2px!important;font-size:9.5px!important}.hdr .svc-btn .svc-nm{font-size:15px}.hdr .svc-btn{gap:3px;padding-left:2px;padding-right:3px}.rfb{width:42px}}
 @media (max-width:385px){.hrow #kabSeg button,.hrow #kabSeg button.ozb{min-width:34px;font-size:9px!important}.hdr .svc-btn .svc-nm{font-size:14px}.rfb{width:40px}}
 /* Маркет: акций и панели по товарам у Маркета здесь нет — строки «Акции» и «По панели» в листах скрыты */
-html[data-mp="ym"] .ctlt[data-act="akt"],html[data-mp="ym"] .pnq{display:none}
+html[data-mp="ym"] .ctlt[data-act="akt"]{display:none}   /* 04.12: «По панели» на Маркете показываем — по месяцам (ymPanBlock) */
 
 /* 17.11 блок «Заказы | Выкупы» как на главной приложения ВБ (d_zch.js) */
 .zch{margin-bottom:10px}
@@ -2638,7 +2638,7 @@ const isOz=()=>S.kab==='oz';
 const isYm=()=>S.kab==='ym';   // 04.12 Маркет — четвёртый кабинет (S.kab 'ym', K=YMK из ym.json в виде кабинета ВБ, d_ym.js)
 let YMK=null;
 const MPN=()=>S.kab==='oz'?'Озон':S.kab==='ym'?'Маркет':'ВБ';
-const PANL=()=>S.kab==='ym'?{}:S.kab==='oz'&&typeof OZD!=='undefined'&&OZD?OZD.pan||{}:D.pan;   // подписи недели и месяца панели своей площадки
+const PANL=()=>S.kab==='ym'?(typeof YMK!=='undefined'&&YMK&&YMK.pan)||{}:S.kab==='oz'&&typeof OZD!=='undefined'&&OZD?OZD.pan||{}:D.pan;   // подписи недели и месяца панели своей площадки
 
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64u8(salt),iterations:iter},base,{name:'AES-GCM',length:256},true,['decrypt'])}
@@ -4468,7 +4468,15 @@ const panWk=s=>{s=String(s||'').trim();const m=s.match(/(\d{1,2})\.?\s*([^\d\s.\
    «По панели: маржа · ДРР · продажи» под ценой и остатками, один период (неделя | месяц переключателем; по умолчанию месяц при «30 дн», иначе неделя).
    Столбец «период» убран — те же ДРР и заказы в главных цифрах ниже */
 /* 14.11 Андрей «2 недели добавь» — третья кнопка «2 недели» (t.pan.w2, подпись D.pan.w2l; при «14 дн» выбрана сама) */
+/* 04.12 Андрей «панель помесячно то можно смотреть»: у Маркета панель только по закрытым месяцам — кнопки месяцев вместо недели (ym_sbor.pan_ym) */
+function ymPanBlock(t,akc,has,no){const pn=t.pan||{},mm=pn.mm||{},M=(PANL().mon||[]);if(akc&&!Object.keys(mm).length)return '';
+  const k=M.some(x=>x[0]===S.pnp)?S.pnp:(M.length?M[M.length-1][0]:''),x=mm[k],lb=(M.find(z=>z[0]===k)||['',''])[1];
+  const mg=has(x)&&x[2]!=null?`<b class="num ${mcls(100*x[2])}">${pc(100*x[2])}</b>`:no,dr=has(x)&&x[1]!=null?`<b class="num ${dcls(100*x[1])}">${pc(100*x[1])}</b>`:no,
+    sl=has(x)?`<b class="num">${kr(x[0])} ₽</b>`:no,ch=has(x)&&x[3]>0?`<b class="num">${f0(x[3])} ₽</b>`:no,bt=(v,l)=>`<button type="button" class="press" data-act="pnp" data-k="${v}" aria-pressed="${k===v}">${l}</button>`;
+  return `<div class="pnt pnq"><div class="pnqh"><span class="pnql">По панели</span><span class="pnqs">${M.map(z=>bt(z[0],z[1].slice(0,3))).join('')}</span><small class="pnqd">${esc(lb+(k?' '+k.slice(0,4):''))}</small></div>`
+    +`<div class="pnqv"><div data-pn="m"><small>Маржа</small>${mg}</div><div data-pn="d"><small>ДРР</small>${dr}</div><div data-pn="s"><small>Продажи</small>${sl}</div><div data-pn="c"><small>Ср. чек</small>${ch}</div></div></div>`}
 function panBlock(t,a,akc){const pn=t.pan||{},w=pn.w,m=pn.m,w2=pn.w2,has=x=>!!(x&&x[0]>0),no='<b class="muted">—</b>';
+  if(isYm())return ymPanBlock(t,akc,has,no);
   if(akc&&!has(w)&&!has(m)&&!has(w2))return '';   // 19.11 Андрей «блок будет у всех одинаковый, просто данных не будет»: в листах блок всегда, без продаж — прочерки; в «Акциях» без продаж — график заказов
   const k=S.pnp||(S.per>=30?'m':S.per>=14&&PANL()&&PANL().w2l?'w2':'w'),x=k==='m'?m:k==='w2'?w2:w;
   const wl=PANL()&&PANL().wl?panWk(PANL().wl):'',ml=PANL()&&PANL().ml?String(PANL().ml).toLowerCase():'',w2l=PANL()&&PANL().w2l?panWk(PANL().w2l):'';
