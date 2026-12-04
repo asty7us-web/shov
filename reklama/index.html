@@ -2208,6 +2208,9 @@ th .ths{display:block;margin-top:2px;font-size:10px;font-weight:600;letter-spaci
 /* 28.11 суммы полностью (без «к»): шестизначная сумма в четверти строки — чуть мельче, чтобы влезла на 360 px */
 .kpi b .lng{font-size:.84em;letter-spacing:-.03em}
 
+/* 04.12 конверсии кампании в строке (rkCv) */
+.rkr .cvl{font-size:12px;opacity:.82;margin:6px 2px 0;line-height:1.35;text-align:left;font-weight:400}.rkr .cvl b{font-weight:600}.rkr .cvl b.good{color:var(--good,#3fb950)}.rkr .cvl b.bad{color:var(--bad,#f85149)}.rkr .cvl small{opacity:.8}
+
 /* 17.11 блок «Заказы | Выкупы» как на главной приложения ВБ (d_zch.js) */
 .zch{margin-bottom:10px}
 .zch .zdt{font-size:13px;margin-top:2px}
@@ -5788,7 +5791,19 @@ function rkRow(r,nm,ix,art){const a=rkAgg(r,nm,ix),e=r.nm[nm]||{},ta=art&&TOV[nm
   const gb=rkGoB(r,nm);
   return `<button class="rk rkr press" type="button" data-rk="${r.id}|${nm}"><div class="t">${ta?`<span class="ph" data-nm2="${nm}" title="Открыть товар"${foto(ta)}></span>`:''}<span class="rkn"><b>${esc(r.name)}</b>${stHtml(r)}</span>${gb}</div>
    ${m?`<div class="m">${m}</div>`:''}
-   <div class="k kpi"><div><b class="num ${dcls(d)}">${rkDrr(d)}</b><span>ДРР от всего</span></div><div><b class="num">${rkDrr(a.drrk)}</b><span>ДРР РК</span></div><div><b class="num ${sbad(a.s,a.q)}">${rkMoney(a.s)}</b><span>траты</span></div><div><b class="num">${rkU(f0(a.q),' шт')}</b><span>заказы РК</span></div></div></button>`}
+   <div class="k kpi"><div><b class="num ${dcls(d)}">${rkDrr(d)}</b><span>ДРР от всего</span></div><div><b class="num">${rkDrr(a.drrk)}</b><span>ДРР РК</span></div><div><b class="num ${sbad(a.s,a.q)}">${rkMoney(a.s)}</b><span>траты</span></div><div><b class="num">${rkU(f0(a.q),' шт')}</b><span>заказы РК</span></div></div>${rkCv(a,r,nm,ix,tt)}</button>`}
+/* 04.12 Андрей (Маркетолог К, кадр листа «Уплотнитель 4х7 15м белый», три остановленные кампании): «Надо добавить конверсии, чтобы понимать — стоит ли
+   (запускать старую) или новую». Под четырьмя цифрами строки — воронка кампании: показы · CTR · клики · из клика в заказ · цена клика; рядом с «в заказ» —
+   то же у всего товара (все его кампании) за те же дни. Нет показов за выбранный период (кампания стоит) — цифры за все дни в данных, с датой последнего
+   рабочего дня. Мало данных (<100 кликов и <5 заказов) — «мало данных», процент не судить */
+function rkCv(a,r,nm,ix,tt){let b=a,lab='',w=ix;
+  if(!a.v&&!a.c){const d=(r.nm[nm]||{}).d||{};let last=-1;for(let i=D.days.length-1;i>=0;i--)if((d.c&&d.c[i])||(d.v&&d.v[i])){last=i;break}
+    if(last<0)return`<div class="cvl">с ${dm(D.days[0])} показов и кликов в данных нет — судить не по чему</div>`;w=D.days.map((_,i)=>i);b=rkAgg(r,nm,w);lab=`<b>до ${dm(D.days[last])}, все дни в данных:</b> `}
+  const pt=tt&&tt.rk?pAgg(tt,w):null,ma=b.c<100&&b.q<5;
+  const P=[];if(b.v)P.push('показы '+f0(b.v));P.push('CTR '+pc(b.ctr));P.push('клики '+f0(b.c));
+  P.push(`в заказ <b class="${ma||pt==null||pt.cr==null||b.cr==null?'':b.cr>=pt.cr?'good':b.cr<0.7*pt.cr?'bad':''}">${pc(b.cr)}</b>`+(pt&&pt.cr!=null?` <small>(у товара ${pc(pt.cr)})</small>`:''));
+  if(b.cpc!=null)P.push('клик '+f1(b.cpc)+' ₽');
+  return `<div class="cvl">${lab}${P.join(' · ')}${ma?' · <i>мало данных</i>':''}</div>`}
 
 /* листы товара, кампании и фразы — в d_novoe.js */
 function pickProd(){sheet(()=>{const L=kwProds();return {t:'Товар',s:'у кого есть реклама в поиске',h:'<div>'+L.map(({t,s,w})=>`<button class="akr press" type="button" data-pick="${t.nm}" style="width:100%;border-left:0;border-right:0;border-top:0;background:none;text-align:left;cursor:pointer"><i class="tph"${foto(t)}></i><div><b>${esc(t.art)}</b><span>${w?w+' РК работает':'на паузе'}</span></div><div class="pr num">${rub(s)}<small>реклама ${perZa()}</small></div></button>`).join('')+'</div>'}})}
