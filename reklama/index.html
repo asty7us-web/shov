@@ -7146,10 +7146,10 @@ function ozWkNext(r){const d0=r&&r.oz&&r.oz.d0;if(!d0)return '';const t0=new Dat
    прибавка в последние 3 дня недели кампании — Озон делит остаток на оставшиеся дни (свод Р-28). Предупреждаю в листе бюджета,
    главная кнопка становится «Всё равно сейчас», ниже — «поставить с начала новой недели» */
 function ozKonW(r,w,v){if(!r||!r.oz||!r.oz.d0||!w)return '';const t0=new Date(r.oz.d0+'T12:00'),td=new Date(D.days[T]+'T12:00'),k=Math.round((td-t0)/864e5),add=6-((k%7)+7)%7;
-  if(add>2)return '';const hr=new Date(Date.now()+3*3600e3).getUTCHours(),nd=add+Math.max(0.1,(24-hr)/24),ost=Math.max(0,v-w.sp),per=ost/nd,u0=[];
+  if(add>2)return '';const hr=new Date(Date.now()+3*3600e3).getUTCHours(),nd=add+Math.max(0.1,(24-hr)/24),ost=Math.max(0,v-w.sp),per=Math.min(ost/nd,0.25*v),u0=[];
   for(let i=T-7;i<T;i++){if(i<0)continue;const s=rkAll(r,[i]).s;if(s>=1)u0.push(s)}u0.sort((a,b)=>a-b);const u=u0.length>=3?u0[Math.floor(u0.length/2)]:0;
   if(u&&!(per>1.5*u&&per-u>=300))return '';
-  return `<div class="note b" style="margin-top:8px"><b>Конец недели кампании</b> (последний день — ${ozWkNext(r)}): Озон разложит остаток ${f0(ost)} ₽ на ~${f1(nd)} дн. — ~${f0(per)} ₽ в день${u?', обычно ~'+f0(u)+' ₽':''}. Так 03.12 плёнка за день потратила 2 044 ₽ вместо ~710. Лучше поставить этот бюджет с начала новой недели — кнопка ниже.</div>`}
+  return `<div class="note b" style="margin-top:8px"><b>Конец недели кампании</b> (последний день — ${ozWkNext(r)}): Озон разложит остаток ${f0(ost)} ₽ на ~${f1(nd)} дн. — до ~${f0(per)} ₽ в день${u?', обычно ~'+f0(u)+' ₽':''}. Так 03.12 плёнка за день потратила 2 044 ₽ вместо ~710. Лучше поставить этот бюджет с начала новой недели — кнопка ниже.</div>`}
 function ozPace(r){if(!r||r.pay!=='cpc'||!(r.bud>0)||!r.oz||!r.oz.d0||!rkLive(r))return '';const t0=new Date(r.oz.d0+'T12:00'),td=new Date(D.days[T]+'T12:00'),k=Math.round((td-t0)/864e5),add=6-((k%7)+7)%7;
   const hr=new Date(Date.now()+3*3600e3).getUTCHours(),nd=add+Math.max(0.1,(24-hr)/24),v=[];for(let i=T-7;i<T;i++){if(i<0)continue;const s=rkAll(r,[i]).s;if(s>=1)v.push(s)}
   if(v.length<3)return '';v.sort((a,b)=>a-b);const u=v[Math.floor(v.length/2)],per=r.bud/nd;if(!(per>1.5*u&&per-u>=300))return '';
