@@ -1970,6 +1970,8 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 #sht .shtt{display:flex;flex-direction:column;gap:1px;font-size:14px}
 #sht .shtt small{color:var(--ink3);font-size:12px}
 #sht .shts{font-size:13px;color:var(--ink2);margin:4px 0 8px;line-height:1.3}
+/* 04.12: «если ничего не делать» — что будет и сколько стоит */
+#sht .shte{font-size:13px;font-weight:600;color:var(--warn,#f5b041);margin:-2px 0 8px;line-height:1.3}
 #sht .shtb{display:flex;gap:8px}
 #sht .shtb .btn{height:38px;font-size:14px;padding:0 10px}
 #sht .shtb .btn.sec{background:var(--fill);color:var(--ink)}
@@ -4216,7 +4218,12 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
   if(e.s)r.push(row('На складе поставщика',`<b class="num">${f0(e.s)} шт</b>`));
   if(e.ff&&e.ff.length)r.push(row('На наших складах ФФ',`<b class="num">${f0(e.ff.reduce((s,x)=>s+x[1],0))} шт</b>: ${e.ff.map(x=>esc(x[0])+' '+f0(x[1])).join(' · ')}`));
   if(e.tr)r.push(row('Между складами',`<b class="num">${f0(e.tr)} шт</b> в пути`));
-  const P=e.p||[];P.forEach(p=>r.push(row(`Поставка на <span class="pill ${MPC[p[0]]||''}">${esc(p[0])}</span>`,`<b class="num">${f0(p[3])} шт</b> · ${esc(p[1]||'склад не указан')}${p[2]?' · '+dd(p[2]):''} · ${esc(p[4])}${p[6]?' <span class="pill b">дата прошла</span>':''} <span class="muted num">№${esc(p[5])}</span>`)));
+  /* 04.12 Андрей: «важно понимать прогноз когда на каком складе появится и что это + склад после прихода будет, а не пополнится»:
+     p[7] ≈ дата на складе (по нашим поставкам), p[8] '' | mx (дольше обычного) | z (задерживается) | net (не отгружена, дата прошла), p[9] шт на этом складе сейчас */
+  const prg=p=>{const f=p[7],fl=p[8],q=p[9];let a=fl==='net'?'<span class="muted">не отгружена — срок не посчитать</span>':fl==='z'?'<span class="pill w">задерживается</span> дольше самой долгой нашей поставки':f?`≈ на складе <b class="num">${fl==='mx'?'до ':''}${dd(f)}</b>${fl==='mx'?' <span class="muted">(дольше обычного)</span>':''}`:'';
+    const b=q==null?'':q>0?`<span class="muted">пополнит: там сейчас ${f0(q)} шт</span>`:'<span class="pill g">+ новый склад</span>';
+    return a||b?`<div style="margin-top:2px">${a}${a&&b?' · ':''}${b}</div>`:''};
+  const P=e.p||[];P.forEach(p=>r.push(row(`Поставка на <span class="pill ${MPC[p[0]]||''}">${esc(p[0])}</span>`,`<b class="num">${f0(p[3])} шт</b> · ${esc(p[1]||'склад не указан')}${p[2]?' · '+dd(p[2]):''} · ${esc(p[4])}${p[6]?' <span class="pill b">дата прошла</span>':''} <span class="muted num">№${esc(p[5])}</span>${prg(p)}`)));
   if(!P.length)r.push(row('Поставки на площадки','<span class="muted">открытых поставок нет</span>'));
   return `<div class="hrw" style="margin-top:10px"><h3>Что едет и где лежит</h3><span class="muted num" style="font-size:12.5px">все площадки · на ${esc((e.at||'').slice(11))}</span></div>${r.join('')}`}
 /* 18.11 Андрей (кадр листа товара, обвёл «Продажи по дням» и «По дням: ДРР и заказы»): «пусть свёрнуты и будут каждый с раскрытием» — каждый график открывается своей строкой;
@@ -6739,7 +6746,7 @@ function shtItems(){const L=[];for(const k in SHT_SRC){try{L.push(...(SHT_SRC[k]
 function shtRunOk(cmd){if(!SHT_PEND||Date.now()-SHT_PEND.t>15*60e3)return;shtMark('shtDone',[SHT_PEND.key]);SHT_NOW.add(SHT_PEND.key);SHT_PEND=null;SHT_SIG=''}
 function shtHide(L){const hid=RS.get('shtHid',{})||{},now=Date.now();for(const k in hid)if(!(hid[k]>now))delete hid[k];for(const x of L)hid[x.key]=now+12*3600e3;RS.set('shtHid',hid)}
 function shtDraw(force){return SHT2()?shtDraw2(force):shtDraw1(force)}
-const shtOne=(x,i)=>`<div class="shti"><div class="shtt"><b>${esc(x.mp)} · ${esc(x.t)}</b>${x.kto?`<small>${esc(x.kto)}</small>`:''}</div><div class="shts">${esc(x.s)}</div>
+const shtOne=(x,i)=>`<div class="shti"><div class="shtt"><b>${esc(x.mp)} · ${esc(x.t)}</b>${x.kto?`<small>${esc(x.kto)}</small>`:''}</div><div class="shts">${esc(x.s)}</div>${x.e?`<div class="shte">${esc(x.e)}</div>`:''}
     <div class="shtb">${x.back?`<button class="btn press" type="button" data-sht="b|${i}">${esc(x.bl||'Вернуть как ставил')}</button>`:''}<button class="btn sec press" type="button" data-sht="k|${i}">${esc(x.kl||'Оставить как есть')}</button></div></div>`;
 const shtHead=n=>n>1?n+' '+(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'правки':'правок')+' не держатся':'Правка не держится';
 function shtEl(){let el=$('#sht');if(!el){el=document.createElement('div');el.id='sht';el.setAttribute('role','alert');document.body.appendChild(el)}return el}
@@ -7032,7 +7039,7 @@ function ozAudKeep(x){sheet(()=>({t:'Оставить как есть?',s:esc(x.
 function ozShtSrc(){if(!ozOn()||!OZD||!OZD.aud||!OZK)return [];
   /* 04.12 Андрей: «Не понял уведомление» — текст по-человечески (ch из oz_audit), «Кто» → «Поменял», на кнопках — какое значение вернём / оставим */
   const zn=(v,a)=>a==null||typeof a==='object'?'':v==='bud'?f0(a)+' ₽/нед':['bid','pr'].includes(v)?f0(a)+' ₽':'';
-  return (OZD.aud.ne||[]).filter(x=>x.key&&!ozAudFixed(x)).map(x=>({key:'oz|'+x.key,at:OZD.aud.at,mp:'Озон',t:x.art,s:x.ch||x.txt,kto:x.kto&&x.kto!=='кто — в журнале не видно'?'Поменял: '+x.kto:'',
+  return (OZD.aud.ne||[]).filter(x=>x.key&&!ozAudFixed(x)).map(x=>({key:'oz|'+x.key,at:OZD.aud.at,mp:'Озон',t:x.art,s:x.ch||x.txt,e:x.e||'',kto:x.kto&&x.kto!=='кто — в журнале не видно'?'Поменял: '+x.kto:'',
     bl:zn(x.v,x.z)?'Вернуть '+zn(x.v,x.z):x.v==='st'?(x.z==='on'?'Включить снова':'Выключить снова'):'',kl:zn(x.v,x.cur)?'Оставить '+zn(x.v,x.cur):'',
     back:['bid','bud','st','pr','gr','akin','akout'].includes(x.v)&&x.cid!==undefined?()=>ozAudBack(x):null,keep:()=>ozAudKeep(x)}))}
 SHT_SRC.oz=ozShtSrc;
