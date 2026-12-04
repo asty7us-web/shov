@@ -6026,12 +6026,12 @@ function noLim(r){const ol=ourLim(r);return !(ol&&ol.on)&&!(r.lw&&r.lw.on)&&!(r.
    полную неделю (predel.py): чистая останется не ниже 10% и ДРР не выше 10% (Андрей 24.11 «также учитывать, что ДРР не более 10%»), даже если клик обойдётся в полную ставку и кликов станет больше; «предел» — чистая ровно
    10%, если кликов столько же. Цена товара — сейчас. Кнопка «Поставить безопасную» вписывает её в поле, дальше как обычно — «было → стало» */
 function bzBox(e,cur,cpm,mn,nm){const z=e&&e.bz;if(!z)return '';const ed=cpm?'за 1000 показов':'за клик';
-  if(z.no)return `<div class="bzb"><b>Безопасной нет</b><span>за ${z.w} нет продаж</span></div>`;
+  if(z.no)return `<div class="bzb"><b>Безопасной нет</b><span>за ${z.w} нет продаж</span></div>`;   /* 04.12 «где расчетная ставка»: нет продаж за неделю — predel.py считает по конверсии (z.rs), см. ниже */
   if(z.np)return `<div class="bzb"><b>Безопасной нет</b><span>за ${z.w} товара нет в панели ВБ</span></div>`;   // 24.11
   if(z.s==null)return `<div class="bzb"><b>Безопасной нет</b><span>за ${z.w} ${z.u?'мало '+(cpm?'показов':'кликов')+' ('+f0(z.u)+')':'нет трат'}</span></div>`;
   const c=bzCls(e,cur),st=c==='g'?'Ставка сейчас безопасна':c==='w'?'Ставка сейчас выше безопасной':(z.lim?'Ставка сейчас выше предела — ДРР выйдет больше 10%':'Ставка сейчас выше предела — чистая уйдёт ниже 10%');
-  return `<div class="bzb ${c}"><div class="bzr"><div><small>Безопасная</small><b class="num">${z.lo?'ниже мин.':(z.ma?'≈':'')+kop(z.s)+(z.cap?'+':'')}</b></div><div><small>Предел</small><b class="num">${kop(z.m)}</b></div><div><small>Чистая сейчас</small><b class="num">${f1(z.n)}%</b></div>${z.d==null?'':`<div><small>ДРР сейчас</small><b class="num">${f1(z.d)}%</b></div>`}</div>
-    <span>${st}${z.lim?' · держит ДРР':''}. Панель ВБ ${z.w}, все кампании товара.${z.ma?' '+(cpm?'Показов':'Кликов')+' мало ('+f0(z.u)+') — примерно.':''}${z.cap?' Выше втрое к цене '+(cpm?'показов':'клика')+' не считаю.':''}${z.lo?' Даже мин. ставка '+kop(mn)+(z.lim?' даёт ДРР выше 10%.':' съест 10% чистой.'):''}</span><!-- 24.11 Андрей «внутри писанины стало много лишней, надо сократить» -->
+  return `<div class="bzb ${c}"><div class="bzr"><div><small>Безопасная</small><b class="num">${z.lo?'ниже мин.':(z.ma?'≈':'')+kop(z.s)+(z.cap?'+':'')}</b></div><div><small>Предел</small><b class="num">${kop(z.m)}</b></div><div><small>${z.rs?'Чистая '+z.rw:'Чистая сейчас'}</small><b class="num">${f1(z.n)}%</b></div>${z.d==null?'':`<div><small>ДРР сейчас</small><b class="num">${f1(z.d)}%</b></div>`}</div>
+    <span>${st}${z.lim?' · держит ДРР':''}. ${z.rs?`За ${z.w} продаж нет — считаю по конверсии ${f1(z.cr)}% (${esc(z.crs)}, 30 дней) и экономике штуки за ${z.rw}, цена — сейчас: безопасная — реклама 9% цены, предел — 10%.`:`Панель ВБ ${z.w}, все кампании товара.`}${z.ma&&!z.rs?' '+(cpm?'Показов':'Кликов')+' мало ('+f0(z.u)+') — примерно.':''}${z.cap?' Выше втрое к цене '+(cpm?'показов':'клика')+' не считаю.':''}${z.lo?' Даже мин. ставка '+kop(mn)+(z.lim?' даёт ДРР выше 10%.':' съест 10% чистой.'):''}</span><!-- 24.11 Андрей «внутри писанины стало много лишней, надо сократить» -->
     ${z.lo?'':`<button class="btn sm press" type="button" data-bv="${z.s}">Поставить безопасную ${kop(z.s)}</button>`}${bzAk(z,nm)}</div>`}
 /* 24.11 Андрей: «ставку, которую предлагаешь как безопасную, тоже учитывай [цену акции]» — безопасная этой кампании при цене каждой акции
    товара (predel.py, e.bz.ak): спокойно ли входить и какую ставку держать в акции; нажатие вписывает ставку в поле */
@@ -6827,7 +6827,7 @@ function ozFinBlock(){const F=OZD&&OZD.fin;if(!F||F.ir==null)return '';const rb=
   const pl=F.plan>0?`${rb(F.plan)}${F.plan_d?' · '+dm(F.plan_d):''}`:'0 ₽';
   const vy=(F.vyp||[]).map(([d,v])=>`<tr><td>${dm(d)}</td><td class="num">${rb(v)}</td></tr>`).join('');
   const pp=(F.pl||[]).map(([d,v,_,st])=>`<tr><td>${dm(d)}</td><td class="num">${rb(v)}</td><td class="muted">${esc(st)}</td></tr>`).join('');
-  return `<details class="abdt ozlim ozfin"><summary>Баланс Озона · <b>${rb(F.ir)}</b> · выплаты ${pl}${ot?` · <b class="bad">Озон Технологии ${rb(F.ot)}</b>`:''}${ozProgStop(OZD.lim&&OZD.lim.prog)?' · '+ozProgStop(OZD.lim.prog):''}</summary>
+  return `<details class="abdt ozlim ozfin"${typeof OZFINO!=='undefined'&&OZFINO?' open':''}><summary>Баланс Озона · <b>${rb(F.ir)}</b> · выплаты ${pl}${ot?` · <b class="bad">Озон Технологии ${rb(F.ot)}</b>`:''}${ozProgStop(OZD.lim&&OZD.lim.prog)?' · '+ozProgStop(OZD.lim.prog):''}</summary>
     <div class="card"><table class="ozsv"><tbody><tr><td>Баланс «Интернет Решения»</td><td class="num">${rb(F.ir)}</td></tr><tr><td>Баланс «Озон Технологии»</td><td class="num ${ot?'bad':''}">${rb(F.ot)}</td></tr>
     <tr><td><b>Итого</b></td><td class="num"><b>${rb(F.tot)}</b></td></tr>${F.hold?`<tr><td>Удержано</td><td class="num">${rb(F.hold)}</td></tr>`:''}<tr><td>График выплат</td><td class="num">${esc(F.gr||'—')}</td></tr>
     <tr><td>Запланировано к выплате</td><td class="num">${F.plan>0?pl:'нет'}</td></tr></tbody></table>
@@ -7471,7 +7471,7 @@ function wbSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),W=wrk(t),live=W
   if(t.rk.some(id=>{const r=RK[id];return r&&r.bud!=null&&(rkSt(r).w&&r.bud<300||r.bud<=0&&rkLive3(r))}))o.push('bud');
   if(a.s>0&&a.oq>=5&&a.drr<=NORMA)o.push('good');
   if(live&&a.oq>=5&&a.drr<=NORMA&&(dz==null||dz>=14)&&t.rk.some(id=>{const r=RK[id];return r&&limHm(r)}))o.push('scale');
-  if(live&&!o.includes('stvn')&&bids.length&&a.oq>=5&&a.drr<=NORMA&&(dz==null||dz>=7)&&bids.every(({b,z})=>b<z.s*.8))o.push('stvv');
+  if(live&&!o.includes('stvn')&&bids.length&&a.oq>=5&&a.drr<=NORMA&&(dz==null||dz>=7)&&bids.every(({b,z})=>!z.rs&&b<z.s*.8))o.push('stvv');
   if(!a.s&&a.oq>=5)o.push('bez');
   return o}
 const sigL=()=>ozOn()?OZSIG:WBSIG,sigX=x=>ozOn()?ozSigs(x):wbSigs(x),sigK=()=>S.ozsig&&sigL().some(z=>z[0]===S.ozsig)?S.ozsig:'';   // сигнал Озона при переходе на ВБ (и наоборот) не отбирает
@@ -7687,6 +7687,9 @@ Object.assign(window.REK,{ozRzChk,ozRzBlock,ozRz:()=>OZD&&OZD.rz});   // для 
    заказы сегодня против обычного дня (среднее 7 дней до сегодня), топ-10 товаров по заказам за 7 дней (сегодня включительно) —
    полоски «сегодня / обычный день», остатки ФБО (регионов · шт к продаже, oz_sbor fk/fa) и ФБС, доля рекламы сегодня и за 7 дней.
    Нажатие на товар — его лист. Цифры — те же t.o.q / t.o.r и pAgg, что в карточках товаров ниже. */
+/* 04.12 Андрей «Всегда свернута»: сводка и «Баланс Озона» при открытии свёрнуты; раскрыл — остаются раскрытыми до обновления страницы */
+var OZSVO=false,OZFINO=false;
+document.addEventListener('toggle',e=>{const x=e.target;if(!x||!x.classList)return;if(x.classList.contains('ozsvdt'))OZSVO=x.open;else if(x.classList.contains('ozfin'))OZFINO=x.open},true);
 function ozSvodBlock(){if(!ozOn()||!K||!K.tov||!D||T<8)return '';
   if(typeof SEGCB==='object')SEGCB.ozsvd=v=>{S.ozsvd=v;render(true)};
   const mskNow=()=>new Date(Date.now()+3*3600e3).toISOString().replace('T',' '),zT=!K.tov.some(t=>t.o&&t.o.q&&t.o.q[T]>0),mode=S.ozsvd||(zT||+mskNow().slice(11,13)<12?'v':'t'),X=mode==='v'?T-1:T;   // до 12:00 МСК (и пока за сегодня нет заказов) — сразу вчера: полный день, а не начало дня против целого (Р-61)
@@ -7703,7 +7706,7 @@ function ozSvodBlock(){if(!ozOn()||!K||!K.tov||!D||T<8)return '';
     <div class="ozsvb"><span>${X===T?'Сегодня':'Вчера'}</span><i><b style="width:${Math.max(2,x.v/mx*100).toFixed(1)}%"></b></i><b class="num">${f0(x.v)} шт</b></div>
     <div class="ozsvb u"><span>Обычный день</span><i><b style="width:${Math.max(2,x.u/mx*100).toFixed(1)}%"></b></i><span class="num">${f1(x.u)} шт</span></div>
     <div class="ozsvd muted">доля рекламы ${X===T?'сегодня':'вчера'} ${dr(x.a1)} · 7 дней ${dr(x.a7)}</div></button>`).join('');
-  return `<details class="abdt ozsvdt" open><summary>Сводка ${X===T?'дня':'вчера'} · заказы ${f1(rS/1000)} тыс ₽ ${cR==null?'':chT(cR)}</summary>
+  return `<details class="abdt ozsvdt"${OZSVO?' open':''}><summary>Сводка ${X===T?'дня':'вчера'} · заказы ${f1(rS/1000)} тыс ₽ ${cR==null?'':chT(cR)}</summary>
     ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · обычный день ${f1(rU/1000)} тыс ₽ — среднее 7 прошлых дней · топ-10 по заказам за 7 дней</div>
     <div class="ozsvl">${rows}</div>
     <div class="muted tnote">Доля рекламы — вся реклама товара к его заказам; зелёная — ниже цели ${NORMA}%. ФБО — регионов со складом Озона и штук к продаже. Нажмите товар — откроется его лист.</div></details>`}
