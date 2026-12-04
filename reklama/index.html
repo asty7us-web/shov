@@ -174,6 +174,8 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 @keyframes svc-ptrin{from{opacity:.55}}
 :root[data-lite="1"] .svc-ptr,:root[data-lite="1"] .svc-ptr svg,:root[data-lite="1"] .svc-ptr .pt{transition:none!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){.svc-ptr,.svc-ptr svg{transition:none!important;animation:none!important}html.svc-ptrin body>main{animation:none}}
+/* 03.12 Андрей «единый механизм везде, как в рекламе, этих всплывает»: всплывающие сообщения внизу убираются нажатием и смахиванием */
+#toast,#snk,.snk,.toast{touch-action:none}
 /*/SVC:CSS*/
 /* ── шапка ── */
 .hdr{position:sticky;top:0;z-index:60;background:var(--hdr);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line);
@@ -2519,6 +2521,20 @@ const end=e=>{const z=g;g=null;if(!z||!z.on)return;if(e.type!=='touchend'||z.d<T
   const fin=()=>setTimeout(()=>{busy=false;hide()},Math.max(0,600-(Date.now()-t0)));Promise.race([pr,new Promise(r=>setTimeout(r,30000))]).then(fin,fin)};
 document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
 window.svcReload=full})();
+/* 03.12 Андрей «единый механизм везде, как в рекламе, этих всплывает»: сообщение внизу (#toast, #snk) — нажал или смахнул вбок/вниз, и оно ушло,
+   как в «Реклама» (там своё swOff — его сообщения помечены data-sw, их не трогаем). Кнопки внутри («Отменить») работают как раньше */
+(()=>{const SEL='#toast,#snk,.snk,.toast';let z=null;
+const clr=el=>{el.style.translate='';el.style.opacity='';el.style.transition=''};
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest(SEL);if(!el||el.dataset.sw||e.button>0||e.target.closest('button,a'))return;
+  z={el,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,mv:false};try{el.setPointerCapture(e.pointerId)}catch(x){}},true);
+document.addEventListener('pointermove',e=>{if(!z||e.pointerId!==z.id)return;const dx=e.clientX-z.x,dy=e.clientY-z.y;z.dx=dx;z.dy=dy;
+  if(Math.abs(dx)>8||Math.abs(dy)>8)z.mv=true;if(!z.mv)return;const el=z.el;el.style.transition='none';el.style.translate=`${dx}px ${Math.max(0,dy)}px`;
+  el.style.opacity=String(Math.max(.2,1-Math.max(Math.abs(dx)/240,Math.max(0,dy)/100)))},true);
+const end=e=>{if(!z||e.pointerId!==z.id)return;const q=z;z=null;const el=q.el,side=Math.abs(q.dx)>70,vert=q.dy>30;
+  if(e.type==='pointerup'&&(!q.mv||side||vert)){if(q.mv){el.style.transition='translate .22s ease-out,opacity .22s ease-out';el.style.translate=side?`${q.dx>0?'110vw':'-110vw'} 0`:'0 160%';el.style.opacity='0'}
+    el.classList.remove('on');setTimeout(()=>clr(el),340)}
+  else{el.style.transition='translate .2s ease-out,opacity .2s ease-out';el.style.translate='';el.style.opacity='';setTimeout(()=>clr(el),220)}};
+document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true)})();
 /*/SVC:JS*/
 </script>
 <script>
@@ -5796,11 +5812,22 @@ function rkRow(r,nm,ix,art){const a=rkAgg(r,nm,ix),e=r.nm[nm]||{},ta=art&&TOV[nm
    (запускать старую) или новую». Под четырьмя цифрами строки — воронка кампании: показы · CTR · клики · из клика в заказ · цена клика; рядом с «в заказ» —
    то же у всего товара (все его кампании) за те же дни. Нет показов за выбранный период (кампания стоит) — цифры за все дни в данных, с датой последнего
    рабочего дня. Мало данных (<100 кликов и <5 заказов) — «мало данных», процент не судить */
-function rkCv(a,r,nm,ix,tt){let b=a,lab='',w=ix;
-  if(!a.v&&!a.c){const d=(r.nm[nm]||{}).d||{};let last=-1;for(let i=D.days.length-1;i>=0;i--)if((d.c&&d.c[i])||(d.v&&d.v[i])){last=i;break}
-    if(last<0)return`<div class="cvl">с ${dm(D.days[0])} показов и кликов в данных нет — судить не по чему</div>`;w=D.days.map((_,i)=>i);b=rkAgg(r,nm,w);lab=`<b>до ${dm(D.days[last])}, все дни в данных:</b> `}
-  const pt=tt&&tt.rk?pAgg(tt,w):null,ma=b.c<100&&b.q<5;
-  const P=[];if(b.v)P.push('показы '+f0(b.v));P.push('CTR '+pc(b.ctr));P.push('клики '+f0(b.c));
+/* 04.12 Андрей (кадр 10х10, «26.10 Поиск»: «с 04.11 показов и кликов в данных нет») — «В озоне лк возьми»: у Озона кампания за всё время из кабинета
+   (r.vs: показы, клики, траты, заказы с дня создания, d1–d2 — дни показов; собирает oz_sbor). Кампания на несколько товаров — только у товара, на который
+   Озон пишет её дни (vse). Сравнение «у товара» — все его кампании за всё время. У ВБ vs нет — как раньше, по дням в данных */
+const nbN=x=>String(x).replace(/ /g,' ');   // 04.12: число в строке конверсий не рвём по пробелу тысяч
+function rkVs(r,nm){const e=r.nm[nm]||{};return r.vs&&(Object.keys(r.nm).length===1||e.vse)?r.vs:null}
+function rkCv(a,r,nm,ix,tt){let b=a,lab='',w=ix,pt=null;
+  if(!a.v&&!a.c&&r.pay==='cpo'&&r.vs&&(r.vs.v||r.vs.c)&&!rkVs(r,nm)){const v=fin({v:r.vs.v,c:r.vs.c,a:0,o:0,q:0,s:r.vs.s,sp:0});   // «за заказ» на много товаров: Озон даёт цифры только по всей кампании
+    return`<div class="cvl"><b>вся кампания, все её товары${r.vs.d1?`, ${dm(r.vs.d1)}–${dm(r.vs.d2)}`:''}:</b> показы ${nbN(f0(v.v))} · CTR ${pc(v.ctr)} · клики ${nbN(f0(v.c))} · траты ${rkMoney(v.s)} · <i>по товару Озон не делит</i></div>`}
+  if(!a.v&&!a.c){const vs=rkVs(r,nm);
+    if(vs){if(!vs.v&&!vs.c)return`<div class="cvl">в кабинете Озона за всё время показов не было</div>`;
+      b=fin({v:vs.v,c:vs.c,a:0,o:vs.q,q:vs.q,s:vs.s,sp:vs.sp});lab=`<b>за всё время в кабинете${vs.d1?`, ${dm(vs.d1)}–${dm(vs.d2)}`:''}:</b> `;
+      if(tt&&tt.rk){const t0={v:0,c:0,a:0,o:0,q:0,s:0,sp:0};for(const id of tt.rk){const x=RK[id]&&rkVs(RK[id],tt.nm);if(x){t0.v+=x.v;t0.c+=x.c;t0.q+=x.q;t0.s+=x.s;t0.sp+=x.sp}}pt=fin(t0)}}
+    else{const d=(r.nm[nm]||{}).d||{};let last=-1;for(let i=D.days.length-1;i>=0;i--)if((d.c&&d.c[i])||(d.v&&d.v[i])){last=i;break}
+    if(last<0)return`<div class="cvl">с ${dm(D.days[0])} показов и кликов в данных нет — судить не по чему</div>`;w=D.days.map((_,i)=>i);b=rkAgg(r,nm,w);lab=`<b>до ${dm(D.days[last])}, все дни в данных:</b> `}}
+  if(!pt)pt=tt&&tt.rk?pAgg(tt,w):null;const ma=b.c<100&&b.q<5;
+  const P=[];if(b.v)P.push('показы '+nbN(f0(b.v)));P.push('CTR '+pc(b.ctr));P.push('клики '+nbN(f0(b.c)));
   P.push(`в заказ <b class="${ma||pt==null||pt.cr==null||b.cr==null?'':b.cr>=pt.cr?'good':b.cr<0.7*pt.cr?'bad':''}">${pc(b.cr)}</b>`+(pt&&pt.cr!=null?` <small>(у товара ${pc(pt.cr)})</small>`:''));
   if(b.cpc!=null)P.push('клик '+f1(b.cpc)+' ₽');
   return `<div class="cvl">${lab}${P.join(' · ')}${ma?' · <i>мало данных</i>':''}</div>`}
@@ -7414,13 +7441,47 @@ function ozSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),live=x.w>0,o=[]
   if(live&&typeof ozSov==='function'){const L=wrk(t).map(r=>ozSov(r,t.nm)).filter(Boolean);if(L.some(z=>z.k==='nizh'))o.push('stvn');else if(L.some(z=>z.k==='vverh'))o.push('stvv')}   // 01.12 VEDU п.8
   if(!a.s&&a.oq>=5)o.push('bez');
   return o}
-/* полоса сигналов над товарами: только те, где есть товары; нажатие — отбор, второе нажатие — снять */
-function ozSigBar(all){if(!ozOn())return '';const cnt={};for(const x of all)for(const k of ozSigs(x))cnt[k]=(cnt[k]||0)+1;
-  const L=OZSIG.filter(([k])=>cnt[k]||S.ozsig===k);if(!L.length)return '';
-  const cur=OZSIG.find(z=>z[0]===S.ozsig);
-  return `<div class="chips ozsgb">${L.map(([k,l,c])=>`<button class="chip press ozsg ${c}" type="button" data-act="ozsig" data-k="${k}" aria-pressed="${S.ozsig===k}">${l} · <b class="num">${cnt[k]||0}</b></button>`).join('')}</div>`
+/* ───────── 04.12 Маркетолог К: те же плашки-фильтры над товарами ВБ (Андрей 03.12 в «ВБ Маркетолог К», кадр плашек Озона: «Такое на ВБ надо») ─────────
+   Нормы ВБ: доля рекламы до 9% (NORMA, Андрей 19.11), красная зона — выше 25%. Маржа до рекламы — панель ВБ (pan.m: чистая маржа + доля рекламы), как у Озона.
+   Ставка: предел и безопасная — predel.py (e.bz: s безопасная, m предел, копейки; правило «ставка не выше предела», Андрей 13.11).
+   Лимит дня выбран сегодня при доле рекламы в норме — «можно прибавить» шагом +100 ₽ (Андрей 26.11). Бюджет: Каб 1 пополняет сам (≤205 ₽ → +1 000), Каб 2 — руками. */
+const WBSIG=[
+  ['nozak','Расход без заказов','r','Реклама потратила от 300 ₽, а заказов с неё нет. Людей приводим, а не покупают: смотрим цену и карточку, ставку вниз или стоп.'],
+  ['minus','Реклама в минус','r','Вся реклама товара больше его маржи до рекламы (панель ВБ) — каждая штука уходит в минус. Сначала снизить долю рекламы.'],
+  ['crit','ДРР выше 25%','r','Реклама забирает больше 25% от всех заказов товара. Норма ВБ до 9%.'],
+  ['nost','Нет на складах ВБ','r','Реклама идёт, а заказать со складов ВБ нельзя: товара там нет или он недоступен покупателю (в плашке «FBO 410/0» вторая цифра — сколько можно заказать). Остаётся свой склад: доставка дольше, место в поиске ниже. Урезать до поставки.'],
+  ['stvn','Ставка выше предела','r','Ставка хотя бы в одной идущей кампании выше предела по панели: при такой цене клика чистая маржа уходит ниже 10%. Предел и безопасная ставка — в листе кампании, плитка «Ставка».'],
+  ['klik','Заказ с рекламы дороже прибыли','o','От 100 кликов: заказ с рекламы обходится дороже, чем товар зарабатывает до рекламы. Ставку вниз или чинить карточку.'],
+  ['malo','Запас меньше 7 дней','o','На складах ВБ товара меньше чем на 7 дней продаж — реклама скоро будет крутиться без остатка.'],
+  ['bud','Кончается бюджет','o','У кампании бюджет кончился или меньше 300 ₽. В Каб 1 пополняем сами (205 ₽ и меньше → +1 000 ₽), в Каб 2 — только руками.'],
+  ['good','Хороший ДРР','g','Реклама до 9% от заказов при 5+ заказах — работает хорошо, держим.'],
+  ['scale','Можно масштабировать','g','Свой лимит дня сегодня уже выбран, а доля рекламы до 9% при 5+ заказах и запасе от 14 дней — можно прибавить лимит на 100 ₽ и смотреть назавтра.'],
+  ['stvv','Ставку можно поднять','g','Ставка во всех идущих кампаниях ниже безопасной больше чем на 20%, доля рекламы в норме, товара хватит на 7+ дней. Поднимаем до безопасной.'],
+  ['bez','Продаётся без рекламы','g','5+ заказов без рекламы за период. Можно пробовать рекламу с малым бюджетом.']];
+const wbBid=r=>{const v=[];for(const nm in r.nm){const e=r.nm[nm],z=e&&e.bz;if(!z||z.s==null)continue;const b=Math.max(...Object.values(e.b||{0:0}));if(b>0)v.push([b,z])}return v};
+function wbSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),W=wrk(t),live=W.length>0,o=[],dz=ozDz(t,a,n);
+  const bids=W.flatMap(r=>wbBid(r).map(([b,z])=>({b,z})));
+  if(a.s>=300&&!a.q)o.push('nozak');
+  if(a.s>0&&mb!=null&&a.drr>mb)o.push('minus');
+  if(a.s>0&&a.drr>25)o.push('crit');
+  if(live&&!(fboR(t)>0))o.push('nost');
+  if(bids.some(({b,z})=>z.m!=null&&b>z.m))o.push('stvn');
+  if(a.c>=100&&mb!=null&&a.drrk>mb)o.push('klik');
+  if(live&&dz!=null&&dz<7&&fboR(t)>0)o.push('malo');
+  if(t.rk.some(id=>{const r=RK[id];return r&&r.bud!=null&&(rkSt(r).w&&r.bud<300||r.bud<=0&&rkLive3(r))}))o.push('bud');
+  if(a.s>0&&a.oq>=5&&a.drr<=NORMA)o.push('good');
+  if(live&&a.oq>=5&&a.drr<=NORMA&&(dz==null||dz>=14)&&t.rk.some(id=>{const r=RK[id];return r&&limHm(r)}))o.push('scale');
+  if(live&&!o.includes('stvn')&&bids.length&&a.oq>=5&&a.drr<=NORMA&&(dz==null||dz>=7)&&bids.every(({b,z})=>b<z.s*.8))o.push('stvv');
+  if(!a.s&&a.oq>=5)o.push('bez');
+  return o}
+const sigL=()=>ozOn()?OZSIG:WBSIG,sigX=x=>ozOn()?ozSigs(x):wbSigs(x),sigK=()=>S.ozsig&&sigL().some(z=>z[0]===S.ozsig)?S.ozsig:'';   // сигнал Озона при переходе на ВБ (и наоборот) не отбирает
+/* полоса сигналов над товарами: только те, где есть товары; нажатие — отбор, второе нажатие — снять. С 04.12 — и Озон, и ВБ */
+function ozSigBar(all){const cnt={},k0=sigK();for(const x of all)for(const k of sigX(x))cnt[k]=(cnt[k]||0)+1;
+  const L=sigL().filter(([k])=>cnt[k]||k0===k);if(!L.length)return '';
+  const cur=sigL().find(z=>z[0]===k0);
+  return `<div class="chips ozsgb">${L.map(([k,l,c])=>`<button class="chip press ozsg ${c}" type="button" data-act="ozsig" data-k="${k}" aria-pressed="${k0===k}">${l} · <b class="num">${cnt[k]||0}</b></button>`).join('')}</div>`
     +(cur?`<div class="note ozsgn">${cur[3]}</div>`:'')}
-const ozSigOn=x=>!ozOn()||!S.ozsig||ozSigs(x).includes(S.ozsig);
+const ozSigOn=x=>{const k=sigK();return !k||sigX(x).includes(k)};
 
 /* ───────── 29.11 Маркетолог К (reklama_ozon\VEDU.md, пункт 4): запросы кампании Озона «Поиск» ─────────
    Отчёт Озона по поисковым запросам (oz_kw.py → oz.json kw, раз в 3 часа). По запросу Озон отдаёт только показы и клики:
