@@ -1635,8 +1635,12 @@ table.zon tr:last-child td{font-weight:700}
 .shh .tt span.rkchips a.rklk{padding:0 7px 0 5px;gap:0}
 
 /* 15.11: «Что меняли и заметки» одним списком — строка даты над каждым днём (chgNtBlock в d_novoe.js) */
-.evday{font-size:12px;font-weight:700;color:var(--ink3);padding:10px 0 2px;letter-spacing:.02em}
-.evday:first-child{padding-top:0}
+.evday{display:flex;align-items:center;gap:8px;padding:14px 0 4px;margin:0;font:700 12px/1 var(--f);letter-spacing:.02em;text-transform:none}
+.evday:first-child{padding-top:2px}
+/* 04.12 Андрей «даты с числами сливаются»: дата — цветной плашкой, день недели рядом, черта до края; время правок остаётся серым */
+.evday b{display:inline-block;padding:4px 9px;border-radius:8px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-weight:800;font-size:13px}
+.evday span{color:var(--ink2,var(--ink));font-weight:600}
+.evday::after{content:'';flex:1;height:1px;background:var(--line)}
 .hrwb{white-space:nowrap}
 
 /* 15.11 Андрей «значки которых не увидел»: значок ВБ на «Кампания ↗» / «Товар ↗» — свой элемент (у <i> в плашке правило .pill i рисовало белый кружок) */
@@ -3809,9 +3813,12 @@ function notesBlock(nm,cid){const L=istOf(nm,cid,1);
 function chgAvto(nm){const t=TOV[nm],rk=t?(t.rk||[]).map(Number):[];
   return evSvern((D.ist||[]).filter(z=>z.avto&&z.kab===S.kab&&z.kto!=='заметка'&&z.kto!=='марпла'&&(String(z.nm)===String(nm)||(z.cid&&rk.includes(+z.cid)))
     &&!/^свой график: час показа/.test(z.chto||'')&&!/пополн/i.test(z.chto||'')&&chgReal(z)))}
+// 04.12 Андрей «даты с числами сливаются»: строка дня в списках правок — плашкой с днём недели («04.12 · сегодня»), время под ней остаётся серым
+function evDayLbl(d){const ymd=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),t=new Date(),td=ymd(t),yd=ymd(new Date(t.getTime()-864e5));
+  const w=['вс','пн','вт','ср','чт','пт','сб'][new Date(d+'T12:00:00').getDay()]||'';return `<b>${dm(d)}</b><span>${d===td?'сегодня':d===yd?'вчера':w}</span>`}
 function chgNtBlock(nm,cid){const L=istOf(nm,cid,0).filter(z=>chgReal(z)||/пополн/i.test(z.chto||'')).map(z=>[z,0]).concat(istOf(nm,cid,1).map(z=>[z,1])).concat(!cid&&nm?chgAvto(nm).map(z=>[z,0]):[]).sort((a,b)=>a[0].t<b[0].t?1:a[0].t>b[0].t?-1:0);
   const key=(nm||0)+'|'+(cid||0),open=S.chgOpen===key,n=open?40:6,nn=istOf(nm,cid,1).length;let h='',dd='';
-  for(const [z,nt] of L.slice(0,n)){const d=z.t.slice(0,10);if(d!==dd){dd=d;h+=`<div class="evday num">${dm(d)}</div>`}
+  for(const [z,nt] of L.slice(0,n)){const d=z.t.slice(0,10);if(d!==dd){dd=d;h+=`<div class="evday num">${evDayLbl(d)}</div>`}
     h+=(nt?ntRow(z,1):evX(z,1)).replace(/<time>[^<]*<br>/,'<time>')}
   return `<div class="hrw"><h3>Что меняли и заметки</h3><span class="hrwb">${L.length>6?`<button class="lnk" type="button" data-act="chgmore" data-key="${key}">${open?'свернуть':'ещё '+Math.min(L.length-6,34)}</button> · `:''}<button class="lnk" type="button" data-act="notes" data-nm="${nm||''}" data-cid="${cid||''}">${nn?'заметки '+nn+' · написать':'написать заметку'}</button></span></div>`
     +(L.length?`<div${cid?' class="evrk"':''}>${h}</div>`+(open&&L.length>40?`<div class="muted tnote">Показаны последние 40 из ${L.length}. Весь журнал — в разделе «Ещё».</div>`:''):'<div class="note" style="margin-top:0">Правок и заметок пока нет.</div>')}
@@ -3821,7 +3828,7 @@ function chgNtBlock(nm,cid){const L=istOf(nm,cid,0).filter(z=>chgReal(z)||/по�
 let TDLH=false;
 function tdlHist(nm,cid){const L=istOf(nm,cid,0).filter(z=>chgReal(z)||/пополн/i.test(z.chto||'')).map(z=>[z,0]).concat(istOf(nm,cid,1).map(z=>[z,1])).sort((a,b)=>a[0].t<b[0].t?1:a[0].t>b[0].t?-1:0);
   if(!L.length)return '<div class="tdlh'+(TDLH?' on':'')+'"><div class="note" style="margin-top:0">Правок и заметок пока нет.</div></div>';
-  let h='',dd='';for(const [z,nt] of L.slice(0,7)){const d=z.t.slice(0,10);if(d!==dd){dd=d;h+=`<div class="evday num">${dm(d)}</div>`}h+=(nt?ntRow(z,1):evX(z,1)).replace(/<time>[^<]*<br>/,'<time>')}
+  let h='',dd='';for(const [z,nt] of L.slice(0,7)){const d=z.t.slice(0,10);if(d!==dd){dd=d;h+=`<div class="evday num">${evDayLbl(d)}</div>`}h+=(nt?ntRow(z,1):evX(z,1)).replace(/<time>[^<]*<br>/,'<time>')}
   return `<div class="tdlh${TDLH?' on':''}"><div${cid?' class="evrk"':''}>${h}</div></div>`}
 function openNotes(nm,cid){if(!nm&&!cid){openIst();return}   // общего списка заметок всех товаров нет — открываем журнал правок
   let draft='';SEGCB.ntf=v=>{S.ntf=v;redraw()};
@@ -4674,7 +4681,7 @@ function openIst(){if(!IKIND.some(x=>x[0]===S.ist.k))S.ist.k='all';
      в журнале схлопываем по evSvern, но внутри одного дня — день журнала и час срабатывания за каждый день остаются видны */
   {const by=new Map();for(const z of L){const d=z.t.slice(0,10);if(!by.has(d))by.set(d,[]);by.get(d).push(z)}L=[...by.values()].flatMap(evSvern)}
   let day='';h+='<div style="margin-top:6px">';
-  for(const z of L.slice(0,300)){const d=z.t.slice(0,10);if(d!==day){day=d;h+=`<div class="dayh">${dm(d)}${d===D.today?' · сегодня':''}</div>`}h+=evX(z)}
+  for(const z of L.slice(0,300)){const d=z.t.slice(0,10);if(d!==day){day=d;h+=`<div class="dayh evday num">${evDayLbl(d)}</div>`}h+=evX(z)}
   return {t:'Журнал правок',s:esc(K.name)+' · записей '+L.length,h:h+'</div>'+(L.length>300?`<div class="muted tnote">Показаны первые 300 из ${L.length} — уточните отбором.</div>`:''),
     after:()=>{const i=$('#istq');if(i)i.oninput=()=>{S.ist.q=i.value;const p=i.selectionStart;redraw();const j=$('#istq');if(j){j.focus();try{j.setSelectionRange(p,p)}catch(e){}}}}}})}
 
