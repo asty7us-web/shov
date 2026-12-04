@@ -8017,7 +8017,10 @@ function ymCtl(r,nm){const t=TOV[nm],y=(t&&t.ym)||{};
   if(r.ym&&r.ym.api)return `<div class="note">Кампания (API) — её ставки ставит программа через API Маркета, у неё приоритет над кампаниями из кабинета. Ставка товара: ${ymBid(y)}. Менять ставку с сайта пока нельзя — только смотреть.</div>${ymLad(y)}`;
   return `<div class="note">Кампания из кабинета Маркета: ставку и бюджет меняют в кабинете, API Маркета такими кампаниями не управляет. ${y.bid?'Товар есть и в «Кампании (API)» — она главнее, расход и заказы считаются там.':''} Статус — по показам и заказам с бустом за сегодня и вчера: Маркет его не отдаёт.</div>${ymLad(y)}`}
 const ymPrice=t=>`<span class="rkpr num" title="Цена на Маркете">${f0(Math.round(t.pr.f))}&nbsp;₽</span>`;
-const ymTovLnk=nm=>'';   // ссылку на витрину Маркета по SKU без модели собрать нельзя — не ставим
+/* 04.12 Андрей «такой же, как Озон»: кнопки «Товар ↗» (витрина Маркета: модель + SKU, как в склейках) и «Панель ↗» (лист ЯМ панели по артикулу) */
+const ymTovLnk=nm=>{const t=TOV[nm],y=(t&&t.ym)||{};
+  return (t&&t.art?`<a class="pill rklk press" href="../panel/#id=ym:${encodeURIComponent(t.art)}">📊 Панель ↗</a>`:'')
+    +(y.mod&&y.sku?`<a class="pill rklk press" href="https://market.yandex.ru/product/${encodeURIComponent(y.mod)}?sku=${encodeURIComponent(y.sku)}" target="_blank" rel="noopener">Товар ↗</a>`:'')};
 /* «Ещё» на Маркете: свежесть, как считаем, предупреждения сбора */
 function ymEsh(){let h=ymFresh(1);
   if((YMD.warn||[]).length)h+=`<div class="note w">${YMD.warn.map(esc).join('<br>')}</div>`;
