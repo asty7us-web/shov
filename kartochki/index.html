@@ -191,6 +191,15 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
 .p-vas{background:var(--acc-soft);color:var(--acc)}.p-idet{background:var(--blue-soft);color:var(--blue)}.p-gotovo{background:var(--good-soft);color:var(--good)}
 .p-zhdet{background:var(--fill);color:var(--ink3)}.p-oshibka{background:var(--bad-soft);color:var(--bad)}.p-otpr{background:var(--warn-soft);color:var(--warn)}
 /* список проектов */
+.ktl{max-height:52vh;overflow:auto;margin:0 -4px;-webkit-overflow-scrolling:touch}
+.kt{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:8px 6px;border-radius:12px;cursor:pointer}
+.kt:active{background:var(--fill)}.kt img,.kt>i{width:44px;height:59px;border-radius:9px;object-fit:cover;background:var(--fill)}
+.kt b{display:block;font-size:15px;line-height:1.25}.kt span{display:block;font-size:12.5px;color:var(--ink2);line-height:1.3;margin-top:1px}
+.kt small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}.kt em{font-style:normal;color:var(--acc)}.kt.est{opacity:.75}
+.kt.vyb{background:var(--card2);cursor:default;padding:10px}
+.nr{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card2);border:1.5px solid transparent;border-radius:14px;padding:11px 13px;margin:0 0 8px;cursor:pointer;transition:border-color .2s}
+.nr b{display:block;font-size:15px}.nr span{display:block;font-size:12.5px;color:var(--ink2);margin-top:2px}.nr em{font-style:normal;font-size:11.5px;color:var(--acc);font-weight:600;margin-left:4px}
+.nr.on{border-color:var(--acc)}
 .pr{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;cursor:pointer;transition:transform .3s var(--spring)}
 .pr:active{transform:scale(.98)}
 .pr img,.pr .ph{width:64px;height:85px;border-radius:12px;object-fit:cover;background:var(--fill)}
@@ -463,7 +472,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='d45a0b5e3a';
+const VER='54983dff84';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('kc.'),SH=LS('shov.');
@@ -564,8 +573,10 @@ function rList(){
       <div class="bar"><i style="width:${p.gotovo}%"></i></div>
       <div class="dots">${sh.map(s=>`<i class="${s.st}" title="${esc(s.nazv)}: ${ST[s.st]}"></i>`).join('')}</div>
       <div class="s">${p.gotovo}% · ${esc((REZ().find(r=>r[0]===p.rezhim)||[,''])[1])}</div></div></div>`}
-  const np=PEND.filter(c=>c.op==='novyy'&&!all.some(p=>p.art.toLowerCase()===String(c.art).toLowerCase()));
-  for(const c of np)h+=`<div class="card pr"><div class="ph"></div><div><div class="t">${esc(c.art)}</div><div class="s"><span class="pill p-otpr">создаётся…</span></div></div></div>`;
+  const np=PEND.filter(c=>c.op==='novyy'&&!all.some(p=>(c.nm&&String(p.nm)===String(c.nm))||p.art.toLowerCase()===String(c.art).toLowerCase()));
+  for(const c of np){const m=Math.max(0,Math.round((Date.now()-(c.ts||Date.now()))/60000));
+    h+=`<div class="card pr">${c.f?`<img src="${esc(c.f)}" alt="">`:'<div class="ph"></div>'}<div><div class="t">${esc(c.art)}</div><div class="s"><span class="pill p-otpr">${c.sent?'отправлено':'не ушло — повторю'}</span></div>
+      <div class="s">${m<3?'компьютер берёт команды раз в минуту, сайт обновляется ещё 1–2 мин':'дольше обычного — обновите страницу кнопкой ⟳ вверху'}${m?' · прошло '+m+' мин':''}</div></div></div>`}
   h+=`<p class="note">Проект — одна карточка товара. Шаги идут сами, на остановках сервис ждёт «Согласен», «Поправить» или «Переделать». В кабинетах ничего не меняется: шаги только читают.</p>`;
   $('#app').innerHTML=h}
 
@@ -663,13 +674,33 @@ document.addEventListener('click',e=>{
   const rz=e.target.closest('[data-rez]');if(rz&&rz.dataset.rez!==p.rezhim){send({op:'rezhim',pid:p.id,rezhim:rz.dataset.rez},'Режим поменяю за ~1 мин');return}
   const ar=e.target.closest('[data-arh]');if(ar){send({op:'arhiv',pid:p.id,da:ar.dataset.arh==='1'},ar.dataset.arh==='1'?'Убираю в архив':'Возвращаю');return}
 });
-$('#fab').onclick=()=>{buzz();openSheet(`<h4>Новая карточка</h4><p class="muted small">Артикул продавца товара на 🟣 ВБ — как в кабинете. Сервис найдёт карточку и начнёт разведку.</p>
-  <input class="inp" id="nA" placeholder="Например: Уплотнитель 4х7 15м белый" autocomplete="off"><div class="small muted" style="margin:6px 2px">Режим</div>
-  <div class="seg" id="nR">${REZ().map(r=>`<button type="button" data-nr="${r[0]}" class="${r[0]==='glavnoe'?'on':''}">${esc(r[1].split(':')[0].replace('спрашивать на каждом шаге','каждый шаг').replace('только главное','главное'))}</button>`).join('')}</div>
-  <label class="small" style="display:flex;gap:8px;align-items:center;margin:12px 2px"><input type="checkbox" id="nP"> пробный проект</label>
-  <button class="btn w" type="button" id="nS" disabled>Создать</button>`,()=>{let r='glavnoe';const a=$('#nA');a.focus();
-  a.oninput=()=>{$('#nS').disabled=!a.value.trim()};$$('#nR button').forEach(b=>b.onclick=()=>{r=b.dataset.nr;$$('#nR button').forEach(z=>z.classList.toggle('on',z===b))});
-  $('#nS').onclick=()=>{closeSheet();send({op:'novyy',art:a.value.trim(),rezhim:r,proba:$('#nP').checked},'Создаю проект — через ~1 мин появится')}})};
+// 06.12 Андрей «процесс сложный… быстро выбрать, и выбор правильный и понятный»: шаг 1 — товар из списка, шаг 2 — как вести
+const NR=[['glavnoe','Главное','остановлюсь 3 раза: запрос, смыслы, обложки','лучше всего'],['vse','Каждый шаг','спрошу «согласен?» на всех 10 шагах',''],['sam','Без остановок','сам дойду до обложек, спрошу только их','']];
+const nrm=t=>String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[×*]/g,'х').replace(/\s+/g,' ').trim();
+function zakazy(z){return z?z+' '+(z%10===1&&z%100!==11?'заказ':[2,3,4].includes(z%10)&&![12,13,14].includes(z%100)?'заказа':'заказов')+' за 7 дн':'заказов за 7 дн мало или нет данных'}
+function nList(q){const K=D.katalog||[];const w=nrm(q).split(' ').filter(Boolean);const pr=D.proekty||[];
+  if(!K.length)return '<div class="muted small" style="padding:14px 4px">Список товаров ещё собирается, через минуту обновите страницу.</div>';
+  const L=K.filter(x=>{const t=nrm(x.a+' '+x.n+' '+x.p);return w.every(v=>t.includes(v))}).slice(0,40);
+  if(!L.length)return `<div class="muted small" style="padding:14px 4px">Ничего не нашёл по «${esc(q)}». Попробуйте одно слово: «уплотнитель», «пленка», «ступка».</div>`;
+  return L.map(x=>{const e=pr.find(p=>!p.arhiv&&String(p.nm)===String(x.nm));
+    return `<div class="kt${e?' est':''}" data-kt="${x.nm}">${x.f?`<img src="${esc(x.f)}" alt="" loading="lazy">`:'<i></i>'}<div><b>${esc(x.a)}</b><span>${esc(x.n)}</span>
+      <small>Каб ${x.c} · ${e?'<em>проект уже есть — открыть</em>':esc(zakazy(x.z))}</small></div></div>`}).join('')}
+function nShag1(q){openSheet(`<h4>Новая карточка · шаг 1 из 2</h4><p class="muted small">Какой товар? Начните писать название или артикул — или выберите из списка. Сверху — больше всего заказов.</p>
+  <input class="inp" id="nQ" placeholder="Например: уплотнитель белый" autocomplete="off" value="${esc(q||'')}"><div id="nL" class="ktl">${nList(q||'')}</div>`,()=>{
+  const i=$('#nQ');let t=null;i.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{$('#nL').innerHTML=nList(i.value)},120)};
+  $('#nL').onclick=e=>{const k=e.target.closest('[data-kt]');if(!k)return;const x=(D.katalog||[]).find(z=>String(z.nm)===k.dataset.kt);if(!x)return;buzz(8);
+    const ex=(D.proekty||[]).find(p=>!p.arhiv&&String(p.nm)===String(x.nm));if(ex){closeSheet();setView('pr',ex.id);return}
+    nShag2(x,i.value)}})}
+function nShag2(x,q){let r='glavnoe';
+  openSheet(`<h4>Новая карточка · шаг 2 из 2</h4><div class="kt vyb">${x.f?`<img src="${esc(x.f)}" alt="">`:'<i></i>'}<div><b>${esc(x.a)}</b><span>${esc(x.n)}</span><small>Каб ${x.c} · ${esc(zakazy(x.z))}</small></div></div>
+  <button class="back" type="button" id="nBack" style="margin:2px 0 8px">‹ другой товар</button>
+  <div class="small muted" style="margin:0 2px 6px">Как вести?</div><div id="nR">${NR.map(v=>`<button type="button" class="nr${v[0]===r?' on':''}" data-nr="${v[0]}"><b>${v[1]}${v[3]?` <em>${v[3]}</em>`:''}</b><span>${v[2]}</span></button>`).join('')}</div>
+  <label class="small" style="display:flex;gap:8px;align-items:center;margin:12px 2px"><input type="checkbox" id="nP"> пробный — для проверки, потом можно в архив</label>
+  <button class="btn w" type="button" id="nS">Начать</button><p class="muted small" style="margin:8px 2px 0">В кабинете ничего не меняется. Первые шаги сервис делает сам, проект появится через 1–3 минуты.</p>`,()=>{
+  $$('#nR .nr').forEach(b=>b.onclick=()=>{r=b.dataset.nr;$$('#nR .nr').forEach(z=>z.classList.toggle('on',z===b));buzz(6)});
+  $('#nBack').onclick=()=>nShag1(q);
+  $('#nS').onclick=()=>{closeSheet();send({op:'novyy',art:x.a,nm:x.nm,cab:x.c,f:x.f,rezhim:r,proba:$('#nP').checked},'Отправил на компьютер — проект появится через 1–3 мин')}})}
+$('#fab').onclick=()=>{buzz();nShag1('')};
 $('#rfBtn').onclick=()=>window.svcRefresh();
 $('#thBtn').onclick=()=>{const L=['auto','light','dark','space'];let t=PS.get('theme','auto');t=L[(L.indexOf(t)+1)%L.length];PS.set('theme',t);
   if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;buzz();toast('Тема: '+{auto:'как в системе',light:'светлая',dark:'тёмная',space:'космос'}[t])};
