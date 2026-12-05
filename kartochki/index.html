@@ -472,7 +472,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='54983dff84';
+const VER='2e191e4ef8';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('kc.'),SH=LS('shov.');
@@ -568,7 +568,7 @@ function rList(){
     const sh=p.shagi,w=p.zhdut.map(k=>sh.find(s=>s.key===k).nazv);
     const pc=PEND.filter(c=>c.op==='novyy'&&c.art===p.art).length;
     h+=`<div class="card pr" data-pr="${esc(p.id)}">${p.foto?`<img src="${esc(p.foto)}" alt="">`:'<div class="ph"></div>'}<div>
-      <div class="t">${esc(p.art)}${p.proba?' <span class="pill p-zhdet">проба</span>':''}</div>
+      <div class="t">${esc(p.art)}${p.tip==='novinka'?' <span class="pill p-vas">новинка</span>':''}${p.proba?' <span class="pill p-zhdet">проба</span>':''}</div>
       <div class="s">${w.length?`<b style="color:var(--acc)">ждёт вас: ${esc(w.join(', '))}</b>`:p.idet?'в работе: '+esc(sh.find(s=>s.key===p.idet).nazv):p.oshibki.length?'<span style="color:var(--bad)">ошибка в шаге</span>':p.gotovo===100?'всё готово':'в очереди'}</div>
       <div class="bar"><i style="width:${p.gotovo}%"></i></div>
       <div class="dots">${sh.map(s=>`<i class="${s.st}" title="${esc(s.nazv)}: ${ST[s.st]}"></i>`).join('')}</div>
@@ -587,7 +587,7 @@ function rPr(p){
   const T=(shs.find(s=>s.key==='tovar')||{}).dn||{};
   h+=`<div class="card"><div class="ph2">${p.foto?`<img src="${esc(p.foto)}" alt="">`:'<div class="ph" style="width:84px;height:112px;border-radius:14px;background:var(--fill)"></div>'}<div>
     <div class="t">${esc(p.art)}</div>
-    <div class="s">${T.nm?`🟣 ВБ · Каб ${esc(T.cab)} · <a href="${esc(T.ssylka)}" target="_blank" rel="noopener">${esc(T.nm)}</a><br>`:''}${T.predmet?esc(T.predmet)+'<br>':''}готово ${p.gotovo}%${p.glavnyy?' · главный запрос «'+esc(p.glavnyy)+'»':''}
+    <div class="s">${T.analog?`🆕 новинка · аналог <a href="${esc(T.ssylka)}" target="_blank" rel="noopener">${esc(T.nm)}</a><br>`:T.nm?`🟣 ВБ · Каб ${esc(T.cab)} · <a href="${esc(T.ssylka)}" target="_blank" rel="noopener">${esc(T.nm)}</a><br>`:''}${T.predmet?esc(T.predmet)+'<br>':''}готово ${p.gotovo}%${p.glavnyy?' · главный запрос «'+esc(p.glavnyy)+'»':''}
     <br>Claude — ${p.rashod.claude} шаг., Компостер — ${p.rashod.komp} зад.</div></div></div>
     <div style="margin-top:12px"><div class="small muted" style="margin:0 4px 6px">Режим</div><div class="seg">${REZ().map(r=>`<button type="button" data-rez="${r[0]}" class="${p.rezhim===r[0]?'on':''}">${esc(r[1].split(':')[0].replace('спрашивать на каждом шаге','каждый шаг').replace('только главное','главное'))}</button>`).join('')}</div>
     <div class="small muted" style="margin:6px 4px 0">${esc((REZ().find(r=>r[0]===p.rezhim)||[,''])[1])}</div></div>`;
@@ -620,12 +620,12 @@ function rShag(p,s){
 
 function podrobno(p,s){
   const d=s.dn||{};
-  if(s.key==='tovar'&&d.nm)return `<table class="tbl">${[['Название',d.nazv],['Цена на витрине',rub(d.cena)],['Цена до скидки',rub(d.cena_do)],['Рейтинг',d.reyting],['Заказов за 7 дней',d.zakazy7],['Остаток',d.ostatok]].filter(r=>r[1]!=null&&r[1]!=='—').map(r=>`<tr><td>${esc(r[0])}</td><td class="r">${esc(r[1])}</td></tr>`).join('')}
+  if(s.key==='tovar'&&d.nm)return `<table class="tbl">${[...(d.analog?[['Аналог',d.nm],['Продавец аналога',d.prodavec],['Отзывов у аналога',d.otzyvov],['Чем наш отличается',d.nash_opis||null]]:[]),['Название',d.nazv],['Цена на витрине',rub(d.cena)],['Цена до скидки',rub(d.cena_do)],['Рейтинг',d.reyting],['Заказов за 7 дней',d.zakazy7],['Остаток',d.ostatok]].filter(r=>r[1]!=null&&r[1]!=='—').map(r=>`<tr><td>${esc(r[0])}</td><td class="r">${esc(r[1])}</td></tr>`).join('')}
     ${(d.chars||[]).map(c=>`<tr><td>${esc(c[0])}</td><td class="r" style="white-space:normal">${esc(c[1])}</td></tr>`).join('')}</table>`;
   if(s.key==='zaprosy'&&d.zaprosy){const can=!pendFor(p.id,'zaprosy');
-    return `<div class="small muted" style="margin-top:6px">Главный запрос — одна цель карточки. Нажмите «главный», чтобы выбрать другой: смыслы и ТЗ пересоберутся.</div><table class="tbl"><tr><td class="muted">запрос</td><td class="r muted">поисков</td><td class="r muted">заказов</td><td class="r muted">место</td><td></td></tr>${d.zaprosy.map(z=>`<tr><td>${esc(z.q)}</td><td class="r num">${z.chastota!=null?NF.format(z.chastota):'—'}</td><td class="r num">${z.zakazy}</td><td class="r num">${z.mesto!=null?z.mesto:'—'}</td><td class="r">${z.q===d.glavnyy?'<span class="mini on">главный</span>':can?`<button class="mini" type="button" data-glav="${esc(z.q)}">главный</button>`:''}</td></tr>`).join('')}</table>
-    ${(d.pohozhie||[]).length?`<div class="small muted" style="margin-top:8px">Похожие запросы ВБ (без частоты): ${esc(d.pohozhie.join(', '))}</div>`:''}<div class="small muted" style="margin-top:6px">Поиски и заказы — за 7 дней.</div>`}
-  if(s.key==='konkurenty'&&(d.spisok||[]).length)return `<div class="kon">${d.spisok.map(c=>`<a href="https://www.wildberries.ru/catalog/${esc(c.nm)}/detail.aspx" target="_blank" rel="noopener"><img src="${esc(c.foto)}" alt="" loading="lazy"><div class="c"><b>${rub(c.cena)}</b><br>★ ${esc(c.reyting||'—')} · ${esc(c.otzyvov||0)} отз.<br>похожесть ${esc(c.shozhest||'—')}${c.prodazh28?'<br>~'+esc(c.prodazh28)+' шт за 28 дн.':''}</div></a>`).join('')}</div>`;
+    return `<div class="small muted" style="margin-top:6px">Главный запрос — одна цель карточки. Нажмите «главный», чтобы выбрать другой: смыслы и ТЗ пересоберутся.</div><table class="tbl"><tr><td class="muted">запрос</td><td class="r muted">поисков</td><td class="r muted">заказов</td><td class="r muted">место</td><td></td></tr>${d.zaprosy.map(z=>`<tr><td>${esc(z.q)}</td><td class="r num">${z.chastota!=null?NF.format(z.chastota):'—'}</td><td class="r num">${z.zakazy!=null?z.zakazy:'—'}</td><td class="r num">${z.mesto!=null?z.mesto:'—'}</td><td class="r">${z.q===d.glavnyy?'<span class="mini on">главный</span>':can?`<button class="mini" type="button" data-glav="${esc(z.q)}">главный</button>`:''}</td></tr>`).join('')}</table>
+    ${(d.pohozhie||[]).length?`<div class="small muted" style="margin-top:8px">Похожие запросы ВБ (без частоты): ${esc(d.pohozhie.join(', '))}</div>`:''}<div class="small muted" style="margin-top:6px">${d.novinka?'У новинки своих поисков и заказов нет: это формулировки покупателей из «Похожих запросов» ВБ.':'Поиски и заказы — за 7 дней.'}</div>`}
+  if(s.key==='konkurenty'&&(d.spisok||[]).length)return `<div class="kon">${d.spisok.map(c=>`<a href="https://www.wildberries.ru/catalog/${esc(c.nm)}/detail.aspx" target="_blank" rel="noopener"><img src="${esc(c.foto)}" alt="" loading="lazy"><div class="c"><b>${rub(c.cena)}</b><br>★ ${esc(c.reyting||'—')} · ${esc(c.otzyvov||0)} отз.<br>${typeof c.shozhest==='string'?esc(c.shozhest):'похожесть '+esc(c.shozhest||'—')}${c.prodazh28?'<br>~'+esc(c.prodazh28)+' шт за 28 дн.':''}</div></a>`).join('')}</div>`;
   const li=(a,f)=>`<ol class="lst">${(a||[]).map(f).join('')}</ol>`;
   const nom=x=>x.nomera&&x.nomera.length?` <small>№ ${esc(x.nomera.join(', '))}</small>`:'';
   if(s.key==='otzyvy'&&d.boli)return `<b>Боли</b>${li(d.boli,x=>`<li>${esc(x.chto)} — ${esc(x.skolko)} отз.${nom(x)}</li>`)}<b>Хвалят</b>${li(d.plyusy,x=>`<li>${esc(x.chto)} — ${esc(x.skolko)} отз.${nom(x)}</li>`)}${(d.voprosy||[]).length?'<b>Спрашивают</b>'+li(d.voprosy,x=>`<li>${esc(x.chto)} — ${esc(x.skolko)} отз.${nom(x)}</li>`):''}`;
@@ -685,21 +685,43 @@ function nList(q){const K=D.katalog||[];const w=nrm(q).split(' ').filter(Boolean
   return L.map(x=>{const e=pr.find(p=>!p.arhiv&&String(p.nm)===String(x.nm));
     return `<div class="kt${e?' est':''}" data-kt="${x.nm}">${x.f?`<img src="${esc(x.f)}" alt="" loading="lazy">`:'<i></i>'}<div><b>${esc(x.a)}</b><span>${esc(x.n)}</span>
       <small>Каб ${x.c} · ${e?'<em>проект уже есть — открыть</em>':esc(zakazy(x.z))}</small></div></div>`}).join('')}
-function nShag1(q){openSheet(`<h4>Новая карточка · шаг 1 из 2</h4><p class="muted small">Какой товар? Начните писать название или артикул — или выберите из списка. Сверху — больше всего заказов.</p>
+function nShag1(q){openSheet(`<h4>Новая карточка · шаг 1 из 2</h4>
+  <button type="button" class="nr on" id="nNov"><b>🆕 Новинка — по ссылке аналога</b><span>нашего товара на ВБ ещё нет: пришлите ссылку на похожий у конкурента</span></button>
+  <p class="muted small" style="margin-top:10px">Или наш товар, который уже продаётся: начните писать название или артикул. Сверху — больше всего заказов.</p>
   <input class="inp" id="nQ" placeholder="Например: уплотнитель белый" autocomplete="off" value="${esc(q||'')}"><div id="nL" class="ktl">${nList(q||'')}</div>`,()=>{
-  const i=$('#nQ');let t=null;i.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{$('#nL').innerHTML=nList(i.value)},120)};
+  const i=$('#nQ');let t=null;i.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{$('#nL').innerHTML=nList(i.value)},120)};$('#nNov').onclick=()=>{buzz(6);nNov()};
   $('#nL').onclick=e=>{const k=e.target.closest('[data-kt]');if(!k)return;const x=(D.katalog||[]).find(z=>String(z.nm)===k.dataset.kt);if(!x)return;buzz(8);
     const ex=(D.proekty||[]).find(p=>!p.arhiv&&String(p.nm)===String(x.nm));if(ex){closeSheet();setView('pr',ex.id);return}
     nShag2(x,i.value)}})}
+
+function analogi(t){const s=String(t||'');if(/ozon\.ru|market\.yandex/i.test(s)&&!/wildberries|wb\.ru/i.test(s))return {oz:1,an:[]};
+  const a=[];let m;const r1=/(?:wildberries\.ru|wb\.ru)\/catalog\/(\d{5,12})/gi;while((m=r1.exec(s)))a.push(m[1]);
+  const r2=/(?:^|[^\d\/])(\d{6,12})(?![\d])/g;while((m=r2.exec(s)))if(!a.includes(m[1])&&!/catalog\/$/.test(s.slice(0,m.index+1)))a.push(m[1]);
+  return {oz:/ozon\.ru|market\.yandex/i.test(s),an:[...new Set(a)].slice(0,5)}}
+function nNov(v){v=v||{};openSheet(`<h4>Новинка по аналогу · шаг 1 из 2</h4>
+  <div class="small muted" style="margin:0 2px">Ссылка на аналог на 🟣 ВБ — можно 2–3, каждую с новой строки</div>
+  <textarea class="ta" id="vA" placeholder="https://www.wildberries.ru/catalog/123456789/detail.aspx" style="min-height:70px">${esc(v.a||'')}</textarea><div id="vAi" class="small muted" style="margin:-2px 2px 8px"></div>
+  <div class="small muted" style="margin:0 2px">Как назвать наш товар — рабочее название, артикул согласуем перед созданием карточки</div>
+  <input class="inp" id="vN" placeholder="Например: Ступка мраморная 300 мл" autocomplete="off" value="${esc(v.n||'')}">
+  <div class="small muted" style="margin:0 2px">Чем наш отличается от аналога — можно пропустить</div>
+  <textarea class="ta" id="vO" placeholder="Например: тяжелее, в комплекте щётка, цвет серый" style="min-height:56px">${esc(v.o||'')}</textarea>
+  <button class="btn w" type="button" id="vS" disabled>Дальше</button><button class="back" type="button" id="vB" style="margin-top:8px">‹ наш товар из списка</button>`,()=>{
+  const chk=()=>{const r=analogi($('#vA').value);$('#vAi').innerHTML=r.an.length?'нашёл на ВБ: '+r.an.map(x=>`<a href="https://www.wildberries.ru/catalog/${x}/detail.aspx" target="_blank" rel="noopener">${x}</a>`).join(', '):
+    r.oz?'<span style="color:var(--bad)">Озон и Маркет пока не умею — нужна ссылка на 🟣 ВБ</span>':($('#vA').value.trim()?'<span style="color:var(--bad)">не вижу ссылки на товар ВБ</span>':'');
+    $('#vS').disabled=!(r.an.length&&$('#vN').value.trim().length>=3);return r};
+  $('#vA').oninput=chk;$('#vN').oninput=chk;chk();$('#vB').onclick=()=>nShag1('');
+  $('#vS').onclick=()=>{const r=chk();if(!r.an.length)return;const n=$('#vN').value.trim();
+    if((D.proekty||[]).some(p=>!p.arhiv&&p.art.toLowerCase()===n.toLowerCase())){toast('Проект «'+n+'» уже есть — назовите иначе');return}
+    nShag2({nov:1,a:n,n:'новинка, аналог '+r.an.join(', '),c:'',z:0,f:'',an:r.an,o:$('#vO').value.trim(),raw:{a:$('#vA').value,n,o:$('#vO').value}},'')}})}
 function nShag2(x,q){let r='glavnoe';
-  openSheet(`<h4>Новая карточка · шаг 2 из 2</h4><div class="kt vyb">${x.f?`<img src="${esc(x.f)}" alt="">`:'<i></i>'}<div><b>${esc(x.a)}</b><span>${esc(x.n)}</span><small>Каб ${x.c} · ${esc(zakazy(x.z))}</small></div></div>
-  <button class="back" type="button" id="nBack" style="margin:2px 0 8px">‹ другой товар</button>
+  openSheet(`<h4>Новая карточка · шаг 2 из 2</h4><div class="kt vyb">${x.f?`<img src="${esc(x.f)}" alt="">`:'<i></i>'}<div><b>${esc(x.a)}</b><span>${esc(x.n)}</span><small>${x.nov?'🆕 новинка — в кабинете её пока нет':'Каб '+x.c+' · '+esc(zakazy(x.z))}</small></div></div>
+  <button class="back" type="button" id="nBack" style="margin:2px 0 8px">‹ ${x.nov?'изменить ссылку или название':'другой товар'}</button>
   <div class="small muted" style="margin:0 2px 6px">Как вести?</div><div id="nR">${NR.map(v=>`<button type="button" class="nr${v[0]===r?' on':''}" data-nr="${v[0]}"><b>${v[1]}${v[3]?` <em>${v[3]}</em>`:''}</b><span>${v[2]}</span></button>`).join('')}</div>
   <label class="small" style="display:flex;gap:8px;align-items:center;margin:12px 2px"><input type="checkbox" id="nP"> пробный — для проверки, потом можно в архив</label>
   <button class="btn w" type="button" id="nS">Начать</button><p class="muted small" style="margin:8px 2px 0">В кабинете ничего не меняется. Первые шаги сервис делает сам, проект появится через 1–3 минуты.</p>`,()=>{
   $$('#nR .nr').forEach(b=>b.onclick=()=>{r=b.dataset.nr;$$('#nR .nr').forEach(z=>z.classList.toggle('on',z===b));buzz(6)});
-  $('#nBack').onclick=()=>nShag1(q);
-  $('#nS').onclick=()=>{closeSheet();send({op:'novyy',art:x.a,nm:x.nm,cab:x.c,f:x.f,rezhim:r,proba:$('#nP').checked},'Отправил на компьютер — проект появится через 1–3 мин')}})}
+  $('#nBack').onclick=()=>x.nov?nNov(x.raw):nShag1(q);
+  $('#nS').onclick=()=>{closeSheet();send(x.nov?{op:'novyy',tip:'novinka',art:x.a,analogi:x.an,opis:x.o,rezhim:r,proba:$('#nP').checked}:{op:'novyy',art:x.a,nm:x.nm,cab:x.c,f:x.f,rezhim:r,proba:$('#nP').checked},'Отправил на компьютер — проект появится через 1–3 мин')}})}
 $('#fab').onclick=()=>{buzz();nShag1('')};
 $('#rfBtn').onclick=()=>window.svcRefresh();
 $('#thBtn').onclick=()=>{const L=['auto','light','dark','space'];let t=PS.get('theme','auto');t=L[(L.indexOf(t)+1)%L.length];PS.set('theme',t);
