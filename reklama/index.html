@@ -929,6 +929,15 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .chsh i{align-self:center;width:11px;height:11px;border-radius:3px;background:var(--c);flex:none}
 .chsh b{font-weight:700}.chsh small{font-size:11.5px;color:var(--ink3)}
 .bars.chs .col .tp{font-size:10.5px}
+/* 05.12 «Нужно улавливать взаимозависимости»: лучшая треть часов ведущего показателя подсвечена во всех полосах + блок «Что с чем связано» */
+.bars.chs .col.hot{background:rgba(255,204,0,.17);border-radius:4px}
+.chsvh{display:flex;flex-direction:column;gap:1px;margin:14px 0 4px;font-size:13px;color:var(--ink)}
+.chsvh small{font-size:11.5px;color:var(--ink3)}
+.chsv{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:5px 10px;align-items:baseline;margin:4px 0 6px;font-size:12.5px;line-height:1.3;color:var(--ink)}
+.chsv .h{font-size:11.5px;color:var(--ink3);font-weight:600}.chsv .h small{display:block;font-weight:400}
+.chsv .t{display:flex;gap:6px;align-items:center;white-space:nowrap}.chsv .t i{flex:none;width:10px;height:10px;border-radius:3px;background:var(--c)}
+.chsv .num b,.chsv .num{font-weight:600}.chsv .v{font-size:11.5px}
+div.chsv.muted{display:block}
 
 /* ───────── «Реклама»: добавочные стили помощника «Е» — стопка листов (шапка, плавность), листы действий, график показа, биддер, пополнение,
    сообщения о ходе команд (14.11, по замечаниям Андрея). Подключается после стилей a_head.html (make.py) и перекрывает их. Цвета — переменными темы ───────── */
@@ -5117,7 +5126,7 @@ function chasBlock(r,nm){const e=(r.nm||{})[nm]||{},z=e.ch,T='Когда раб�
     +`<div class="t f"><b>Всего</b></div><div class="num f">${rub(all.s)}</div><div class="num f">${hasK?f0(all.a):'—'}</div><div class="num f">${hasK?f0(all.o):'—'}</div><div class="num f ${dcls(dA)}">${dA!=null?drrT(dA):'—'}</div><div class="num f">${hasK&&all.a>=.5?rub(all.s/all.a):'—'}</div></div>`;
   /* 05.12: несколько показателей сразу — chMulti (первый нажатый столбиками, остальные линиями) */
   const M=[{k:'s',l:'Траты',V:H.map(h=>at('s',h)),f:v=>ksh(v)+' ₽'}].concat(hasK?[{k:'a',l:'Корзины',V:H.map(h=>at('a',h)),f:f1},{k:'o',l:'Заказы',V:H.map(h=>at('o',h)),f:f1}]:[],
-    ck?[{k:'d',l:'ДРР',V:DR,f:v=>f0(v)+'%'}]:[],hasP?[{k:'p',l:'Место',V:PM,f:f0}]:[]);
+    ck?[{k:'d',l:'ДРР',V:DR,f:v=>f0(v)+'%',n:all.o,agg:hs=>{let s=0,o=0;hs.forEach(h=>{s+=at('s',h);o+=at('o',h)});return drrOf(s,o)}}]:[],hasP?[{k:'p',l:'Место',V:PM,f:f0}]:[]);
   let ks=chSel().filter(k=>M.some(m=>m.k===k));if(!ks.length)ks=['s'];
   const VS=M[0].V,top=[...H].filter(h=>VS[h]>0).sort((a,b)=>VS[b]-VS[a]),sel=top.length?top[0]:12,id='ch'+(++CHN),MH=64;
   CHR[id]=h=>{const s=at('s',h),c=at('c',h),a=at('a',h),dh=DR[h];return `<b>${h}:00–${h+1}:00</b> · траты <b>${rub(s)}</b> · клики ${f0(c)}${c>=.5?' по '+rub2(s/c):''}${hasK?` · корзины ${f1(a)} · заказы ${f1(at('o',h))}`:''}${dh!=null?` · ДРР <b class="${dcls(dh)}">${drrT(dh)}</b>`:''}${PM[h]!=null?` · место ~${f0(PM[h])}`:''}`};
@@ -5152,7 +5161,39 @@ const CHCOL={s:'#0a84ff',a:'#ff9f0a',o:'#34c759',d:'#af52de',p:'#ff2d55'};
 const chBtn=(m,ks)=>{const on=ks.includes(m.k);return `<button type="button" class="press${on&&ks.length>1?' chc':''}" data-chz="${m.k}" aria-pressed="${on}" style="--c:${CHCOL[m.k]}">${m.l}</button>`};
 /* 05.12 вечер Андрей на кадр «нажато всё — линии поверх столбиков»: «Непонятно так». Линии с разными шкалами на одном поле не читаются →
    при нескольких нажатых каждый показатель — своя полоса со своей шкалой (подпись и размах слева сверху), часы общие внизу, нажатый час подсвечен во всех полосах. */
-function chStack(H,L,id,sel){const SH=74,MH=80;let st='',x='';
+/* 05.12 Андрей на кадр «каждый показатель своей полосой»: «Нужно улавливать взаимозависимости». Под полосами — «Что с чем связано»: первый нажатый — ведущий,
+   его часы делю на трети (где он лучше всего / хуже всего); по каждому другому нажатому — что было в эти часы (доля трат/корзин/заказов, ДРР, место)
+   и сила связи по всем часам (ранговая связь Спирмена: от 0,5 — сильная, от 0,3 — заметная). Лучшая треть ведущего подсвечена во всех полосах.
+   Заказов или корзин меньше 5, часов с данными меньше 6 — «рано судить». */
+const CHGOOD={s:1,a:1,o:1,d:-1,p:-1},CHHI={s:'траты выше',a:'корзин больше',o:'заказов больше',d:'ДРР ниже',p:'выше в выдаче'},
+  CHLO={s:'траты ниже',a:'корзин меньше',o:'заказов меньше',d:'ДРР выше',p:'ниже в выдаче'},CHGEN={s:'трат',a:'корзин',o:'заказов'};
+const chCnt=k=>k==='s'||k==='a'||k==='o',chNum=v=>v===Infinity?1e9:v;
+function chRank(A){const ix=A.map((v,i)=>i).sort((x,y)=>A[x]-A[y]),r=Array(A.length);let i=0;
+  while(i<ix.length){let j=i;while(j+1<ix.length&&A[ix[j+1]]===A[ix[i]])j++;for(let t=i;t<=j;t++)r[ix[t]]=(i+j)/2;i=j+1}return r}
+function chSpear(X,Y){const n=X.length;if(n<6)return null;const a=chRank(X),b=chRank(Y),ma=(n-1)/2;let c=0,sa=0,sb=0;
+  for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-ma);sa+=(a[i]-ma)**2;sb+=(b[i]-ma)**2}return sa&&sb?c/Math.sqrt(sa*sb):null}
+function chTreti(H,m){const hs=H.filter(h=>m.V[h]!=null),g=CHGOOD[m.k]||1;if(hs.length<6)return null;
+  hs.sort((a,b)=>g*(chNum(m.V[b])-chNum(m.V[a]))||a-b);const k=Math.max(2,Math.round(hs.length/3));return {top:hs.slice(0,k),bot:hs.slice(-k),n:hs.length,k}}
+const chTot=m=>m.V.reduce((s,v)=>s+(v>0&&isFinite(v)?v:0),0);
+function chRng(m,hs){const F=hs.map(h=>m.V[h]),fi=F.filter(v=>isFinite(v)),mn=fi.length?Math.min(...fi):null,mx=Math.max(...F),inf=F.some(v=>v===Infinity);
+  if(m.k==='p')return `место ${f0(mn)}–${f0(mx)}`;
+  if(m.k==='d')return mn==null?'траты без заказов':`ДРР ${f0(mn)}–${inf?'без заказов':f0(mx)+'%'}`;
+  return `${m.k==='s'?f0(mn)+'–'+f0(mx)+' ₽':f0(mn)+'–'+f0(mx)} за час`}
+function chVal(m,hs){if(chCnt(m.k)){const s=hs.reduce((z,h)=>z+(m.V[h]>0?m.V[h]:0),0),t=chTot(m);if(!t)return 'нет';
+    return m.k==='s'?`${f0(100*s/t)}% трат`:`${f0(s)} из ${f0(t)}`}
+  if(m.k==='d'){const v=m.agg?m.agg(hs):null;return v==null?'нет трат':v===Infinity?'траты без заказов':`ДРР ${f0(v)}%`}
+  const F=hs.map(h=>m.V[h]).filter(v=>v!=null&&isFinite(v));return F.length?`место ~${f0(F.reduce((a,b)=>a+b,0)/F.length)}`:'нет замеров'}
+function chSvyaz(H,L,T){const A=L[0];if(!T)return `<div class="chsv muted">Что с чем связано — рано судить: у «${A.l}» меньше 6 часов с данными.</div>`;
+  const mal=m=>chCnt(m.k)&&m.k!=='s'&&chTot(m)<5?`${CHGEN[m.k]} всего ${f0(chTot(m))}`:m.k==='d'&&m.n!=null&&m.n<5?`заказов всего ${f0(m.n)}`:'';
+  const rows=L.slice(1).map(m=>{const hs=H.filter(h=>A.V[h]!=null&&m.V[h]!=null),r=chSpear(hs.map(h=>chNum(A.V[h])),hs.map(h=>chNum(m.V[h])));
+    const w=mal(A)||mal(m),ar=r==null?0:Math.abs(r);
+    const vd=w?`<span class="muted">рано судить: ${w}</span>`:r==null?'<span class="muted">часов с данными мало</span>'
+      :ar>=.5?'<b>связь сильная</b>':ar>=.3?'связь заметная':'<span class="muted">связи почти нет</span>';
+    return `<div class="t"><i style="--c:${CHCOL[m.k]}"></i><b>${m.l}</b></div><div class="num">${chVal(m,T.top)}</div><div class="num">${chVal(m,T.bot)}</div><div class="v">${vd}</div>`}).join('');
+  return `<div class="chsvh"><b>Что с чем связано</b><small>по первому нажатому — «${A.l}»: его ${T.k} лучших часов против ${T.k} худших; лучшие подсвечены жёлтым в полосах</small></div>`
+    +`<div class="chsv"><div class="h"></div><div class="h">${CHHI[A.k]}<small>${chRng(A,T.top)}</small></div><div class="h">${CHLO[A.k]}<small>${chRng(A,T.bot)}</small></div><div class="h">связь</div>${rows}</div>`}
+function chStack(H,L,id,sel){const SH=74,MH=80;let st='',x='';const T=chTreti(H,L[0]),hot=new Set(T?T.top:[]);
+  const hc=s=>s.replace(/class="col( sel)?" data-ch="([^"]+)" data-i="(\d+)"/g,(q,s1,c,i)=>hot.has(+i)?`class="col${s1||''} hot" data-ch="${c}" data-i="${i}"`:q);
   L.forEach((m,i)=>{const F=m.V.filter(v=>v!=null&&isFinite(v)),mx=F.length?Math.max(...F):0,mn=F.length?Math.min(...F):0;let b,ax;
     const rng=!F.length?'нет данных':m.k==='p'?`лучшее ${f0(mn)}, худшее ${f0(mx)} · ниже столбик — выше в выдаче`:m.k==='d'?`до ${f0(mx)}% · пунктир — норма ${NORMA}%${m.V.some(v=>v===Infinity)?' · бледные во всю высоту — траты без заказов':''}`:`до ${m.f(mx)}`;
     if(m.k==='d'||m.k==='p'){const A=chAltBars(H,m.V,m.k,id,sel,MH,m.k==='p'?CHCOL.p:null);b=A.b.split(';opacity:.45').join(';opacity:.2');ax=A.ax;x=A.x}   // траты без заказов — бледнее, не забивают полосу
@@ -5160,8 +5201,8 @@ function chStack(H,L,id,sel){const SH=74,MH=80;let st='',x='';
       b=H.map(h=>{const v=V[h],ht=v>0?Math.max(3,MH*v/M2):0;x+=`<span>${h%3===0?h:''}</span>`;
         return `<div class="col${h===sel?' sel':''}" data-ch="${id}" data-i="${h}">${h===tp?`<span class="tp num">${m.f(v)}</span>`:''}<i style="height:${ht}%;background:${ht?CHCOL[m.k]:'var(--bar)'}"></i></div>`}).join('');
       ax=axTicks(M2,false).map(v=>`<div class="yt" style="bottom:${(MH*v/M2).toFixed(2)}%"><span class="num">${axNum(v)}</span></div>`).join('')}
-    st+=`<div class="chsh"><i style="--c:${CHCOL[m.k]}"></i><b>${m.l}</b><small>${rng}</small></div><div class="bars chs" style="height:${SH}px">${ax}${b}</div>`});
-  return st+`<div class="xl">${x}</div>`}
+    st+=`<div class="chsh"><i style="--c:${CHCOL[m.k]}"></i><b>${m.l}</b><small>${rng}</small></div><div class="bars chs" style="height:${SH}px">${ax}${hc(b)}</div>`});
+  return st+`<div class="xl">${x}</div>`+chSvyaz(H,L,T)}
 function chMulti(H,M,ks,id,sel,MH){const L=ks.map(k=>M.find(m=>m.k===k)).filter(Boolean),B=L[0],mix=L.length>1;let b='',x='',ax='';
   if(mix)return {st:chStack(H,L,id,sel)};
   if(B.k==='d'||B.k==='p'){const A=chAltBars(H,B.V,B.k,id,sel,MH,mix?CHCOL[B.k]:null);b=A.b;x=A.x;ax=A.ax}
@@ -7784,7 +7825,7 @@ function ozChasBlock(r){const z=(r.oz||{}).ch,T0='Когда работает р
     +`<div class="t f"><b>Всего</b></div><div class="num f">${rub(all.s)}</div><div class="num f">${f0(all.q)}</div><div class="num f">${ksh(all.r)}</div><div class="num f">${all.r>=1?pc(100*all.s/all.r):'—'}</div></div>`;
   const DR=H.map(h=>P.r[h]>=1?100*P.s[h]/P.r[h]:P.s[h]>=.5?Infinity:null);   // 05.12 Андрей «ДРР по часам»: доля рекламы часа
   /* 05.12 Андрей «во всех МП… несколько нажатых»: общий chMulti (d_chasy.js) — первый нажатый столбиками, остальные линиями */
-  const M=[{k:'s',l:'Расход',V:P.s,f:v=>ksh(v)+' ₽'},{k:'o',l:'Заказы',V:P.q,f:f0},{k:'d',l:'ДРР',V:DR,f:v=>f0(v)+'%'}];
+  const M=[{k:'s',l:'Расход',V:P.s,f:v=>ksh(v)+' ₽'},{k:'o',l:'Заказы',V:P.q,f:f0},{k:'d',l:'ДРР',V:DR,f:v=>f0(v)+'%',n:all.q,agg:hs=>{let s=0,rr=0;hs.forEach(h=>{s+=P.s[h];rr+=P.r[h]});return rr>=1?100*s/rr:s>=.5?Infinity:null}}];
   let ks=chSel().filter(k=>M.some(m=>m.k===k));if(!ks.length)ks=['s'];
   const top=[...H].filter(h=>P.s[h]>0).sort((a,b)=>P.s[b]-P.s[a]),sel=top.length?top[0]:12,id='ch'+(++CHN),MH=64;
   CHR[id]=h=>{const s=P.s[h],q=P.q[h],rr=P.r[h];return `<b>${h}:00–${h+1}:00</b> · расход <b>${rub(s)}</b> · заказы ${f0(q)}${rr>=1?' на '+ksh(rr)+' · ДРР '+pc(100*s/rr):''}`};
