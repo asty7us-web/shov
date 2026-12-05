@@ -307,7 +307,8 @@ window.svcBuh=on=>{try{on?localStorage.setItem('svc.buh','1'):localStorage.remov
 try{if(localStorage.getItem('svc.buh')==='1')svcBuh(true)}catch(e){}
 /* 04.12 Андрей «Лимиты только я вижу»: пункт «Лимиты» виден только там, где их уже открыли своим паролем (lim.dk) */
 /* 05.12 Андрей «Виден только мне» про «Карточки»: так же — пункт только там, где «Карточки» открыли личным паролем (kart.a) */
-try{[['/shov/limity/','lim.dk'],['/shov/kartochki/','kart.a']].forEach(([u,k])=>{if(!localStorage.getItem(k))m.querySelectorAll('a.svc-it[href="'+u+'"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})})}catch(e){}
+/* 05.12 Андрей прислал меню «Лимитов» без «Карточек»: пароль у них один, поэтому вход в любой из двух показывает оба пункта */
+try{[['/shov/limity/',['lim.dk','kart.a']],['/shov/kartochki/',['kart.a','lim.dk']]].forEach(([u,ks])=>{if(!ks.some(k=>localStorage.getItem(k)))m.querySelectorAll('a.svc-it[href="'+u+'"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})})}catch(e){}
 const prerender=()=>{   // пока выбирают — соседние сервисы уже открываются в фоне (Chrome), переход мгновенный
   if(pre)return;pre=true;
   try{if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules')))return;
@@ -462,7 +463,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='5eedb3fe4b';
+const VER='d45a0b5e3a';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('kc.'),SH=LS('shov.');
