@@ -2330,6 +2330,9 @@ button.ymr{width:100%;background:none;border:0;border-top:1px solid rgba(127,127
 button.ymr:hover{background:rgba(127,127,127,.08)}
 .ymkr{grid-template-columns:minmax(0,3fr) minmax(0,.8fr) 20px}.ymkr .ok{color:var(--good,#30d158)}.ymkr .off{color:var(--muted,#8e8e93)}
 .shh .tt span.rkchips a.rklk .wbl.yml{background:var(--ymi) center/84% no-repeat #ffd60a;border-radius:22%}
+/* 05.12 пустые кампании Маркета — одна неяркая строка внизу списка */
+.ympb{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:10px 14px;border:0;border-radius:14px;background:var(--bar);color:var(--ink3);font:inherit;font-size:13px;text-align:left;cursor:pointer;opacity:.85}
+.ympb span{white-space:nowrap}.ympb b{color:var(--ink2,var(--ink3))}.ympb small{flex:1;font-size:11.5px;line-height:1.3}.ympb i{font-style:normal;font-size:15px}
 
 /* 17.11 блок «Заказы | Выкупы» как на главной приложения ВБ (d_zch.js) */
 .zch{margin-bottom:10px}
@@ -3834,7 +3837,7 @@ const TABS=['tov','rk','skl','ceny','ak','bl','ab','esh'];   // 27.11: «А/Б»
 const LITE=document.documentElement.dataset.lite==='1';   // компьютер без видеокарты (ставит скрипт в шапке) — без переходов и без движения сцены
 if(!TABS.includes(S.tab))S.tab='tov';
 if(!RS.get('crdef1',0)){const s0=RS.get('tb.rk',null)||{};if(s0.sort!=='cr'){s0.sort2=s0.sort||'s';s0.dir2=-1}s0.sort='cr';s0.dir=-1;RS.set('tb.rk',s0);RS.set('rks','cr');RS.set('crdef1',1)}   // 04.12 Андрей: по лучшей конверсии — один раз переставить и тем, у кого сортировка уже сохранена
-S.rkf={f:RS.get('rkf','w'),sort:RS.get('rks','cr'),zd:+RS.get('zasd',5)||5,zl:+RS.get('zasl',100)||100};S.rkv=RS.get('rkv','table');S.skls=RS.get('skls','s');S.sklb=RS.get('sklb','');S.blf='on';S.chgOpen='';S.kw.sort='f';S.ist.k='all';S.ist.cid=0;
+S.rkf={f:RS.get('rkf','w'),pust:!!+RS.get('ympust',0),sort:RS.get('rks','cr'),zd:+RS.get('zasd',5)||5,zl:+RS.get('zasl',100)||100};S.rkv=RS.get('rkv','table');S.skls=RS.get('skls','s');S.sklb=RS.get('sklb','');S.blf='on';S.chgOpen='';S.kw.sort='f';S.ist.k='all';S.ist.cid=0;
 let PEND=null,LASTA=null,SWK=null;
 
 /* плавная смена: разделы и листы уезжают вбок; на слабом компьютере, на широком экране и при «меньше движения» — сразу */
@@ -4239,6 +4242,9 @@ function rkRows(){const ix=PI(),q=(S.q||'').toLowerCase(),vn=VNL[S.rkf.vn]?rkVni
     for(const nm in r.nm){const t=TOV[nm],a=rkAgg(r,nm,ix),o=sum(t&&t.o&&t.o.r,ix);L.push({r,nm,t,a,w,oq:sum(t&&t.o&&t.o.q,ix),drr:o?100*a.s/o:(a.s?Infinity:null)})}}
   if(FRZ.rk){const m=new Map(L.map(x=>[x.r.id+'|'+x.nm,x]));return FRZ.rk.map(k=>m.get(k)).filter(Boolean)}   // период сменили — кампании остаются на своих местах
   L=L.filter(x=>(vn?(vn.has(x.r.id)||vn.has(x.r.id+'|'+x.nm)):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q)));
+  /* 05.12 Андрей (про 19 пустых кампаний Маркета): «Если они не нужны, то как-то скрыть, чтобы достать можно было, но не особо» — пустые кампании кабинета
+     (0 товаров, трат за период нет) убраны из списка в одну строку внизу «Пустые кампании · N», нажатие показывает их (ymPust, d_ym.js) */
+  YMPN=0;if(isYm()&&!S.rkf.pust&&!vn&&S.rkf.f==='all'){const n0=L.length;L=L.filter(x=>!(ymPust(x.r)&&!x.a.s));YMPN=n0-L.length}else if(isYm()&&!vn&&S.rkf.f==='all')YMPN=L.filter(x=>ymPust(x.r)&&!x.a.s).length;
   if(S.rkv==='table'){const s=tblSort('rk',L);return s.filter(x=>x.r.nov).concat(s.filter(x=>!x.r.nov))}   // 14.11 (четвёртый заход): новая с сайта — первой строкой и в таблице
   const key=({cr:x=>{const v=crK(x.a);return v==null?-1e9:v},s:x=>x.a.s,drr:x=>x.drr==null?-1:isFinite(x.drr)?x.drr:1e9,bud:x=>x.r.bud==null?-1e12:-x.r.bud})[S.rkf.sort]||(x=>x.a.s);
   return L.sort((x,y)=>(y.r.nov?1:0)-(x.r.nov?1:0)||key(y)-key(x)||y.a.s-x.a.s)}   // 14.11 (четвёртый заход): только что созданная с сайта — первой (трат у неё нет, в конце списка её не найти)
@@ -4267,9 +4273,9 @@ function vRk(){if(typeof SEGCB==='object'){SEGCB.zasd=v=>{S.rkf.zd=+v;RS.set('za
   if(K){
     h+=`<div class="zasf"><button class="chip press" type="button" data-act="rkvn" data-v="zas" aria-pressed="${S.rkf.vn==='zas'}">Без заказов · <span class="num">${VN.zas.size}</span></button><button class="chip press" type="button" data-act="rkvn" data-v="zsq" aria-pressed="${S.rkf.vn==='zsq'}">С заказами · <span class="num">${VN.zsq.size}</span></button><label class="zsl"><span>дней</span><select class="ssel zsel" data-k="zasd" aria-label="Сколько дней подряд почти не тратит">${ZDN.map(d=>`<option value="${d}"${d===zasD()?' selected':''}>${d}</option>`).join('')}</select></label><label class="zsl"><span>до, ₽/день</span><select class="ssel zsel" data-k="zasl" aria-label="Тратит в день не больше">${ZLM.map(v=>`<option value="${v}"${v===(+S.rkf.zl||100)?' selected':''}>${f0(v)}</option>`).join('')}</select></label></div>`}
   h+=`<div class="hrw"><h3>${S.rkf.vn?VNL[S.rkf.vn]:'Кампании'} · ${rows.length}</h3>${S.rkf.vn&&!ZSK(S.rkf.vn)?'<button class="chip press" type="button" data-act="rkvn" data-v="">✕ показать все</button>':''}${frzChip('rk')}${viewSeg('rkv',S.rkv)}${S.rkv==='table'?tblBtn('rk'):seg('rks',[['cr','Конверсия'],['s','Расход'],['drr','ДРР'],['bud','Мало бюджета']],S.rkf.sort,'sm')}</div>`;
-  if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск или выберите «Все».</div>';
-  if(S.rkv==='table')return h+tblHtml('rk',rows,x=>`data-rk="${x.r.id}|${x.nm}" data-ctx="rk"`)+`<div class="muted tnote">Нажмите на название столбца — сортировка; прежний столбец остаётся вторым (цифры 1 и 2 в шапке). «Столбцы» — выбрать оба столбца сортировки, скрыть лишние, переставить. ${ostAt()}</div>`;
-  return h+'<div class="list">'+rows.slice(0,150).map(rkCard).join('')+'</div>'+(rows.length>150?`<div class="muted" style="margin:8px 4px;font-size:13px">Показаны первые 150 из ${rows.length} — уточните поиском.</div>`:'')}
+  if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск или выберите «Все».</div>'+ymPustBtn();
+  if(S.rkv==='table')return h+tblHtml('rk',rows,x=>`data-rk="${x.r.id}|${x.nm}" data-ctx="rk"`)+ymPustBtn()+`<div class="muted tnote">Нажмите на название столбца — сортировка; прежний столбец остаётся вторым (цифры 1 и 2 в шапке). «Столбцы» — выбрать оба столбца сортировки, скрыть лишние, переставить. ${ostAt()}</div>`;
+  return h+'<div class="list">'+rows.slice(0,150).map(rkCard).join('')+'</div>'+ymPustBtn()+(rows.length>150?`<div class="muted" style="margin:8px 4px;font-size:13px">Показаны первые 150 из ${rows.length} — уточните поиском.</div>`:'')}
 
 /* ── перенос из Марплы (13.11 Андрей «нам нужно отказаться от их подписки»): её лимит дня и график → свои, тем же значением.
    Марпла остаётся включённой: пока её настройки не сняты, оба делают одно и то же. Сторож сверяет каждую строку с Марплой «сейчас». ── */
@@ -8310,6 +8316,14 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest&&e.target.clos
     if(a==='st'&&rk[0]){e.stopPropagation();if(!need())return;ymActSt(+rk[0],rk[1]);return}
     if(a==='bid'&&rk[0]){e.stopPropagation();if(!need())return;ymActBid(+rk[0],rk[1],x.dataset.ymv);return}}
 },true);
+
+/* 05.12 Андрей «скрыть, чтобы достать можно было, но не особо»: пустая кампания кабинета Маркета — включена, но товаров 0 (товар ушёл в «Кампанию (API)»), денег не тратит.
+   В списке «Кампании» они свёрнуты в одну неяркую строку внизу; нажатие показывает их, второе — прячет (S.rkf.pust, запоминается). */
+let YMPN=0;
+const ymPust=r=>!!(r&&r.ym&&r.ym.lk&&!r.ym.api&&+r.ym.n===0);
+function ymPustBtn(){if(!isYm()||!YMPN)return '';const sh=!!S.rkf.pust,w=YMPN%10===1&&YMPN%100!==11?'пустая кампания':YMPN%10>=2&&YMPN%10<=4&&(YMPN%100<10||YMPN%100>=20)?'пустые кампании':'пустых кампаний';
+  return `<button type="button" class="ympb press" data-ympust="1" aria-expanded="${sh}"><span><b class="num">${YMPN}</b> ${w}</span><small>${sh?'показаны выше · нажмите, чтобы спрятать':'включены, но товаров в них 0, денег не тратят'}</small><i>${sh?'✕':'›'}</i></button>`}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ympust]');if(!b)return;S.rkf.pust=!S.rkf.pust;RS.set('ympust',S.rkf.pust?1:0);if(typeof unfz==='function')unfz();render(true)});
 
 })();
 </script>
