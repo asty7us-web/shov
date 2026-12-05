@@ -907,6 +907,22 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 /* 05.12 ДРР в таблице частей дня ВБ — шестой столбец, шрифт чуть меньше, чтобы влезло на телефоне */
 .chq.c6{grid-template-columns:minmax(0,1.35fr) repeat(5,minmax(0,1fr));padding:4px 8px}.chq.c6>div{font-size:12.5px}.chq.c6>.h{font-size:10.5px}.chq .bad{color:var(--bad)}.chq .good{color:var(--good)}
 
+/* 05.12 «По часам»: несколько показателей сразу — линии поверх столбиков (chMulti, d_chasy.js) */
+.bars.mix .col i{opacity:.5}.bars.mix .col.sel i{opacity:.85}
+.chln{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
+.chln path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.chln .chl{stroke-width:2.4}.chln .chl0{stroke:var(--card);stroke-width:5.5;opacity:.85}
+.bars .chp{position:absolute;width:7px;height:7px;margin:0 0 -4.5px -4.5px;border-radius:50%;background:var(--c);border:1.5px solid var(--card);z-index:3;pointer-events:none}
+.bars .chp.sel{width:10px;height:10px;margin:0 0 -6px -6px}
+.bars .chp.inf{background:var(--card);border:2px solid var(--bad);opacity:.8}
+.bars .chpl{position:absolute;transform:translate(var(--tx,-50%),-7px);font-size:10.5px;font-weight:750;color:var(--c);z-index:3;pointer-events:none;white-space:nowrap;
+  text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 2px var(--card)}
+.chleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0}
+.chlg{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;color:var(--ink)}
+.chlg small{font-size:11.5px;font-weight:500;color:var(--ink3)}
+.chlg i.br{width:11px;height:11px;border-radius:3px;background:var(--c)}.chlg i.ln{width:18px;height:3px;border-radius:2px;background:var(--c)}
+.pnqs button.chc[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--c),0 1px 3px rgba(0,0,0,.18)}
+
 /* ───────── «Реклама»: добавочные стили помощника «Е» — стопка листов (шапка, плавность), листы действий, график показа, биддер, пополнение,
    сообщения о ходе команд (14.11, по замечаниям Андрея). Подключается после стилей a_head.html (make.py) и перекрывает их. Цвета — переменными темы ───────── */
 
@@ -2800,9 +2816,12 @@ function akPoCene(){akKakLk();if(!K||isOz()||!K.lk_at||!D.ist)return;const ch={}
 /* 24.11 Андрей «что значит ждём»: у СПС Средство Септик ВБ писал «Не участвует: стоит блокировка на снижение цены» — по такой акции ждать нечего,
    пишем причину ВБ, а не «ждём ВБ» */
 /* кампания */
-const PLN={search:'поиск',recommendations:'рекомендации',combined:'поиск и рекомендации'};
+/* 05.12 [ВМ] Андрей «они бывают поиск бывают полки… надо исправлять раздел»: рекомендации зовём как в кабинете и у Андрея — «полки» */
+const PLN={search:'поиск',recommendations:'полки',combined:'поиск и полки'};
 const rkType=r=>isYm()?(r.ym&&r.ym.api?'буст продаж · API':'буст продаж'):r.pay==='cpc'?'за клик':r.pay==='cpo'?(r.oz&&r.oz.k==='all'?'за заказ: все товары':'за заказ: выбранные'):r.bt==='unified'?'единая ставка':'за показы';
 const rkZone=r=>(r.pl||[]).map(p=>PLN[p]||p).join(' + ');
+/* 05.12: вид кампании ВБ вместе с местом показа — «за клик · полки»: у ВБ «за клик» бывает и в поиске, и на полках, по одному «за клик» их не отличить. Место — по ответу ВБ, не по названию (у «ПОИСК смартчасы_YT-23» Каб 2 место — полки) */
+const rkTypeZ=r=>rkType(r)+(!isOz()&&!isYm()&&(r.pl||[]).length?' · '+rkZone(r):'');
 const ourLim=r=>(D.lim||{})[S.kab+'|'+r.id]||null;
 /* 24.11 Андрей «проверь все мои правки, чтобы ко всем» (23.11 «нужно видеть, когда сработал лимит и остановил»): час, когда свой лимит дня сегодня
    остановил кампанию — из истории (событие «свой лимит дня выбран»); теперь он и в статусе кампании, и на плитке «Лимит дня», не только в истории */
@@ -3550,7 +3569,7 @@ TBL.rk={sort:['cr',-1],cols:[   /* 04.12 Андрей «Сортировка п�
   {k:'td',l:'Расход сегодня, ₽',def:0,v:x=>tdR(x).s,h:x=>f0(tdR(x).s),cls:x=>sbad(tdR(x).s,tdR(x).q)},
   {k:'bd',l:'Биддер',def:0,v:x=>{const e=x.r.nm[x.nm]||{};return bdOn(e.bd)&&e.bd.src==='svoi'?2:x.r.mar&&x.r.mar.bid&&x.r.mar.bid.length?1:0},
     h:x=>{const e=x.r.nm[x.nm]||{};return bdOn(e.bd)&&e.bd.src==='svoi'?(e.bd.mode==='sam'?'наш, сам':'наш, совет'):x.r.mar&&x.r.mar.bid&&x.r.mar.bid.length?'Марпла':'нет'}},
-  {k:'typ',l:'Оплата',t:'СПС — за клик; СПМ и единая ставка — за показы, ставка за 1000 показов',def:0,asc:1,v:x=>rkType(x.r),h:x=>rkType(x.r)},
+  {k:'typ',l:'Вид',t:'СПС — за клик; СПМ и единая ставка — за показы, ставка за 1000 показов; после точки — где показ: поиск или полки (по ответу ВБ)',def:0,asc:1,v:x=>rkTypeZ(x.r),h:x=>rkTypeZ(x.r)},
   {k:'art',l:'Товар',def:0,asc:1,v:x=>x.t?x.t.art.toLowerCase():'',h:x=>x.t?esc(x.t.art):'—'}]};
 TBL.skl={sort:['or',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${esc(x.t.art)}</span><small>${x.w?x.w+' РК работает':x.a.s?'реклама на паузе':'своей рекламы нет'}</small>`)},
@@ -4211,7 +4230,7 @@ function rkCard(x){const r=x.r,e=r.nm[x.nm]||{},a=x.a,g=ourGr(r);
   /* 14.11 Андрей: «когда товары в списках картинки тоже надо везде» — фото товара у кампании.
      14.11 Андрей 08:10 «сделал спс страницу вышел вошёл но не видно спс»: у только что созданной с сайта кампании (r.nov — ставит applyPatch из ответа сервиса) пометка «новая» */
   return `<button class="rk pg press" type="button" data-rk="${r.id}|${x.nm}" data-ctx="rk"><div class="t"><span class="ph"${foto(x.t||{nm:x.nm})}></span><b>${esc(r.name)}</b>${stHtml(r)}<span class="rkgw">${rkGoB(r,x.nm)}</span></div>
-   <div class="m">${x.t?`<span class="pill">${esc(x.t.art)}</span>`:''}${r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':''}<span class="pill wb">${rkType(r)}</span>${e.b?`<span class="pill num">${bidTxt(r,e)}</span>`:''}${minPill(e)}${r.bud!=null?`<span class="pill num ${r.bud<300&&x.w?'w':''}">бюджет ${f0(r.bud)} ₽</span>`:''}${limPill(r)}${g&&g.on?'<span class="pill a">свой график</span>':r.mar&&r.mar.gr?'<span class="pill">график Марплы</span>':''}${r.mar&&r.mar.bid&&r.mar.bid.length?'<span class="pill">биддер Марплы</span>':''}${bdPill(e)}${ostPills(x.t)}</div>
+   <div class="m">${x.t?`<span class="pill">${esc(x.t.art)}</span>`:''}${r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':''}<span class="pill wb">${rkTypeZ(r)}</span>${e.b?`<span class="pill num">${bidTxt(r,e)}</span>`:''}${minPill(e)}${r.bud!=null?`<span class="pill num ${r.bud<300&&x.w?'w':''}">бюджет ${f0(r.bud)} ₽</span>`:''}${limPill(r)}${g&&g.on?'<span class="pill a">свой график</span>':r.mar&&r.mar.gr?'<span class="pill">график Марплы</span>':''}${r.mar&&r.mar.bid&&r.mar.bid.length?'<span class="pill">биддер Марплы</span>':''}${bdPill(e)}${ostPills(x.t)}</div>
    <div class="k kpi"><div><b class="num ${dcls(x.drr)}">${drrT(x.drr)}</b><span>ДРР</span></div><div><b class="num ${sbad(a.s,a.q)}">${rub(a.s)}</b><span>траты</span></div><div><b class="num">${f0(a.q)}</b><span>заказы РК</span></div><div><b class="num">${a.cpo==null?'—':isFinite(a.cpo)?rub(a.cpo):'нет'}</b><span>цена заказа</span></div></div></button>`}
 function vRk(){if(typeof SEGCB==='object'){SEGCB.zasd=v=>{S.rkf.zd=+v;RS.set('zasd',+v);unfz();render(true)};SEGCB.zasl=v=>{S.rkf.zl=+v;RS.set('zasl',+v);unfz();render(true)}}
   const VN=rkVnim();if(S.rkf.vn&&!ZSK(S.rkf.vn)&&!(VN[S.rkf.vn]&&VN[S.rkf.vn].size))S.rkf.vn='';
@@ -5048,7 +5067,12 @@ async function actTxa(id,nm){if(TXA||!need())return;const qs=txSel();if(!qs.leng
    18.11 Андрей (скрин, «совершенно непонятно, читай не читай, надо по-другому»): вместо двух графиков с точками и абзаца — вывод одной фразой, таблица по частям дня
    и один график по часам с выбором Траты | Корзины | Заказы. Числа — суммы за период, а не средние с дробями («заказы 0,4»). Только показывает, ничего не меняет. ── */
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-chm]');if(!b)return;S.chm=b.dataset.chm;redraw()});
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-chz]');if(!b)return;S.chz=b.dataset.chz;redraw()});
+/* 05.12 Андрей (кадр «По часам → Место»): «это во всех МП и возможность оставить несколько нажатых, например ДРР на фоне мест, или траты и места, или всё вместе,
+   и чтобы читабельно, понятно было». Кнопки — переключатели: первый нажатый — столбики (фон), остальные — линии своего цвета, у каждой своя шкала;
+   последний нажатый снять нельзя. Общее для ВБ (chasBlock) и Озона (ozChasBlock). */
+const chSel=()=>Array.isArray(S.chs)&&S.chs.length?S.chs.slice():[S.chz||'s'];
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-chz]');if(!b)return;const k=b.dataset.chz,L=chSel(),i=L.indexOf(k);
+  if(i>=0){if(L.length>1)L.splice(i,1)}else L.push(k);S.chs=L;S.chz=L[0];redraw()});
 const CHCAST=[[0,4,'Ночь'],[4,8,'Раннее утро'],[8,12,'Утро'],[12,16,'День'],[16,20,'Вечер'],[20,24,'Поздний вечер']];
 function chasBlock(r,nm){const e=(r.nm||{})[nm]||{},z=e.ch,T='Когда работает реклама';
   const hd=x=>`<div class="hrw"><h3>${T}</h3>${x||''}</div>`;
@@ -5084,37 +5108,60 @@ function chasBlock(r,nm){const e=(r.nm||{})[nm]||{},z=e.ch,T='Когда раб�
   const dA=drrOf(all.s,all.o);
   const tb=`<div class="chq c6"><div class="h">Время</div><div class="h">Траты</div><div class="h">Корзины</div><div class="h">Заказы</div><div class="h">ДРР</div><div class="h">1 корзина</div>${R.map(row).join('')}`
     +`<div class="t f"><b>Всего</b></div><div class="num f">${rub(all.s)}</div><div class="num f">${hasK?f0(all.a):'—'}</div><div class="num f">${hasK?f0(all.o):'—'}</div><div class="num f ${dcls(dA)}">${dA!=null?drrT(dA):'—'}</div><div class="num f">${hasK&&all.a>=.5?rub(all.s/all.a):'—'}</div></div>`;
-  /* один график: что выбрано, то и столбики; цвет один, значение часа — нажатием */
-  const w=hasK&&(S.chz==='a'||S.chz==='o')?S.chz:S.chz==='d'&&ck?'d':S.chz==='p'&&hasP?'p':'s',V=H.map(h=>at(w==='d'||w==='p'?'s':w,h)),mx=Math.max(w==='s'?1:.5,...V),top=[...H].filter(h=>V[h]>0).sort((a,b)=>V[b]-V[a]).slice(0,3),sel=top.length?top[0]:12;
-  const lb=v=>w==='s'||w==='d'||w==='p'?ksh(v):f1(v),id='ch'+(++CHN),MH=64;let b='',x='';
-  if(w==='d'||w==='p'){}else H.forEach(h=>{const v=V[h],ht=v>0?Math.max(2.5,MH*v/mx):0;
-    b+=`<div class="col${h===sel?' sel':''}" data-ch="${id}" data-i="${h}">${top.includes(h)?`<span class="tp num">${lb(v)}</span>`:''}<i style="height:${ht}%;background:${ht?'var(--acc)':'var(--bar)'}"></i></div>`;
-    x+=`<span>${h%3===0?h:''}</span>`});
+  /* 05.12: несколько показателей сразу — chMulti (первый нажатый столбиками, остальные линиями) */
+  const M=[{k:'s',l:'Траты',V:H.map(h=>at('s',h)),f:v=>ksh(v)+' ₽'}].concat(hasK?[{k:'a',l:'Корзины',V:H.map(h=>at('a',h)),f:f1},{k:'o',l:'Заказы',V:H.map(h=>at('o',h)),f:f1}]:[],
+    ck?[{k:'d',l:'ДРР',V:DR,f:v=>f0(v)+'%'}]:[],hasP?[{k:'p',l:'Место',V:PM,f:f0}]:[]);
+  let ks=chSel().filter(k=>M.some(m=>m.k===k));if(!ks.length)ks=['s'];
+  const VS=M[0].V,top=[...H].filter(h=>VS[h]>0).sort((a,b)=>VS[b]-VS[a]),sel=top.length?top[0]:12,id='ch'+(++CHN),MH=64;
   CHR[id]=h=>{const s=at('s',h),c=at('c',h),a=at('a',h),dh=DR[h];return `<b>${h}:00–${h+1}:00</b> · траты <b>${rub(s)}</b> · клики ${f0(c)}${c>=.5?' по '+rub2(s/c):''}${hasK?` · корзины ${f1(a)} · заказы ${f1(at('o',h))}`:''}${dh!=null?` · ДРР <b class="${dcls(dh)}">${drrT(dh)}</b>`:''}${PM[h]!=null?` · место ~${f0(PM[h])}`:''}`};
-  let ax=axTicks(mx,false).map(v=>`<div class="yt" style="bottom:${(MH*v/mx).toFixed(2)}%"><span class="num">${axNum(v)}</span></div>`).join('');
-  if(w==='d'||w==='p'){const A=chAltBars(H,w==='d'?DR:PM,w,id,sel,MH);b=A.b;x=A.x;ax=A.ax}
-  const zb=(v,l)=>`<button type="button" class="press" data-chz="${v}" aria-pressed="${w===v}">${l}</button>`;
+  const G=chMulti(H,M,ks,id,sel,MH),hasD=ks.includes('d'),hasPl=ks.includes('p');
   return head+`<div class="chv">${vy}</div>`+tb
-    +`<div class="hrw"><h3>По часам</h3><span class="pnqs">${zb('s','Траты')}${hasK?zb('a','Корзины')+zb('o','Заказы'):''}${ck?zb('d','ДРР'):''}${hasP?zb('p','Место'):''}</span></div>`
-    +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div><div class="bars" style="height:150px">${ax}${b}</div><div class="xl">${x}</div></div>`
-    +(w==='d'?`<div class="muted tnote">ДРР часа — по расчёту: траты часа делим на заказы часа × средний чек кампании за период (~${rub(ck)}). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный во всю высоту — траты без заказов. Заказов в часе мало, поэтому один заказ сильно двигает ДРР: смотрите части дня в таблице.</div>`
-     :w==='p'?`<div class="muted tnote">Место — среднее по нашим замерам выдачи по запросу «${esc(e.chq)}» (раз в 10–30 мин, время московское${pd.length<ds.length?`, есть ${pd.length} из ${ds.length} дн.`:''}). Чем ниже столбик, тем выше товар в выдаче.</div>`:'')
-    +`<div class="muted tnote">${per} ВБ присылает статистику с задержкой, поэтому час примерный: надёжнее смотреть таблицу.${isT?'':' Что ВБ донёс после полуночи, разложено по часам дня по числу кликов.'} Нажмите на столбик — цифры за час.</div>`}
+    +`<div class="hrw"><h3>По часам</h3><span class="pnqs">${M.map(m=>chBtn(m,ks)).join('')}</span></div>`
+    +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div><div class="bars${ks.length>1?' mix':''}" style="height:150px">${G.ax}${G.b}</div><div class="xl">${G.x}</div>${G.leg}</div>`
+    +(hasD?`<div class="muted tnote">ДРР часа — по расчёту: траты часа делим на заказы часа × средний чек кампании за период (~${rub(ck)}). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный во всю высоту — траты без заказов. Заказов в часе мало, поэтому один заказ сильно двигает ДРР: смотрите части дня в таблице.</div>`:'')
+     +(hasPl?`<div class="muted tnote">Место — среднее по нашим замерам выдачи по запросу «${esc(e.chq)}» (раз в 10–30 мин, время московское${pd.length<ds.length?`, есть ${pd.length} из ${ds.length} дн.`:''}). Чем ниже столбик или точка линии, тем выше товар в выдаче.</div>`:'')
+    +`<div class="muted tnote">${per} ВБ присылает статистику с задержкой, поэтому час примерный: надёжнее смотреть таблицу.${isT?'':' Что ВБ донёс после полуночи, разложено по часам дня по числу кликов.'} Нажмите на столбик — цифры за час. Кнопки можно нажать несколько: первая — столбики, остальные — линии, у каждой своя шкала.</div>`}
 
 /* 05.12 Андрей («Маркетолог К», кадр «По часам»): «ещё бы как-то показывать ДРР по часам и среднее место». Столбики для ДРР и места — общие для ВБ и Озона.
    kind 'd': ДРР, % (Infinity — траты без заказов: столбик во всю высоту красным, подпись «нет»); цвет — по норме (ВБ 9%, Озон 10%), пунктир — норма.
    kind 'p': среднее место (меньше — выше в выдаче), подписи у лучшего и худшего часа. */
-function chAltBars(H,V,kind,id,sel,MH){const F=H.map(h=>V[h]).filter(v=>v!=null&&isFinite(v));
+function chAltBars(H,V,kind,id,sel,MH,pc_){const F=H.map(h=>V[h]).filter(v=>v!=null&&isFinite(v));
   const mx=kind==='d'?Math.max(NORMA*1.6,...F):Math.max(10,...F);let b='',x='';
   const srt=[...H].filter(h=>V[h]!=null&&isFinite(V[h])).sort((a,c)=>V[a]-V[c]),lab=new Set(srt.length?[srt[0],srt[srt.length-1]]:[]);
   H.forEach(h=>{const v=V[h],inf=v!=null&&!isFinite(v),ht=v==null?0:inf?MH:Math.max(2.5,MH*Math.min(v,mx)/mx);
-    const col=v==null?'var(--bar)':kind==='p'?'var(--acc)':inf||v>=NORMA?'var(--bad)':'var(--good)';
+    const col=v==null?'var(--bar)':kind==='p'?(pc_||'var(--acc)'):inf||v>=NORMA?'var(--bad)':'var(--good)';
     const tp=!inf&&lab.has(h)?(kind==='d'?f0(v)+'%':f0(v)):'';   // «нет заказов» не подписываем у каждого столбика — сливалось в «нетнетнет»; бледный цвет + пояснение под графиком
     b+=`<div class="col${h===sel?' sel':''}" data-ch="${id}" data-i="${h}">${tp?`<span class="tp num">${tp}</span>`:''}<i style="height:${ht}%;background:${col}${inf?';opacity:.45':''}"></i></div>`;
     x+=`<span>${h%3===0?h:''}</span>`});
   let ax=axTicks(mx,kind==='p').map(v=>`<div class="yt" style="bottom:${(MH*v/mx).toFixed(2)}%"><span class="num">${axNum(v)}${kind==='d'?'%':''}</span></div>`).join('');
   if(kind==='d')ax+=`<div class="yt" style="bottom:${(MH*NORMA/mx).toFixed(2)}%;border-top:1.5px dashed var(--bad);opacity:.8"><span class="num bad">${NORMA}%</span></div>`;
   return {b,x,ax}}
+
+/* 05.12 несколько показателей на одном графике. M — [{k,l,V(24),f}], ks — нажатые по порядку нажатия: ks[0] — столбики, остальные — линии.
+   Каждая линия — своя шкала от 0 до своего максимума (место — от своего лучшего), размах — в легенде, значения часа — нажатием; подписей на линиях нет — налезали. ДРР: точка выше нормы — красная,
+   траты без заказов — пустой красный кружок вверху, линия там рвётся. Место: меньше — выше в выдаче. */
+const CHCOL={s:'#0a84ff',a:'#ff9f0a',o:'#34c759',d:'#af52de',p:'#ff2d55'};
+const chBtn=(m,ks)=>{const on=ks.includes(m.k);return `<button type="button" class="press${on&&ks.length>1?' chc':''}" data-chz="${m.k}" aria-pressed="${on}" style="--c:${CHCOL[m.k]}">${m.l}</button>`};
+function chMulti(H,M,ks,id,sel,MH){const L=ks.map(k=>M.find(m=>m.k===k)).filter(Boolean),B=L[0],mix=L.length>1;let b='',x='',ax='';
+  if(B.k==='d'||B.k==='p'){const A=chAltBars(H,B.V,B.k,id,sel,MH,mix?CHCOL[B.k]:null);b=A.b;x=A.x;ax=A.ax}
+  else{const V=B.V.map(v=>v>0?v:0),mx=Math.max(B.k==='s'?1:.5,...V),top=[...H].filter(h=>V[h]>0).sort((a,c)=>V[c]-V[a]).slice(0,mix?1:3),c0=mix||B.k!=='s'?CHCOL[B.k]:'var(--acc)';
+    H.forEach(h=>{const v=V[h],ht=v>0?Math.max(2.5,MH*v/mx):0;
+      b+=`<div class="col${h===sel?' sel':''}" data-ch="${id}" data-i="${h}">${top.includes(h)?`<span class="tp num">${B.f(v)}</span>`:''}<i style="height:${ht}%;background:${ht?c0:'var(--bar)'}"></i></div>`;
+      x+=`<span>${h%3===0?h:''}</span>`});
+    ax=axTicks(mx,false).map(v=>`<div class="yt" style="bottom:${(MH*v/mx).toFixed(2)}%"><span class="num">${axNum(v)}</span></div>`).join('')}
+  let svg='',dots='';const leg=[];
+  L.forEach((m,i)=>{const F=m.V.filter(v=>v!=null&&isFinite(v)),mx=F.length?Math.max(...F):0,mn=F.length?Math.min(...F):0;
+    const rng=(!F.length?'нет данных':m.k==='p'?`лучшее ${f0(mn)}, худшее ${f0(mx)}`:m.k==='d'?`до ${f0(mx)}%`:`до ${m.f(mx)}`)+(i&&m.k==='d'&&m.V.some(v=>v===Infinity)?' · ○ траты без заказов':'');
+    leg.push(`<span class="chlg"><i class="${i?'ln':'br'}" style="--c:${i||mix?CHCOL[m.k]:m.k==='d'?'var(--good)':m.k==='s'?'var(--acc)':CHCOL[m.k]}"></i>${m.l}<small>${i?'линия':'столбики'} · ${rng}</small></span>`);
+    if(!i||!(mx>0))return;
+    const lo=m.k==='p'&&mx>mn?Math.max(0,mn-(mx-mn)*.25):0,y=v=>MH*(Math.min(v,mx)-lo)/(mx-lo||1),c=CHCOL[m.k];let d='',pen=false;
+    H.forEach(h=>{const v=m.V[h];if(v==null||!isFinite(v)){pen=false;if(v===Infinity)dots+=`<b class="chp inf" style="left:${((h+.5)/24*100).toFixed(2)}%;bottom:${MH}%"></b>`;return}
+      d+=(pen?'L':'M')+(h+.5)+' '+(100-y(v)).toFixed(2);pen=true;
+      const red=m.k==='d'&&v>=NORMA;dots+=`<b class="chp${h===sel?' sel':''}" style="left:${((h+.5)/24*100).toFixed(2)}%;bottom:${y(v).toFixed(2)}%;--c:${red?'var(--bad)':c}"></b>`});
+    svg+=`<path class="chl0" d="${d}"/><path class="chl" stroke="${c}" d="${d}"/>`;
+  });
+  if(svg)b+=`<svg class="chln" viewBox="0 0 24 100" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>`;
+  return {b:b+dots,x,ax,leg:`<div class="chleg">${leg.join('')}</div>`}}
 
 /* ── 17.11 Андрей («К», скрин главной приложения ВБ): «добавить пока что такое же точно и чтобы обновлялось также».
    Блок «Заказы | Выкупы» вверху «Товаров»: сегодня — сумма и штуки, ниже — на сколько меньше / больше, чем вчера к этому же
@@ -6410,16 +6457,22 @@ function actPrice(nm,target,ak,out){if(!need())return;const t=TOV[nm];if(!t||!t.
        $('#pv').oninput=()=>{dF=null;up()};up();const ha=$('#prall');if(ha)ha.onclick=()=>{S.prAll=!S.prAll;redraw()};document.querySelectorAll('.prtop').forEach(b=>b.onclick=()=>{S.prAll=false;redraw()})}}),true)}
 /* новая кампания товара; названия — как принято в кабинете: «СПС» — за клик, «ПОИСК» — за показы, «АВТО» — единая ставка */
 function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.bal||{},mt=(K.cfg.minTopUp||100000)/100,td=D.today.slice(8,10)+'.'+D.today.slice(5,7)+'.'+D.today.slice(0,4);
-  const TY={sps:['СПС','за клик, только поиск'],poisk:['ПОИСК','за показы, только поиск'],avto:['АВТО','единая ставка: поиск и рекомендации']};
-  const o={typ:'sps',name:'',plus1:true,start:true,src:depFirst(b,mt),touched:false,sum:String(mt),lim:''},mk=()=>TY[o.typ][0]+' '+t.art+' от '+td;o.name=mk();
-  sheet(()=>({t:'Новая кампания',s:esc(t.art),h:`${seg('crt',[['sps','СПС'],['poisk','ПОИСК'],['avto','АВТО']],o.typ,'sm')}<div class="hint">${TY[o.typ][0]} — ${TY[o.typ][1]}.</div>
+  /* 05.12 [ВМ] Андрей «они бывают поиск бывают полки»: у ВБ «за клик» и «за показы» с ручной ставкой бывают в поиске или на полках (рекомендации),
+     а сервис создавал только поиск. Теперь место выбирается; название — как в кабинете у Андрея: «СПС ПОЛКИ …», «ПОЛКИ …» */
+  const TY={sps:['СПС','за клик'],poisk:['ПОИСК','за показы, ручная ставка'],avto:['АВТО','единая ставка: поиск и полки сразу, место не выбирается']},
+    PLC={search:['','только в поиске — по запросам покупателя'],recommendations:['ПОЛКИ','только на полках — в рекомендациях и на карточках других товаров'],both:['ПОЛКИ','в поиске и на полках, у каждого места своя ставка']},
+    pref=()=>o.typ==='avto'?'АВТО':o.typ==='sps'?(o.pl==='search'?'СПС':'СПС ПОЛКИ'):o.pl==='search'?'ПОИСК':o.pl==='both'?'ПОИСК ПОЛКИ':'ПОЛКИ';
+  const o={typ:'sps',pl:'search',name:'',plus1:true,start:true,src:depFirst(b,mt),touched:false,sum:String(mt),lim:''},mk=()=>pref()+' '+t.art+' от '+td;o.name=mk();
+  sheet(()=>({t:'Новая кампания',s:esc(t.art),h:`${seg('crt',[['sps','СПС'],['poisk','ПОИСК'],['avto','АВТО']],o.typ,'sm')}
+     ${o.typ==='avto'?'':`<div class="hint" style="margin-bottom:4px">Где показывать</div>${seg('crpl',[['search','Поиск'],['recommendations','Полки']].concat(o.typ==='poisk'?[['both','Поиск и полки']]:[]),o.pl,'sm')}`}
+     <div class="hint">${TY[o.typ][0]} — ${TY[o.typ][1]}${o.typ==='avto'?'':', '+PLC[o.pl][1]}.${o.typ==='sps'&&o.pl!=='search'?' Место у «за клик» сервис потом не меняет — только новой кампанией.':''}</div>
      <label class="fld"><span>Название</span><input class="inp" id="cn" maxlength="100" value="${esc(o.name)}" style="font-size:16px"></label>
      <div class="opt"><div><b>Ставка: минимум ВБ + 1 ₽</b><span>выключено — останется минимальная</span></div><button class="sw" type="button" role="switch" id="cp1" aria-checked="${o.plus1}"></button></div>
      <label class="fld"><span>Бюджет, ₽ · от ${f0(mt)}</span><input class="inp num" id="cs" inputmode="numeric" value="${esc(o.sum)}"></label>
      ${depHtml(b,o.src)}
      <div class="opt"><div><b>Сразу запустить</b><span>иначе останется «готова к запуску»</span></div><button class="sw" type="button" role="switch" id="cst" aria-checked="${o.start}"></button></div>
      <label class="fld"><span>Свой лимит расхода в день, ₽ · пусто — без лимита</span><input class="inp num" id="cl" inputmode="numeric" placeholder="например 177" value="${esc(o.lim)}"></label>
-     <div class="note w">Создание кампаний здесь ещё не проверено на живом кабинете — сервис сообщит о каждом шаге.</div>
+     ${o.typ!=='avto'&&o.pl!=='search'?'<div class="note w">На полки через сервис ещё не создавали — сервис сообщит о каждом шаге.</div>':''}
      <div id="cerr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Создать кампанию')}`,
      after:()=>{const up=()=>{const v=numv('cs'),l=numv('cl'),have=depHave(b,o.src),okl=!$('#cl').value.trim()||(isFinite(l)&&l>=50&&l<=100000);
         $('#cerr').textContent=!isFinite(v)?'':v<mt?'ВБ принимает бюджет от '+f0(mt)+' ₽.':v>50000?'Больше 50 000 ₽ за раз сервис не кладёт.':v>have?'На '+depName(o.src)+' столько нет.':!okl?'Лимит дня — от 50 ₽.':'';
@@ -6430,14 +6483,15 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
        /* 14.11: ответ пришёл с самой кампанией (patch.rkn) — она уже в списке; лист подтверждения не закрывается сам, в нём кнопка «открыть» —
           лист новой кампании вместо этого листа. Ответ без кампании (прежний сервис) — лист закрывается, как раньше */
        $('#okBtn').onclick=()=>{const my=SHS[SHS.length-1],nk=r=>{const n=r&&r.patch&&r.patch.rkn;return n&&RK[n.id]?n:null};
-         run({k:'create',nm:+nm,typ:o.typ,name:$('#cn').value.trim(),plus1:o.plus1,sum:numv('cs'),src:o.src,start:o.start,lim:$('#cl').value.trim()?numv('cl'):0},
+         run({k:'create',nm:+nm,typ:o.typ,pl:o.typ==='avto'?null:o.pl,name:$('#cn').value.trim(),plus1:o.plus1,sum:numv('cs'),src:o.src,start:o.start,lim:$('#cl').value.trim()?numv('cl'):0},
            (r,away)=>{if(away||nk(r))return;const i=SHS.indexOf(my);if(i<0)return;if(i===SHS.length-1)back();else SHS.splice(i,1)},
            {ok:(r,box)=>{const n=nk(r);if(!n)return;
              box.insertAdjacentHTML('beforeend',`<button class="rkngo press" type="button" id="rkngo"><span><b>Кампания создана в кабинете ВБ</b><small>${esc(RK[n.id].name)} · ${rkSt(RK[n.id]).t}</small></span><em>открыть ›</em></button>`
                +'<div class="acts" style="grid-template-columns:1fr;margin-top:8px"><button class="btn gray press" type="button" data-act="back">Закрыть</button></div>');
              try{$('#rkngo').scrollIntoView({block:'nearest',behavior:shMove()?'smooth':'auto'})}catch(x){}
              $('#rkngo').onclick=()=>{const i=SHS.indexOf(my),u=i>0?SHS[i-1]:null,sc=u&&u.sc;if(i>=0&&i===SHS.length-1)SHS.pop();openRk(+n.id,String(n.nm));if(u&&sc)u.sc=sc}}})}}}),true);   // лист товара под ним вернётся на своё место
-  SEGCB.crt=v=>{o.typ=v;if(!o.touched)o.name=mk();redraw()}}
+  SEGCB.crt=v=>{o.typ=v;if(o.typ==='sps'&&o.pl==='both')o.pl='search';if(!o.touched)o.name=mk();redraw()};
+  SEGCB.crpl=v=>{o.pl=v;if(!o.touched)o.name=mk();redraw()}}
 function actNote(nm,cid){if(!need())return;sheet(()=>({t:'Заметка',s:nm&&TOV[nm]?esc(TOV[nm].art):esc(K.name),h:`<label class="fld"><span>Что сделали и зачем</span><textarea class="inp" id="nt" maxlength="300" placeholder="Например: подняли ставку — упали на 9-е место"></textarea></label>${RUNBOX('Сохранить')}`,
    after:()=>{const up=()=>{$('#okBtn').disabled=!$('#nt').value.trim()};$('#nt').oninput=up;up();setTimeout(()=>{const x=$('#nt');if(x)x.focus()},350);$('#okBtn').onclick=()=>run({k:'note',nm:nm?+nm:null,cid:cid?+cid:null,text:$('#nt').value.trim().slice(0,300)})}}),true)}
 function actMinus(cid,nm,q){if(!need())return;const z=(((KL.kab[S.kab]||{}).k||{})[cid+'|'+nm]||{q:[]}).q.find(x=>x.t===q),isx=!!(z&&z.x),r=RK[cid];
@@ -7708,20 +7762,17 @@ function ozChasBlock(r){const z=(r.oz||{}).ch,T0='Когда работает р
   const tb=`<div class="chq"><div class="h">Время</div><div class="h">Расход</div><div class="h">Заказы</div><div class="h">Заказы ₽</div><div class="h">ДРР</div>${R.map(row).join('')}`
     +`<div class="t f"><b>Всего</b></div><div class="num f">${rub(all.s)}</div><div class="num f">${f0(all.q)}</div><div class="num f">${ksh(all.r)}</div><div class="num f">${all.r>=1?pc(100*all.s/all.r):'—'}</div></div>`;
   const DR=H.map(h=>P.r[h]>=1?100*P.s[h]/P.r[h]:P.s[h]>=.5?Infinity:null);   // 05.12 Андрей «ДРР по часам»: доля рекламы часа
-  const w=S.chz==='o'?'q':S.chz==='d'?'d':'s',V=H.map(h=>P[w==='d'?'s':w][h]),mx=Math.max(w==='s'?1:.5,...V),top=[...H].filter(h=>V[h]>0).sort((a,b)=>V[b]-V[a]).slice(0,3),sel=top.length?top[0]:12;
-  const lb=v=>w==='q'?f0(v):ksh(v),id='ch'+(++CHN),MH=64;let b='',x='';
-  if(w!=='d')H.forEach(h=>{const v=V[h],ht=v>0?Math.max(2.5,MH*v/mx):0;
-    b+=`<div class="col${h===sel?' sel':''}" data-ch="${id}" data-i="${h}">${top.includes(h)?`<span class="tp num">${lb(v)}</span>`:''}<i style="height:${ht}%;background:${ht?'var(--acc)':'var(--bar)'}"></i></div>`;
-    x+=`<span>${h%3===0?h:''}</span>`});
+  /* 05.12 Андрей «во всех МП… несколько нажатых»: общий chMulti (d_chasy.js) — первый нажатый столбиками, остальные линиями */
+  const M=[{k:'s',l:'Расход',V:P.s,f:v=>ksh(v)+' ₽'},{k:'o',l:'Заказы',V:P.q,f:f0},{k:'d',l:'ДРР',V:DR,f:v=>f0(v)+'%'}];
+  let ks=chSel().filter(k=>M.some(m=>m.k===k));if(!ks.length)ks=['s'];
+  const top=[...H].filter(h=>P.s[h]>0).sort((a,b)=>P.s[b]-P.s[a]),sel=top.length?top[0]:12,id='ch'+(++CHN),MH=64;
   CHR[id]=h=>{const s=P.s[h],q=P.q[h],rr=P.r[h];return `<b>${h}:00–${h+1}:00</b> · расход <b>${rub(s)}</b> · заказы ${f0(q)}${rr>=1?' на '+ksh(rr)+' · ДРР '+pc(100*s/rr):''}`};
-  let ax=axTicks(mx,false).map(v=>`<div class="yt" style="bottom:${(MH*v/mx).toFixed(2)}%"><span class="num">${axNum(v)}</span></div>`).join('');
-  if(w==='d'){const A=chAltBars(H,DR,'d',id,sel,MH);b=A.b;x=A.x;ax=A.ax}
-  const zb=(v,l)=>`<button type="button" class="press" data-chz="${v}" aria-pressed="${(w==='q'?'o':w)===v}">${l}</button>`;
+  const G=chMulti(H,M,ks,id,sel,MH);
   return hd+`<div class="chv">${vy}</div>`+tb
-    +`<div class="hrw"><h3>По часам</h3><span class="pnqs">${zb('s','Расход')}${zb('o','Заказы')}${zb('d','ДРР')}</span></div>`
-    +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div><div class="bars" style="height:150px">${ax}${b}</div><div class="xl">${x}</div></div>`
-    +(w==='d'?`<div class="muted tnote">ДРР часа — расход часа делим на все заказы товара в этот час (₽). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный во всю высоту — расход без заказов. Место по часам у Озона не показываем: замеры места идут раз в 4–20 ч, на часы их не хватает.</div>`:'')
-    +`<div class="muted tnote">${per} Расход за час — из наших замеров раз в час (итог дня сходится с кабинетом). Заказы — все заказы ${z.n>1?'товаров':'товара'} кампании, с рекламы и без: Озон по часам заказы с рекламы не отдаёт. Нажмите на столбик — цифры за час.</div>`}
+    +`<div class="hrw"><h3>По часам</h3><span class="pnqs">${M.map(m=>chBtn(m,ks)).join('')}</span></div>`
+    +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div><div class="bars${ks.length>1?' mix':''}" style="height:150px">${G.ax}${G.b}</div><div class="xl">${G.x}</div>${G.leg}</div>`
+    +(ks.includes('d')?`<div class="muted tnote">ДРР часа — расход часа делим на все заказы товара в этот час (₽). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный во всю высоту — расход без заказов. Место по часам у Озона не показываем: замеры места идут раз в 4–20 ч, на часы их не хватает.</div>`:'')
+    +`<div class="muted tnote">${per} Расход за час — из наших замеров раз в час (итог дня сходится с кабинетом). Заказы — все заказы ${z.n>1?'товаров':'товара'} кампании, с рекламы и без: Озон по часам заказы с рекламы не отдаёт. Нажмите на столбик — цифры за час. Кнопки можно нажать несколько: первая — столбики, остальные — линии, у каждой своя шкала.</div>`}
 
 /* ───────── 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (как у ALIP AI, но по нашим нормам) ─────────
    Андрей 28.11 в «Маркетолог К»: «взять всё в свои руки… + те сервисы, которые анализировали (Алипай и прочие), добавить функционал».
