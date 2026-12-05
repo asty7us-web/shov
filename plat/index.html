@@ -738,7 +738,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='ea9529ccfa';
+const VER='7eb11f96b5';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -759,7 +759,7 @@ function vObz(){
   const por=D.porog_kop||0,gaps=fut.filter(p=>p[base]!=null&&p[base]<0).length,low=fut.filter(p=>p[base]!=null&&p[base]<por).length;
   const w7=EV.filter(x=>x.d>=T&&x.d<=add(T,6)&&live(x)&&!x.paid);
   const a30=EV.filter(x=>x.d>=T&&x.d<=add(T,30)&&live(x)&&!x.paid),m30=a30.filter(x=>x.kind==='out');
-  const in30=sum(a30,x=>x.kind==='in'),out30=sum(m30),wb30=sum(a30,x=>x.kind==='in'&&x.mp==='wb'),oz30=sum(a30,x=>x.kind==='in'&&x.mp==='oz');
+  const in30=sum(a30,x=>x.kind==='in'),out30=sum(m30),wb30=sum(a30,x=>x.kind==='in'&&(x.mp==='wb'||x.mp==='wbm')),oz30=sum(a30,x=>x.kind==='in'&&x.mp==='oz'),ym30=sum(a30,x=>x.kind==='in'&&x.mp==='ym');
   const isZ=x=>x.cat==='zakup'||x.cat==='dolg',nKr=m30.filter(x=>x.cat==='kredit').length,nZk=m30.filter(isZ).length;
   const kr30=sum(m30,x=>x.cat==='kredit'),zk30=sum(m30,isZ),nl30=sum(m30,x=>x.cat==='nalog');
   const nlN=EV.find(x=>x.d>=T&&x.cat==='nalog'&&live(x)&&!x.paid);
@@ -775,7 +775,7 @@ function vObz(){
     '<div class="pill"><b class="num">+'+rub(in30)+'</b><span>придёт за 30 дней</span></div>'+
     '<div class="pill"><b class="num">−'+rub(out30)+'</b><span>уйдёт за 30 дней</span></div></div></div>';
   h+='<h3>Ближайшие 30 дней</h3><div class="tiles" style="margin-top:0">'+
-    tile('С площадок',rub(wb30+oz30),(wb30||oz30)?'ВБ '+rubk(wb30)+' · Озон '+rubk(oz30):'прогноза нет','kal','var(--c-prihod)')+
+    tile('С площадок',rub(wb30+oz30+ym30),(wb30||oz30||ym30)?'ВБ '+rubk(wb30)+' · Озон '+rubk(oz30)+' · Маркет '+rubk(ym30):'прогноза нет','kal','var(--c-prihod)')+
     tile('Кредиты и карты',rub(kr30),nKr+' '+pl(nKr,'платёж','платежа','платежей'),'pl:kredit','var(--c-kredit)')+
     tile('Закупки и долги',rub(zk30),nZk+' '+pl(nZk,'платёж','платежа','платежей'),'pl:zakup','var(--c-zakup)')+
     tile('Налоги и взносы',nl30?rub(nl30):'—',nlN?'ближайший '+dl(nlN.d)+' · '+rubk(nlN.kop):'нет в плане','pl:nalog','var(--c-nalog)')+'</div>';
@@ -810,7 +810,7 @@ function vObz(){
     '<p class="note">По «Учёту» на '+esc((U.at||'').slice(0,16))+'. В календаре их нет, пока не стоит дата оплаты.</p></div>'}
   h+='</div></div>';
   h+='<p class="note">Как считается: остаток своих счетов в «Учёте» сейчас, плюс приходы, минус все неоплаченные платежи с сегодняшнего дня. '+esc(D.pkn_c||'Основной календарь')+' прочитан до '+(D.pk_po?dl(D.pk_po):'—')+'. '+
-    (D.prog&&D.prog.vkl?'Приходы ВБ и Озона с завтрашнего дня — прогноз по дням недели, '+esc(D.prog.ist||'')+'.':'Приходы с площадок примерные.')+'</p>';
+    (D.prog&&D.prog.vkl?'Приходы ВБ, Озона и Маркета с завтрашнего дня — прогноз по дням недели, '+esc(D.prog.ist||'')+'.':'Приходы с площадок примерные.')+'</p>';
   return h}
 const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};
 const tile=(k,v,s,go,c)=>'<button class="tile" type="button" data-go="'+go+'"><div class="k"><span class="dot" style="background:'+c+'"></span>'+k+'</div><div class="v num">'+v+'</div><div class="s">'+s+'</div></button>';
