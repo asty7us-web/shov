@@ -5097,7 +5097,7 @@ function chasBlock(r,nm){const e=(r.nm||{})[nm]||{},z=e.ch,T='Когда раб�
   return head+`<div class="chv">${vy}</div>`+tb
     +`<div class="hrw"><h3>По часам</h3><span class="pnqs">${zb('s','Траты')}${hasK?zb('a','Корзины')+zb('o','Заказы'):''}${ck?zb('d','ДРР'):''}${hasP?zb('p','Место'):''}</span></div>`
     +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div><div class="bars" style="height:150px">${ax}${b}</div><div class="xl">${x}</div></div>`
-    +(w==='d'?`<div class="muted tnote">ДРР часа — по расчёту: траты часа делим на заказы часа × средний чек кампании за период (~${rub(ck)}). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный «нет» — траты без заказов. Заказов в часе мало, поэтому один заказ сильно двигает ДРР: смотрите части дня в таблице.</div>`
+    +(w==='d'?`<div class="muted tnote">ДРР часа — по расчёту: траты часа делим на заказы часа × средний чек кампании за период (~${rub(ck)}). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный во всю высоту — траты без заказов. Заказов в часе мало, поэтому один заказ сильно двигает ДРР: смотрите части дня в таблице.</div>`
      :w==='p'?`<div class="muted tnote">Место — среднее по нашим замерам выдачи по запросу «${esc(e.chq)}» (раз в 10–30 мин, время московское${pd.length<ds.length?`, есть ${pd.length} из ${ds.length} дн.`:''}). Чем ниже столбик, тем выше товар в выдаче.</div>`:'')
     +`<div class="muted tnote">${per} ВБ присылает статистику с задержкой, поэтому час примерный: надёжнее смотреть таблицу.${isT?'':' Что ВБ донёс после полуночи, разложено по часам дня по числу кликов.'} Нажмите на столбик — цифры за час.</div>`}
 
@@ -5109,7 +5109,7 @@ function chAltBars(H,V,kind,id,sel,MH){const F=H.map(h=>V[h]).filter(v=>v!=null&
   const srt=[...H].filter(h=>V[h]!=null&&isFinite(V[h])).sort((a,c)=>V[a]-V[c]),lab=new Set(srt.length?[srt[0],srt[srt.length-1]]:[]);
   H.forEach(h=>{const v=V[h],inf=v!=null&&!isFinite(v),ht=v==null?0:inf?MH:Math.max(2.5,MH*Math.min(v,mx)/mx);
     const col=v==null?'var(--bar)':kind==='p'?'var(--acc)':inf||v>=NORMA?'var(--bad)':'var(--good)';
-    const tp=inf?'нет':lab.has(h)?(kind==='d'?f0(v)+'%':f0(v)):'';
+    const tp=!inf&&lab.has(h)?(kind==='d'?f0(v)+'%':f0(v)):'';   // «нет заказов» не подписываем у каждого столбика — сливалось в «нетнетнет»; бледный цвет + пояснение под графиком
     b+=`<div class="col${h===sel?' sel':''}" data-ch="${id}" data-i="${h}">${tp?`<span class="tp num">${tp}</span>`:''}<i style="height:${ht}%;background:${col}${inf?';opacity:.45':''}"></i></div>`;
     x+=`<span>${h%3===0?h:''}</span>`});
   let ax=axTicks(mx,kind==='p').map(v=>`<div class="yt" style="bottom:${(MH*v/mx).toFixed(2)}%"><span class="num">${axNum(v)}${kind==='d'?'%':''}</span></div>`).join('');
@@ -7720,7 +7720,7 @@ function ozChasBlock(r){const z=(r.oz||{}).ch,T0='Когда работает р
   return hd+`<div class="chv">${vy}</div>`+tb
     +`<div class="hrw"><h3>По часам</h3><span class="pnqs">${zb('s','Расход')}${zb('o','Заказы')}${zb('d','ДРР')}</span></div>`
     +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div><div class="bars" style="height:150px">${ax}${b}</div><div class="xl">${x}</div></div>`
-    +(w==='d'?`<div class="muted tnote">ДРР часа — расход часа делим на все заказы товара в этот час (₽). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный «нет» — расход без заказов. Место по часам у Озона не показываем: замеры места идут раз в 4–20 ч, на часы их не хватает.</div>`:'')
+    +(w==='d'?`<div class="muted tnote">ДРР часа — расход часа делим на все заказы товара в этот час (₽). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный во всю высоту — расход без заказов. Место по часам у Озона не показываем: замеры места идут раз в 4–20 ч, на часы их не хватает.</div>`:'')
     +`<div class="muted tnote">${per} Расход за час — из наших замеров раз в час (итог дня сходится с кабинетом). Заказы — все заказы ${z.n>1?'товаров':'товара'} кампании, с рекламы и без: Озон по часам заказы с рекламы не отдаёт. Нажмите на столбик — цифры за час.</div>`}
 
 /* ───────── 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (как у ALIP AI, но по нашим нормам) ─────────
