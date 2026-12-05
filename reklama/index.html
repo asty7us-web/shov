@@ -2463,6 +2463,14 @@ body.ptrout #view{opacity:.35;transition:opacity .16s ease}
 .shh .rkphw .rkot .zv{display:block;width:fit-content;margin:0 auto 2px}
 @media (max-width:379px){.shh .rkphw{width:86px}.shh>.bk{margin-top:14px}}
 
+/* 05.12 Андрей «отцентруй норм картинку чуть больше»: фото в шапке листа кампании и листа товара — по центру столбца под ним (раньше .shh .shph.rkph{align-self:flex-start} прижимало к левому краю) и крупнее: 54×72 → 66×88 */
+.shh .rkphw>.shph,.shh .rkphw>.shph.rkph{align-self:center;width:66px;height:88px;margin-top:2px}
+@media (max-width:379px){.shh .rkphw>.shph,.shh .rkphw>.shph.rkph{width:58px;height:77px}}
+/* 05.12 «среднее место по топ 5 запросам» — под ценой (d_novoe.js rkMesto) */
+.shh .rkphw .rkmp{display:block;font-size:12px;line-height:1.15;color:var(--ink2);text-align:center;white-space:nowrap}
+.shh .rkphw .rkmp b{font-weight:750;font-size:13.5px;color:var(--ink)}
+.shh .rkphw .rkmp small{display:block;font-size:11px;color:var(--ink3);margin-top:1px}
+
 </style>
 </head>
 <body>
@@ -2508,7 +2516,8 @@ window.svcBuh=on=>{try{on?localStorage.setItem('svc.buh','1'):localStorage.remov
   m.querySelectorAll('a.svc-it').forEach(a=>{a.hidden=!!on&&!BUH.test(new URL(a.href,location.href).pathname)})};
 try{if(localStorage.getItem('svc.buh')==='1')svcBuh(true)}catch(e){}
 /* 04.12 Андрей «Лимиты только я вижу»: пункт «Лимиты» виден только там, где их уже открыли своим паролем (lim.dk) */
-try{if(!localStorage.getItem('lim.dk'))m.querySelectorAll('a.svc-it[href="/shov/limity/"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})}catch(e){}
+/* 05.12 Андрей «Виден только мне» про «Карточки»: так же — пункт только там, где «Карточки» открыли личным паролем (kart.a) */
+try{[['/shov/limity/','lim.dk'],['/shov/kartochki/','kart.a']].forEach(([u,k])=>{if(!localStorage.getItem(k))m.querySelectorAll('a.svc-it[href="'+u+'"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})})}catch(e){}
 const prerender=()=>{   // пока выбирают — соседние сервисы уже открываются в фоне (Chrome), переход мгновенный
   if(pre)return;pre=true;
   try{if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules')))return;
@@ -4031,6 +4040,14 @@ const MXLG='<div class="lg"><span><i style="background:var(--good)"></i>мест
 
 /* фразы кампании — одна таблица: выбор нескольких, исключить / вернуть, сортировка по любому столбцу, место «сейчас» по нажатию */
 const FR={key:'',sel:new Set(),all:false,f:'act',sort:'s',dir:-1,sort2:null,dir2:-1,tm:null,busy:new Set(),jam:false,note:'',mh:0,op:new Set(),opA:new Set(),selQ:new Set()};   // 02.12 selQ — выбранные запросы внутри кластера и «остальные запросы товара» (только для «Текст» и «Скопировать»)   // op — раскрытые кластеры (состав), opA — раскрытые целиком
+/* 05.12 Андрей (кадр СПС Теплолента 50мм, обвёл место под ценой): «во все поисковые спс и поиск среднее место по топ 5 запросам» — под фото и ценой
+   в шапке листа кампании ВБ с показом в поиске: среднее «место сейчас» (как столбец сегодняшнего дня в «Фразах и местах», curCell) по 5 самым частым
+   неисключённым фразам кампании, у которых есть замер. Глубже замера («300+») берём саму глубину и ставим «+» — среднее тогда «не лучше чем» */
+function rkMesto(id,nm){if(isOz()||isYm())return '';if(!KL)return '<span class="rkmp" id="rkmp"><small>место…</small></span>';
+  const L=(frAll(id,nm)||[]).filter(e=>!e.xall&&e.cur).sort((a,b)=>(b.f||0)-(a.f||0)).slice(0,5);if(!L.length)return '';
+  let sm=0,dp=0;const pv=c=>c.deep?(+c.g||c.v||2000):c.v;for(const e of L){sm+=pv(e.cur);if(e.cur.deep)dp=1}
+  const av=Math.round(sm/L.length),tt='Среднее место сейчас по '+L.length+' самым частым фразам: '+L.map(e=>e.t+' — '+cellTx(e.cur)).join('; ');
+  return `<span class="rkmp num" id="rkmp" title="${esc(tt)}">ср. место <b>${plTx(av)}${dp?'+':''}</b><small>топ-${L.length} запрос${L.length===1?'':L.length<5?'а':'ов'}</small></span>`}
 function frAll(id,nm){const t=TOV[nm];if(!t||!KL||!((KL.kab[S.kab]||{}).k||{})[id+'|'+nm])return null;
   const sv={sort:S.kw.sort,dir:S.kw.dir};S.kw.sort='s';S.kw.dir=-1;const L=kwData(t,+id);Object.assign(S.kw,sv);return L}
 function frSort(L){const KS={t:e=>e.t.toLowerCase(),b:e=>e.b||null,f:e=>e.f||null,s:e=>e.a.s,o:e=>e.a.o,cpo:e=>e.cpo,p:e=>e.pn,v:e=>e.a.v||null,c:e=>e.a.c,ctr:e=>e.a.v?e.a.c/e.a.v:null,cpc:e=>e.a.c?e.a.s/e.a.c:null,a:e=>e.a.a},key=KS[FR.sort]||(e=>e.a.s),key2=FR.sort2&&FR.sort2!==FR.sort?KS[FR.sort2]:null;
@@ -4798,14 +4815,14 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
      Фразы — последним блоком листа: при «Активные / Исключённые / Все» высота меняется только в самом низу (FR.mh держит её, см. frSwitch) */
   /* 24.11 Андрей (кадр 05:40, обвёл под ценой): «у покупателя цена тут» — под нашей ценой цена у покупателя (buyer(), как в шапке листа товара) */
   /* 22.11 Андрей (кадр листа кампании, обвёл место под фото): «наша цена крупно» — под фото товара наша цена (t.pr.f, как «наша цена» в листе товара) */
-  const ph=t?`<span class="rkphw"><button class="shph rkph press" type="button" data-nm2="${nm}" title="Открыть товар ${esc(t.art)}" aria-label="Открыть товар ${esc(t.art)}"><span class="ph"${foto(t)}></span></button>${t.pr&&t.pr.f?(isOz()?ozPrice(t):isYm()?ymPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:''})()}${otzHead(t)}</span>`
+  const ph=t?`<span class="rkphw"><button class="shph rkph press" type="button" data-nm2="${nm}" title="Открыть товар ${esc(t.art)}" aria-label="Открыть товар ${esc(t.art)}"><span class="ph"${foto(t)}></span></button>${t.pr&&t.pr.f?(isOz()?ozPrice(t):isYm()?ymPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:''}${srch?rkMesto(id,nm):''})()}${otzHead(t)}</span>`
     :`<span class="shph"><span class="ph"${foto({nm})}></span></span>`;
   /* 15.11 Андрей «несуразно получилось, картинка уменьшилась, писанины больше, сделай читабельно чётко»: одна короткая серая строка + плашки одной строкой (мелкие), фото крупнее */
   /* 15.11 Андрей «писанина лишняя» (обвёл «2 из 2 · листайте вбок · № … · с … · запуск …»): в шапке кампании только плашки */
   const rkHead=`<span class="rkchips">${t?((t.oh||t.fkl||t.ed)?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)):''}${t?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул">⧉ ${esc(t.art)}</button>`:''}${isOz()||isYm()?'':`<button type="button" class="pill rkcp press${UPR?'':' nolk'}" id="rkrefb" data-act="rkref" data-rk="${id}|${nm}"${RKREF===r.id?' disabled':''} title="Перечитать кампанию из ВБ">${RKREF===r.id?'<span class="sp"></span>Перечитываю…':'⟳ '+(r.ref?esc(r.ref):'Обновить')}</button>`}${isYm()?(t&&t.ym&&t.ym.sku?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${t.ym.sku}" title="Скопировать SKU Маркета">⧉ ${t.ym.sku}</button>`:''):`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>`}${isYm()?ymRkLnk(r):isOz()?`<a class="pill rklk press" href="https://seller.ozon.ru/app/advertisement/product/${r.oz&&r.oz.k==='sel'?'cpo/selected':r.oz&&r.oz.k==='all'?'cpo/all':'cpc/'+id}" target="_blank" rel="noopener" title="Кампания в кабинете Озона">${OZL}РК ↗</a>`:`<a class="pill rklk press" href="https://cmp.wildberries.ru/campaigns/edit/${id}" target="_blank" rel="noopener"><b class="rkw" aria-hidden="true"></b>РК ↗</a>`}${t?tovLnk(nm)+konkLnk(nm):''}</span>`;
   /* 24.11 Андрей (кадр, стрелки от «✎» и «⧉ Название» к концу названия): «перенеси сразу после названия рк карандашик и копия, только значки, слова не надо, сократим бороду» */
   return {ph,t:esc(r.name)+`<span class="tti">${isOz()||isYm()?'':`<button type="button" class="tti1 press${UPR?'':' nolk'}" data-act="rename" data-rk="${id}|${nm}" title="Переименовать кампанию" aria-label="Переименовать кампанию"></button>`}<button type="button" class="tti1 press" data-act="rkcopy" data-rk="${id}|${nm}" title="Скопировать название кампании" aria-label="Скопировать название кампании"></button></span>`,s:rkHead+(r.nov?'<span class="pill a nov rknov rknovp">новая · цифры через ~30 мин</span>':''),h,
-    after:()=>{if(!isOz()&&!KL&&(srch||zon))loadKl().then(()=>{const x=$('#rkkw');if(x)x.innerHTML=frBlock(id,nm);const z=$('#rkzon');if(z)z.innerHTML=zonBlock(id,nm)}).catch(()=>{})}}}
+    after:()=>{if(!isOz()&&!KL&&(srch||zon))loadKl().then(()=>{const x=$('#rkkw');if(x)x.innerHTML=frBlock(id,nm);const z=$('#rkzon');if(z)z.innerHTML=zonBlock(id,nm);const mp=$('#rkmp');if(mp)mp.outerHTML=rkMesto(id,nm)}).catch(()=>{})}}}
 
 /* ── фраза: места по дням и все замеры, ставка фразы, минус ── */
 function openKw(nm,cid,q){sheet(()=>{const t=TOV[nm],e=kwData(t,cid).find(x=>x.t===q);
