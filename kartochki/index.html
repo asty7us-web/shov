@@ -270,6 +270,7 @@ details summary::-webkit-details-marker{display:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:210;max-width:620px;margin:0 auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);
   transform:translateY(105%);visibility:hidden;transition:transform .42s var(--out),visibility 0s linear .42s;box-shadow:var(--sh2);max-height:88vh;overflow:auto}
 .sheet.on{transform:none;visibility:visible;transition:transform .42s var(--out)}
+.card.sh.fxon{position:relative;z-index:205;box-shadow:0 0 0 2px var(--acc),var(--sh2);transition:box-shadow .3s}
 .sheet .gr{width:38px;height:5px;border-radius:3px;background:var(--fill);margin:0 auto 10px}
 .sheet h4{font:750 19px/1.25 var(--fd);margin:4px 0 6px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:300;transform:translate(-50%,20px);opacity:0;max-width:calc(100vw - 30px);
@@ -289,7 +290,7 @@ details summary::-webkit-details-marker{display:none}
 <main id="app"><div class="lock" id="lock"><div class="card">
   <div style="font:700 19px var(--fd)">Карточки</div>
   <p class="muted" id="lockMsg">Открываю…</p>
-  <form id="lockF" hidden><input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Пароль сервисов"><button class="btn w" type="submit">Открыть</button></form>
+  <form id="lockF" hidden><input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Твой пароль (как у «Лимитов»)"><button class="btn w" type="submit">Открыть</button></form>
 </div></div></main>
 <button class="fab" id="fab" type="button" hidden aria-label="Новый проект">+</button>
 <div class="shw" id="shw"></div><div class="sheet" id="sheet" role="dialog"><div class="gr"></div><div id="shc"></div></div>
@@ -305,7 +306,8 @@ window.svcBuh=on=>{try{on?localStorage.setItem('svc.buh','1'):localStorage.remov
   m.querySelectorAll('a.svc-it').forEach(a=>{a.hidden=!!on&&!BUH.test(new URL(a.href,location.href).pathname)})};
 try{if(localStorage.getItem('svc.buh')==='1')svcBuh(true)}catch(e){}
 /* 04.12 Андрей «Лимиты только я вижу»: пункт «Лимиты» виден только там, где их уже открыли своим паролем (lim.dk) */
-try{if(!localStorage.getItem('lim.dk'))m.querySelectorAll('a.svc-it[href="/shov/limity/"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})}catch(e){}
+/* 05.12 Андрей «Виден только мне» про «Карточки»: так же — пункт только там, где «Карточки» открыли личным паролем (kart.a) */
+try{[['/shov/limity/','lim.dk'],['/shov/kartochki/','kart.a']].forEach(([u,k])=>{if(!localStorage.getItem(k))m.querySelectorAll('a.svc-it[href="'+u+'"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})})}catch(e){}
 const prerender=()=>{   // пока выбирают — соседние сервисы уже открываются в фоне (Chrome), переход мгновенный
   if(pre)return;pre=true;
   try{if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules')))return;
@@ -460,7 +462,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='4a7e136004';
+const VER='5eedb3fe4b';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('kc.'),SH=LS('shov.');
@@ -475,28 +477,27 @@ const ST={zhdet:'в очереди',idet:'в работе',vas:'ждёт вас'
 const S={v:PS.get('v','list'),pid:PS.get('pid',null),f:PS.get('f','vse')};
 let PEND=PS.get('pend',[]);const savePend=()=>{PEND=PEND.filter(c=>Date.now()-c.ts<15*60*1000);PS.set('pend',PEND)};
 
-/* ───────── ключ: общий пароль сервисов (как «Календарь») ───────── */
+/* ───────── ключ: личный пароль Андрея, как у «Лимитов» (05.12 «Виден только мне»); общий пароль сервисов не подходит ───────── */
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64u8(salt),iterations:iter},base,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function unwrap(key,slot){try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(slot.iv)},key,b64u8(slot.wk)))}catch(e){return null}}
 async function openKey(enc,pass){
-  const own=enc.keys.find(s=>s.r==='own');
+  const own=enc.keys.find(s=>s.r==='a');if(!own)throw new Error('NEED_PASS');
   if(!pass){
     const c=PS.get('dk',null);if(c&&c.id===enc.kid)return b64u8(c.k);
-    const kc=SH.get('kc',null);
-    if(own&&kc&&kc.salt===own.salt){const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(kc.k),'AES-GCM',false,['decrypt']),own);if(dk)return dk}
-    let p=SH.get('pass','');if(!p){try{p=JSON.parse(localStorage.getItem('unitka.pass')||'""')}catch(e){p=''}}
-    if(!p)throw new Error('NEED_PASS');pass=p}
+    const kc=PS.get('kc',null);
+    if(kc&&kc.salt===own.salt){const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(kc.k),'AES-GCM',false,['decrypt']),own);if(dk)return dk}
+    throw new Error('NEED_PASS')}
   const key=await pbk(pass,own.salt,enc.iter),dk=await unwrap(key,own);
   if(!dk)throw new Error('BAD_PASS');
-  SH.set('pass',pass);try{SH.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}
+  try{PS.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}
   return dk}
 async function gunzip(u8){const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
 async function fetchEnc(){const r=await fetch('data.enc.json',{cache:'no-cache'});if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');return r.json()}
 async function decFile(enc,dk){let plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)));
   if(enc.z)plain=await gunzip(plain);return JSON.parse(new TextDecoder().decode(plain))}
 async function load(pass){ENC=await fetchEnc();const dk=await openKey(ENC,pass);let d;try{d=await decFile(ENC,dk)}catch(e){PS.del('dk');throw new Error('BAD_PASS')}
-  PS.set('dk',{id:ENC.kid,k:u8b64(dk)});DKC=dk;return d}
+  PS.set('dk',{id:ENC.kid,k:u8b64(dk)});try{localStorage.setItem('kart.a','1')}catch(e){}DKC=dk;return d}
 
 /* ───────── команды на компьютер (зашифровано, три сервера связи — как «Календарь») ───────── */
 const NH=['https://ntfy.sh','https://ntfy.envs.net','https://ntfy.adminforge.de'];
@@ -521,7 +522,17 @@ function upd(){$('#upd').textContent=D?'обновлено '+(D.at||'').slice(8,
 /* ───────── лист снизу ───────── */
 const shw=$('#shw'),sheet=$('#sheet');
 function openSheet(h,after){$('#shc').innerHTML=h;shw.classList.add('on');sheet.classList.add('on');after&&after()}
-function closeSheet(){shw.classList.remove('on');sheet.classList.remove('on')}
+function closeSheet(){shw.classList.remove('on');sheet.classList.remove('on');if(S.fx){S.fx=null;document.querySelectorAll('.card.sh.fxon').forEach(x=>x.classList.remove('fxon'));document.body.style.paddingBottom=''}}
+/* шаг, который правят, плавно встаёт над окном правки и подсвечен */
+function fxTop(){const h=document.querySelector('.svc-hdr');return (h?h.getBoundingClientRect().bottom:0)+10}
+function fxShow(key){S.fx=key;const el=$('#sh-'+key);if(!el)return;el.classList.add('fxon');
+  document.body.style.paddingBottom=(sheet.offsetHeight+40)+'px';
+  const y=el.getBoundingClientRect().top+scrollY-fxTop();scrollTo({top:Math.max(0,y),behavior:'smooth'})}
+function fxKeep(){if(!S.fx||!sheet.classList.contains('on'))return;const el=$('#sh-'+S.fx);if(!el)return;el.classList.add('fxon');
+  document.body.style.paddingBottom=(sheet.offsetHeight+40)+'px';
+  const d=el.getBoundingClientRect().top-fxTop();if(Math.abs(d)>6)scrollTo({top:Math.max(0,scrollY+d),behavior:'smooth'})}
+let fxT0;const fxLater=()=>{clearTimeout(fxT0);fxT0=setTimeout(fxKeep,120)};
+window.visualViewport&&visualViewport.addEventListener('resize',fxLater);addEventListener('resize',fxLater);
 shw.onclick=closeSheet;
 
 /* ───────── экраны ───────── */
@@ -579,7 +590,7 @@ function rPr(p){
 
 function rShag(p,s){
   const pd=pendFor(p.id,s.key);
-  let h=`<div class="card sh ${s.st}" id="sh-${s.key}"><div class="hd"><div style="flex:1"><div class="nm">${esc(s.nazv)}</div><div class="op">${esc(s.opis)} · делает: ${esc(s.kto_plan)}</div></div>${stPill(s.st,pd)}</div>`;
+  let h=`<div class="card sh ${s.st}${S.fx===s.key?' fxon':''}" id="sh-${s.key}"><div class="hd"><div style="flex:1"><div class="nm">${esc(s.nazv)}</div><div class="op">${esc(s.opis)} · делает: ${esc(s.kto_plan)}</div></div>${stPill(s.st,pd)}</div>`;
   if(s.st==='idet')h+=`<div class="meta">Идёт${s.idet_min!=null?' '+s.idet_min+' мин':''}, начал ${esc(s.nachalo||'')}.</div>`;
   if(s.st==='zhdet'){const nd=s.deps.filter(d=>p.shagi.find(x=>x.key===d).st!=='gotovo').map(d=>p.shagi.find(x=>x.key===d).nazv);
     h+=`<div class="meta">${nd.length?'Ждёт: '+esc(nd.join(', ')):'Начнётся в течение минуты.'}${s.bylo?'<br>Было: '+esc(s.bylo.join('; ')):''}</div>`}
@@ -643,10 +654,10 @@ document.addEventListener('click',e=>{
   const ok=e.target.closest('[data-ok]');if(ok){send({op:'soglasen',pid:p.id,key:ok.dataset.ok},'Согласен — дальше пойдёт сам');return}
   const rd=e.target.closest('[data-redo]');if(rd){const s=p.shagi.find(x=>x.key===rd.dataset.redo);
     openSheet(`<h4>Переделать «${esc(s.nazv)}»?</h4><p class="muted">Шаг и всё, что от него зависит, сделаются заново.</p><div class="btns"><button class="btn" type="button" id="yRedo">Переделать</button><button class="btn g" type="button" id="nRedo">Отмена</button></div>`,
-      ()=>{$('#yRedo').onclick=()=>{closeSheet();send({op:'peredelat',pid:p.id,key:s.key},'Переделываю — шаг встал в очередь')};$('#nRedo').onclick=closeSheet});return}
+      ()=>{fxShow(s.key);$('#yRedo').onclick=()=>{closeSheet();send({op:'peredelat',pid:p.id,key:s.key},'Переделываю — шаг встал в очередь')};$('#nRedo').onclick=closeSheet});return}
   const fx=e.target.closest('[data-fix]');if(fx){const s=p.shagi.find(x=>x.key===fx.dataset.fix);
     openSheet(`<h4>Поправить «${esc(s.nazv)}»</h4><p class="muted small">Напишите, что не так или что учесть. Шаг сделается заново с вашей поправкой, следующие — тоже.</p><textarea class="ta" id="fxT" placeholder="Например: главный смысл — не продувает зимой"></textarea><button class="btn w" type="button" id="fxS" disabled>Отправить</button>`,
-      ()=>{const ta=$('#fxT');ta.focus();ta.oninput=()=>{$('#fxS').disabled=!ta.value.trim()};$('#fxS').onclick=()=>{closeSheet();send({op:'popravit',pid:p.id,key:s.key,tekst:ta.value.trim()},'Поправка ушла — шаг переделается')}});return}
+      ()=>{fxShow(s.key);const ta=$('#fxT');ta.focus({preventScroll:true});fxLater();ta.oninput=()=>{$('#fxS').disabled=!ta.value.trim()};$('#fxS').onclick=()=>{closeSheet();send({op:'popravit',pid:p.id,key:s.key,tekst:ta.value.trim()},'Поправка ушла — шаг переделается')}});return}
   const gl=e.target.closest('[data-glav]');if(gl){send({op:'glavnyy',pid:p.id,q:gl.dataset.glav,key:'zaprosy'},'Главный запрос: «'+gl.dataset.glav+'»');return}
   const rz=e.target.closest('[data-rez]');if(rz&&rz.dataset.rez!==p.rezhim){send({op:'rezhim',pid:p.id,rezhim:rz.dataset.rez},'Режим поменяю за ~1 мин');return}
   const ar=e.target.closest('[data-arh]');if(ar){send({op:'arhiv',pid:p.id,da:ar.dataset.arh==='1'},ar.dataset.arh==='1'?'Убираю в архив':'Возвращаю');return}
@@ -669,7 +680,7 @@ window.svcRefresh=async()=>{try{ENC=await fetchEnc();D=await decFile(ENC,DKC);pr
 async function start(pass){
   try{D=await load(pass);prune();upd();render();resend();poll()}
   catch(e){const m=$('#lockMsg');if(!m)return;
-    if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){$('#lockF').hidden=false;m.textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите пароль сервисов';$('#pw').focus()}
+    if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){$('#lockF').hidden=false;m.textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите свой пароль — как у «Лимитов»';$('#pw').focus()}
     else m.textContent=e.message}}
 $('#lockF').addEventListener('submit',e=>{e.preventDefault();const p=$('#pw').value.trim();if(p)start(p)});
 setInterval(()=>{if(!document.hidden&&D)window.svcRefresh()},60*1000);
