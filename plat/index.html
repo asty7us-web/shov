@@ -753,7 +753,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='0f499fccb0';
+const VER='6b6d39f4f8';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -790,7 +790,7 @@ addEventListener('resize',()=>{varTop();varPill(null)});
 
 /* где лежат утренние деньги (Андрей 06.12): р/с — платить счетами и переводом, карты, наличные; кредитки — свободный лимит по экранам */
 function razbS(){const z=D&&D.uchet&&D.uchet.razb;if(!z)return '';const t=k=>Math.round(k/100000).toLocaleString('ru-RU');
-  return '<span class="r small muted">р/с '+t(z.rs)+' · карты '+t(z.karty)+' · нал '+t(z.nal)+(z.kredit?' · кредитки своб. '+t(z.kredit):'')+' тыс.</span>'}
+  return '<span class="r small muted">сейчас: р/с '+t(z.rs)+' · карты '+t(z.karty)+' · нал '+t(z.nal)+(z.kredit?' · кредитки своб. '+t(z.kredit):'')+' тыс.</span>'}
 function nextPrihod(d){return EV.find(x=>x.kind==='in'&&x.d>d&&live(x))}
 function sum(a,f){let s=0;for(const x of a)if(!f||f(x))s+=x.kop;return s}
 
@@ -978,14 +978,14 @@ function vKal(){
   let h='<h2>Календарь</h2><div class="wk" id="wk">'+strip+'</div><div id="days">'+weekDays(S.wk,pv,base)+'</div><div class="wk wkb" id="wk2">'+strip+'</div>';
   return h}
 function weekDays(w,pv,base){
-  const T=D.today;let h='',any=false;
+  const T=D.today;let h='',any=false,rzOk=false;   // rzOk — разбивка остатка один раз, у первого показанного дня с сегодняшнего (06.12)
   for(let k=0;k<7;k++){const d=add(w,k),e=EV.filter(x=>x.d===d);const p=pv[d];
     if(!e.length&&d!==T&&!(p&&p.man))continue;any=true;
     const v=p?(d>=T&&p.f!=null?p.f:p.adj):null,cb=n=>'<b class="'+(n<0?'bad':'')+'">'+rub(n)+'</b>';
     // с сегодняшнего дня — две строки: на начало дня (прогноз или кошелёк, введённый руками) и на конец дня (30.11)
     const o=d>=T?'<span class="r">'+(p&&p.f0!=null?(p.man?'кошелёк на начало дня ':'прогноз на начало дня ')+cb(p.f0):'')+
         '<button class="kw'+(p&&p.man?' on':'')+'" type="button" data-kosh="'+d+'">'+(p&&p.man?'✎':'✎ кошелёк')+'</button></span>'+
-        (d===T&&!(p&&p.man)?razbS():'')+
+        (!rzOk&&d>=T&&d<=add(T,7)&&!(p&&p.man)&&(rzOk=true)?razbS():'')+
         (p&&p.f!=null?'<span class="r">прогноз на конец дня '+cb(p.f)+'</span>':'')
       :(v!=null?'по календарю '+cb(v):'');
     h+='<div class="day" id="d'+d+'"><div class="dh"><b class="'+(d===T?'today':'')+'">'+DOWF[pd(d).getUTCDay()]+', '+dl(d)+'</b><span class="o num">'+o+'</span></div>'+
