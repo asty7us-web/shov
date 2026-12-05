@@ -472,7 +472,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='73bea1c0e8';
+const VER='85b57b83af';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('kc.'),SH=LS('shov.');
@@ -525,7 +525,7 @@ async function sendFoto(c){c.cid='c'+Date.now().toString(36)+Math.random().toStr
   if(!D.relay){toast('Связи с компьютером нет');return}toast('Отправляю фото…');
   try{const body=await enc(c);let ok=0;await Promise.all(NH.map(h=>fetch(h+'/'+D.relay.cmd,{method:'POST',body}).then(r=>{if(r.ok)ok++}).catch(()=>{})));
     if(!ok){toast('Фото не ушли: нет связи. Попробуйте ещё раз');return}
-    const m=Object.assign({},c);delete m.foto;m.sent=1;PEND.push(m);savePend();NF=[];render();buzz(12);toast('Отправил — проект появится через 1–3 мин, опознание по фото ~5 мин')}
+    const m=Object.assign({},c);delete m.foto;m.sent=1;PEND.push(m);savePend();FOTO_N=[];render();buzz(12);toast('Отправил — проект появится через 1–3 мин, опознание по фото ~5 мин')}
   catch(e){toast('Не ушло: '+e.message)}poll()}
 async function resend(){for(const c of PEND)if(!c.sent&&D.relay){try{const body=await enc(c);await Promise.all(NH.map(h=>fetch(h+'/'+D.relay.cmd,{method:'POST',body}).catch(()=>{})));c.sent=1}catch(e){}}savePend()}
 let PT=null;
@@ -724,7 +724,7 @@ function nNov(v){v=v||{};openSheet(`<h4>Новинка по аналогу · ш
 /* 06.12: новинка по нашим фото — как присылаем в «Отчетность по новинкам» (фото + размеры текстом) */
 function szhat(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const M=1100;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.82))};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('не открылось фото'))};im.src=u})}
-let NF=[];
+let FOTO_N=[];
 function nFoto(v){v=v||{};openSheet(`<h4>Новинка по нашим фото · шаг 1 из 2</h4>
   <div class="small muted" style="margin:0 2px">Фото товара — 1–6 штук, можно с упаковкой и этикеткой</div>
   <label class="btn w" style="display:block;text-align:center;margin:6px 0">📷 Выбрать фото<input type="file" id="fF" accept="image/*" multiple hidden></label>
@@ -736,14 +736,14 @@ function nFoto(v){v=v||{};openSheet(`<h4>Новинка по нашим фото
   <div class="small muted" style="margin:0 2px">Ссылка на аналог на ВБ, если уже знаете — можно пропустить</div>
   <input class="inp" id="fA" placeholder="https://www.wildberries.ru/catalog/…" autocomplete="off" value="${esc(v.a||'')}">
   <button class="btn w" type="button" id="fS" disabled>Дальше</button><button class="back" type="button" id="fB" style="margin-top:8px">‹ назад</button>`,()=>{
-  const pr=()=>{$('#fP').innerHTML=NF.map((u,i)=>`<div style="position:relative"><img src="${u}" style="width:64px;height:85px;object-fit:cover;border-radius:8px"><button type="button" data-fx="${i}" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:var(--bad);color:#fff">×</button></div>`).join('');
-    $('#fS').disabled=!NF.length};
-  pr();$('#fP').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;NF.splice(+b.dataset.fx,1);pr()};
-  $('#fF').onchange=async e=>{const fs=[...e.target.files].slice(0,6-NF.length);for(const f of fs){try{NF.push(await szhat(f))}catch(x){toast(x.message)}}e.target.value='';if(NF.length>=6)toast('Фото: до 6');pr()};
+  const pr=()=>{$('#fP').innerHTML=FOTO_N.map((u,i)=>`<div style="position:relative"><img src="${u}" style="width:64px;height:85px;object-fit:cover;border-radius:8px"><button type="button" data-fx="${i}" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:var(--bad);color:#fff">×</button></div>`).join('');
+    $('#fS').disabled=!FOTO_N.length};
+  pr();$('#fP').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;FOTO_N.splice(+b.dataset.fx,1);pr()};
+  $('#fF').onchange=async e=>{const fs=[...e.target.files].slice(0,6-FOTO_N.length);for(const f of fs){try{FOTO_N.push(await szhat(f))}catch(x){toast(x.message)}}e.target.value='';if(FOTO_N.length>=6)toast('Фото: до 6');pr()};
   $('#fB').onclick=()=>nShag1('');
-  $('#fS').onclick=()=>{if(!NF.length)return;const n=$('#fN').value.trim();const an=analogi($('#fA').value).an;
+  $('#fS').onclick=()=>{if(!FOTO_N.length)return;const n=$('#fN').value.trim();const an=analogi($('#fA').value).an;
     if(n&&(D.proekty||[]).some(p=>!p.arhiv&&p.art.toLowerCase()===n.toLowerCase())){toast('Проект «'+n+'» уже есть — назовите иначе');return}
-    nShag2({nov:1,foto:NF.slice(),a:n,n:'новинка по фото: '+NF.length+' шт'+(an.length?', аналог '+an.join(', '):''),c:'',z:0,f:NF[0],an,o:$('#fO').value.trim(),raw:{n,o:$('#fO').value,a:$('#fA').value}},'')}})}
+    nShag2({nov:1,foto:FOTO_N.slice(),a:n,n:'новинка по фото: '+FOTO_N.length+' шт'+(an.length?', аналог '+an.join(', '):''),c:'',z:0,f:FOTO_N[0],an,o:$('#fO').value.trim(),raw:{n,o:$('#fO').value,a:$('#fA').value}},'')}})}
 function nShag2(x,q){let r='glavnoe';
   openSheet(`<h4>Новая карточка · шаг 2 из 2</h4><div class="kt vyb">${x.f?`<img src="${esc(x.f)}" alt="">`:'<i></i>'}<div><b>${esc(x.a||'название даст сервис')}</b><span>${esc(x.n)}</span><small>${x.nov?'🆕 новинка — в кабинете её пока нет':'Каб '+x.c+' · '+esc(zakazy(x.z))}</small></div></div>
   <button class="back" type="button" id="nBack" style="margin:2px 0 8px">‹ ${x.nov?'изменить ссылку или название':'другой товар'}</button>
