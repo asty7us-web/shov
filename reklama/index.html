@@ -923,6 +923,13 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .chlg i.br{width:11px;height:11px;border-radius:3px;background:var(--c)}.chlg i.ln{width:18px;height:3px;border-radius:2px;background:var(--c)}
 .pnqs button.chc[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--c),0 1px 3px rgba(0,0,0,.18)}
 
+/* 05.12 вечер «По часам»: несколько нажатых — полосы, у каждой своя шкала (chStack, d_chasy.js) */
+.chsh{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px;margin:12px 0 4px;font-size:12.5px;color:var(--ink)}
+.chsh:first-of-type{margin-top:6px}
+.chsh i{align-self:center;width:11px;height:11px;border-radius:3px;background:var(--c);flex:none}
+.chsh b{font-weight:700}.chsh small{font-size:11.5px;color:var(--ink3)}
+.bars.chs .col .tp{font-size:10.5px}
+
 /* ───────── «Реклама»: добавочные стили помощника «Е» — стопка листов (шапка, плавность), листы действий, график показа, биддер, пополнение,
    сообщения о ходе команд (14.11, по замечаниям Андрея). Подключается после стилей a_head.html (make.py) и перекрывает их. Цвета — переменными темы ───────── */
 
@@ -2967,7 +2974,7 @@ function chart(o){   // o: {ix, val:i=>число|null, col:i=>цвет, top:i=>
    остальные столбики больше не затемнены, строка над графиком снова про последний день */
 document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.bars .col');if(!c||!CHR[c.dataset.ch])return;const w=$('#'+c.dataset.ch);if(!w)return;
   const bars=w.querySelector('.bars'),rd=w.querySelector('.rd'),cols=[...w.querySelectorAll('.bars .col')],off=c.classList.contains('sel')&&bars.classList.contains('dim'),pick=off?cols[cols.length-1]:c;
-  const r0=off&&CHR0[c.dataset.ch];rd.innerHTML=r0||CHR[c.dataset.ch](+pick.dataset.i);cols.forEach(z=>z.classList.toggle('sel',!r0&&z===pick));bars.classList.toggle('dim',!off)});
+  const r0=off&&CHR0[c.dataset.ch];rd.innerHTML=r0||CHR[c.dataset.ch](+pick.dataset.i);cols.forEach(z=>z.classList.toggle('sel',!r0&&z.dataset.i===pick.dataset.i));w.querySelectorAll('.bars').forEach(z=>z.classList.toggle('dim',!off))});   // 05.12: полосы «По часам» — час во всех полосах
 /* 14.11 Андрей: «плоский график показал такой бесполезный», «ты гистограммы поменял на полоски зачем» — в карточке товара снова маленькая гистограмма по дням.
    Высота столбика — от наибольшего дня самого товара (раньше шкала шла от нормы ДРР, и все дни выходили одной высоты). Высотой показано то, что выбрано
    над списком: ДРР | Реклама | Заказы; цвет — по ДРР дня, день с тратами без заказов — красный. Над самым высоким днём — его число, под столбиками — числа месяца.
@@ -5117,10 +5124,10 @@ function chasBlock(r,nm){const e=(r.nm||{})[nm]||{},z=e.ch,T='Когда раб�
   const G=chMulti(H,M,ks,id,sel,MH),hasD=ks.includes('d'),hasPl=ks.includes('p');
   return head+`<div class="chv">${vy}</div>`+tb
     +`<div class="hrw"><h3>По часам</h3><span class="pnqs">${M.map(m=>chBtn(m,ks)).join('')}</span></div>`
-    +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div><div class="bars${ks.length>1?' mix':''}" style="height:150px">${G.ax}${G.b}</div><div class="xl">${G.x}</div>${G.leg}</div>`
+    +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div>${chBody(G)}</div>`
     +(hasD?`<div class="muted tnote">ДРР часа — по расчёту: траты часа делим на заказы часа × средний чек кампании за период (~${rub(ck)}). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный во всю высоту — траты без заказов. Заказов в часе мало, поэтому один заказ сильно двигает ДРР: смотрите части дня в таблице.</div>`:'')
-     +(hasPl?`<div class="muted tnote">Место — среднее по нашим замерам выдачи по запросу «${esc(e.chq)}» (раз в 10–30 мин, время московское${pd.length<ds.length?`, есть ${pd.length} из ${ds.length} дн.`:''}). Чем ниже столбик или точка линии, тем выше товар в выдаче.</div>`:'')
-    +`<div class="muted tnote">${per} ВБ присылает статистику с задержкой, поэтому час примерный: надёжнее смотреть таблицу.${isT?'':' Что ВБ донёс после полуночи, разложено по часам дня по числу кликов.'} Нажмите на столбик — цифры за час. Кнопки можно нажать несколько: первая — столбики, остальные — линии, у каждой своя шкала.</div>`}
+     +(hasPl?`<div class="muted tnote">Место — среднее по нашим замерам выдачи по запросу «${esc(e.chq)}» (раз в 10–30 мин, время московское${pd.length<ds.length?`, есть ${pd.length} из ${ds.length} дн.`:''}). Чем ниже столбик, тем выше товар в выдаче.</div>`:'')
+    +`<div class="muted tnote">${per} ВБ присылает статистику с задержкой, поэтому час примерный: надёжнее смотреть таблицу.${isT?'':' Что ВБ донёс после полуночи, разложено по часам дня по числу кликов.'} Нажмите на столбик — цифры за час. Кнопки можно нажать несколько: каждый показатель встанет своей полосой со своей шкалой, часы общие.</div>`}
 
 /* 05.12 Андрей («Маркетолог К», кадр «По часам»): «ещё бы как-то показывать ДРР по часам и среднее место». Столбики для ДРР и места — общие для ВБ и Озона.
    kind 'd': ДРР, % (Infinity — траты без заказов: столбик во всю высоту красным, подпись «нет»); цвет — по норме (ВБ 9%, Озон 10%), пунктир — норма.
@@ -5133,16 +5140,30 @@ function chAltBars(H,V,kind,id,sel,MH,pc_){const F=H.map(h=>V[h]).filter(v=>v!=n
     const tp=!inf&&lab.has(h)?(kind==='d'?f0(v)+'%':f0(v)):'';   // «нет заказов» не подписываем у каждого столбика — сливалось в «нетнетнет»; бледный цвет + пояснение под графиком
     b+=`<div class="col${h===sel?' sel':''}" data-ch="${id}" data-i="${h}">${tp?`<span class="tp num">${tp}</span>`:''}<i style="height:${ht}%;background:${col}${inf?';opacity:.45':''}"></i></div>`;
     x+=`<span>${h%3===0?h:''}</span>`});
-  let ax=axTicks(mx,kind==='p').map(v=>`<div class="yt" style="bottom:${(MH*v/mx).toFixed(2)}%"><span class="num">${axNum(v)}${kind==='d'?'%':''}</span></div>`).join('');
+  let ax=axTicks(mx,kind==='p').filter(v=>kind!=='d'||Math.abs(v-NORMA)>mx*.12).map(v=>`<div class="yt" style="bottom:${(MH*v/mx).toFixed(2)}%"><span class="num">${axNum(v)}${kind==='d'?'%':''}</span></div>`).join('');
   if(kind==='d')ax+=`<div class="yt" style="bottom:${(MH*NORMA/mx).toFixed(2)}%;border-top:1.5px dashed var(--bad);opacity:.8"><span class="num bad">${NORMA}%</span></div>`;
   return {b,x,ax}}
 
 /* 05.12 несколько показателей на одном графике. M — [{k,l,V(24),f}], ks — нажатые по порядку нажатия: ks[0] — столбики, остальные — линии.
    Каждая линия — своя шкала от 0 до своего максимума (место — от своего лучшего), размах — в легенде, значения часа — нажатием; подписей на линиях нет — налезали. ДРР: точка выше нормы — красная,
    траты без заказов — пустой красный кружок вверху, линия там рвётся. Место: меньше — выше в выдаче. */
+const chBody=G=>G.st||`<div class="bars" style="height:150px">${G.ax}${G.b}</div><div class="xl">${G.x}</div>${G.leg}`;
 const CHCOL={s:'#0a84ff',a:'#ff9f0a',o:'#34c759',d:'#af52de',p:'#ff2d55'};
 const chBtn=(m,ks)=>{const on=ks.includes(m.k);return `<button type="button" class="press${on&&ks.length>1?' chc':''}" data-chz="${m.k}" aria-pressed="${on}" style="--c:${CHCOL[m.k]}">${m.l}</button>`};
+/* 05.12 вечер Андрей на кадр «нажато всё — линии поверх столбиков»: «Непонятно так». Линии с разными шкалами на одном поле не читаются →
+   при нескольких нажатых каждый показатель — своя полоса со своей шкалой (подпись и размах слева сверху), часы общие внизу, нажатый час подсвечен во всех полосах. */
+function chStack(H,L,id,sel){const SH=74,MH=80;let st='',x='';
+  L.forEach((m,i)=>{const F=m.V.filter(v=>v!=null&&isFinite(v)),mx=F.length?Math.max(...F):0,mn=F.length?Math.min(...F):0;let b,ax;
+    const rng=!F.length?'нет данных':m.k==='p'?`лучшее ${f0(mn)}, худшее ${f0(mx)} · ниже столбик — выше в выдаче`:m.k==='d'?`до ${f0(mx)}% · пунктир — норма ${NORMA}%${m.V.some(v=>v===Infinity)?' · бледные во всю высоту — траты без заказов':''}`:`до ${m.f(mx)}`;
+    if(m.k==='d'||m.k==='p'){const A=chAltBars(H,m.V,m.k,id,sel,MH,m.k==='p'?CHCOL.p:null);b=A.b.split(';opacity:.45').join(';opacity:.2');ax=A.ax;x=A.x}   // траты без заказов — бледнее, не забивают полосу
+    else{const V=m.V.map(v=>v>0?v:0),M2=Math.max(m.k==='s'?1:.5,...V),tp=[...H].filter(h=>V[h]>0).sort((a,c)=>V[c]-V[a])[0];x='';
+      b=H.map(h=>{const v=V[h],ht=v>0?Math.max(3,MH*v/M2):0;x+=`<span>${h%3===0?h:''}</span>`;
+        return `<div class="col${h===sel?' sel':''}" data-ch="${id}" data-i="${h}">${h===tp?`<span class="tp num">${m.f(v)}</span>`:''}<i style="height:${ht}%;background:${ht?CHCOL[m.k]:'var(--bar)'}"></i></div>`}).join('');
+      ax=axTicks(M2,false).map(v=>`<div class="yt" style="bottom:${(MH*v/M2).toFixed(2)}%"><span class="num">${axNum(v)}</span></div>`).join('')}
+    st+=`<div class="chsh"><i style="--c:${CHCOL[m.k]}"></i><b>${m.l}</b><small>${rng}</small></div><div class="bars chs" style="height:${SH}px">${ax}${b}</div>`});
+  return st+`<div class="xl">${x}</div>`}
 function chMulti(H,M,ks,id,sel,MH){const L=ks.map(k=>M.find(m=>m.k===k)).filter(Boolean),B=L[0],mix=L.length>1;let b='',x='',ax='';
+  if(mix)return {st:chStack(H,L,id,sel)};
   if(B.k==='d'||B.k==='p'){const A=chAltBars(H,B.V,B.k,id,sel,MH,mix?CHCOL[B.k]:null);b=A.b;x=A.x;ax=A.ax}
   else{const V=B.V.map(v=>v>0?v:0),mx=Math.max(B.k==='s'?1:.5,...V),top=[...H].filter(h=>V[h]>0).sort((a,c)=>V[c]-V[a]).slice(0,mix?1:3),c0=mix||B.k!=='s'?CHCOL[B.k]:'var(--acc)';
     H.forEach(h=>{const v=V[h],ht=v>0?Math.max(2.5,MH*v/mx):0;
@@ -7770,9 +7791,9 @@ function ozChasBlock(r){const z=(r.oz||{}).ch,T0='Когда работает р
   const G=chMulti(H,M,ks,id,sel,MH);
   return hd+`<div class="chv">${vy}</div>`+tb
     +`<div class="hrw"><h3>По часам</h3><span class="pnqs">${M.map(m=>chBtn(m,ks)).join('')}</span></div>`
-    +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div><div class="bars${ks.length>1?' mix':''}" style="height:150px">${G.ax}${G.b}</div><div class="xl">${G.x}</div>${G.leg}</div>`
+    +`<div class="ch ax chh" id="${id}"><div class="rd num">${CHR[id](sel)}</div>${chBody(G)}</div>`
     +(ks.includes('d')?`<div class="muted tnote">ДРР часа — расход часа делим на все заказы товара в этот час (₽). Зелёный — ниже нормы ${NORMA}%, красный — выше, бледный во всю высоту — расход без заказов. Место по часам у Озона не показываем: замеры места идут раз в 4–20 ч, на часы их не хватает.</div>`:'')
-    +`<div class="muted tnote">${per} Расход за час — из наших замеров раз в час (итог дня сходится с кабинетом). Заказы — все заказы ${z.n>1?'товаров':'товара'} кампании, с рекламы и без: Озон по часам заказы с рекламы не отдаёт. Нажмите на столбик — цифры за час. Кнопки можно нажать несколько: первая — столбики, остальные — линии, у каждой своя шкала.</div>`}
+    +`<div class="muted tnote">${per} Расход за час — из наших замеров раз в час (итог дня сходится с кабинетом). Заказы — все заказы ${z.n>1?'товаров':'товара'} кампании, с рекламы и без: Озон по часам заказы с рекламы не отдаёт. Нажмите на столбик — цифры за час. Кнопки можно нажать несколько: каждый показатель встанет своей полосой со своей шкалой, часы общие.</div>`}
 
 /* ───────── 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (как у ALIP AI, но по нашим нормам) ─────────
    Андрей 28.11 в «Маркетолог К»: «взять всё в свои руки… + те сервисы, которые анализировали (Алипай и прочие), добавить функционал».
