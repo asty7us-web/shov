@@ -1399,7 +1399,7 @@ html,body{overscroll-behavior-y:contain}
 .vnh{font:650 13px var(--f);letter-spacing:.03em;text-transform:uppercase;color:var(--ink3);margin:2px 3px 0}
 .vnr{display:flex;align-items:center;gap:12px;width:100%;min-width:0;border:0;border-radius:16px;padding:10px 13px;background:var(--card);box-shadow:var(--sh1);color:var(--ink);text-align:left;cursor:pointer}
 .vnr>b{flex:none;min-width:30px;text-align:center;font:700 24px/1 var(--fd);letter-spacing:-.02em}
-.vnr.bud>b{color:var(--bad)}.vnr.zas>b{color:var(--warn)}.vnr.zsq>b{color:var(--good,#34c77b)}
+.vnr.bud>b{color:var(--bad)}.vnr.zas>b{color:var(--warn)}.vnr.zsq>b{color:var(--good,#34c77b)}.vnr.ost>b{color:var(--acc,#5b8cff)}
 .vnr span{flex:1;min-width:0}
 .vnr span b{display:block;font-size:15px;font-weight:650;line-height:1.25}
 .vnr span small{display:block;font-size:12.5px;line-height:1.3;color:var(--ink3)}
@@ -3117,7 +3117,7 @@ const fresh=bez=>{if(isYm())return ymFresh(bez);if(ozOn())return ozFresh(bez);co
 /* ───────── Товары ───────── */
 function tovRows(nosig){const ix=PI();let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(t).length}));
   if(FRZ.tov){const m=new Map(a.map(x=>[x.t.nm,x]));return FRZ.tov.map(n=>m.get(n)).filter(Boolean)}   // период сменили — товары остаются на своих местах
-  if(S.only)a=a.filter(x=>x.w>0||x.a.s>0);
+  if(S.only==='off')a=a.filter(x=>!(x.w>0));else if(S.only)a=a.filter(x=>x.w>0||x.a.s>0);   // 05.12 Андрей «с остатками но рекл откл»: «Без рекламы» — ни одна кампания по товару не идёт (вместе с «С остатками»)
   if(S.ost)a=a.filter(x=>(fboR(x.t)||0)+(x.t.fbs||0)>0);   // 15.11 Андрей «тут ещё выбор с остатками товары дать»: есть на складах ВБ или на своём
   if(S.q){const q=S.q.toLowerCase();a=a.filter(x=>(x.t.art+' '+x.t.nm).toLowerCase().includes(q))}
   if(!nosig)a=a.filter(ozSigOn);   // 29.11 Маркетолог К: сигналы-фильтры Озона (d_ozsig.js)
@@ -3181,7 +3181,7 @@ function vTov(){
   const memo={};const gm=i=>memo[i]||(memo[i]=kabAgg([i])),cm=['drr','s','or'].includes(S.chm)?S.chm:'drr';
   h+=`<div class="card" style="margin-top:10px"><div class="hrw" style="margin:0 0 8px"><h3 class="h3wb">${MPL()}${esc(K.name)} по дням</h3>${seg('chm',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],cm,'sm')}</div>${dayChart(gm,cm)}</div>`+dayTbl('kab',PIc(),gm,typeof znSpl==='function'?znSpl(K.rk.map(r=>[r,null])):null);   // 14.11 Андрей 06:40: «…табличного типа, как в Марпле» — те же дни, что у гистограммы
   if(ozOn()&&typeof ozRzBlock==='function')h+=ozRzBlock();   // 01.12 VEDU п.9 (Маркетолог К): недельный разбор рекламы Озона словами, цифры сверены (d_ozrz.js)
-  h+=`<div class="hrw"><h3>Товары · ${rows.length}</h3>${frzChip('tov')}${viewSeg('view',S.view)}<button class="chip press" type="button" data-act="only" aria-pressed="${S.only}">${S.only?'С рекламой':'Все товары'}</button><button class="chip press" type="button" data-act="ostf" aria-pressed="${S.ost}">${S.ost?'С остатками':'Любые остатки'}</button>
+  h+=`<div class="hrw"><h3>Товары · ${rows.length}</h3>${frzChip('tov')}${viewSeg('view',S.view)}<button class="chip press" type="button" data-act="only" aria-pressed="${!!S.only}">${S.only==='off'?'Без рекламы':S.only?'С рекламой':'Все товары'}</button><button class="chip press" type="button" data-act="ostf" aria-pressed="${S.ost}">${S.ost?'С остатками':'Любые остатки'}</button>
       ${S.view==='cards'?seg('sort',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],S.sort,'sm'):tblBtn('tov')}</div>`;
   h+=ozSigBar(tovRows(1));   // 29.11 Маркетолог К: сигналы Озона как у ALIP AI (d_ozsig.js)
   if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск или покажите все товары.</div>';
@@ -4175,7 +4175,14 @@ function frSwitch(f){const kw=$('#rkkw'),k=FR.key.split('|'),sb=$('#sbody');if(F
 /* 17.11 Андрей: «раздел такой сделай … забытых и сделай чтобы можно было выбирать параметры забытости» — дни подряд (S.rkf.zd) и потолок трат в день (S.rkf.zl) выбираются в разделе; по умолчанию 5 дней и 100 ₽, как у отчёта 02:00 */
 const ZDN=[3,5,7,10,14],ZLM=[30,50,100,200,300,500];
 function zasD(){const d=+S.rkf.zd||5;return Math.min(d,Math.max(1,T))}
-function rkVnim(){const z={bud:new Set(),zas:new Set(),zsq:new Set()};const ZD=zasD(),ZL=+S.rkf.zl||100;if(!K||T<ZD)return z;const d5=[],d7=[],edge=D.days[T-ZD];
+function rkVnim(){const z={bud:new Set(),zas:new Set(),zsq:new Set(),ost:new Set()};const ZD=zasD(),ZL=+S.rkf.zl||100;if(!K)return z;
+  /* 05.12 Андрей «нужно показывать вариант с остатками но рекл откл»: ost — остановленная кампания, а её товар есть на складах (ФБО факт + свой склад).
+     Пары «кампания|товар»: в кампании Озона и Маркета товаров много — в список идут только товары с остатком. Завершённые (запустить нельзя) — только если
+     у товара других остановленных нет, одна самая свежая. Товары совсем без рекламы — в «Товарах», кнопка «Без рекламы» */
+  {const P={},dt=r=>String(r.start||r.cr||'');
+   for(const r of K.rk){if(rkLive(r))continue;for(const nm in r.nm){const t=TOV[nm];if(!t||((fboR(t)||0)+(t.fbs||0))<=0)continue;(P[nm]=P[nm]||[]).push(r)}}
+   for(const nm in P){const L=P[nm],Pz=L.filter(r=>rkSt(r).t!=='завершена');(Pz.length?Pz:[L.reduce((x,y)=>dt(y)>dt(x)?y:x)]).forEach(r=>z.ost.add(r.id+'|'+nm))}}
+  if(T<ZD)return z;const d5=[],d7=[],edge=D.days[T-ZD];
   for(let i=T-ZD;i<T;i++)d5.push(i);for(let i=Math.max(0,T-7);i<=T;i++)d7.push(i);
   const ruki=new Set((D.ist||[]).filter(x=>x.kab===S.kab&&x.cid&&!x.avto&&x.kto!=='заметка'&&x.kto!=='марпла'&&x.t.slice(0,10)>=D.days[T-1]).map(x=>x.cid));
   for(const r of K.rk){if(r.st!==9&&r.st!==11)continue;let s7=0,s5=0,on=0,q5=0;
@@ -4186,12 +4193,12 @@ function rkVnim(){const z={bud:new Set(),zas:new Set(),zsq:new Set()};const ZD=z
     const ost=Object.keys(r.nm).some(nm=>{const t=TOV[nm];return !t||((fboR(t)||0)+(t.fbs||0))>0});   // 19.11 Андрей «тут не все такие»: бюджет 0 (своя кнопка «Бюджет 0») и товара нет ни на одном складе — не вхолостую
     if(st&&st<edge&&(r.st===9||on>=Math.ceil(ZD*0.6))&&s5/ZD<=ZL&&!ruki.has(r.id)&&r.bud!==0&&ost)(q5>0?z.zsq:z.zas).add(r.id)}   // 19.11 Андрей «ок»: фильтр на две кнопки — без заказов / с заказами, но мало трат
   return z}
-const VNL={bud:'Бюджет 0',zas:'Вхолостую: без заказов',zsq:'Мало трат, но есть заказы'};const ZSK=k=>k==='zas'||k==='zsq';
+const VNL={bud:'Бюджет 0',zas:'Вхолостую: без заказов',zsq:'Мало трат, но есть заказы',ost:'Товар есть, реклама стоит'};const ZSK=k=>k==='zas'||k==='zsq';
 function rkRows(){const ix=PI(),q=(S.q||'').toLowerCase(),vn=VNL[S.rkf.vn]?rkVnim()[S.rkf.vn]:null;let L=[];
   for(const r of K.rk){const w=rkLive(r);
     for(const nm in r.nm){const t=TOV[nm],a=rkAgg(r,nm,ix),o=sum(t&&t.o&&t.o.r,ix);L.push({r,nm,t,a,w,oq:sum(t&&t.o&&t.o.q,ix),drr:o?100*a.s/o:(a.s?Infinity:null)})}}
   if(FRZ.rk){const m=new Map(L.map(x=>[x.r.id+'|'+x.nm,x]));return FRZ.rk.map(k=>m.get(k)).filter(Boolean)}   // период сменили — кампании остаются на своих местах
-  L=L.filter(x=>(vn?vn.has(x.r.id):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q)));
+  L=L.filter(x=>(vn?(vn.has(x.r.id)||vn.has(x.r.id+'|'+x.nm)):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q)));
   if(S.rkv==='table'){const s=tblSort('rk',L);return s.filter(x=>x.r.nov).concat(s.filter(x=>!x.r.nov))}   // 14.11 (четвёртый заход): новая с сайта — первой строкой и в таблице
   const key=({cr:x=>{const v=crK(x.a);return v==null?-1e9:v},s:x=>x.a.s,drr:x=>x.drr==null?-1:isFinite(x.drr)?x.drr:1e9,bud:x=>x.r.bud==null?-1e12:-x.r.bud})[S.rkf.sort]||(x=>x.a.s);
   return L.sort((x,y)=>(y.r.nov?1:0)-(x.r.nov?1:0)||key(y)-key(x)||y.a.s-x.a.s)}   // 14.11 (четвёртый заход): только что созданная с сайта — первой (трат у неё нет, в конце списка её не найти)
@@ -4207,7 +4214,7 @@ function vRk(){if(typeof SEGCB==='object'){SEGCB.zasd=v=>{S.rkf.zd=+v;RS.set('za
   let h=fresh();
   const zsub=`живые, но ${zasD()} ${zasD()%10===1&&zasD()%100!==11?'день':zasD()%10>=2&&zasD()%10<=4&&(zasD()%100<10||zasD()%100>=20)?'дня':'дней'} тратят до ${f0(+S.rkf.zl||100)} ₽ в день`;
   if(K){const vr=(k,sub)=>VN[k].size||S.rkf.vn===k||ZSK(k)?`<button class="vnr ${k} press" type="button" data-act="rkvn" data-v="${k}" aria-pressed="${S.rkf.vn===k}"><b class="num">${VN[k].size}</b><span><b>${VNL[k]}</b><small>${sub}</small></span><i>${S.rkf.vn===k?'✕':'›'}</i></button>`:'';
-    h+=`<div class="vnm"><div class="vnh">Требуют внимания</div>${vr('bud',isOz()?'бюджет недели выбран, реклама стоит до новой недели':'реклама шла, а денег в кампании нет')}${vr('zas',zsub+', заказов нет')}${vr('zsq',zsub+', а заказы есть — дать денег')}</div>`}
+    h+=`<div class="vnm"><div class="vnh">Требуют внимания</div>${vr('bud',isOz()?'бюджет недели выбран, реклама стоит до новой недели':'реклама шла, а денег в кампании нет')}${vr('zas',zsub+', заказов нет')}${vr('zsq',zsub+', а заказы есть — дать денег')}${vr('ost','кампания стоит, а товар на складе есть')}</div>`}
   h+=`<div class="tiles c4"><div class="tile"><div class="l">Работает</div><div class="v num">${nW} <small>из ${K.rk.length}</small></div></div>
     <div class="tile"><div class="l">Расход</div><div class="v num">${kr(tot.s)} <small>₽</small></div></div>
     <div class="tile"><div class="l">Заказы РК</div><div class="v num">${f0(tot.q)}</div></div>
@@ -4841,7 +4848,8 @@ function ctTog(a,set){if(CTB)return;const EZ='cubic-bezier(.2,.8,.2,1)',q=()=>$(
 /* ── действия по нажатию: одно место, чтобы после ввода пароля действие продолжилось само ── */
 function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk=FR.key.split('|');
   if(a==='back')back();else if(a==='close')closeAll();else if(a==='navback')navBack();
-  else if(a==='only'){S.only=!S.only;RS.set('only',S.only);unfz();render(true)}
+  else if(a==='only'){S.only=S.only==='off'?false:S.only?'off':true;   /* 05.12 Андрей «с остатками но рекл откл»: третье положение «Без рекламы» */
+    RS.set('only',S.only);unfz();render(true)}
   else if(a==='ozkwall'){S.ozkwAll=!S.ozkwAll;redraw()}   // 29.11 Маркетолог К: все запросы кампании Озона
   else if(a==='ozkwd'){S.ozkwD=ds.v==='1';redraw()}   // 02.12 Маркетолог К: запросы кампании Озона — «Места по дням»
   else if(a==='ozsig'){S.ozsig=S.ozsig===ds.k?'':ds.k;unfz();render(true)}   // 29.11 Маркетолог К: сигнал-фильтр Озона
