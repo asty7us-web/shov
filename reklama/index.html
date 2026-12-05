@@ -6464,6 +6464,7 @@ function actLim(id,nm){if(!need())return;const r=RK[id],ol=ourLim(r),cpc=r.pay==
      ${cpc?seg('limk',[['our','Свой лимит · любая сумма'],['wb','Лимит ВБ · от '+f0(mdl)+' ₽']],kind,'sm'):''}
      <div class="opt"><div><b>Лимит включён</b><span>сейчас: ${cur?(kind==='our'?'свой ':'ВБ ')+f0(cur)+' ₽ в день':kind==='our'?'своего нет':'лимита ВБ нет'}</span></div><button class="sw" type="button" role="switch" id="lon" aria-checked="${on}"></button></div>
      <label class="fld"><span>Не больше, ₽ в день</span><input class="inp num" id="lv" inputmode="numeric" value="${esc(val!=null?val:String(cur||(kind==='wb'?mdl:300)))}"></label>
+     <div class="chips">${[-100,-50,-30,30,50,100].map(k=>`<button class="chip press" type="button" data-lp="${k}">${k>0?'+ ':'− '}${Math.abs(k)} ₽</button>`).join('')}</div><!-- 05.12 Андрей «Лимиты +100 +50 +30 и с минусом тоже варианты»: прибавка к сумме в поле, сколько раз нажал — столько и прибавилось -->
      <div class="hint">${kind==='our'?'Сервис сверяет расход раз в 2 минуты: дошёл до лимита — пауза, после полуночи запустит снова. Встала по лимиту, а вы подняли его выше сегодняшнего расхода — запустит сразу.':'Показы при достижении суммы останавливает сам ВБ.'}</div>
      <div id="lerr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Сохранить лимит')}${secHist('limit',id)}`,
      after:()=>{const up=()=>{const v=numv('lv'),ok=!on||(isFinite(v)&&v>=(kind==='wb'?mdl:50)&&v<=100000);val=$('#lv').value;$('#lerr').textContent=on&&isFinite(v)&&kind==='wb'&&v<mdl?'ВБ принимает лимит от '+f0(mdl)+' ₽ — для меньшей суммы выберите «Свой лимит».':on&&isFinite(v)&&v<50?'Меньше 50 ₽ не ставим.':'';$('#okBtn').disabled=!ok;$('#lv').disabled=!on};
@@ -6541,6 +6542,7 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
      ${depHtml(b,o.src)}
      <div class="opt"><div><b>Сразу запустить</b><span>иначе останется «готова к запуску»</span></div><button class="sw" type="button" role="switch" id="cst" aria-checked="${o.start}"></button></div>
      <label class="fld"><span>Свой лимит расхода в день, ₽ · пусто — без лимита</span><input class="inp num" id="cl" inputmode="numeric" placeholder="например 177" value="${esc(o.lim)}"></label>
+     <div class="chips">${[-100,-50,-30,30,50,100].map(k=>`<button class="chip press" type="button" data-lp="${k}" data-lpi="cl">${k>0?'+ ':'− '}${Math.abs(k)} ₽</button>`).join('')}</div>
      ${o.typ!=='avto'&&o.pl!=='search'?'<div class="note w">На полки через сервис ещё не создавали — сервис сообщит о каждом шаге.</div>':''}
      <div id="cerr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Создать кампанию')}`,
      after:()=>{const up=()=>{const v=numv('cs'),l=numv('cl'),have=depHave(b,o.src),okl=!$('#cl').value.trim()||(isFinite(l)&&l>=50&&l<=100000);
@@ -6831,6 +6833,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
   if(x=c('#tabs [data-tab]')){go(x.dataset.tab);if(SHS.length)shSave();return}
   if(x=c('[data-bp]')){const v=numv('bv');$('#bv').value=f2((isNaN(v)?0:v)+(+x.dataset.bp)/100).replace(/\s/g,'');$('#bv').oninput();return}   // 17.11 Андрей: сколько раз нажал — столько и прибавилось
   if(x=c('[data-bv]')){$('#bv').value=f2(+x.dataset.bv/100).replace(/\s/g,'');$('#bv').oninput();return}
+  if(x=c('[data-lp]')){const d=x.dataset.lpi||'lv',i=$('#'+d);if(!i||i.disabled)return;const v=numv(d),n=Math.max(0,(isNaN(v)?0:v)+(+x.dataset.lp));i.value=n||d!=='cl'?String(n):'';i.oninput();return}   // 05.12 лимит дня: лист лимита (lv) и новая кампания (cl)
   if(x=c('[data-dv]')){$('#dv').value=x.dataset.dv;$('#dv').oninput();return}
   if(x=c('label.ck')){return}   // галочки таблицы фраз — событие change ниже
   if(x=c('[data-frm]')){const k=FR.key.split('|');frMeasure(k[0],k[1],[x.dataset.frm]);return}
