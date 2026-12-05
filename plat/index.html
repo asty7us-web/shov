@@ -405,7 +405,15 @@ body.selm .fab{display:none}
 .dh .o .kw.on{background:var(--acc-soft)}
 .risk-l .it .ic{background:var(--bad)!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.varb{margin:0 0 12px}.varb .seg{display:inline-flex}.varo{font-size:13px;opacity:.8;margin-top:6px;line-height:1.35}
+/* планы: полоса прилипает под шапкой, пока листаешь вниз; плашка выбранного плана плавно едет, свайп по полосе — соседний план (Андрей 06.12) */
+.varb{position:sticky;top:var(--vtop,56px);z-index:50;margin:0 -14px 10px;padding:6px 14px;background:var(--hdr);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);touch-action:pan-y}
+.varb .seg{display:inline-flex;position:relative;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.varb .seg::-webkit-scrollbar{display:none}
+.varb .seg button{position:relative;z-index:1;white-space:nowrap}
+.varb .seg button[aria-pressed="true"]{background:none;box-shadow:none}
+.varb .pill{position:absolute;top:2px;left:0;bottom:2px;width:0;border-radius:9px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);will-change:transform}
+.varo{font-size:13px;opacity:.8;margin:0 2px 12px;line-height:1.35}
+.view.na{animation:none}
 </style>
 </head>
 <body>
@@ -745,7 +753,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='d3bda45f6d';
+const VER='3aa589207c';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -753,13 +761,32 @@ function setView(v){S.v=v;S.sel=null;PS.set('v',v);$$('#tabs button').forEach(b=
 function render(){
   EV=events();navSave();
   const f={obz:vObz,kal:vKal,pl:vPl,ist:vIst}[S.v]||vObz;
-  const y0=scrollY;app.innerHTML='<div class="view">'+varBar()+f()+'</div>';after[S.v]&&after[S.v]();selBar();if(Math.abs(scrollY-y0)>1)scrollTo(0,y0)}  // перерисовка место на странице не теряет (03.12)
+  const y0=scrollY;app.innerHTML='<div class="view'+(VNA?' na':'')+'">'+varBar()+f()+'</div>';VNA=false;varTop();varPill(VPF);VPF=null;after[S.v]&&after[S.v]();selBar();if(Math.abs(scrollY-y0)>1)scrollTo(0,y0)}  // перерисовка место на странице не теряет (03.12)
 const after={};
 /* «Основной / Вариант 2»: второй план поверх основного — что поменяно в варианте, живёт только в нём; остальное идёт из основного (05.12) */
 function varBar(){const VN=[2,3].filter(n=>D['v'+n]);if(!VN.length)return '';const v=V2();
-  return '<div class="varb"><div class="seg" id="varS"><button type="button" data-var="0" aria-pressed="'+!v+'">Основной</button>'+VN.map(n=>'<button type="button" data-var="'+n+'" aria-pressed="'+(!!v&&S.var===n)+'">'+esc(D['v'+n].nazv||'Вариант '+n)+'</button>').join('')+'</div>'+
-    (v?'<div class="varo">'+esc(v.opis||'Свой план поверх основного: правки здесь основной не меняют.')+'</div>':'')+'</div>'}
-app.addEventListener('click',e=>{const b=e.target.closest('#varS button');if(!b)return;const n=+b.dataset.var||0;if(n===S.var)return;S.var=n;S.sel=null;PS.set('var',n);render()});
+  return '<div class="varb" id="varB"><div class="seg" id="varS"><span class="pill" id="varP"></span><button type="button" data-var="0" aria-pressed="'+!v+'">Основной</button>'+VN.map(n=>'<button type="button" data-var="'+n+'" aria-pressed="'+(!!v&&S.var===n)+'">'+esc(D['v'+n].nazv||'Вариант '+n)+'</button>').join('')+'</div></div>'+
+    (v?'<div class="varo">'+esc(v.opis||'Свой план поверх основного: правки здесь основной не меняют.')+'</div>':'')}
+const VORD=()=>[0].concat([2,3].filter(n=>D&&D['v'+n]));
+let VPF=null,VNA=false;
+// высота шапки (+ вкладок, если они сверху на компьютере) — под ней прилипает полоса планов
+function varTop(){const hd=$('.svc-hdr'),tb=$('#tabs');let h=hd?hd.offsetHeight:0;if(tb&&!tb.hidden&&getComputedStyle(tb).position==='sticky')h+=tb.offsetHeight;document.documentElement.style.setProperty('--vtop',h+'px')}
+// плашка выбранного плана: ставится на кнопку, при смене плана плавно едет со старого места
+function varPill(from){const s=$('#varS'),p=$('#varP');if(!s||!p)return;const b=s.querySelector('button[aria-pressed="true"]');if(!b)return;
+  const to={x:b.offsetLeft,w:b.offsetWidth};p.style.width=to.w+'px';p.style.transform='translateX('+to.x+'px)';
+  if(from&&p.animate)p.animate([{transform:'translateX('+from.x+'px)',width:from.w+'px'},{transform:'translateX('+to.x+'px)',width:to.w+'px'}],{duration:360,easing:'cubic-bezier(.16,1,.3,1)'});
+  if(b.offsetLeft<s.scrollLeft||b.offsetLeft+b.offsetWidth>s.scrollLeft+s.clientWidth)s.scrollTo({left:b.offsetLeft-12,behavior:from?'smooth':'auto'})}
+function varGo(n){if(n===S.var)return;const O=VORD(),dir=O.indexOf(n)>O.indexOf(S.var)?1:-1;
+  const s=$('#varS'),b=s&&s.querySelector('button[aria-pressed="true"]');VPF=b?{x:b.offsetLeft,w:b.offsetWidth}:null;
+  S.var=n;S.sel=null;PS.set('var',n);buzz();VNA=true;render();
+  // страница под полосой въезжает со стороны свайпа, сама полоса стоит на месте
+  const vw=app.firstElementChild;if(vw&&vw.animate)[...vw.children].forEach(el=>{if(el.id!=='varB')el.animate([{opacity:0,transform:'translateX('+dir*28+'px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.16,1,.3,1)'})})}
+app.addEventListener('click',e=>{const b=e.target.closest('#varS button');if(!b)return;varGo(+b.dataset.var||0)});
+{let x0=null,y0=0;
+  app.addEventListener('touchstart',e=>{x0=e.target.closest('#varB')?e.touches[0].clientX:null;if(x0!=null)y0=e.touches[0].clientY},{passive:true});
+  app.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+    if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){const O=VORD(),j=O.indexOf(S.var)+(dx<0?1:-1);if(j>=0&&j<O.length)varGo(O[j])}},{passive:true})}
+addEventListener('resize',()=>{varTop();varPill(null)});
 
 function nextPrihod(d){return EV.find(x=>x.kind==='in'&&x.d>d&&live(x))}
 function sum(a,f){let s=0;for(const x of a)if(!f||f(x))s+=x.kop;return s}
