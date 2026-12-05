@@ -404,6 +404,7 @@ body.selm .fab{display:none}
 .dh .o .kw.on{background:var(--acc-soft)}
 .risk-l .it .ic{background:var(--bad)!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.varb{margin:0 0 12px}.varb .seg{display:inline-flex}.varo{font-size:13px;opacity:.8;margin-top:6px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -607,6 +608,9 @@ let D=null,ROLE='own',ENC=null,DKC=null;
 /* неделя «Календаря» и сдвиг «Платежей» переживают «Обновить» в браузере (Андрей 29.11: «на компе обновить — сбрасывает неделю»); на сессию вкладки */
 const NAV=(()=>{try{return JSON.parse(sessionStorage.getItem('pk.nav')||'{}')||{}}catch(e){return {}}})();
 const S={v:PS.get('v','obz'),wk:typeof NAV.wk==='string'?NAV.wk:null,cat:PS.get('cat',''),per:PS.get('per','m'),off:NAV.per===PS.get('per','m')&&Number.isInteger(NAV.off)?NAV.off:0,q:'',k1:PS.get('k1',true),rng:PS.get('rng',60),srt:PS.get('srt',{k:'d',dir:1})};
+S.var=PS.get('var',0);   // «Вариант 2» — свой план поверх основного (Андрей 05.12 «К1»); счета и утренний остаток общие
+const V2=()=>S.var===2&&D&&D.v2?D.v2:null;
+const myVar=p=>p.op==='ost'||(p.var===2)===!!V2();
 
 /* ───────── ключ и данные: общий пароль сервисов или свой пароль календаря ───────── */
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
@@ -675,10 +679,10 @@ const SRC={get pk(){return (D&&D.pkn)||'основной календарь'},k1
 let PEND=PS.get('pend',[]);       // [{cid,op,id,ch|ev,ts}]
 const savePend=()=>PS.set('pend',PEND);
 function events(){
-  const done=new Set((D.ist||[]).map(h=>h.cid).filter(Boolean));
+  const done=new Set((D.ist||[]).concat((D.v2&&D.v2.ist)||[]).map(h=>h.cid).filter(Boolean));
   PEND=PEND.filter(p=>!done.has(p.cid)&&Date.now()-p.ts<3*864e5);savePend();
-  const E=D.ev.map(x=>Object.assign({},x));const by={};E.forEach(x=>by[x.id]=x);
-  const PX=[];for(const p of PEND){if(p.op==='izm_mnogo')(p.ids||[]).forEach(id=>PX.push({op:'izm',id,ch:p.ch}));else if(p.op!=='ost')PX.push(p)}
+  const E=(V2()?V2().ev:D.ev).map(x=>Object.assign({},x));const by={};E.forEach(x=>by[x.id]=x);
+  const PX=[];for(const p of PEND){if(!myVar(p))continue;if(p.op==='izm_mnogo')(p.ids||[]).forEach(id=>PX.push({op:'izm',id,ch:p.ch}));else if(p.op!=='ost')PX.push(p)}
   for(const p of PX){
     if(p.op==='novyy'){const x=Object.assign({src:'ruchn',pend:1},p.ev);E.push(x);by[x.id]=x;continue}
     const x=by[p.id];if(!x)continue;x.pend=1;
@@ -694,7 +698,7 @@ function events(){
   }
   E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.kind==='in'?-1:1)-(b.kind==='in'?-1:1)||b.kop-a.kop);
   // свой порядок внутри дня — перетаскиванием (Андрей 01.12); не попавшие в список — после, как обычно
-  const POR=Object.assign({},D.por||{});for(const p of PEND)if(p.op==='por')POR[p.d]=p.ids;
+  const POR=Object.assign({},(V2()?V2().por:D.por)||{});for(const p of PEND)if(p.op==='por'&&myVar(p))POR[p.d]=p.ids;
   if(Object.keys(POR).length){const ix=new Map(E.map((x,i)=>[x,i])),rk=x=>{const l=POR[x.d];const j=l?l.indexOf(x.id):-1;return j<0?1e6+ix.get(x):j};
     E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:rk(a)-rk(b))}
   return E}
@@ -738,7 +742,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='7eb11f96b5';
+const VER='22b1bacf87';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -746,8 +750,13 @@ function setView(v){S.v=v;S.sel=null;PS.set('v',v);$$('#tabs button').forEach(b=
 function render(){
   EV=events();navSave();
   const f={obz:vObz,kal:vKal,pl:vPl,ist:vIst}[S.v]||vObz;
-  const y0=scrollY;app.innerHTML='<div class="view">'+f()+'</div>';after[S.v]&&after[S.v]();selBar();if(Math.abs(scrollY-y0)>1)scrollTo(0,y0)}  // перерисовка место на странице не теряет (03.12)
+  const y0=scrollY;app.innerHTML='<div class="view">'+varBar()+f()+'</div>';after[S.v]&&after[S.v]();selBar();if(Math.abs(scrollY-y0)>1)scrollTo(0,y0)}  // перерисовка место на странице не теряет (03.12)
 const after={};
+/* «Основной / Вариант 2»: второй план поверх основного — что поменяно в варианте, живёт только в нём; остальное идёт из основного (05.12) */
+function varBar(){if(!D.v2)return '';const v=V2();
+  return '<div class="varb"><div class="seg" id="varS"><button type="button" data-var="0" aria-pressed="'+!v+'">Основной</button><button type="button" data-var="2" aria-pressed="'+!!v+'">'+esc(D.v2.nazv||'Вариант 2')+'</button></div>'+
+    (v?'<div class="varo">'+esc(v.opis||'Свой план поверх основного: правки здесь основной не меняют.')+'</div>':'')+'</div>'}
+app.addEventListener('click',e=>{const b=e.target.closest('#varS button');if(!b)return;const n=+b.dataset.var||0;if(n===S.var)return;S.var=n;S.sel=null;PS.set('var',n);render()});
 
 function nextPrihod(d){return EV.find(x=>x.kind==='in'&&x.d>d&&live(x))}
 function sum(a,f){let s=0;for(const x of a)if(!f||f(x))s+=x.kop;return s}
@@ -1052,9 +1061,9 @@ after.pl=()=>{
 
 /* история: правки, обсуждения, факт по банку */
 function vIst(){
-  const H=(D.ist||[]).slice().reverse();
+  const H=((V2()?V2().ist:D.ist)||[]).slice().reverse();
   let h='<h2>История</h2><h3>Правки в календаре</h3>';
-  const P=PEND.map(p=>({t:p.op==='novyy'?'Добавлен: '+p.ev.t:p.op==='izm_mnogo'?(p.ch.off?'Убраны из плана: ':'Вернул в план: ')+p.ids.length+' шт.':p.op==='ost'?'Кошелёк на начало дня '+dl(p.d)+(p.kop!=null?': '+rub(p.kop):' — убран'):'Правка: '+((D.ev.find(x=>x.id===p.id)||{}).t||''),kogda:'отправлено, ждёт компьютер',pend:1}));
+  const P=PEND.filter(myVar).map(p=>({t:p.op==='novyy'?'Добавлен: '+p.ev.t:p.op==='izm_mnogo'?(p.ch.off?'Убраны из плана: ':'Вернул в план: ')+p.ids.length+' шт.':p.op==='ost'?'Кошелёк на начало дня '+dl(p.d)+(p.kop!=null?': '+rub(p.kop):' — убран'):'Правка: '+((D.ev.find(x=>x.id===p.id)||{}).t||''),kogda:'отправлено, ждёт компьютер',pend:1}));
   const all=P.concat(H);
   h+=all.length?'<div class="list hist">'+all.slice(0,80).map(x=>'<div class="it'+(x.pend?' pend':'')+'">'+ic(x.cat||'prochee')+'<span class="m"><span class="t">'+esc(x.t)+'</span><span class="sub">'+esc(x.kogda||'')+(x.kto?' · '+esc(x.kto):'')+(x.bylo?' · было '+esc(x.bylo):'')+(x.stalo?' → '+esc(x.stalo):'')+'</span></span></div>').join('')+'</div>'
     :'<div class="card empty">Правок пока нет. Нажмите на любой платёж: перенести, изменить сумму, отметить оплату.</div>';
@@ -1219,7 +1228,7 @@ let LAST=null;
 async function enc(obj){const R=D.relay;const key=await crypto.subtle.importKey('raw',b64u8(R.key),'AES-GCM',false,['encrypt']);const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));return u8b64(iv)+'.'+u8b64(ct)}
 async function send(c,msg,undo){
-  c.cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);c.ts=Date.now();c.kto=ROLE==='own'?'Андрей':'финансы';
+  c.cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);c.ts=Date.now();c.kto=ROLE==='own'?'Андрей':'финансы';if(V2())c.var=2;
   PEND.push(c);savePend();LAST=c;render();if(msg)toast(msg,undo);
   if(!D.relay){toast('Связи с компьютером нет — правка сохранена только здесь');return}
   try{const body=await enc(c);let ok=0;await Promise.all(NH.map(h=>fetch(h+'/'+D.relay.cmd,{method:'POST',body}).then(r=>{if(r.ok)ok++}).catch(()=>{})));
