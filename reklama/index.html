@@ -4515,7 +4515,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   const h0=h;h='';
   /* 17.11 Андрей «почему не во всех есть раздел акции» → «да»: блок «Акции ВБ» у каждого товара; акций нет — «АКЦИЙ НЕТ» (у Каб 2 автоакций не видно: его кабинета в Opera нет) */
   /* 24.11 Андрей «Я хотел чтобы это решалось в блоке цен акций»: смена цены (✎) и история цены — в блоке «Акции ВБ» листа товара, в шапке цена снова текстом */
-  if(!(aks.length&&t.pr))h+=`<div class="hrw akh"><h3>Акции ${MPN()}</h3></div>`+prAkLine(t,nm)+akNet()+prcBlock(t,nm,cx)+prHist(nm,1);
+  if(!(aks.length&&t.pr))h+=`<div class="hrw akh"><h3>Акции ${MPN()}</h3></div>`+akNet()+prcBlock(t,nm,cx)+prHist(nm,1);
   /* 14.11 Андрей (кадр блока «Акции ВБ», «Без акции» обведено): «Здесь показатели по панели добавь дрр цену маржу сюда» — под строкой «Без акции / В акции»
      три цифры: наша цена сейчас, ДРР за период (то же, что «ДРР от всего» вверху), маржа из панели (лист «SKU» за месяц, нет — недельный; подпись — какой).
      У каждой акции — на сколько её цена ниже нашей (₽ и %) и маржа по цене акции ПО РАСЧЁТУ: маржа панели в ₽ на штуку (доля × наша цена) минус разница цен,
@@ -4525,7 +4525,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
     const pz=pn.m&&pn.m[2]!=null?[pn.m,PANL()&&PANL().ml]:pn.w&&pn.w[2]!=null?[pn.w,PANL()&&PANL().wl]:null,mg=pz?pz[0][2]:null;
     const m2=pl=>mg==null||!pl||!P?null:(mg*P-(P-pl))/pl;let anyM=false;
     /* 14.11 (четвёртый заход): плиток «Цена / ДРР / Маржа» здесь больше нет — маржа и ДРР в блоке «Показатели» выше, цена — в «Цене по дням» */
-    h+=`<div class="hrw akh"><h3>Акции ${MPN()}</h3></div>`+prAkLine(t,nm)
+    h+=`<div class="hrw akh"><h3>Акции ${MPN()}</h3></div>`
       +prcBlock(t,nm,cx)
       +`<div class="akl">`
       +aks.sort(akSort).map((x,i,a)=>{const lo=x.plan&&Math.round(P-x.plan)>=1,mm=   /* разница меньше рубля — не «ниже на 0 ₽ (−0%)» (кадр 14.11) */lo?m2(x.plan):null;if(mm!=null)anyM=true;
@@ -4644,7 +4644,8 @@ function prOur(t,cx){const P=t&&t.pr&&+t.pr.f;if(!(P>0)||!cx||!cx.length)return 
     if(any){const a=Math.round(v[i]),b=Math.round(cur);if(a!==b){chg[i]=a<b?-1:1;was[i]=cur;n++}}}
   const unc=i=>!l0||D.days[i]<l0;   // в этот день изменения в кабинете ещё не записывались
   return {v,chg,was,n,l0,unc,nu:cx.filter(unc).length}}
-/* 24.11 Андрей «Я хотел чтобы это решалось в блоке цен акций»: смена цены (✎) и история цены — в блоке «Акции ВБ» листа товара, в шапке цена снова текстом */
+/* 06.12 Андрей (кадр «Акции ВБ», обвёл «наша цена 1 500 ✎ до скидки… скидка…»): «Лишнее удали» — строку убрал на ВБ/Озоне/Маркете: цена с ✎ уже в шапке листа (до скидки и скидка — в подсказке кнопки). Функция осталась без вызовов.
+   24.11 Андрей «Я хотел чтобы это решалось в блоке цен акций»: смена цены (✎) и история цены — в блоке «Акции ВБ» листа товара, в шапке цена снова текстом */
 function prAkLine(t,nm){return t&&t.pr?`<div class="prak"><span class="pl1">наша цена</span><button class="prbtn num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену">${rub2(t.pr.f)} <i>✎</i></button><small class="num">до скидки ${f0(t.pr.p)} ₽ · скидка ${t.pr.d}%</small></div>`:''}
 function prcBlock(t,nm,cx){const n=(t.pd||[]).filter(x=>cx.includes(x[0])).length;return n<2&&!prOur(t,cx)?'':`<div class="prc" data-prc="${nm}">${prcIn(t,cx)}</div>`}
 function prcIn(t,cx){const md=PRM.some(x=>x[0]===S.prd)?S.prd:'f',K={f:1,b:2,s:3}[md],pdm={};for(const x of t.pd||[])pdm[x[0]]=x;
