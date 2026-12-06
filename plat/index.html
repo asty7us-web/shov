@@ -753,7 +753,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='6b6d39f4f8';
+const VER='5a24b63e4a';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -789,8 +789,12 @@ app.addEventListener('click',e=>{const b=e.target.closest('#varS button');if(!b)
 addEventListener('resize',()=>{varTop();varPill(null)});
 
 /* где лежат утренние деньги (Андрей 06.12): р/с — платить счетами и переводом, карты, наличные; кредитки — свободный лимит по экранам */
-function razbS(){const z=D&&D.uchet&&D.uchet.razb;if(!z)return '';const t=k=>Math.round(k/100000).toLocaleString('ru-RU');
-  return '<span class="r small muted">сейчас: р/с '+t(z.rs)+' · карты '+t(z.karty)+' · нал '+t(z.nal)+(z.kredit?' · кредитки своб. '+t(z.kredit):'')+' тыс.</span>'}
+// на каждое утро (Андрей 06.12 «на каждом утре надо»): карты и наличные — как сейчас, всё движение по плану считаем через р/с
+// (приходы площадок идут на р/с, платежи — с р/с или переводом с него), поэтому р/с утра = прогноз на начало дня − карты − наличные.
+// Минус на р/с — денег хватает только вместе с картами/наличными, надо переводить. Кредитки — свободный лимит по экранам, только у первого дня.
+function razbS(f0,first){const z=D&&D.uchet&&D.uchet.razb;if(!z||f0==null)return '';const t=k=>Math.round(k/100000).toLocaleString('ru-RU');
+  const rs=first?z.rs:f0-z.karty-z.nal;
+  return '<span class="r small muted">'+(first?'сейчас':'по расчёту')+': р/с <span class="'+(rs<0?'bad':'')+'">'+t(rs)+'</span> · карты '+t(z.karty)+' · нал '+t(z.nal)+(first&&z.kredit?' · кредитки своб. '+t(z.kredit):'')+' тыс.</span>'}
 function nextPrihod(d){return EV.find(x=>x.kind==='in'&&x.d>d&&live(x))}
 function sum(a,f){let s=0;for(const x of a)if(!f||f(x))s+=x.kop;return s}
 
@@ -985,7 +989,7 @@ function weekDays(w,pv,base){
     // с сегодняшнего дня — две строки: на начало дня (прогноз или кошелёк, введённый руками) и на конец дня (30.11)
     const o=d>=T?'<span class="r">'+(p&&p.f0!=null?(p.man?'кошелёк на начало дня ':'прогноз на начало дня ')+cb(p.f0):'')+
         '<button class="kw'+(p&&p.man?' on':'')+'" type="button" data-kosh="'+d+'">'+(p&&p.man?'✎':'✎ кошелёк')+'</button></span>'+
-        (!rzOk&&d>=T&&d<=add(T,7)&&!(p&&p.man)&&(rzOk=true)?razbS():'')+
+        (d>=T&&p&&!p.man?razbS(p.f0,d<=add(T,7)&&!rzOk&&(rzOk=true)):'')+
         (p&&p.f!=null?'<span class="r">прогноз на конец дня '+cb(p.f)+'</span>':'')
       :(v!=null?'по календарю '+cb(v):'');
     h+='<div class="day" id="d'+d+'"><div class="dh"><b class="'+(d===T?'today':'')+'">'+DOWF[pd(d).getUTCDay()]+', '+dl(d)+'</b><span class="o num">'+o+'</span></div>'+
