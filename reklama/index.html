@@ -4840,7 +4840,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
      Фразы — последним блоком листа: при «Активные / Исключённые / Все» высота меняется только в самом низу (FR.mh держит её, см. frSwitch) */
   /* 24.11 Андрей (кадр 05:40, обвёл под ценой): «у покупателя цена тут» — под нашей ценой цена у покупателя (buyer(), как в шапке листа товара) */
   /* 22.11 Андрей (кадр листа кампании, обвёл место под фото): «наша цена крупно» — под фото товара наша цена (t.pr.f, как «наша цена» в листе товара) */
-  const ph=t?`<span class="rkphw"><button class="shph rkph press" type="button" data-nm2="${nm}" title="Открыть товар ${esc(t.art)}" aria-label="Открыть товар ${esc(t.art)}"><span class="ph"${foto(t)}></span></button>${t.pr&&t.pr.f?(isOz()?ozPrice(t):isYm()?ymPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return (by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:'')+(srch?rkMesto(id,nm):'')})()}${otzHead(t)}</span>`
+  const ph=t?`<span class="rkphw"><button class="shph rkph press" type="button" data-nm2="${nm}" title="Открыть товар ${esc(t.art)}" aria-label="Открыть товар ${esc(t.art)}"><span class="ph"${foto(t)}></span></button>${t.pr&&t.pr.f?(isOz()?ozPrice(t):isYm()?ymPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return (by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:'')+(srch?rkMesto(id,nm):isOz()&&typeof ozMesto==='function'?ozMesto(nm):'')   /* 06.12 Андрей «Среднее место где»: и у Озона (d_ozkw.js ozMesto) */})()}${otzHead(t)}</span>`
     :`<span class="shph"><span class="ph"${foto({nm})}></span></span>`;
   /* 15.11 Андрей «несуразно получилось, картинка уменьшилась, писанины больше, сделай читабельно чётко»: одна короткая серая строка + плашки одной строкой (мелкие), фото крупнее */
   /* 15.11 Андрей «писанина лишняя» (обвёл «2 из 2 · листайте вбок · № … · с … · запуск …»): в шапке кампании только плашки */
@@ -8085,6 +8085,21 @@ document.addEventListener('click',e=>{if(typeof ozOn!=='function'||!ozOn())retur
   e.stopPropagation();e.preventDefault();const nm=String(FR.key||'').startsWith('oz')?FR.key.split('|')[1]:'';if(!nm)return;
   if(b.dataset.ozm!=null){ozMeasure(nm,[b.dataset.ozm]);return}
   ozMeasure(nm,FR.selQ.size?[...FR.selQ]:OZSH.slice())},true);
+
+/* 06.12 Андрей (кадр листа «31.10 Уплотнитель 20х20 Поиск+рек», обвёл место под ценой): «Среднее место где» — как у ВБ (rkMesto): под фото и ценой
+   в шапке листа кампании Озона — среднее место товара в поиске сейчас по 5 главным запросам. Места — наши замеры (oz.json mst: «Конкуренты» + oz_mesta).
+   Какие 5: по показам из отчёта запросов кампаний «Поиск» этого товара (kw, все его кампании, 14 дней); нет отчёта — главные запросы товара (mstg),
+   без запросов-названий карточки (длиннее 6 слов — по ним товар всегда в самом верху, среднее бы врало) */
+function ozMesto(nm){if(!OZD)return '';const M0=(OZD.mst||{})[String(nm)]||{},fr=new Set([T,T-1].filter(i=>i>=0).map(i=>D.days[i].slice(5))),MS={};for(const q in M0)if(fr.has(String(M0[q][1]||'').slice(0,5)))MS[q]=M0[q];   // замеры старше вчерашнего не берём
+  const ks=Object.keys(MS);if(!ks.length)return '';
+  const vw={},d14=D.days[Math.max(0,T-13)];for(const k in OZD.kw||{}){if(k.split('|')[1]!==String(nm))continue;for(const [q,dd] of OZD.kw[k]||[]){const x=String(q).toLowerCase().trim();for(const z of dd||[])if(z[0]>=d14)vw[x]=(vw[x]||0)+(+z[1]||0)}}
+  const G=new Set((OZD.mstg||{})[String(nm)]||[]),dl=q=>q.split(/\s+/).length>6;
+  let L=ks.filter(q=>vw[q]>0&&!dl(q)).sort((a,b)=>vw[b]-vw[a]);const pf=L.length;
+  if(L.length<5)L=L.concat(ks.filter(q=>!L.includes(q)&&G.has(q)&&!dl(q)).sort((a,b)=>a.split(' ').length-b.split(' ').length));
+  L=L.slice(0,5);if(!L.length)return '';
+  const av=Math.round(L.reduce((a,q)=>a+(+MS[q][0]||0),0)/L.length),n=L.length,
+    tt='Среднее место товара в поиске Озона сейчас (наш замер, Москва) по '+n+(pf?' запросам с наибольшими показами в рекламе':' главным запросам товара')+': '+L.map(q=>q+' — '+f0(MS[q][0])).join('; ');
+  return `<span class="rkmp num" id="rkmp" title="${esc(tt)}">ср. место <b>${f0(av)}</b><small>топ-${n} запрос${n===1?'':n<5?'а':'ов'}</small></span>`}
 
 /* ───────── 01.12 VEDU п.8 (Маркетолог К): советник ставки Озона по товару в кампании «за клик» + прогноз «было → стало» ─────────
    Андрей 28.10: ДРР не выше 15% по панели (вся реклама / выручка продаж); отчёты рекламы считают от заказов — там держать ниже,
