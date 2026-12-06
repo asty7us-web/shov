@@ -6631,7 +6631,12 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
      По умолчанию в поле минимум ВБ: свод В-102 (Андрей 04.12) — новая РК первые 3 дня на минимальной ставке. Ниже минимума и выше границы ВБ не пустит */
   let UPC=null;const pay=()=>o.typ==='sps'?'cpc':'cpm',plc=()=>o.typ==='avto'?'combined':o.pl==='recommendations'?'recommendation':'search',
     bmLoc=()=>{const m={};for(const id of t.rk||[]){const r=RK[id],e=r&&r.nm&&r.nm[nm];if(e&&e.min){const p=r.pay==='cpm'?'cpm':'cpc';m[p]=Object.assign({},e.min,m[p]||{})}}return Object.keys(m).length?{m,loc:1}:null},
-    BM=()=>BMIN[S.kab+'|'+nm]||bmLoc(),mn=()=>{const b=BM(),x=b&&b.m[pay()];return x&&x[plc()]?+x[plc()]:null},
+    /* 06.12 [ВМ] Андрей «Нет надо просто для всех категорий наших собрать минимумы раз в неделю»: минимум — из недельного сбора по предмету
+       (bidmin_kat.py → K.bmk); у товаров одного предмета он один и в обоих кабинетах (сверено 06.12: «Игровые консоли», «Средства от грызунов»),
+       поэтому нет предмета в своём кабинете — берём из другого. Живой запрос к ВБ — только если предмета нет в сборе ни в одном кабинете */
+    bmKat=()=>{const sj=t.subj;if(!sj)return null;let z=(K.bmk||{})[sj],ot=0;if(!z)for(const k in (D.kab||{}))if(k!==S.kab&&((D.kab[k]||{}).bmk||{})[sj]){z=D.kab[k].bmk[sj];ot=1;break}
+      return z&&z.m?{m:z.m,kat:1,d:z.d,ot}:null},
+    BM=()=>bmKat()||BMIN[S.kab+'|'+nm]||bmLoc(),mn=()=>{const b=BM(),x=b&&b.m[pay()];return x&&x[plc()]?+x[plc()]:null},
     cpmQ=()=>pay()==='cpm',bmax=()=>(((K.cfg||{})[cpmQ()?'cpmMaxBid':'cpcMaxBid'])||(cpmQ()?2999900:15000))/100,
     rnd=k=>cpmQ()?Math.ceil(k/100)*100:Math.round(k),rs=k=>String(k/100).replace('.',','),
     fillBid=()=>{const m=mn();o.bid=m?rs(m):''},
@@ -6645,6 +6650,7 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
         ob=own?+own.nm[nm].b[plc()]:0,
         ch=m?[['минимум',m],['+10%',rnd(m*1.1)],['+1 ₽',m+100]].concat(ob&&ob>m?[['как в своей',ob]]:[]):[],
         src=!b?(BMQ?'Узнаю минимум у ВБ…':BMERR?'ВБ не ответил — пусто в поле: ВБ поставит минимальную':'Минимум ВБ неизвестен — пусто в поле: ВБ поставит минимальную')
+          :b.kat?'Минимум ВБ по предмету «'+esc(t.subj)+'» на '+(b.d?b.d.slice(8,10)+'.'+b.d.slice(5,7):'—')+(b.ot?' (по другому кабинету)':'')+', обновляется раз в неделю'
           :b.loc?'Минимум ВБ по сбору данных'+(BMQ?' — уточняю у ВБ…':BMERR?' (ВБ сейчас не ответил — мог измениться)':'')
           :'Минимум ВБ на '+esc(b.t)+(b.art?' — по товару того же предмета «'+esc(b.art)+'», у этого может отличаться':'');
       return `<label class="fld"><span>Ставка, ₽ ${u}${m?' · минимум ВБ '+kop(m):''}</span><input class="inp num" id="cb" inputmode="decimal" placeholder="${m?'не ниже '+f2(m/100):'пусто — минимальная ВБ'}" value="${esc(o.bid)}"></label>
@@ -6652,7 +6658,7 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
        <div class="hint">${src}${all?': '+all:''}.${o.typ==='poisk'&&o.pl==='both'?' Ставка — для поиска, на полках останется минимальная ВБ.':''}${own?' Своя «'+esc(own.name)+'» сейчас '+kop(ob)+'.':''}</div>`},
     bindBid=()=>{const i=$('#cb');if(!i)return;i.oninput=()=>{o.bid=i.value;o.bidT=true;if(UPC)UPC()};
       document.querySelectorAll('#cbw [data-cbk]').forEach(x=>x.onclick=()=>{o.bid=rs(+x.dataset.cbk);o.bidT=true;i.value=o.bid;if(UPC)UPC()})};
-  const bk=S.kab+'|'+nm,had=BMIN[bk],goBm=!(had&&Date.now()-had.at<30*60e3);BMQ=goBm?1:0;BMERR=0;fillBid();
+  const bk=S.kab+'|'+nm,had=BMIN[bk],goBm=!bmKat()&&!(had&&Date.now()-had.at<30*60e3);BMQ=goBm?1:0;BMERR=0;fillBid();
   sheet(()=>({t:'Новая кампания',s:esc(t.art),h:`${seg('crt',[['sps','СПС'],['poisk','ПОИСК'],['avto','АВТО']],o.typ,'sm')}
      ${o.typ==='avto'?'':`<div class="hint" style="margin-bottom:4px">Где показывать</div>${seg('crpl',[['search','Поиск'],['recommendations','Полки']].concat(o.typ==='poisk'?[['both','Поиск и полки']]:[]),o.pl,'sm')}`}
      <div class="hint">${TY[o.typ][0]} — ${TY[o.typ][1]}${o.typ==='avto'?'':', '+PLC[o.pl][1]}.${o.typ==='sps'&&o.pl!=='search'?' Место у «за клик» сервис потом не меняет — только новой кампанией.':''}</div>
