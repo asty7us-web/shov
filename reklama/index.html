@@ -1426,10 +1426,11 @@ html,body{overscroll-behavior-y:contain}
 .ctt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;border:0;border-radius:16px;padding:10px 24px 10px 12px;background:var(--card2);color:var(--ink);text-align:left;cursor:pointer}
 .ctt::after{content:"›";position:absolute;right:10px;top:50%;margin-top:-10px;font:600 18px/20px var(--fd);color:var(--ink3)}
 .ctt .l{display:flex;align-items:center;gap:6px;max-width:100%;font-size:12.5px;font-weight:600;color:var(--ink2)}
-.ctt .l span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctt .l span{min-width:0;overflow-wrap:break-word}
 .ctt .l i{width:8px;height:8px;border-radius:50%;flex:none}
 .ctt small em{font-style:normal;font-weight:700}
-.ctt>b{max-width:100%;margin-top:3px;font:700 18px/1.2 var(--fd);letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 06.12 Андрей (кадр плитки «Биддер»: «цель 1 · факт >3…», обведено): «Закрывать не должно» — значение плитки не обрезаем многоточием, длинное переносится на вторую строку (ВБ, Озон, Маркет — плитки общие) */
+.ctt>b{max-width:100%;margin-top:3px;font:700 18px/1.2 var(--fd);letter-spacing:-.015em;white-space:normal;overflow-wrap:break-word}
 .ctt small{max-width:100%;font-size:12px;line-height:1.3;color:var(--ink3);overflow-wrap:anywhere}
 .ctt.on{background:var(--good-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--good) 45%,transparent)}
 .ctt.on .l i{background:var(--good);box-shadow:0 0 0 3px var(--good-soft),0 0 9px var(--good)}
@@ -6277,7 +6278,7 @@ async function pollRes(){await Promise.all(NH.map(async h=>{try{const r=await fe
 const RUNW={status:['Меняю статус кампании в кабинете ВБ','обычно до полминуты',45],bid:['Ставлю ставку в кабинете ВБ','обычно до полминуты',45],deposit:['Пополняю бюджет кампании','обычно до полминуты',45],
   limit:['Сохраняю лимит дня','обычно до полминуты',45],price:['Меняю цену в кабинете ВБ','обычно до полминуты',45],create:['Создаю кампанию в кабинете ВБ','обычно около минуты',90],note:['Сохраняю заметку','несколько секунд',30],
   minus:['Меняю минус-фразы кампании','обычно до полминуты',45],klbid:['Ставлю ставку запроса','обычно до полминуты',45],grafik:['Сохраняю график показа','обычно до полминуты',45],bidder:['Сохраняю настройки биддера','обычно до полминуты',45],
-  grtpl:['Сохраняю шаблон часов','несколько секунд',30],nst:['Сохраняю настройки уведомлений','несколько секунд',30],rkref:['Перечитываю кампанию из ВБ','обычно 5–20 секунд',40],txadd:['Отправляю фразы в бота','несколько секунд',30],txt:['Читаю текст карточки из ВБ','несколько секунд',40],mesto:['Снимаю место в выдаче ВБ','обычно до минуты',90],
+  grtpl:['Сохраняю шаблон часов','несколько секунд',30],nst:['Сохраняю настройки уведомлений','несколько секунд',30],rkref:['Перечитываю кампанию из ВБ','обычно 5–20 секунд',40],bidmin:['Узнаю минимальную ставку у ВБ','несколько секунд',30],txadd:['Отправляю фразы в бота','несколько секунд',30],txt:['Читаю текст карточки из ВБ','несколько секунд',40],mesto:['Снимаю место в выдаче ВБ','обычно до минуты',90],
   mesta:['Запускаю замер мест','ответ за несколько секунд, сам замер — около 20 минут в фоне',45],refresh_fast:['Собираю свежие данные из ВБ','около двух минут',200],refresh_full:['Собираю все данные заново','15–30 минут, страницу можно закрыть',2100],
   bally:['Оформляю акцию в кабинете ВБ','до 5 минут',240],ballystop:['Останавливаю акцию в кабинете ВБ','до 5 минут',240],zony:['Меняю места показа в ВБ','обычно до 20 секунд',60],rename:['Меняю название в ВБ','обычно до 10 секунд',45],
   /* 27.11 «А/Б» (d_ab.js) */abfoto:['Читаю фото и кампании товара','обычно несколько секунд',40],abup:['Сохраняю фото с телефона','обычно до 20 секунд',60],abstart:['Запускаю тест: ставлю первое фото','обычно до минуты',90],
@@ -6297,7 +6298,7 @@ const runSteps=(st,bad)=>'<div class="rsteps">'+['Отправлено','Вып�
 const runProg=st=>runSteps(st)+'<div class="prog"><span class="sp"></span><div class="pgt"><b id="runtx">'+(st?'Выполняется…':'Отправляю команду…')+'</b><small id="runsub"></small></div></div>';
 const RUNPROG=runProg(0);
 const RUNNM={_ptr:'Страница обновлена',status:'Статус кампании',bid:'Ставка',deposit:'Пополнение бюджета',limit:'Лимит дня',price:'Цена',ozpr:'Цена',ozaudok:'Сверка правок',create:'Новая кампания',note:'Заметка',minus:'Минус-фразы',klbid:'Ставка запроса',
-  grafik:'График показа',bidder:'Биддер',grtpl:'Шаблон часов',nst:'Уведомления',rkref:'Обновить РК',txt:'Ключи в тексте',mesto:'Место в поиске',mesta:'Замер мест',refresh:'Сбор данных',bally:'Баллы за отзывы',ballystop:'Остановка акции',perenos:'Перенос из Марплы',zony:'Места показа',rename:'Название кампании',
+  grafik:'График показа',bidder:'Биддер',grtpl:'Шаблон часов',nst:'Уведомления',rkref:'Обновить РК',bidmin:'Минимум ВБ',txt:'Ключи в тексте',mesto:'Место в поиске',mesta:'Замер мест',refresh:'Сбор данных',bally:'Баллы за отзывы',ballystop:'Остановка акции',perenos:'Перенос из Марплы',zony:'Места показа',rename:'Название кампании',
   abfoto:'А/Б: фото товара',abup:'А/Б: фото с телефона',abstart:'А/Б-тест: запуск',abpause:'А/Б-тест: пауза',abgo:'А/Б-тест: продолжить',abstop:'А/Б-тест: стоп',abwin:'А/Б-тест: победитель',abexcl:'А/Б-тест: исключить фото',abref:'А/Б-тест: обновить',abvstart:'Тест воронки: запуск'};
 /* итог команды вверху экрана: k — g (готово) / b (отказ) / w (сторож молчит); нажатие убирает */
 function runRes(cmd,k,msg){if(/database is locked/i.test(String(msg)))msg='Не сохранилось: база сервиса была занята сбором данных. Нажмите ещё раз';   // 06.12 Андрей «что значит»: сбой базы — словами
@@ -6613,6 +6614,7 @@ function actPrice(nm,target,ak,out){if(!need())return;const t=TOV[nm];if(!t||!t.
         $('#perr').textContent=c.p<=0?'Не получается посчитать цену.':'';$('#okBtn').disabled=c.p<=0;
         $('#okBtn').onclick=()=>oz?run({k:'ozpr',kab:'oz',sku:String(nm),price:v,old:c.p,was:[P,cur]}):run({k:'price',nm:+nm,price:c.p,disc:c.d,target:v,was:[P,Dc],ak:ak&&!out?ak.id:null,akn:ak&&!out?ak.name:null,akout:ak&&out?ak.name:null,akid:ak?ak.id:null})};
        $('#pv').oninput=()=>{dF=null;up()};up();const ha=$('#prall');if(ha)ha.onclick=()=>{S.prAll=!S.prAll;redraw()};document.querySelectorAll('.prtop').forEach(b=>b.onclick=()=>{S.prAll=false;redraw()})}}),true)}
+let BMIN={},BMQ=0,BMERR=0;   // 06.12 минимум ВБ по товару для листа «Новая кампания» (сторож bidmin)
 /* новая кампания товара; названия — как принято в кабинете: «СПС» — за клик, «ПОИСК» — за показы, «АВТО» — единая ставка */
 function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.bal||{},mt=(K.cfg.minTopUp||100000)/100,td=D.today.slice(8,10)+'.'+D.today.slice(5,7)+'.'+D.today.slice(0,4);
   /* 05.12 [ВМ] Андрей «они бывают поиск бывают полки»: у ВБ «за клик» и «за показы» с ручной ставкой бывают в поиске или на полках (рекомендации),
@@ -6620,12 +6622,41 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
   const TY={sps:['СПС','за клик'],poisk:['ПОИСК','за показы, ручная ставка'],avto:['АВТО','единая ставка: поиск и полки сразу, место не выбирается']},
     PLC={search:['','только в поиске — по запросам покупателя'],recommendations:['ПОЛКИ','только на полках — в рекомендациях и на карточках других товаров'],both:['ПОЛКИ','в поиске и на полках, у каждого места своя ставка']},
     pref=()=>o.typ==='avto'?'АВТО':o.typ==='sps'?(o.pl==='search'?'СПС':'СПС ПОЛКИ'):o.pl==='search'?'ПОИСК':o.pl==='both'?'ПОИСК ПОЛКИ':'ПОЛКИ';
-  const o={typ:'sps',pl:'search',name:'',plus1:true,start:true,src:depFirst(b,mt),touched:false,sum:String(mt),lim:''},mk=()=>pref()+' '+t.art+' от '+td;o.name=mk();
+  const o={typ:'sps',pl:'search',name:'',bid:'',bidT:false,start:true,src:depFirst(b,mt),touched:false,sum:String(mt),lim:''},mk=()=>pref()+' '+t.art+' от '+td;o.name=mk();
+  /* 06.12 [ВМ] Андрей (кадр листа): «тут надо более менее точные данные по мин ставке и возможность её ставить». Было: переключатель
+     «минимум ВБ + 1 ₽» вслепую — сколько это рублей, лист не знал. Стало: поле ставки и минимум ВБ под выбранный вид и место. Минимум сначала
+     из сбора данных (по кампаниям товара, может быть старше суток), сразу же сторож спрашивает ВБ (bidmin, только чтение): ВБ даёт минимум
+     по любой кампании товара сразу для «за клик» и «за показы»; своих кампаний нет — по товару того же предмета, с пометкой.
+     По умолчанию в поле минимум ВБ: свод В-102 (Андрей 04.12) — новая РК первые 3 дня на минимальной ставке. Ниже минимума и выше границы ВБ не пустит */
+  let UPC=null;const pay=()=>o.typ==='sps'?'cpc':'cpm',plc=()=>o.typ==='avto'?'combined':o.pl==='recommendations'?'recommendation':'search',
+    bmLoc=()=>{const m={};for(const id of t.rk||[]){const r=RK[id],e=r&&r.nm&&r.nm[nm];if(e&&e.min){const p=r.pay==='cpm'?'cpm':'cpc';m[p]=Object.assign({},e.min,m[p]||{})}}return Object.keys(m).length?{m,loc:1}:null},
+    BM=()=>BMIN[S.kab+'|'+nm]||bmLoc(),mn=()=>{const b=BM(),x=b&&b.m[pay()];return x&&x[plc()]?+x[plc()]:null},
+    cpmQ=()=>pay()==='cpm',bmax=()=>(((K.cfg||{})[cpmQ()?'cpmMaxBid':'cpcMaxBid'])||(cpmQ()?2999900:15000))/100,
+    rnd=k=>cpmQ()?Math.ceil(k/100)*100:Math.round(k),rs=k=>String(k/100).replace('.',','),
+    fillBid=()=>{const m=mn();o.bid=m?rs(m):''},
+    bidErr=()=>{const s_=$('#cb')?$('#cb').value.trim():o.bid.trim();if(!s_)return '';const v=numv('cb'),m=mn();
+      if(!isFinite(v)||v<=0)return 'Ставка — числом.';if(cpmQ()&&v!==Math.round(v))return 'За показы ставка — целыми рублями.';
+      if(!cpmQ()&&Math.abs(v*100-Math.round(v*100))>1e-6)return 'Ставка — до копеек.';if(m&&Math.round(v*100)<m)return 'Ниже минимума ВБ ('+kop(m)+') — ВБ не примет.';
+      if(v>bmax())return 'Выше границы ВБ — '+f0(bmax())+' ₽.';return ''},
+    bidH=()=>{const b=BM(),m=mn(),u=cpmQ()?'за 1000 показов':'за клик',x=b&&b.m[pay()],
+        all=x?(cpmQ()?[['search','поиск'],['recommendation','полки'],['combined','единая']]:[['search','поиск'],['recommendation','полки']]).filter(z=>x[z[0]]).map(z=>z[1]+' '+f2(x[z[0]]/100)).join(' · ')+' ₽':'',
+        own=(t.rk||[]).map(id=>RK[id]).filter(r=>r&&r.pay===pay()&&(r.st===9||r.st===11)&&r.nm[nm]&&r.nm[nm].b&&r.nm[nm].b[plc()]).sort((a,c)=>c.nm[nm].b[plc()]-a.nm[nm].b[plc()])[0],
+        ob=own?+own.nm[nm].b[plc()]:0,
+        ch=m?[['минимум',m],['+10%',rnd(m*1.1)],['+1 ₽',m+100]].concat(ob&&ob>m?[['как в своей',ob]]:[]):[],
+        src=!b?(BMQ?'Узнаю минимум у ВБ…':BMERR?'ВБ не ответил — пусто в поле: ВБ поставит минимальную':'Минимум ВБ неизвестен — пусто в поле: ВБ поставит минимальную')
+          :b.loc?'Минимум ВБ по сбору данных'+(BMQ?' — уточняю у ВБ…':BMERR?' (ВБ сейчас не ответил — мог измениться)':'')
+          :'Минимум ВБ на '+esc(b.t)+(b.art?' — по товару того же предмета «'+esc(b.art)+'», у этого может отличаться':'');
+      return `<label class="fld"><span>Ставка, ₽ ${u}${m?' · минимум ВБ '+kop(m):''}</span><input class="inp num" id="cb" inputmode="decimal" placeholder="${m?'не ниже '+f2(m/100):'пусто — минимальная ВБ'}" value="${esc(o.bid)}"></label>
+       ${ch.length?`<div class="chips">${ch.map(z=>`<button class="chip press" type="button" data-cbk="${z[1]}">${z[0]} ${f2(z[1]/100)} ₽</button>`).join('')}</div>`:''}
+       <div class="hint">${src}${all?': '+all:''}.${o.typ==='poisk'&&o.pl==='both'?' Ставка — для поиска, на полках останется минимальная ВБ.':''}${own?' Своя «'+esc(own.name)+'» сейчас '+kop(ob)+'.':''}</div>`},
+    bindBid=()=>{const i=$('#cb');if(!i)return;i.oninput=()=>{o.bid=i.value;o.bidT=true;if(UPC)UPC()};
+      document.querySelectorAll('#cbw [data-cbk]').forEach(x=>x.onclick=()=>{o.bid=rs(+x.dataset.cbk);o.bidT=true;i.value=o.bid;if(UPC)UPC()})};
+  const bk=S.kab+'|'+nm,had=BMIN[bk],goBm=!(had&&Date.now()-had.at<30*60e3);BMQ=goBm?1:0;BMERR=0;fillBid();
   sheet(()=>({t:'Новая кампания',s:esc(t.art),h:`${seg('crt',[['sps','СПС'],['poisk','ПОИСК'],['avto','АВТО']],o.typ,'sm')}
      ${o.typ==='avto'?'':`<div class="hint" style="margin-bottom:4px">Где показывать</div>${seg('crpl',[['search','Поиск'],['recommendations','Полки']].concat(o.typ==='poisk'?[['both','Поиск и полки']]:[]),o.pl,'sm')}`}
      <div class="hint">${TY[o.typ][0]} — ${TY[o.typ][1]}${o.typ==='avto'?'':', '+PLC[o.pl][1]}.${o.typ==='sps'&&o.pl!=='search'?' Место у «за клик» сервис потом не меняет — только новой кампанией.':''}</div>
      <label class="fld"><span>Название</span><input class="inp" id="cn" maxlength="100" value="${esc(o.name)}" style="font-size:16px"></label>
-     <div class="opt"><div><b>Ставка: минимум ВБ + 1 ₽</b><span>выключено — останется минимальная</span></div><button class="sw" type="button" role="switch" id="cp1" aria-checked="${o.plus1}"></button></div>
+     <div id="cbw">${bidH()}</div>
      <label class="fld"><span>Бюджет, ₽ · от ${f0(mt)}</span><input class="inp num" id="cs" inputmode="numeric" value="${esc(o.sum)}"></label>
      ${depHtml(b,o.src)}
      <div class="opt"><div><b>Сразу запустить</b><span>иначе останется «готова к запуску»</span></div><button class="sw" type="button" role="switch" id="cst" aria-checked="${o.start}"></button></div>
@@ -6634,23 +6665,29 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
      ${o.typ!=='avto'&&o.pl!=='search'?'<div class="note w">На полки через сервис ещё не создавали — сервис сообщит о каждом шаге.</div>':''}
      <div id="cerr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Создать кампанию')}`,
      after:()=>{const up=()=>{const v=numv('cs'),l=numv('cl'),have=depHave(b,o.src),okl=!$('#cl').value.trim()||(isFinite(l)&&l>=50&&l<=100000);
-        $('#cerr').textContent=!isFinite(v)?'':v<mt?'ВБ принимает бюджет от '+f0(mt)+' ₽.':v>50000?'Больше 50 000 ₽ за раз сервис не кладёт.':v>have?'На '+depName(o.src)+' столько нет.':!okl?'Лимит дня — от 50 ₽.':'';
-        $('#okBtn').disabled=!(isFinite(v)&&v>=mt&&v<=50000&&v===Math.round(v)&&v<=have&&okl&&$('#cn').value.trim().length>=3)};
+        $('#cerr').textContent=!isFinite(v)?'':v<mt?'ВБ принимает бюджет от '+f0(mt)+' ₽.':v>50000?'Больше 50 000 ₽ за раз сервис не кладёт.':v>have?'На '+depName(o.src)+' столько нет.':!okl?'Лимит дня — от 50 ₽.':bidErr();
+        $('#okBtn').disabled=!(isFinite(v)&&v>=mt&&v<=50000&&v===Math.round(v)&&v<=have&&okl&&!bidErr()&&$('#cn').value.trim().length>=3)};UPC=up;
        $('#cn').oninput=()=>{o.name=$('#cn').value;o.touched=true;up()};$('#cs').oninput=()=>{o.sum=$('#cs').value;up()};$('#cl').oninput=()=>{o.lim=$('#cl').value;up()};up();
-       $('#cp1').onclick=e=>{o.plus1=!o.plus1;e.currentTarget.setAttribute('aria-checked',o.plus1)};$('#cst').onclick=e=>{o.start=!o.start;e.currentTarget.setAttribute('aria-checked',o.start)};
+       bindBid();$('#cst').onclick=e=>{o.start=!o.start;e.currentTarget.setAttribute('aria-checked',o.start)};
        $$('#sbody [data-src]').forEach(x=>x.onclick=()=>{o.src=+x.dataset.src;redraw()});
        /* 14.11: ответ пришёл с самой кампанией (patch.rkn) — она уже в списке; лист подтверждения не закрывается сам, в нём кнопка «открыть» —
           лист новой кампании вместо этого листа. Ответ без кампании (прежний сервис) — лист закрывается, как раньше */
        $('#okBtn').onclick=()=>{const my=SHS[SHS.length-1],nk=r=>{const n=r&&r.patch&&r.patch.rkn;return n&&RK[n.id]?n:null};
-         run({k:'create',nm:+nm,typ:o.typ,pl:o.typ==='avto'?null:o.pl,name:$('#cn').value.trim(),plus1:o.plus1,sum:numv('cs'),src:o.src,start:o.start,lim:$('#cl').value.trim()?numv('cl'):0},
+         run({k:'create',nm:+nm,typ:o.typ,pl:o.typ==='avto'?null:o.pl,name:$('#cn').value.trim(),plus1:false,kop:o.bid.trim()&&isFinite(numv('cb'))?Math.round(numv('cb')*100):null,sum:numv('cs'),src:o.src,start:o.start,lim:$('#cl').value.trim()?numv('cl'):0},
            (r,away)=>{if(away||nk(r))return;const i=SHS.indexOf(my);if(i<0)return;if(i===SHS.length-1)back();else SHS.splice(i,1)},
            {ok:(r,box)=>{const n=nk(r);if(!n)return;
              box.insertAdjacentHTML('beforeend',`<button class="rkngo press" type="button" id="rkngo"><span><b>Кампания создана в кабинете ВБ</b><small>${esc(RK[n.id].name)} · ${rkSt(RK[n.id]).t}</small></span><em>открыть ›</em></button>`
                +'<div class="acts" style="grid-template-columns:1fr;margin-top:8px"><button class="btn gray press" type="button" data-act="back">Закрыть</button></div>');
              try{$('#rkngo').scrollIntoView({block:'nearest',behavior:shMove()?'smooth':'auto'})}catch(x){}
              $('#rkngo').onclick=()=>{const i=SHS.indexOf(my),u=i>0?SHS[i-1]:null,sc=u&&u.sc;if(i>=0&&i===SHS.length-1)SHS.pop();openRk(+n.id,String(n.nm));if(u&&sc)u.sc=sc}}})}}}),true);   // лист товара под ним вернётся на своё место
-  SEGCB.crt=v=>{o.typ=v;if(o.typ==='sps'&&o.pl==='both')o.pl='search';if(!o.touched)o.name=mk();redraw()};
-  SEGCB.crpl=v=>{o.pl=v;if(!o.touched)o.name=mk();redraw()}}
+  SEGCB.crt=v=>{o.typ=v;if(o.typ==='sps'&&o.pl==='both')o.pl='search';if(!o.touched)o.name=mk();o.bidT=false;fillBid();redraw()};
+  SEGCB.crpl=v=>{o.pl=v;if(!o.touched)o.name=mk();o.bidT=false;fillBid();redraw()};
+  /* свежий минимум у ВБ — один раз на товар за 30 минут; пришёл, пока лист открыт, — меняем только блок ставки (название и бюджет не трогаем) */
+  if(!goBm)return;const my=SHS[SHS.length-1],
+    live=id=>RK[id]&&(RK[id].st===9||RK[id].st===11)?0:1,cids=(t.rk||[]).filter(id=>RK[id]).sort((a,c)=>live(a)-live(c)).slice(0,3),
+    peers=Object.values(TOV).filter(x=>x&&x.nm!==+nm&&x.subj&&x.subj===t.subj&&(x.rk||[]).some(id=>live(id)===0)).slice(0,3).map(x=>[(x.rk||[]).find(id=>live(id)===0),x.nm,x.art]);
+  const swapBid=()=>{if(SHS[SHS.length-1]!==my)return;if(!o.bidT)fillBid();const w=$('#cbw');if(!w)return;w.innerHTML=bidH();bindBid();if(UPC)UPC()};
+  quick({k:'bidmin',nm:+nm,cids,peers},null,60000).then(r=>{BMQ=0;const z=r.patch&&r.patch.bmin;if(z)BMIN[bk]=Object.assign({},z,{at:Date.now()});swapBid()}).catch(()=>{BMQ=0;BMERR=1;swapBid()})}
 function actNote(nm,cid){if(!need())return;sheet(()=>({t:'Заметка',s:nm&&TOV[nm]?esc(TOV[nm].art):esc(K.name),h:`<label class="fld"><span>Что сделали и зачем</span><textarea class="inp" id="nt" maxlength="300" placeholder="Например: подняли ставку — упали на 9-е место"></textarea></label>${RUNBOX('Сохранить')}`,
    after:()=>{const up=()=>{$('#okBtn').disabled=!$('#nt').value.trim()};$('#nt').oninput=up;up();setTimeout(()=>{const x=$('#nt');if(x)x.focus()},350);$('#okBtn').onclick=()=>run({k:'note',nm:nm?+nm:null,cid:cid?+cid:null,text:$('#nt').value.trim().slice(0,300)})}}),true)}
 function actMinus(cid,nm,q){if(!need())return;const z=(((KL.kab[S.kab]||{}).k||{})[cid+'|'+nm]||{q:[]}).q.find(x=>x.t===q),isx=!!(z&&z.x),r=RK[cid];
