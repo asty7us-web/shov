@@ -7304,12 +7304,16 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
    Считает oz_limit.py prognoz(): по будням выплата = остаток прошлого дня, в выходные выплат нет; начислено в день — среднее 7 полных дней;
    второй вариант — «слабые дни» (три самых слабых из 14). Лимит ниже нуля — Озон останавливает рекламу. Один и тот же блок — в «Балансе» и в «Лимите». */
 function ozProgDay(d){const w=['вс','пн','вт','ср','чт','пт','сб'][new Date(d+'T12:00:00').getDay()];return dm(d)+' '+w}
-function ozProgStop(P){if(!P)return '';if(P.stop)return `<b class="bad">реклама встанет ${dm(P.stop)}</b>`;if(P.slab&&P.slab.stop)return `<b class="bad">риск остановки рекламы ${dm(P.slab.stop)}</b>`;return ''}
+/* 06.12 VEDU 0г (Андрей «вывод не каждый день, правила почитай»): 02–04.12 наш лимит был в минусе, а Озон рекламу не остановил (P.mb) —
+   пока так, «реклама встанет» не обещаем: пишем «по расчёту лимит в минусе с …», без красного. Остановит хоть раз — mb опустеет, вернётся красное. */
+function ozProgStop(P){if(!P)return '';const mb=(P.mb||[]).length;if(P.stop)return mb?`<span class="muted">по расчёту лимит в минусе с ${dm(P.stop)}</span>`:`<b class="bad">реклама встанет ${dm(P.stop)}</b>`;if(P.slab&&P.slab.stop)return mb?'':`<b class="bad">риск остановки рекламы ${dm(P.slab.stop)}</b>`;return ''}
+function ozProgGr(P){const g=P&&P.gr;return !g||g==='EveryWorkingDay'?'по будням — весь остаток прошлого дня, в понедельник уходит всё за выходные, в субботу, воскресенье и праздники выплат нет':'только в ближайшую дату графика'+(P.bl?' ('+dm(P.bl)+')':'')}
 function ozProgTbl(){const L=OZD&&OZD.lim,P=L&&L.prog;if(!P||!P.dni)return '';const sg=v=>(v>0?'+':v<0?'−':'')+f0(Math.abs(v))+' ₽',S=P.slab&&P.slab.dni||[];
-  const tr=P.dni.map(([d,v,_,l],i)=>{const s=S[i];return `<tr><td>${ozProgDay(d)}</td><td class="num">${v?f0(v)+' ₽':'—'}</td><td class="num ${l<0?'bad':'good'}">${sg(l)}</td><td class="num ${s&&s[3]<0?'bad':'muted'}">${s?sg(s[3]):''}</td></tr>`}).join('');
-  const st=P.stop?`Лимит уйдёт в минус ${dm(P.stop)} — в этот день Озон остановит рекламу.`:(P.slab&&P.slab.stop?`При обычных продажах лимит в плюсе, но мало запаса. Если продажи будут как в слабые дни, лимит уйдёт в минус ${dm(P.slab.stop)}, и реклама встанет.`:'Лимит в плюсе все 5 дней, даже в слабые дни.');
+  const tr=P.dni.map(([d,v,_,l],i)=>{const s=S[i];return `<tr><td>${ozProgDay(d)}</td><td class="num${v?'':' muted'}">${v?f0(v)+' ₽':'нет'}</td><td class="num ${l<0?'bad':'good'}">${sg(l)}</td><td class="num ${s&&s[3]<0?'bad':'muted'}">${s?sg(s[3]):''}</td></tr>`}).join('');
+  const mb=P.mb||[],mbt=mb.length?` ${dm(mb[0])}${mb.length>1?'–'+dm(mb[mb.length-1]):''} наш расчёт тоже был в минусе, а реклама шла — останов Озоном пока не подтверждён.`:'';
+  const st=P.stop?(mb.length?`По расчёту лимит уйдёт в минус ${dm(P.stop)} (после выплаты).`+mbt:`Лимит уйдёт в минус ${dm(P.stop)} — в этот день Озон остановит рекламу.`):(P.slab&&P.slab.stop?`При обычных продажах лимит в плюсе, но мало запаса. Если продажи будут как в слабые дни, лимит уйдёт в минус ${dm(P.slab.stop)}, и реклама встанет.`:'Лимит в плюсе все 5 дней, даже в слабые дни.');
   return `<div class="tnote"><b>Прогноз на 5 дней</b> · ${st}</div><table class="ozsv"><thead><tr><th>День</th><th>Выплата</th><th>Лимит</th><th>Слабые дни</th></tr></thead><tbody>${tr}</tbody></table>
-    <div class="muted tnote">Выплата по будням — остаток прошлого дня, в субботу и воскресенье выплат нет, праздники не учтены. В день начисляется в среднем ${f0(P.sr)} ₽ (за ${P.baza} дн. продажи минус комиссия, услуги и реклама)${P.slab?`, в слабые дни — ${f0(P.slab.sr)} ₽`:''}. Это расчёт, не данные Озона.</div>`}
+    <div class="muted tnote">Выплата ${ozProgGr(P)}${P.pr&&P.pr[1]?` (так Озон платил ${P.pr[0]} из ${P.pr[1]} будних дней за 2 недели)`:''}. В день начисляется в среднем ${f0(P.sr)} ₽ (за ${P.baza} дн. продажи минус комиссия, услуги и реклама)${P.slab?`, в слабые дни — ${f0(P.slab.sr)} ₽`:''}. Это расчёт, не данные Озона.</div>`}
 
 /* 01.12 VEDU п.10 (Маркетолог К): лимит на траты в продвижении с 1.12 — расчёт oz_limit.py по ответам поддержки Озона:
    30 дней с сегодня, полная цена доставленных − комиссия − возвраты − услуги − реклама − выплаты (+ неснижаемый остаток). Ушёл в минус — Озон останавливает рекламу */
@@ -7326,13 +7330,14 @@ function ozLimCard(){const L=OZD.lim;if(!L||L.lim==null)return '';const sg=v=>(v
 /* 02.12 Андрей (кадр «Финансы» приложения продавца): «Этот блок добавь в рекламу в озон под дашбордом лаконично и подтягивай эти данные авто».
    Баланс, график и выплаты — из кабинета Озона (oz_finans.py, вкладка Opera, раз в 20 мин при сборе). Одна строка, по нажатию — подробно. */
 function ozFinBlock(){const F=OZD&&OZD.fin;if(!F||F.ir==null)return '';const rb=v=>(v<0?'−':'')+f0(Math.abs(v))+' ₽',ot=F.ot<0;
-  const pl=F.plan>0?`${rb(F.plan)}${F.plan_d?' · '+dm(F.plan_d):''}`:'0 ₽';
+  const P=OZD.lim&&OZD.lim.prog,bl1=F.bl&&P&&P.dni?((P.dni.find(x=>x[0]===F.bl)||[])[1]||0):0;   // 06.12 0г: ближайшая выплата — дата из кабинета, сумма ≈ из прогноза
+  const pl=F.plan>0?`${rb(F.plan)}${F.plan_d?' · '+dm(F.plan_d):''}`:F.bl?`${dm(F.bl)}${bl1?' ≈ '+rb(bl1):''}`:'0 ₽';
   const vy=(F.vyp||[]).map(([d,v])=>`<tr><td>${dm(d)}</td><td class="num">${rb(v)}</td></tr>`).join('');
   const pp=(F.pl||[]).map(([d,v,_,st])=>`<tr><td>${dm(d)}</td><td class="num">${rb(v)}</td><td class="muted">${esc(st)}</td></tr>`).join('');
   return `<details class="abdt ozlim ozfin"${typeof OZFINO!=='undefined'&&OZFINO?' open':''}><summary>Баланс Озона · <b>${rb(F.ir)}</b> · выплаты ${pl}${ot?` · <b class="bad">Озон Технологии ${rb(F.ot)}</b>`:''}${ozProgStop(OZD.lim&&OZD.lim.prog)?' · '+ozProgStop(OZD.lim.prog):''}</summary>
     <div class="card"><table class="ozsv"><tbody><tr><td>Баланс «Интернет Решения»</td><td class="num">${rb(F.ir)}</td></tr><tr><td>Баланс «Озон Технологии»</td><td class="num ${ot?'bad':''}">${rb(F.ot)}</td></tr>
     <tr><td><b>Итого</b></td><td class="num"><b>${rb(F.tot)}</b></td></tr>${F.hold?`<tr><td>Удержано</td><td class="num">${rb(F.hold)}</td></tr>`:''}<tr><td>График выплат</td><td class="num">${esc(F.gr||'—')}</td></tr>
-    <tr><td>Запланировано к выплате</td><td class="num">${F.plan>0?pl:'нет'}</td></tr></tbody></table>
+    <tr><td>${F.plan>0?'Запланировано к выплате':'Ближайшая выплата'}</td><td class="num">${F.plan>0?pl:F.bl?dm(F.bl)+(bl1?' · ≈ '+rb(bl1):''):'нет'}</td></tr></tbody></table>
     ${ozProgTbl()}
     ${pp?`<table class="ozsv"><thead><tr><th>Ждём</th><th>Сумма</th><th></th></tr></thead><tbody>${pp}</tbody></table>`:''}
     ${vy?`<table class="ozsv"><thead><tr><th>Выплачено</th><th>Сумма</th></tr></thead><tbody>${vy}</tbody></table>`:''}
