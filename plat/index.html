@@ -434,6 +434,7 @@ body.selm .fab{display:none}
   <button type="button" data-v="obz" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5 9 12.5l4 3 7.5-9"/><path d="M3.5 21h17"/></svg>Обзор</button>
   <button type="button" data-v="kal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8.5 2.8v4M15.5 2.8v4"/></svg>Календарь</button>
   <button type="button" data-v="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 6.5h12M8 12h12M8 17.5h12"/><circle cx="4" cy="6.5" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="17.5" r="1.2" fill="currentColor"/></svg>Платежи</button>
+  <button type="button" data-v="baza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5A2 2 0 0 1 6.5 3.5h13v14h-13a2 2 0 0 0-2 2z"/><path d="M4.5 19.5a2 2 0 0 0 2 2h13v-4M9 8h6.5M9 11.5h4"/></svg>База</button>
   <button type="button" data-v="ist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4h4M12 7.5V12l3 2"/></svg>История</button>
 </nav>
 <main id="app"><div class="lock" id="lock"><div class="card">
@@ -759,14 +760,14 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='639606935c';
+const VER='d5970131a2';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
 function setView(v){S.v=v;S.sel=null;PS.set('v',v);$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'true':'false'));render();scrollTo({top:0})}
 function render(){
   EV=events();navSave();
-  const f={obz:vObz,kal:vKal,pl:vPl,ist:vIst}[S.v]||vObz;
+  const f={obz:vObz,kal:vKal,pl:vPl,ist:vIst,baza:vBaza}[S.v]||vObz;
   const y0=scrollY;app.innerHTML='<div class="view'+(VNA?' na':'')+'">'+varBar()+f()+'</div>';VNA=false;varTop();varPill(VPF);VPF=null;after[S.v]&&after[S.v]();selBar();if(Math.abs(scrollY-y0)>1)scrollTo(0,y0)}  // перерисовка место на странице не теряет (03.12)
 const after={};
 /* «Основной / Вариант 2»: второй план поверх основного — что поменяно в варианте, живёт только в нём; остальное идёт из основного (05.12) */
@@ -1121,6 +1122,36 @@ function vIst(){
       '<p class="note">'+esc(D.fakt.ist||'')+', последняя операция '+(D.fakt.po?dl(D.fakt.po):'—')+'. Финтабло ведётся не по всем счетам, переводы между своими счетами и получение кредитов не считаются.</p>'}
   return h}
 
+
+/* ───────── «База» (Андрей 06.12): банки и карты, поставщики, ФФ, выплаты площадок, товары — каталог с поиском.
+   Собирает plat_kal\baza_sbor.py из «Учёта», реестра карт, «Что едет», прогноза закупок и строк «Календаря». ───────── */
+const BZ={q:'',r:'banki'};
+const BZC={banki:'kredit',post:'zakup',ff:'ff',mp:'prihod',tov:'zakup'};
+const BZN=()=>Object.fromEntries(((D.baza||{}).razd||[]));
+function bzList(){const B=D.baza||{},R=B.r||[],q=BZ.q.trim().toLowerCase();
+  if(BZ.r==='nz'&&!q){const N=B.nz||[],g={};N.forEach(([id,sc,n,z])=>{(g[id]=g[id]||{n,sc,z:[]}).z.push(z)});
+    return Object.keys(g).length?'<p class="note">Чего не знаем — спросить у своих и в банках. Нажмите — откроется запись.</p><div class="list">'+Object.entries(g).map(([id,x])=>'<button class="it" type="button" data-bz="'+id+'">'+ic(BZC[x.sc]||'prochee')+'<span class="m"><span class="t">'+esc(x.n)+'</span><span class="sub">'+esc(x.z.join(' · '))+'</span></span></button>').join('')+'</div>':'<div class="card empty">Всё известно.</div>'}
+  let L=R.filter(x=>q?(x.n+' '+x.p+' '+x.kv.map(k=>k.join(' ')).join(' ')+' '+(x.f||[]).map(f=>f[0]).join(' ')).toLowerCase().includes(q):x.s===BZ.r);
+  if(!q&&BZ.r==='tov')L=L.slice().sort((a,b)=>(a.dn==null?1e9:a.dn)-(b.dn==null?1e9:b.dn));
+  if(!L.length)return '<div class="card empty">Ничего не нашлось.</div>';
+  return '<div class="list">'+L.slice(0,150).map(x=>{const k2=x.kv.slice(0,2).map(k=>k[0]+': '+k[1]).join(' · ');
+    return '<button class="it" type="button" data-bz="'+x.id+'">'+ic(BZC[x.s]||'prochee')+'<span class="m"><span class="t">'+esc(x.n)+'</span><span class="sub">'+esc((q?(BZN()[x.s]||'')+' · ':'')+(x.p||''))+(k2?'<br>'+esc(k2):'')+'</span></span>'+
+      (x.q&&x.q.length?'<span class="a"><small class="bdg">спросить '+x.q.length+'</small></span>':'')+'</button>'}).join('')+'</div>'}
+function vBaza(){const B=D.baza||{};
+  if(B.err||!B.r)return '<h2>База</h2><div class="card empty">База не собралась'+(B.err?': '+esc(B.err):'')+'.</div>';
+  return '<h2>База</h2><div class="grp"><input class="inp" id="bzQ" type="search" placeholder="Поиск: банк, поставщик, товар, ФФ…" value="'+esc(BZ.q)+'" autocomplete="off"></div>'+
+    '<div class="qk" id="bzR">'+(B.razd||[]).map(([k,n])=>'<button type="button" data-r="'+k+'" class="'+(k===BZ.r&&!BZ.q?'on':'')+'">'+esc(n)+(k==='nz'?' ('+new Set((B.nz||[]).map(z=>z[0])).size+')':' ('+(B.r||[]).filter(x=>x.s===k).length+')')+'</button>').join('')+'</div>'+
+    '<div id="bzL" style="margin-top:12px">'+bzList()+'</div><p class="note">Собрано '+esc(B.at||'')+'. Факты из «Учёта», реестра карт, «Что едет», прогноза закупок и «Календаря»; «по расчёту» — посчитано, не со слов.</p>'}
+after.baza=()=>{const q=$('#bzQ');if(q)q.addEventListener('input',()=>{BZ.q=q.value;$('#bzL').innerHTML=bzList();$$('#bzR button').forEach(b=>b.classList.toggle('on',!BZ.q&&b.dataset.r===BZ.r))});
+  $$('#bzR button').forEach(b=>b.onclick=()=>{BZ.r=b.dataset.r;BZ.q='';buzz(5);render()})};
+function bzSheet(id){const x=((D.baza||{}).r||[]).find(r=>r.id===id);if(!x)return;
+  const h='<div class="sh-s">'+esc(BZN()[x.s]||'')+'</div><div class="sh-t">'+esc(x.n)+'</div>'+(x.p?'<div class="sh-s">'+esc(x.p)+'</div>':'')+
+    (x.kv.length?'<div class="grp"><div class="kv">'+x.kv.map(([a,b])=>'<span>'+esc(a)+'</span><b>'+esc(b)+'</b>').join('')+'</div></div>':'')+
+    ((x.f||[]).length?'<div class="grp"><div class="gl">Известно</div>'+x.f.map(([t,s])=>'<p class="note" style="margin:4px 2px">• '+esc(t)+(s?' <i>('+esc(s)+')</i>':'')+'</p>').join('')+'</div>':'')+
+    ((x.q||[]).length?'<div class="grp"><div class="gl">Не знаем — спросить</div>'+x.q.map(t=>'<p class="note" style="margin:4px 2px">• '+esc(t)+'</p>').join('')+'</div>':'')+
+    ((x.ev||[]).length?'<div class="grp"><div class="gl">В «Календаре» дальше</div><div class="kv">'+x.ev.map(([d,k,t,kind])=>'<span>'+dl(d)+' · '+esc(t)+'</span><b class="num'+(kind==='in'?' good':'')+'">'+(kind==='in'?'+':'−')+rub(k).replace('−','')+'</b>').join('')+'</div></div>':'')+
+    (x.src?'<p class="note">Источник: '+esc(x.src)+'</p>':'');
+  openSheet(h)}
 /* ───────── лист снизу ───────── */
 const shw=$('#shw'),sheet=$('#sheet'),shb=$('#shb');
 function openSheet(html,init){shb.innerHTML=html;shb.scrollTop=0;shw.classList.add('on');buzz(6);init&&init()}
@@ -1317,6 +1348,7 @@ function upd(){$('#upd').textContent=D?'обновлено '+(D.at||'').slice(8,
 /* ───────── нажатия ───────── */
 document.addEventListener('click',e=>{
   const ev=e.target.closest('[data-ev]');
+  {const bz=e.target.closest('[data-bz]');if(bz&&bz.closest('#app')){bzSheet(bz.dataset.bz);return}}
   if(ev&&S.sel&&S.v==='pl'&&ev.closest('#app')){const id=ev.dataset.ev;if(S.sel.has(id))S.sel.delete(id);else S.sel.add(id);ev.classList.toggle('sel',S.sel.has(id));buzz(5);selBar();return}
   if(ev&&!e.target.closest('.hist')){evSheet(ev.dataset.ev);return}
   const kw=e.target.closest('[data-kosh]');if(kw){buzz();koshSheet(kw.dataset.kosh);return}
