@@ -414,6 +414,12 @@ body.selm .fab{display:none}
 .varb .pill{position:absolute;top:2px;left:0;bottom:2px;width:0;border-radius:9px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);will-change:transform}
 .varo{font-size:13px;opacity:.8;margin:0 2px 12px;line-height:1.35}
 .view.na{animation:none}
+/* разбивка утра (06.12): полные суммы столбиком под «на начало дня» */
+.dh .o .rz{display:block;margin:4px 0 6px;padding:6px 10px;border-radius:10px;background:var(--fill2);font-size:13px;line-height:1.5;min-width:210px}
+.dh .o .rz-h{display:block;font-size:11.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.03em}
+.dh .o .rz-r{display:flex;justify-content:space-between;gap:12px;color:var(--ink2)}
+.dh .o .rz-r b{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.dh .o .rz-r b.bad{color:var(--bad)}.dh .o .rz-r b.muted{color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -753,7 +759,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='5a24b63e4a';
+const VER='6f9a66da06';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -792,9 +798,10 @@ addEventListener('resize',()=>{varTop();varPill(null)});
 // на каждое утро (Андрей 06.12 «на каждом утре надо»): карты и наличные — как сейчас, всё движение по плану считаем через р/с
 // (приходы площадок идут на р/с, платежи — с р/с или переводом с него), поэтому р/с утра = прогноз на начало дня − карты − наличные.
 // Минус на р/с — денег хватает только вместе с картами/наличными, надо переводить. Кредитки — свободный лимит по экранам, только у первого дня.
-function razbS(f0,first){const z=D&&D.uchet&&D.uchet.razb;if(!z||f0==null)return '';const t=k=>Math.round(k/100000).toLocaleString('ru-RU');
-  const rs=first?z.rs:f0-z.karty-z.nal;
-  return '<span class="r small muted">'+(first?'сейчас':'по расчёту')+': р/с <span class="'+(rs<0?'bad':'')+'">'+t(rs)+'</span> · карты '+t(z.karty)+' · нал '+t(z.nal)+(first&&z.kredit?' · кредитки своб. '+t(z.kredit):'')+' тыс.</span>'}
+function razbS(f0,first){const z=D&&D.uchet&&D.uchet.razb;if(!z||f0==null)return '';
+  const rs=first?z.rs:f0-z.karty-z.nal,row=(n,k,c)=>'<span class="rz-r"><span>'+n+'</span><b class="'+(c||'')+'">'+rub(k)+'</b></span>';
+  return '<span class="r rz"><span class="rz-h">'+(first?'на счетах сейчас':'по расчёту')+'</span>'+row('расчётные счета',rs,rs<0?'bad':'')+row('карты',z.karty)+row('наличные',z.nal)+
+    (first&&z.kredit?row('кредитки свободно',z.kredit,'muted'):'')+'</span>'}
 function nextPrihod(d){return EV.find(x=>x.kind==='in'&&x.d>d&&live(x))}
 function sum(a,f){let s=0;for(const x of a)if(!f||f(x))s+=x.kop;return s}
 
