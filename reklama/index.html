@@ -1907,6 +1907,12 @@ button.mpg.mprow{width:100%;border:0;font:inherit;color:inherit;text-align:left;
 .ozsg[aria-pressed=true].r{background:color-mix(in srgb,#ff6b6b 18%,transparent)}
 .ozsg[aria-pressed=true].o{background:color-mix(in srgb,#f0a73a 18%,transparent)}
 .ozsg[aria-pressed=true].g{background:color-mix(in srgb,#34c77b 18%,transparent)}
+/* 06.12 Андрей «заметнее при выбранной кнопке»: выбранная плашка — сплошная заливка, тёмный текст, галочка и обводка */
+.ozsg[aria-pressed=true]{font-weight:700}
+.ozsg[aria-pressed=true]::before{content:'✓';margin-right:5px;font-weight:800}
+.ozsg[aria-pressed=true].r{background:#ff6b6b;color:#2a0606;box-shadow:0 0 0 2px color-mix(in srgb,#ff6b6b 35%,transparent)}
+.ozsg[aria-pressed=true].o{background:#f0a73a;color:#2a1800;box-shadow:0 0 0 2px color-mix(in srgb,#f0a73a 35%,transparent)}
+.ozsg[aria-pressed=true].g{background:#34c77b;color:#04210f;box-shadow:0 0 0 2px color-mix(in srgb,#34c77b 35%,transparent)}
 .ozsgn{margin:-4px 0 10px}
 /* 29.11 Маркетолог К: запросы кампании «Поиск» (d_ozkw.js) */
 .ozkw{padding:10px 12px;overflow-x:auto}
@@ -3168,7 +3174,7 @@ const fresh=bez=>{if(isYm())return ymFresh(bez);if(ozOn())return ozFresh(bez);co
 
 /* ───────── Товары ───────── */
 function tovRows(nosig){const ix=PI();let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(t).length}));
-  if(FRZ.tov){const m=new Map(a.map(x=>[x.t.nm,x]));return FRZ.tov.map(n=>m.get(n)).filter(Boolean)}   // период сменили — товары остаются на своих местах
+  if(FRZ.tov&&!sigK()){const m=new Map(a.map(x=>[x.t.nm,x]));return FRZ.tov.map(n=>m.get(n)).filter(Boolean)}   // период сменили — товары остаются на своих местах; 06.12 Андрей «проверь правильность данных»: при выбранной плашке-сигнале список не застываем — иначе после смены периода оставались товары старого отбора (с заказами под «Расход без заказов»), а счётчики плашек считались по ним
   if(S.only==='off')a=a.filter(x=>!(x.w>0));else if(S.only)a=a.filter(x=>x.w>0||x.a.s>0);   // 05.12 Андрей «с остатками но рекл откл»: «Без рекламы» — ни одна кампания по товару не идёт (вместе с «С остатками»)
   if(S.ost)a=a.filter(x=>(fboR(x.t)||0)+(x.t.fbs||0)>0);   // 15.11 Андрей «тут ещё выбор с остатками товары дать»: есть на складах ВБ или на своём
   if(S.q){const q=S.q.toLowerCase();a=a.filter(x=>(x.t.art+' '+x.t.nm).toLowerCase().includes(q))}
