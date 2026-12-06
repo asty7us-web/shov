@@ -759,7 +759,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='6f9a66da06';
+const VER='639606935c';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -1176,6 +1176,7 @@ function evSheet(id){
       (x.d!==D.today?'<button type="button" data-d="'+D.today+'">на сегодня</button>':'')+'</div>'+
       '<div class="row2" style="margin-top:9px"><input class="inp" id="nd" type="date" value="'+x.d+'"></div></div>'+
     '<div class="grp"><div class="gl">Название</div><input class="inp" id="nt" maxlength="90" value="'+esc(x.t)+'"></div>'+
+    (x.kind==='out'&&x.cat==='zakup'?tvHtml('etv',(tvFind(x.t)||tvFind((x.dost||{}).art)||{}).a||''):'')+
     '<div class="grp"><div class="gl">Пометка</div><input class="inp" id="np" maxlength="120" placeholder="Например: как в ноябре по пн" value="'+esc(x.prim||'')+'"></div>'+
     (x.kind==='out'?'<div class="grp"><div class="row3"><div><div class="gl">Штук</div><input class="inp num" id="ns" inputmode="decimal" placeholder="для товара" value="'+(x.sht||'')+'"></div><div><div class="gl">Цена, ₽</div><input class="inp num" id="nc" inputmode="decimal" placeholder="за штуку" value="'+(x.sht?String(cenaV(x)).replace('.',','):'')+'"></div><div><div class="gl">Сумма, ₽</div><input class="inp num" id="nk" inputmode="decimal" value="'+Math.round(x.kop/100)+'"></div></div><p class="note" id="nkS" style="margin:6px 2px 0">Штуки × цена — сумма посчитается сама</p></div>':
       '<div class="grp"><div class="gl">Сумма, ₽</div><input class="inp num" id="nk" inputmode="decimal" value="'+Math.round(x.kop/100)+'"></div>')+
@@ -1193,6 +1194,8 @@ function evSheet(id){
     const save=$('#bSave'),dirty=()=>{const k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100);
       save.disabled=!(dsCh(x)||$('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat||($('#nt').value.trim()&&$('#nt').value.trim()!==x.t)||$('#np').value.trim()!==(x.prim||'')||($('#ns')&&shtV($('#ns').value)!==(x.sht||0)))};
     ['nd','nk','nn','nt','np','ns','nc','dsA','dsF','dsS','dsW','dsO','dsY'].forEach(i=>{const e=$('#'+i);e&&e.addEventListener('input',()=>{dsProg();dirty()})});dsProg();
+    {let pv=($('#etv')||{}).value||'';tvBind('etv','#ns',o=>{const e=$('#etv');if(!e||!o||e.value===pv)return;pv=e.value;const sh=shtV(($('#ns')||{}).value);$('#nt').value=o.a+(sh?' '+NF.format(sh)+' шт':'');
+      if(o.cena&&$('#nc')&&!$('#nc').value){$('#nc').value=String(o.cena).replace('.',',');$('#nc').dispatchEvent(new Event('input'))}dirty()})}
     shtCena('#ns','#nc','#nk',dirty);
     $$('#ec button').forEach(b=>b.onclick=()=>{nc=b.dataset.c;buzz(5);$$('#ec button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
     $$('#mv button').forEach(b=>b.onclick=()=>{buzz();const d=b.dataset.d||add(x.d,+b.dataset.n);$('#nd').value=d;$$('#mv button').forEach(z=>z.classList.toggle('on',z===b));dirty()});
@@ -1235,10 +1238,28 @@ function koshSheet(d0){
     $('#kDel').onclick=()=>{buzz(10);send({op:'ost',d,kop:null},'Кошелёк на '+dl(d)+' убран');closeSheet()};
     setTimeout(()=>kk.focus(),350)})}
 
+/* товар закупки из списка (Андрей 06.12 «товар выбирать из списка, при выборе — сколько в наличии, сколько едет и на сколько дней»):
+   D.tov — остатки ФФ и площадок, продажи в день за 7 дн (прогноз закупок), едет — «Что едет»; цена и поставщик — прогноз закупок */
+const TVL=()=>((D.tov||{}).l||[]);
+function tvFind(s){s=String(s||'').trim().toLowerCase();if(!s)return null;const L=TVL();
+  return L.find(o=>(o.a||'').toLowerCase()===s||(o.ms||'').toLowerCase()===s)||L.filter(o=>o.a&&s.startsWith(o.a.toLowerCase())).sort((a,b)=>b.a.length-a.a.length)[0]||null}
+function tvHtml(id,v,hid){return '<div class="grp" id="'+id+'W"'+(hid?' hidden':'')+'><div class="gl">Товар</div><input class="inp" id="'+id+'" list="tvL" maxlength="90" placeholder="начните вводить артикул" value="'+esc(v||'')+'" autocomplete="off">'+
+  '<datalist id="tvL">'+TVL().map(o=>'<option value="'+esc(o.a)+'">'+(o.dn!=null?'хватит на '+o.dn+' дн.':'')+'</option>').join('')+'</datalist><p class="note" id="'+id+'I" style="margin:6px 2px 0"></p></div>'}
+function tvInfo(o,sht){if(!o)return 'Выберите товар из списка — покажу, сколько есть, сколько едет и на сколько дней хватит.';
+  const ed=o.sup+o.mpp,vs=o.ff+o.mp+ed,t=[];
+  t.push('В наличии '+NF.format(o.ff+o.mp)+' шт: на ФФ '+NF.format(o.ff)+', на складах площадок '+NF.format(o.mp)+'.');
+  t.push(ed?'Едет '+NF.format(ed)+' шт'+(o.sup&&o.mpp?' (от поставщика '+NF.format(o.sup)+', на площадки '+NF.format(o.mpp)+')':o.sup?' от поставщика':' на площадки')+'.':'Ничего не едет.');
+  t.push(o.r7>0?'Продажи ~'+NF.format(o.r7)+' шт в день, всего хватит на '+o.dn+' дн.'+(sht>0?' С этой закупкой — на '+Math.round((vs+sht)/o.r7)+' дн.':''):'Продаж за 7 дней нет.');
+  if(o.cena)t.push('Цена у поставщика '+NF2.format(o.cena)+' ₽'+(o.post?' ('+o.post.replace(/^ООО\s*/,'').replace(/"/g,'')+')':'')+'.');
+  return t.join(' ')+((D.tov||{}).at?' Остатки на '+dl(D.tov.at.slice(0,10))+'.':'')}
+function tvBind(id,shtSel,cb){const e=$('#'+id),inf=$('#'+id+'I');if(!e)return;
+  const upd=()=>{const o=tvFind(e.value);inf.textContent=tvInfo(o,shtV(($(shtSel)||{}).value));cb&&cb(o)};
+  e.addEventListener('input',upd);const ss=$(shtSel);ss&&ss.addEventListener('input',()=>{inf.textContent=tvInfo(tvFind(e.value),shtV(ss.value))});upd()}
 function addSheet(pre){
   const cats=['kredit','nalog','zakup','dolg','zp','ff','prodv','servis','prochee','prihod'];let cat=pre&&cats.includes(pre.cat)?pre.cat:'prochee';
   const h='<div class="sh-t">'+(pre?'Копия платежа':'Новый платёж')+'</div><div class="sh-s">'+(pre?'Поправьте, что нужно, и нажмите «Добавить». Исходный платёж не меняется':'Появится у всех, кто открывает календарь')+'</div>'+
     '<div class="grp"><div class="gl">Что</div><input class="inp" id="at" maxlength="90" placeholder="Например: Кредит Альфа 7300" value="'+esc(pre?pre.t:'')+'"></div>'+
+    tvHtml('atv',pre&&pre.cat==='zakup'?((tvFind(pre.t)||{}).a||''):'',cat!=='zakup')+
     '<div class="grp"><div class="row2"><div><div class="gl">Сумма, ₽</div><input class="inp num" id="ak" inputmode="decimal" placeholder="0" value="'+(pre?Math.round(pre.kop/100):'')+'"></div><div><div class="gl">Когда</div><input class="inp" id="ad" type="date" value="'+(pre&&pre.d||D.today)+'"></div></div>'+
       '<div id="asW" class="row2" style="margin-top:10px"'+(cat==='zakup'||(pre&&pre.sht)?'':' hidden')+'><div><div class="gl">Штук</div><input class="inp num" id="as" inputmode="decimal" placeholder="сколько штук" value="'+(pre&&pre.sht||'')+'"></div><div><div class="gl">Цена за штуку, ₽</div><input class="inp num" id="acn" inputmode="decimal" placeholder="сумма посчитается" value="'+(pre&&pre.sht?String(cenaV(pre)).replace('.',','):'')+'"></div></div></div>'+
     '<div class="grp"><div class="gl">Вид</div><div class="qk" id="ac">'+cats.map(k=>'<button type="button" data-c="'+k+'" class="'+(k===cat?'on':'')+'"><span class="dot" style="background:'+KC[k]+';margin-right:6px"></span>'+esc(KN()[k]||k)+'</button>').join('')+'</div></div>'+
@@ -1253,7 +1274,11 @@ function addSheet(pre){
       $$('#arn button').forEach(b=>b.onclick=()=>{rep=+b.dataset.n;buzz(5);$$('#arn button').forEach(z=>z.classList.toggle('on',z===b))})};
     const chk=()=>{$('#aSave').disabled=!($('#at').value.trim()&&parseFloat(($('#ak').value||'').replace(/\s/g,'').replace(',','.'))>0&&$('#ad').value)};
     ['at','ak','ad'].forEach(i=>$('#'+i).addEventListener('input',chk));shtCena('#as','#acn','#ak',chk);chk();
-    $$('#ac button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;buzz(5);$$('#ac button').forEach(z=>z.classList.toggle('on',z===b));$('#asW').hidden=!(cat==='zakup'||shtV($('#as').value))});
+    {let au=!(pre&&pre.t);$('#at').addEventListener('input',()=>{au=false});
+     const ttl=()=>{const o=tvFind($('#atv').value);if(!o||!au)return;const sh=shtV($('#as').value);$('#at').value=o.a+(sh?' '+NF.format(sh)+' шт':'');chk()};
+     tvBind('atv','#as',o=>{if(o&&o.cena&&!$('#acn').value){$('#acn').value=String(o.cena).replace('.',',');$('#acn').dispatchEvent(new Event('input'))}ttl()});
+     $('#as').addEventListener('input',ttl)}
+    $$('#ac button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;buzz(5);$$('#ac button').forEach(z=>z.classList.toggle('on',z===b));$('#asW').hidden=!(cat==='zakup'||shtV($('#as').value));$('#atvW').hidden=cat!=='zakup'});
     $$('#ar button').forEach(b=>b.onclick=()=>{const r=b.dataset.r;per=r==='1'?null:r;rep=per?RN[per][0][0]:1;buzz(5);$$('#ar button').forEach(z=>z.classList.toggle('on',z===b));drawN()});
     $('#aSave').onclick=()=>{const t=$('#at').value.trim(),k=Math.round(parseFloat($('#ak').value.replace(/\s/g,'').replace(',','.'))*100),d=$('#ad').value,sh=cat==='prihod'?0:shtV($('#as').value);
       for(let i=0;i<rep;i++){const dd=!i?d:per==='w'?add(d,7*i):monthAdd(d,i),ev={id:'rn'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),d:dd,kind:cat==='prihod'?'in':'out',cat,t,kop:k};if(sh)ev.sht=sh;send({op:'novyy',ev},null)}
