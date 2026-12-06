@@ -1097,10 +1097,12 @@ body.hasrunp .toast{bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 64px
 .rfact.b{background:var(--bad-soft)}.rfact.b b{color:var(--bad)}
 .rfact.w{background:var(--warn-soft)}.rfact.w b{color:var(--warn)}
 .rfact+.acts{margin-top:12px}
-/* итог вверху экрана — поверх листов, держится 6+ секунд; нажатие убирает */
-.runres{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 10px);z-index:210;display:grid;gap:8px;justify-items:center;padding:0 16px;pointer-events:none}
+/* итог внизу экрана над вкладками — поверх листов, держится 6+ секунд; нажатие или смахивание вниз/вбок убирает.
+   06.12 Андрей (кадр «ВБ отказал…» поверх цены канистры): «так нельзя сверху» — сверху плашка закрывала шапку листа (фото, цену, артикул) */
+.runres{position:fixed;left:0;right:0;bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 14px);z-index:210;display:flex;flex-direction:column-reverse;align-items:center;gap:8px;padding:0 16px;pointer-events:none}
+body.hasrunp .runres{bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 64px)}
 .rres{display:flex;align-items:flex-start;gap:11px;width:min(520px,100%);border:0;border-radius:18px;padding:12px 15px 13px 12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;
-  box-shadow:var(--sh2),0 0 0 .5px var(--line);pointer-events:auto;opacity:0;transform:translateY(-14px);transition:opacity .22s var(--ease),transform .3s var(--out)}
+  box-shadow:var(--sh2),0 0 0 .5px var(--line);pointer-events:auto;opacity:0;transform:translateY(14px);transition:opacity .22s var(--ease),transform .3s var(--out)}
 .rres.on{opacity:1;transform:none}
 .rres>div{min-width:0}
 .rres i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 14px/1 var(--f);font-style:normal;color:#fff;background:var(--good)}
@@ -6305,7 +6307,7 @@ function runRes(cmd,k,msg){if(/database is locked/i.test(String(msg)))msg='Не 
   /* 14.11 (четвёртый заход) Андрей: «Пуш после смены цен например их 2 и не смахнут» — то же сообщение второй раз не встаёт вторым, а заменяет первое;
      нажатие или смахивание (вбок, вверх — swOff в c_core.js) убирает сразу; итог есть — плашка хода внизу (#runp) этой команды тоже уходит сразу */
   const key=k+'|'+(RUNNM[cmd.k]||'')+'|'+sub+'|'+msg;el.dataset.k=key;for(const o of [...w.children])if(o.dataset.k===key)o.remove();
-  let gone=false;const off=()=>{if(gone)return;gone=true;el.classList.remove('on');setTimeout(()=>el.remove(),300)};swOff(el,true,off);
+  let gone=false;const off=()=>{if(gone)return;gone=true;el.classList.remove('on');setTimeout(()=>el.remove(),300)};swOff(el,false,off);   /* 06.12: плашка внизу — смахивается вниз */
   w.prepend(el);while(w.children.length>3)w.lastChild.remove();requestAnimationFrame(()=>el.classList.add('on'));setTimeout(off,Math.max(6500,Math.min(12000,String(msg).length*70)));
   wqDraw()}
 const WQ=[],RUNPX=new Set();let WQT=0,WQP=0;
@@ -6347,7 +6349,7 @@ async function run(cmd,done,o){const box=$('#runbox');if(!box)return false;const
     /* отказ сторожа или не ушло — можно поправить и повторить (кнопки возвращаются на место); сторож молчит — повторять вслепую нельзя */
     if(b2){b2.innerHTML=runSteps(sent?1:0,sent?1:0)+`<div class="rfact ${e.late?'w':'b'}"><b>${esc(msg)}</b><small>${e.late?'сервис молчит':sent?'ответ сервиса':'команда не ушла'} ·${mmss(Date.now()-t0)}</small></div><div class="acts" style="grid-template-columns:${e.late?'1fr':'1fr 1.6fr'}"><button class="btn gray press" type="button" data-act="back">${e.late?'Закрыть':'Назад'}</button>${e.late?'':`<button class="btn press" type="button" id="runagain">${sent?'Изменить и повторить':'Попробовать ещё раз'}</button>`}</div>`;
       const ra=$('#runagain');if(ra)ra.onclick=()=>{if(b2.isConnected&&keep.length)b2.replaceChildren(b2.querySelector('.rfact'),...keep);else redraw()}}
-    else runRes(cmd,e.late?'w':'b',sent?msg:'Команда не ушла — нет связи. В кабинете ничего не изменилось.');   // лист уже закрыли — итог вверху экрана; открыт — всё написано в нём
+    else runRes(cmd,e.late?'w':'b',sent?msg:'Команда не ушла — нет связи. В кабинете ничего не изменилось.');   // лист уже закрыли — итог внизу экрана; открыт — всё написано в нём
     return false}}
 /* команда без листа «было → стало»: заметка и замер места ничего в кабинете не меняют — ответ ждём прямо на месте; ход виден плашкой внизу экрана */
 async function quick(cmd,onWork,ms){listen();let id,r;
