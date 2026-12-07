@@ -6597,11 +6597,11 @@ function actPrice(nm,target,ak,out){if(!need())return;const t=TOV[nm];if(!t||!t.
   const sppLast=(t.pd&&t.pd.length)?t.pd[t.pd.length-1][3]:null;
   /* 07.12 Андрей (кадр листа «Изменить цену» Дед_Мороз_ночник): «На всех МП при смене показывать себ» — себестоимость 1 шт по панели своей площадки
      (лист «SKU», месяц; нет — неделя): sbor.py / oz_sbor.py кладут её 6-м в pan.m. Лист один на ВБ Каб 1, Каб 2 и Озон; у Маркета смены цены на сайте нет */
-  const sebP=t.pan&&((t.pan.m&&t.pan.m[5]>0&&t.pan.m)||(t.pan.w&&t.pan.w[5]>0&&t.pan.w)),seb=sebP?sebP[5]:null,sebL=sebP?(sebP===t.pan.m?(PANL().ml||'месяц'):'неделя'):'';
+  const sebP=t.pan&&((t.pan.m&&t.pan.m[5]>0&&t.pan.m)||(t.pan.w&&t.pan.w[5]>0&&t.pan.w)),seb=sebP?sebP[5]:(t.sb>0?t.sb:null),sebL=sebP?(sebP===t.pan.m?(PANL().ml||'месяц'):'неделя'):'';   /* нет в панели (новинка) — из МоегоСклада, t.sb (seb_ms.py) */
   /* 14.11 Андрей: «по акциям уточни, как будет делать… способ подъёма и снижения надо понимать» — вход и выход одним листом, способ словами */
   sheet(()=>({t:ak?(out?'Выйти из акции ценой':'Войти в акцию ценой'):'Изменить цену',s:esc(t.art),h:`${ak?`<div class="note">«${esc(ak.name)}», ${ak.s<=D.today?'идёт до '+dm(ak.e):dm(ak.s)+'–'+dm(ak.e)}. Плановая цена ${rub(ak.plan)}. ${out?'Выйти — поднять цену выше плановой. Участие ВБ снимет сам.':'Войти — снизить цену до плановой. Участие ВБ отметит сам.'+(!isOz()&&ak.s>D.today?' Акция ещё не началась: цена снизится сразу, а не со старта акции.':'')}</div>`:''}
      <label class="fld"><span>Цена после скидки продавца, ₽ · сейчас ${rub2(cur)}</span><input class="inp num" id="pv" inputmode="numeric" value="${tg}"></label>
-     <div class="kv" style="margin-top:8px"><span>Себестоимость 1 шт</span><b class="num">${seb?rub2(seb):'нет в панели'}</b></div>${seb?`<div class="hint" style="margin-top:2px">по панели ${esc(MPN())}, ${esc(String(sebL).toLowerCase())}; цена сейчас ×${f2(cur/seb)} к себестоимости</div>`:''}
+     <div class="kv" style="margin-top:8px"><span>Себестоимость 1 шт</span><b class="num">${seb?rub2(seb):'нет ни в панели, ни в МоёмСкладе'}</b></div>${seb?`<div class="hint" style="margin-top:2px">${sebP?`по панели ${esc(MPN())}, ${esc(String(sebL).toLowerCase())}`:'из МоегоСклада — в панели товара ещё нет'}; цена сейчас ×${f2(cur/seb)} к себестоимости</div>`:''}
      <div id="pcalc"></div><div id="perr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Поставить цену')}${prHist(nm)}`,
      after:()=>{const up=()=>{const v=numv('pv');tg=v;const box=$('#pcalc'),ok0=isFinite(v)&&v>=1&&v===Math.round(v);
         if(!ok0){box.innerHTML='';$('#perr').textContent=isFinite(v)?'Цена — целым числом рублей.':'';$('#okBtn').disabled=true;return}
