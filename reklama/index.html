@@ -4091,7 +4091,7 @@ function matrix(rows,attr){const days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i
       +cs.map((c,k)=>{let p=null;for(let j=k+1;j<cs.length;j++)if(cs[j]){p=cs[j];break}return mxCell(c,p)}).join('')+'</tr>'}
   return h+'</tbody></table></div>'}
 /* 14.11 Андрей: «снизу куча текста не понятного» — подпись к местам короче: только то, без чего цифру не прочитать */
-const MXLG='<div class="lg"><span><i style="background:var(--good)"></i>место лучше</span><span><i style="background:var(--bad)"></i>хуже</span><span>«8 ← 111» — с рекламой 8-е, без неё 111-е</span><span>«буст» — в момент замера товар был в рекламе, «без буста» — реклама стояла (лимит, график)</span><span>«м» — замер Марплы</span></div>';
+/* 06.12 Андрей «Убери»: легенда мест (MXLG) под таблицами фраз убрана */
 
 /* 06.12 Андрей (кадр СПС Зеркало повербанк, обвёл «Частота 1»): «По умолчанию так» — фразы по частоте сверху вниз, при равной — по тратам */
 /* фразы кампании — одна таблица: выбор нескольких, исключить / вернуть, сортировка по любому столбцу, место «сейчас» по нажатию */
@@ -4151,7 +4151,7 @@ function frBlock(id,nm){const key=id+'|'+nm;if(FR.key!==key){FR.key=key;FR.sel=n
   h+='</tbody></table></div>';
   if(L.length>show.length)h+=`<div style="margin-top:8px"><button class="btn gray sm press" type="button" data-act="frmore" style="width:100%">Показать все ${L.length}</button></div>`;
   /* 14.11 Андрей: «снизу куча текста не понятного» — под таблицей одна строка: что нажимается (было семь предложений) */
-  h+=`<div class="muted tnote">Нажмите: на кластер — из каких запросов он состоит, на место — снимется заново, на дату — время замеров, на столбец — сортировка. Частота — запросов за месяц.${rr&&rr.pay==='cpc'?' Кампания за клик: исключать фразы ВБ здесь не даёт.':''}${FR.note?' <b>'+esc(FR.note)+'</b>':''}</div>`+MXLG;
+  if(FR.note)h+=`<div class="muted tnote"><b>${esc(FR.note)}</b></div>`;   /* 06.12 Андрей (кадр, обвёл подсказку под фразами) «Убери»: пояснение «Нажмите…» и легенда мест убраны, остаётся только итог замера */
   const lk=UPR?'':' nolk',n=FR.sel.size,nq=FR.selQ.size,xs=[...FR.sel].filter(q=>(all.find(e=>e.t===q)||{}).xall).length;
   /* 02.12 Андрей (кадр: обвёл запросы кластера «✗ нет в тексте») «возможность добавлять и их» — у запросов кластера и «остальных запросов товара» тоже галочки.
      Такой запрос идёт только в «Текст» (вписать в описание) и «Скопировать»: исключение, ставка и места у ВБ — на весь кластер */
@@ -4914,7 +4914,7 @@ function openKw(nm,cid,q){sheet(()=>{const t=TOV[nm],e=kwData(t,cid).find(x=>x.t
      read:i=>{const x=sd(i);if(!x)return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · замеров не было`;
        return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · ${x[1]?'среднее место <b>'+f0(x[0])+'</b> · нашли '+x[1]+' из '+x[2]+' замеров, '+(x[3]===x[4]?'в '+x[3]:'с '+x[3]+' до '+x[4]):'не нашли в первых '+G+' ни в одном из '+x[2]+' замеров'}${x[6]>0?' · в рекламе <b>'+f0(x[5])+'</b>'+(x[7]>0?' ← '+f0(x[7])+' без неё':x[8]>0?' ← глубже '+f0(x[8])+' без неё':'')+' ('+x[6]+' из '+x[2]+')':''}`}})   /* 27.11 Андрей «место до/после буста»: и здесь — в рекламе ← без неё по тем же замерам */
      +`<div class="muted tnote">Столбик — среднее место за день среди замеров, где товар нашли: выше — ближе к началу выдачи. Серый — не нашли. Нажмите на день — сколько раз нашли и во сколько.</div>`;
-   else h+=`<div class="hrw"><h3>Места по дням</h3></div>`+matrix([e],()=>'style="cursor:default"')+MXLG}
+   else h+=`<div class="hrw"><h3>Места по дням</h3></div>`+matrix([e],()=>'style="cursor:default"')}
   const own=(e.m||[]).slice(-6).reverse(),mr=(e.mr||[]).slice(-4).reverse(),dl=i=>i===T?'сегодня':dm(D.days[i]);
   if(own.length||mr.length){h+='<div class="hrw"><h3>Замеры: время и место</h3></div><div class="kv">'
     +own.map(x=>`<span>Наш · ${dl(x[0])} ${x[1]}</span><b class="num">${x[2]?f0(x[2])+' место':'глубже '+(x[4]||MG())}${x[2]?(x[3]?' · в рекламе':' · без рекламы'):''}${x[3]&&x[5]>0?' ← '+f0(x[5])+' без неё':x[3]&&x[5]===0?' ← глубже '+f0(x[6]||300)+' без неё':''}</b>`).join('')
@@ -8121,11 +8121,11 @@ function ozKw(r,nm){ozSelKey(r,nm);if(!(r.pl||[]).includes('search'))return ozMs
   const sw=`<div class="chips" style="margin:0 0 4px"><button class="chip press" type="button" data-act="ozkwd" data-v="0" aria-pressed="${!S.ozkwD}">Показы и клики</button><button class="chip press" type="button" data-act="ozkwd" data-v="1" aria-pressed="${!!S.ozkwD}">Места по дням</button></div>`,
     allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
   if(S.ozkwD){const z=ozKwD(nm,sh);
-    return h+`<div class="card ozkw">${sw}${z.h}${ozSelBar(r,nm)||ozMAll()}${allB}<div class="muted tnote">Место наших товаров в поиске Озона (кабинет «Что влияет на место в поиске», Москва): последний замер за день, под ним время. Зелёный — выше, чем в прошлый замер, красный — ниже. Места есть у ${z.nz} из ${z.n} запросов; «–» — в этот день не мерили или товара нет в выдаче. Замер по всем запросам кампаний — раз в 4 часа днём, история копится со 2 декабря; главные запросы товара — с конца октября.</div></div>`}
+    return h+`<div class="card ozkw">${sw}${z.h}${ozSelBar(r,nm)||ozMAll()}${allB}</div>`}
   h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>${ozCkAll()}Запрос</th><th>Показы</th><th>Клики</th><th>CTR</th><th>≈ Расход</th><th>Место</th></tr></thead><tbody>`
     +sh.map(x=>`<tr${/\(Каталог\)$/.test(x.q)?' class="kat"':''}><td>${pr(x)?'':ozCk(x.q)}${esc(x.q)}${tq(x)?ozTxk(nm,x.q):''}</td><td class="num">${f0(x.v)}</td><td class="num">${f0(x.c)}</td><td class="num">${x.v&&!pr(x)?f1(100*x.c/x.v)+'%':'—'}</td><td class="num">${cpc!=null&&x.c?f0(x.c*cpc)+' ₽':'—'}</td><td class="num">${pr(x)||/\(Каталог\)$/.test(x.q)?'—':mc(x)}</td></tr>`).join('')
     +`</tbody></table>${ozSelBar(r,nm)||ozMAll()}${allB}`
-    +`<div class="muted tnote">По запросу Озон даёт только показы и клики. Расход по расчёту: клики × средняя цена клика кампании (${cpc!=null?rub2(cpc):'—'}); заказов по запросу Озон не отдаёт. Клики запросов ${f0(tc)} из ${f0(a.c)} у кампании.${tr.length?` В тексте карточки дословно ${t2} из ${tr.length} запросов${t0?', совсем нет — '+t0:''} (название и описание на ${esc(txWhen(tt_.tat))}): ✓ — стоит дословно; ≈ не подряд — слова стоят врозь; ≈ др. форма — слово в другой форме («септик» вместо «септики»).`:''} «(Каталог)» — показ в категории, не поиск. Место — замер в кабинете Озона («Что влияет на место в поиске», Москва) по всем запросам кампаний раз в 4 часа днём (главные запросы товара — ещё 3 раза в день), место есть у ${nM} из ${sh.filter(x=>!pr(x)&&!/\(Каталог\)$/.test(x.q)).length}; «← N» — прошлый замер; «—» — ещё не мерили или товара нет в первых местах.${at?' Отчёт Озона на '+esc(at.slice(8,10)+'.'+at.slice(5,7)+' '+at.slice(11,16))+' МСК.':''}</div></div>`;
+    +(tr.length?`<div class="muted tnote">В тексте карточки дословно ${t2} из ${tr.length} запросов${t0?', совсем нет — '+t0:''}.</div>`:'')+'</div>';   /* 06.12 Андрей «Убери» (подсказка под фразами ВБ): пояснения под запросами Озона тоже убраны, осталась только цифра «в тексте карточки» */
   return h}
 /* 02.12 места по дням (см. выше): строки — те же запросы таблицы, без «прочих» и «(Каталог)»; ячейка — как у ВБ (cellIn: зелёный/красный к прошлому замеру) */
 function ozKwD(nm,sh){const MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
@@ -8149,11 +8149,11 @@ function ozMst(r,nm){ozSelKey(r,nm);const MS=((OZD&&OZD.mst)||{})[String(nm)]||{
     allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
   const nt=`Озон отдаёт запросы с показами и кликами только у кампаний «Поиск», у «Поиск+рек» такого отчёта нет. Поэтому здесь место самого товара в поиске Озона (Москва) по запросам, которые мы замеряем: главные запросы товара — 3 раза в день, остальные — раз в 4 часа днём. Сверху ${nG?nG+' главных, дальше ':''}по месту.`;
   if(S.ozkwD){const z=ozKwD(nm,sh);
-    return h+`<div class="card ozkw">${sw}${z.h}${ozSelBar(r,nm)||ozMAll()}${allB}<div class="muted tnote">${nt} Последний замер за день, под ним время; зелёный — выше прошлого замера, красный — ниже. Места есть у ${z.nz} из ${z.n}; по всем запросам история копится с 3 декабря.</div></div>`}
+    return h+`<div class="card ozkw">${sw}${z.h}${ozSelBar(r,nm)||ozMAll()}${allB}</div>`}
   const tq=()=>typeof txkTag==='function';
   h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>${ozCkAll()}Запрос</th><th>Место</th><th>Замер</th></tr></thead><tbody>`
     +sh.map(x=>{const m=x.m,t=String(m[1]||'');return `<tr${FR.selQ.has(x.q)?' class="sel"':''}><td>${ozCk(x.q)}${x.g?'<b>'+esc(x.q)+'</b>':esc(x.q)}${tq()?ozTxk(nm,x.q):''}</td><td class="num">${ozPlb(nm,x.q,`<b>${f0(m[0])}</b>${m[2]&&m[2]!==m[0]?`<small class="${m[2]>m[0]?'up':'dn'}"> ← ${f0(m[2])}</small>`:''}`)}</td><td class="num muted">${esc(t.slice(3,5)+'.'+t.slice(0,2)+' '+t.slice(6,11))}</td></tr>`}).join('')
-    +`</tbody></table>${ozSelBar(r,nm)||ozMAll()}${allB}<div class="muted tnote">${nt} «← N» — прошлый замер. Жирным — главные запросы товара.</div></div>`;
+    +`</tbody></table>${ozSelBar(r,nm)||ozMAll()}${allB}</div>`;
   return h}
 
 /* 03.12 Андрей (кадры «Места товара в поиске» 40мм): «Такой же функционал чтобы можно копировать текст и прочее», «Что же кроме ставок все как в ВБ сделай» —
