@@ -3290,6 +3290,7 @@ function vTov(){
   const memo={};const gm=i=>memo[i]||(memo[i]=kabAgg([i])),cm=['drr','s','or'].includes(S.chm)?S.chm:'drr';
   h+=`<div class="card" style="margin-top:10px"><div class="hrw" style="margin:0 0 8px"><h3 class="h3wb">${MPL()}${esc(K.name)} по дням</h3>${seg('chm',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],cm,'sm')}</div>${dayChart(gm,cm)}</div>`+dayTbl('kab',PI30(),gm,typeof znSpl==='function'?znSpl(K.rk.map(r=>[r,null])):null);   // 14.11 Андрей 06:40: «…табличного типа, как в Марпле» — те же дни, что у гистограммы
   if(ozOn()&&typeof ozRzBlock==='function')h+=ozRzBlock();   // 01.12 VEDU п.9 (Маркетолог К): недельный разбор рекламы Озона словами, цифры сверены (d_ozrz.js)
+  if(ozOn()&&typeof ozIxSum==='function')h+=ozIxSum();   // 07.12 Андрей «показывать все наши индексы озона актуальные»: сводка индексов цен (d_oz.js)
   h+=ozSigBar(tovRows(1));   // 29.11 Маркетолог К: сигналы Озона как у ALIP AI (d_ozsig.js); 06.12 Андрей «столбцы менять как на ВБ» — сигналы над строкой «Товары», кнопка «Столбцы» прямо над таблицей
   h+=`<div class="hrw"><h3>Товары · ${rows.length}</h3>${frzChip('tov')}${viewSeg('view',S.view)}<button class="chip press" type="button" data-act="only" aria-pressed="${!!S.only}">${S.only==='off'?'Без рекламы':S.only?'С рекламой':'Все товары'}</button><button class="chip press" type="button" data-act="ostf" aria-pressed="${S.ost}">${S.ost?'С остатками':'Любые остатки'}</button>
       ${S.view==='cards'?seg('sort',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],S.sort,'sm'):tblBtn('tov')}</div>`;
@@ -3303,7 +3304,7 @@ function vTov(){
   for(const {t,a,w} of rows){const m=pmar(t),nP=t.rk.length-w;
     /* подписи под цифрами не наезжают на 360 и 390: сумма заказов и «с рекламы» ушли на вторую строку (было «заказы · 185,7 тыс» и «цена заказа РК» в одну) */
     h+=`<button class="pc press" type="button" data-nm="${t.nm}"><div class="ph"${foto(t)}></div><div style="min-width:0"><div class="nm">${esc(t.art)}</div>
-      <div class="meta">${w?`<span class="pill g"><i></i>${w} РК работа${w===1?'ет':'ют'}</span>`:`<span class="pill">${rkOffTx(t)}</span>`}${nP>0&&w?`<span class="pill">${nP} остановлен${nP===1?'а':'о'}</span>`:''}${typeof ozSigAuP==='function'?ozSigAuP(t):''}${t.pr?`<span class="pill num">${f0(t.pr.f)} ₽</span>`:''}${m!=null?`<span class="pill ${m>=10?'g':m>=0?'w':'b'} num">маржа ${pc(m)} · панель</span>`:''}${akPill(t)}${ostPills(t)}</div></div>
+      <div class="meta">${w?`<span class="pill g"><i></i>${w} РК работа${w===1?'ет':'ют'}</span>`:`<span class="pill">${rkOffTx(t)}</span>`}${nP>0&&w?`<span class="pill">${nP} остановлен${nP===1?'а':'о'}</span>`:''}${typeof ozSigAuP==='function'?ozSigAuP(t):''}${t.pr?`<span class="pill num">${f0(t.pr.f)} ₽</span>`:''}${ozOn()&&t.oz&&t.oz.ix?`<span class="pill${/невыгод/.test(ozIx(t.oz.ix))?' b':/умерен/.test(ozIx(t.oz.ix))?' w':/выгод/.test(ozIx(t.oz.ix))?' g':''}">индекс: ${esc(ozIx(t.oz.ix))}</span>`:''}${m!=null?`<span class="pill ${m>=10?'g':m>=0?'w':'b'} num">маржа ${pc(m)} · панель</span>`:''}${akPill(t)}${ostPills(t)}</div></div>
       ${srcH('zrkd kp','Реклама · '+perTx())}<div class="kpi"><div><b class="num ${dcls(a.drr)}">${drrT(a.drr)}</b><span>ДРР</span></div><div><b class="num">${kr(a.s)} ₽</b><span>реклама</span></div><div><b class="num">${f0(a.oq)} шт</b><span class="num">заказы${a.or?'<br>'+kr(a.or)+' ₽':''}</span></div><div><b class="num">${a.cpo==null?'—':isFinite(a.cpo)?f0(a.cpo)+' ₽':'нет'}</b><span>цена заказа<br>с рекламы</span></div></div>
       <div class="spark" data-m="${sm}">${spark(six,i=>pAgg(t,[i]),sm,one)}</div></button>`}
   return h+'</div>'}
@@ -3625,6 +3626,7 @@ TBL.tov={sort:['drr',-1],cols:[
   {k:'fbs',l:'Свой склад, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
   {k:'pr',l:'Цена наша, ₽',def:0,v:x=>x.t.pr?x.t.pr.f:null,h:x=>x.t.pr?f0(x.t.pr.f):'—'},
   {k:'prb',l:'У покупателя, ₽',def:0,v:x=>{const b=buyer(x.t);return b?b.v:null},h:x=>{const b=buyer(x.t);return b?(b.calc?'≈ ':'')+f0(b.v):'—'}},
+  {k:'ix',mp:'oz',l:'Индекс цены',sub:'Озон · др. площ. · наша др.',t:'индекс цен Озона: итог и три части — против конкурентов на Озоне, на других площадках и нашей цены там; больше 1,05 — невыгодная. Сортировка по худшей части (07.12 Андрей «показывать все наши индексы озона актуальные»)',v:x=>ozIxMax(x.t),h:x=>ozIxCell(x.t)},
   {k:'td',l:'Реклама сегодня, ₽',def:0,v:x=>tdA(x).s,h:x=>f0(tdA(x).s),cls:x=>sbad(tdA(x).s,tdA(x).oq)},
   {k:'tdq',l:'Заказы сегодня, шт',def:0,v:x=>tdA(x).oq,h:x=>f0(tdA(x).oq)},
   {k:'w',l:'Работает РК',def:0,v:x=>x.w,h:x=>x.w||'—'}]};
@@ -4543,7 +4545,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   {const akH=h;h=h0;const nI=aks.filter(x=>x.uch&&x.s<=D.today).length,nF=aks.filter(akFut).length,tx=akTx(nI,aks.length-nF,nF);
    h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+akH+'</div>':''))}
   /* 06.12 Маркетолог К (VEDU п.0д, «у реклама ВБ так красиво, чего не хватает тут добавь»): у ВБ под листом плитки «Изменить цену · Заметки · …», у Озона была одна цена — теперь рядом «Заметки» (oz_upr.do_note), как у ВБ; цены нет — одна плитка заметок */
-  if(isOz())h+=`<div class="acts" style="grid-template-columns:${t.pr?'1fr 1fr':'1fr'}">${t.pr?`<button class="ab press${UPR?'':' nolk'}" type="button" data-act="price" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/></svg><b>Изменить цену</b><span>вниз — скидкой, вверх — ценой до скидки</span></button>`:''}<button class="ab press" type="button" data-act="notes" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M9 9h6M9 13h3"/></svg><b>Заметки</b><span>мои и из истории</span></button></div>`;   // 01.12 VEDU п.15а
+  if(isOz())h+=`<div class="acts" style="grid-template-columns:${t.pr?'1fr 1fr':'1fr'}">${t.pr?`<button class="ab press${UPR?'':' nolk'}" type="button" data-act="price" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/></svg><b>Изменить цену</b><span>${t.oz&&t.oz.ix?'индекс цены: '+esc(ozIx(t.oz.ix)):'вниз — скидкой, вверх — ценой до скидки'}</span></button>`:''}<button class="ab press" type="button" data-act="notes" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M9 9h6M9 13h3"/></svg><b>Заметки</b><span>мои и из истории</span></button></div>`;   // 01.12 VEDU п.15а
   if(isOz()&&typeof ozTovUpr==='function')h+=ozTovUpr(t,nm);   // 29.11 [9] Озон: новая кампания, в готовую, «за заказ», «Морковск»; 01.12 — на месте кнопок ВБ
   if(isYm()&&typeof ymTovBlk==='function')h+=ymTovBlk(t,nm);   // 04.12 Маркет: ставка, лесенка «ставка → доля показов», склады (d_ym.js)
   if(!isOz()&&!isYm())h+=`<div class="acts ${K.bally?'x4':'x3'}"><button class="ab press${UPR?'':' nolk'}" type="button" data-act="price" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/></svg><b>Изменить цену</b><span>вниз — скидкой, вверх — ценой до скидки</span></button>
@@ -6605,6 +6607,8 @@ function actPrice(nm,target,ak,out){if(!need())return;const t=TOV[nm];if(!t||!t.
      при малых продажах — прошлые месяцы; ДРР долей от цены; у Озона комиссия при переходе через 100 / 300 ₽ — 17% / 23%). Нет в Юнитке — панель, потом МойСклад */
   const UX=t.ux&&t.ux.f!=null?t.ux:null,uxT=p=>p<=100?.17:p<=300?.23:null,uxC=p=>{if(!oz)return UX.c;const tp=uxT(p);return tp===uxT(UX.p)||tp==null?UX.c:tp},
     uxP=p=>p-(uxC(p)+UX.a+UX.t+UX.d)*p-UX.f,uxM=p=>Math.round(uxP(p)/p*1000)/10,uxF=v=>(v<0?'−':'')+f1(Math.abs(v)),uxS=v=>(v<0?'−':'')+rub(Math.abs(Math.round(v)));
+  /* 07.12 блок «Индекс цен» (Озон): безубыточная цена по Юнитке — наименьшая цена, где прибыль со штуки не в минус (с рекламой по Юнитке) */
+  const BE=oz&&UX?(()=>{let lo=1,hi=Math.max(10,Math.round(cur*5));if(uxP(hi)<0)return null;while(lo<hi){const m=Math.floor((lo+hi)/2);if(uxP(m)>=0)hi=m;else lo=m+1}return lo})():null;
   const sebP=t.pan&&((t.pan.m&&t.pan.m[5]>0&&t.pan.m)||(t.pan.w&&t.pan.w[5]>0&&t.pan.w)),sebU=t.ux&&t.ux.s>0?t.ux.s:null,seb=sebU||(sebP?sebP[5]:(t.sb>0?t.sb:null)),sebL=sebP?(sebP===t.pan.m?(PANL().ml||'месяц'):'неделя'):'';   /* нет в панели (новинка) — из МоегоСклада, t.sb (seb_ms.py) */
   /* 14.11 Андрей: «по акциям уточни, как будет делать… способ подъёма и снижения надо понимать» — вход и выход одним листом, способ словами */
   sheet(()=>({t:ak?(out?'Выйти из акции ценой':'Войти в акцию ценой'):'Изменить цену',s:esc(t.art),h:`${ak?`<div class="note">«${esc(ak.name)}», ${ak.s<=D.today?'идёт до '+dm(ak.e):dm(ak.s)+'–'+dm(ak.e)}. Плановая цена ${rub(ak.plan)}. ${out?'Выйти — поднять цену выше плановой. Участие ВБ снимет сам.':'Войти — снизить цену до плановой. Участие ВБ отметит сам.'+(!isOz()&&ak.s>D.today?' Акция ещё не началась: цена снизится сразу, а не со старта акции.':'')}</div>`:''}
@@ -6612,8 +6616,9 @@ function actPrice(nm,target,ak,out){if(!need())return;const t=TOV[nm];if(!t||!t.
      <div class="chips">${PRSTEP('pv')}</div><!-- 07.12 Андрей «И варианты +100- и прочее везде» (лист «Изменить цену»): прибавка к цене в поле, сколько раз нажал — столько и прибавилось; ВБ Каб 1/2 и Озон — один лист, у Озона ещё цена в акции -->
      <div class="kv" style="margin-top:8px"><span>Себестоимость 1 шт</span><b class="num">${seb?rub2(seb):'нет ни в панели, ни в МоёмСкладе'}</b></div>${seb?`<div class="hint" style="margin-top:2px">${sebU?`по Юнитке${UX&&UX.l?', '+esc(String(UX.l).toLowerCase()):''}`:sebP?`по панели ${esc(MPN())}, ${esc(String(sebL).toLowerCase())}`:'из МоегоСклада — в панели товара ещё нет'}; цена сейчас ×${f2(cur/seb)} к себестоимости</div>`:''}
      ${UX?`<div class="kv"><span>Прибыль 1 шт по Юнитке сейчас</span><b class="num ${uxP(cur)<0?'bad':'good'}">${uxS(uxP(cur))} · ${uxF(uxM(cur))}%</b></div><div class="hint" style="margin-top:2px">как в Юнитке: факт ${esc(MPN())} за ${esc(String(UX.l||'месяц').toLowerCase())}, ${f0(UX.u)} шт; комиссия ${f1(uxC(cur)*100)}%, реклама ${f1(UX.d*100)}% от цены, остальное ${rub(Math.round(UX.f))} на шт</div>${UX.u<5?`<div class="note w">Продаж всего ${f0(UX.u)} шт — рано судить: реклама и прочие расходы на штуку посчитаны по слишком малому числу продаж.</div>`:''}`:t.ux?'':'<div class="hint">В Юнитке у товара нет продаж — прибыль на штуку посчитать не из чего.</div>'}
-     <div id="pcalc"></div><div id="perr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Поставить цену')}${prHist(nm)}`,
-     after:()=>{const up=()=>{const v=numv('pv');tg=v;const box=$('#pcalc'),ok0=isFinite(v)&&v>=1&&v===Math.round(v);
+     <div id="pix"></div><div id="pcalc"></div><div id="perr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Поставить цену')}${prHist(nm)}`,
+     after:()=>{const up=()=>{const v=numv('pv');tg=v;const px=$('#pix');if(px&&oz&&typeof ozIxBlock==='function')px.innerHTML=ozIxBlock(t,isFinite(v)?v:0,BE);   /* 07.12 «Индекс цен»: виден и до ввода цены */
+        const box=$('#pcalc'),ok0=isFinite(v)&&v>=1&&v===Math.round(v);
         if(!ok0){box.innerHTML='';$('#perr').textContent=isFinite(v)?'Цена — целым числом рублей.':'';$('#okBtn').disabled=true;return}
         if(Math.abs(v-cur)<0.5){box.innerHTML='<div class="note">Цена уже такая.</div>';$('#perr').textContent='';$('#okBtn').disabled=true;return}
         const c=(oz?ozCalc:calcPrice)(P,Dc,v,v<cur?dF:null);
@@ -7296,7 +7301,46 @@ function ozSeg(){return Object.keys(D.kab).map(k=>`<button type="button" data-ka
 function ozBody(){if(!OZK)return '<div class="empty"><b>Загружаю данные Озона…</b>Секунду.</div>';
   if(S.tab==='esh')return ozEsh();
   return ({tov:vTov,rk:vRk,skl:vSkl,ab:vAb}[S.tab]||vTov)()}   // 01.12: «Склейки» (model_id Озона) и «А/Б» (oz_ab.py) вместо «Цен» и «Акций»
-function ozIx(v){const k=String(v||'').toUpperCase().replace('COLOR_INDEX_','');return {GREEN:'выгодная',YELLOW:'умеренная',RED:'невыгодная',WITHOUT_INDEX:'без индекса'}[k]||String(v||'')}   // 29.11 индекс цены Озона по-русски и для старых данных
+function ozIx(v){const k=String(v||'').toUpperCase().replace('COLOR_INDEX_','');return {GREEN:'выгодная',YELLOW:'умеренная',RED:'невыгодная',SUPER:'супервыгодная',WITHOUT_INDEX:'без индекса'}[k]||String(v||'')}   // 29.11 индекс цены Озона по-русски и для старых данных
+/* 07.12 Андрей «Да и надо показывать все наши индексы озона актуальные» (кнопка MSG 45525, блок «Индекс цен»): t.oz.ixd из oz_sbor —
+   o конкуренты на Озоне, e конкуренты на других площадках, s наша цена на других площадках: [мин. цена, индекс, цвет]. Правила — справка Озона
+   (seller-edu «Индекс цен», копия в ozon-analitik/spravka/soinvest-ceny.md): наша на сайте ниже — индекс = наша/их, выше — 2 − их/наша; цвет: > 1,05
+   невыгодная, 1,01–1,05 умеренная, 0,95–1,01 выгодная, ≤ 0,95 супервыгодная; итог — по большинству, хоть один ≥ 1,3 — невыгодная. Ничьей у Озона
+   (2 части разного цвета) нет в справке — по снимку 07.12 RED+SUPER = умеренная, берём середину с округлением вверх: так совпало 63 из 63.
+   Индекс считается от цены на сайте (со скидкой Озона), а меняем свою — доля k = цена на сайте / наша берётся из текущего индекса и считается постоянной */
+const OZIXS=[['o','конкуренты на Озоне'],['e','конкуренты на других площадках'],['s','наша на других площадках']],OZIXN=['SUPER','GREEN','YELLOW','RED'],
+  ozIxC=v=>v>1.05?'RED':v>1.01?'YELLOW':v>0.95?'GREEN':'SUPER',ozIxW=c=>Math.max(0,OZIXN.indexOf(c)),
+  ozIxCl=c=>c==='RED'?'bad':c==='YELLOW'?'warnc':c==='GREEN'||c==='SUPER'?'good':'muted';
+function ozIxAll(vs){if(!vs.length)return '';if(vs.some(v=>v>=1.3))return 'RED';const c={};for(const v of vs){const k=ozIxC(v);c[k]=(c[k]||0)+1}
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]);return top[0][1]>1||vs.length===1?top[0][0]:OZIXN[Math.ceil(vs.reduce((s,v)=>s+ozIxW(ozIxC(v)),0)/vs.length)]}
+function ozIxM(t){const X=t&&t.oz&&t.oz.ixd,f=t&&t.pr&&t.pr.f;if(!X||!(f>0))return null;const P=[];
+  for(const [k,l] of OZIXS){const a=X[k];if(!a||!(a[0]>0)||!(a[1]>0))continue;P.push({k,l,m:a[0],v:a[1],site:a[1]<=1?a[0]*a[1]:a[0]/(2-a[1])})}
+  if(!P.length)return null;const kk=P.reduce((s,p)=>s+p.site,0)/P.length/f,
+    at=x=>P.map(p=>{const sp=kk*x,r=sp<=p.m?sp/p.m:2-p.m/sp;return Math.max(0.01,Math.min(1.99,Math.round(r*100)/100))}),col=x=>ozIxAll(at(x));
+  /* наибольшая наша цена, при которой итог не хуже цвета c (цвет растёт с ценой) */
+  const goal=c=>{const w=ozIxW(c);if(ozIxW(col(f))<=w)return f;if(ozIxW(col(1))>w)return null;let lo=1,hi=Math.floor(f);while(lo<hi){const m=Math.ceil((lo+hi)/2);if(ozIxW(col(m))<=w)lo=m;else hi=m-1}return lo};
+  return {P,kk,at,col,goal,f}}
+const ozIxF=v=>String(v.toFixed(2)).replace('.',',');
+/* в таблице «Товары» (столбец «Индекс цены»): сортировка по худшей части; ячейка — итог словом и три части числами */
+const ozIxMax=t=>{const X=t&&t.oz&&t.oz.ixd;if(!X)return null;const v=OZIXS.map(([k])=>X[k]&&X[k][1]).filter(v=>v>0);return v.length?Math.max(...v):null};
+const ozIxCell=t=>{const ix=t&&t.oz&&t.oz.ix,X=t&&t.oz&&t.oz.ixd;if(!ix&&!X)return '—';const w=ozIx(ix);
+  return `<b class="${/невыгод/.test(w)?'bad':/умерен/.test(w)?'warnc':/выгод/.test(w)?'good':'muted'}">${esc(w||'—')}</b>${X?'<br><small class="muted num">'+OZIXS.map(([k])=>X[k]?ozIxF(X[k][1]):'—').join(' · ')+'</small>':''}`};
+/* сводка над «Товарами» Озона: сколько товаров в каждом цвете и когда сняты */
+function ozIxSum(){const C={},at=(K.tov||[]).map(t=>t.oz&&t.oz.ixat||'').sort().pop();for(const t of K.tov||[]){const v=ozIx(t.oz&&t.oz.ix);if(v)C[v]=(C[v]||0)+1}
+  const L=[['супервыгодная','good'],['выгодная','good'],['умеренная','warnc'],['невыгодная','bad'],['без индекса','muted']].filter(x=>C[x[0]]);
+  return L.length?`<div class="muted tnote" style="margin:0 3px 6px">Индекс цен Озона${at?' на '+dm(at.slice(0,10))+' '+at.slice(11,16):''}: ${L.map(([k,c])=>`<b class="${c}">${k} ${C[k]}</b>`).join(' · ')}. Буст к месту в поиске: супервыгодная +10%, выгодная +7,5%, умеренная и без индекса +5%, невыгодная — нет. Части по товару — столбец «Индекс цены» в таблице и окно «Изменить цену».</div>`:''}
+/* блок «Индекс цен» в листе «Изменить цену»: сейчас по частям, при новой цене v (по расчёту), до какой цены опуститься; be — безубыточная цена по Юнитке */
+function ozIxBlock(t,v,be){const M=ozIxM(t),ix=t.oz&&t.oz.ix;
+  if(!M)return `<div class="kv" style="margin-top:8px"><span>Индекс цен Озона</span><b>${ix?esc(ozIx(ix)):'нет данных'}</b></div>${ix&&/без индекса/.test(ozIx(ix))?'<div class="hint" style="margin-top:2px">Озон не нашёл похожих товаров — буст как у умеренной, +5% к месту в поиске</div>':''}`;
+  const now=M.col(M.f),nv=v>0&&Math.abs(v-M.f)>=0.5?M.at(v):null,nc=nv?ozIxAll(nv):'',at=t.oz.ixat?' на '+dm(t.oz.ixat.slice(0,10))+' '+t.oz.ixat.slice(11,16):'';
+  let h=`<div class="kv" style="margin-top:8px"><span>Индекс цен Озона${at}</span><b class="${ozIxCl(now)}">${esc(ozIx(ix)||ozIx(now))}${nc&&nc!==now?` → <span class="${ozIxCl(nc)}">${esc(ozIx(nc))}</span>`:''}</b>`;
+  for(const [i,p] of M.P.entries())h+=`<span>${p.l}, от ${rub(p.m)}</span><b class="num"><span class="${ozIxCl(ozIxC(p.v))}">${ozIxF(p.v)}</span>${nv?' → <span class="'+ozIxCl(ozIxC(nv[i]))+'">'+ozIxF(nv[i])+'</span>':''}</b>`;
+  h+='</div>';const g=[];
+  const BS={SUPER:'+10%',GREEN:'+7,5%',YELLOW:'+5%'};let px=null;
+  for(const c of ['YELLOW','GREEN']){if(ozIxW(now)<=ozIxW(c))continue;const x=M.goal(c);if(x!=null&&x===px)continue;px=x;const cc=x==null?c:M.col(x),l=ozIx(cc);
+    g.push(x==null?`${ozIx(c)} (${BS[c]} к месту в поиске) — ценой не достать`:`${cc!==c&&c==='YELLOW'?'сразу ':''}${l} (${BS[cc]||BS[c]} к месту в поиске) — при нашей цене до ${rub(x)}, это −${f0(Math.round(100*(1-x/M.f)))}%${be&&x<be?`, <b class="bad">ниже безубыточной ${rub(be)}</b>`:''}`)}
+  h+=`<div class="hint" style="margin-top:2px">${nv?'При новой цене — по расчёту. ':''}${g.length?g.map(x=>x[0].toUpperCase()+x.slice(1)).join('. ')+'.':ozIxW(now)<=1?'Индекс уже выгодный: буст '+(now==='SUPER'?'+10%':'+7,5%')+' к месту в поиске.':''}${be?` Безубыточная по Юнитке (с рекламой) — ${rub(be)}.`:''}</div>`;
+  return h}
 /* 01.12 Андрей «кнопка переход в панель в этот товар… и во всех рк»: рядом с «Товар ↗» в листах товара и кампании (ВБ и Озон) — «Панель ↗», сайт «Панель» откроет лист этого товара (#id=wb:<артикул ВБ> / #id=ozon:<SKU>, разбор в panel_sayt/app.html boot) */
 const panLnk=nm=>isYm()?'':`<a class="pill rklk press" href="../panel/#id=${isOz()?'ozon':'wb'}:${encodeURIComponent(nm)}">📊 Панель ↗</a>`;
 const tovLnk=nm=>panLnk(nm)+tovLnk0(nm);
