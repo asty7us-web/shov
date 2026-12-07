@@ -1889,6 +1889,22 @@ button.mpg.mprow{width:100%;border:0;font:inherit;color:inherit;text-align:left;
 /* 07.12 Маркетолог К: «Сверка правок» в «Ещё» — длинные строки («вошёл в акцию «…» по 5299 ₽, а сейчас…») не переносились (общее th,td{nowrap})
    и растягивали страницу на телефоне до 1385 px: листы «было → стало» садились за экран. Текст переносим, числа — как были */
 .ozaud .ozsv td:not(.num){white-space:normal;overflow-wrap:anywhere}
+/* 07.12 Маркетолог К: «Что влияет на место» в листе товара Озона (d_ozkw.js ozVl) */
+.ozvls{margin-top:8px;line-height:1.4}
+details.ozvl{margin-top:8px;background:var(--card2);border-radius:14px;padding:9px 12px}
+details.ozvl summary{cursor:pointer;font-size:13.5px;line-height:1.35;list-style-position:inside}
+details.ozvl summary .num{color:var(--ink2);font-size:12.5px}
+.tw.ozvlt{margin-top:8px;overflow-x:auto}
+.ozvlt table{width:100%;border-collapse:collapse;font-size:12.5px}
+.ozvlt th,.ozvlt td{padding:5px 4px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+.ozvlt th:first-child,.ozvlt td.t1{text-align:left;color:var(--ink2);white-space:nowrap;padding-left:0}
+.ozvlt th{font-weight:650;color:var(--ink2);max-width:78px}
+.ozvlt th small{display:block;font-weight:500;font-size:10.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:78px;margin-left:auto}
+.ozvlt th.my,.ozvlt td:nth-child(2){color:var(--ink);font-weight:700}
+.ozvlt td.bad{color:var(--bad,#e5484d)}
+.ozvlt td small{display:block;font-size:10.5px;color:var(--ink3);font-weight:500}
+.ozvlt td{white-space:nowrap}.ozvlt th small{max-width:64px}
+.ozvlt th,.ozvlt td{padding:5px 3px}.ozvlt table{font-size:12px}
 
 /* 29.11 [9] Озон: списки кампаний и товаров в листах управления (d_oz2.js) */
 .ozl2{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -4496,7 +4512,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   /* 14.11 (утро, четвёртый заход) Андрей 09:10, кадр «Лопата»: заказов за период нет — вместо пустого графика из нулей одна строка */
   const nzq=!cx.some(i=>(sq(i)||0)>0);
   /* 02.12 Андрей (кадр листа товара Каб 1, обвёл «Продажи по дням, шт»): «Не нужно» — блок убран: заказы по дням есть цифрой в столбиках «По дням» ниже. Было — d_novoe.js.bak_20261202_sal */
-  if(isOz())h+=ozPoisk(t,cx);   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
+  if(isOz())h+=ozPoisk(t,cx)+(typeof ozVl==='function'?ozVl(nm):'');   // 07.12 Маркетолог К: «Что влияет на место» (d_ozkw.js ozVl)   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
   /* 01.12 Андрей «расположи также как на ВБ»: управление рекламой Озона — внизу, где у ВБ кнопки действий (ниже, перед историей) */
   const cd=chgDays(nm,0);
   /* 14.11 (четвёртый заход): заказов за период нет — график трат остаётся (видно, сколько ушло впустую), сверху подпись; нет и трат — только строка */
@@ -8281,6 +8297,46 @@ function ozMesto(nm){if(!OZD)return '';const M0=(OZD.mst||{})[String(nm)]||{},fr
   const av=Math.round(L.reduce((a,q)=>a+(+MS[q][0]||0),0)/L.length),n=L.length,
     tt='Среднее место товара в поиске Озона сейчас (наш замер, Москва) по '+n+(pf?' запросам с наибольшими показами в рекламе':' главным запросам товара')+': '+L.map(q=>q+' — '+f0(MS[q][0])).join('; ');
   return `<span class="rkmp num" id="rkmp" title="${esc(tt)}">ср. место <b>${f0(av)}</b><small>топ-${n} запрос${n===1?'':n<5?'а':'ов'}</small></span>`}
+
+/* 07.12 Андрей «✅ Да» (Маркетолог К): блок «Что влияет на место» в листе товара Озона — по 3–5 главным запросам товара наши цифры против топ-3
+   и подсказка, что двигать. Данные — oz.json vl (oz_sbor.vliyanie: последний срез «Конкурентов», кабинет «Видимость в поиске → Что влияет на место»,
+   Москва, 3 раза в день). Строка: [место, соответствие, популярность, оценка, отзывов, цена, акция 1/0, доставка (, продавец, название, sku — у чужих)].
+   Отстаём (красным): доставка дольше середины топ-3; соответствие ниже середины на 10+; популярность меньше половины середины;
+   оценка ниже худшей из топ-3 на 0,15+ или отзывов меньше пятой части середины; нет акции, когда она у 2+ из топ-3. */
+const OZVL_F=[['dost','склад Москвы','довезти товар на склад Озона в Москве — срок 0–1 день, как у топа'],
+  ['rel','текст карточки','слова запроса — в название, характеристики и описание'],
+  ['pop','популярность по запросу','открывают и кладут в корзину реже топа: главное фото, цена, реклама на этот запрос'],
+  ['otz','отзывы','оценка или число отзывов заметно ниже топа'],
+  ['ak','акция','у топа акция Озона, у нас нет']];
+function ozVlDn(s){const m=String(s||'').match(/\d+/g);return m?+m[m.length-1]:null}
+function ozVlMed(a){a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);if(!a.length)return null;const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2}
+function ozVlLag(x){const m=x.m,T=(x.t||[]).filter(r=>r&&r.length>8),L={};if(!m||!T.length)return L;
+  const md=i=>ozVlMed(T.map(r=>r[i])),dn=ozVlDn(m[7]),dm=ozVlMed(T.map(r=>ozVlDn(r[7])));
+  if(dn!=null&&dm!=null&&dn>dm)L.dost=1;
+  if(m[1]!=null&&md(1)!=null&&m[1]<md(1)-10)L.rel=1;
+  if(m[2]!=null&&md(2)!=null&&m[2]<md(2)/2)L.pop=1;
+  const rmin=Math.min(...T.map(r=>r[3]).filter(v=>v!=null));if((m[3]!=null&&isFinite(rmin)&&m[3]<rmin-0.15)||(m[4]!=null&&md(4)!=null&&m[4]<md(4)/5))L.otz=1;
+  if(m[6]===0&&T.filter(r=>r[6]===1).length>=2)L.ak=1;
+  return L}
+function ozVl(nm){const V=OZD&&OZD.vl&&OZD.vl[String(nm)];if(!V||!(V.q||[]).length)return '';
+  const Q=V.q,at=String(V.at||''),old=at.slice(0,10)<D.days[Math.max(0,T-1)],C={};
+  const lags=Q.map(ozVlLag);lags.forEach(L=>{for(const k in L)C[k]=(C[k]||0)+1});
+  const ord=OZVL_F.map(f=>f[0]).filter(k=>C[k]).sort((a,b)=>C[b]-C[a]||OZVL_F.findIndex(f=>f[0]===a)-OZVL_F.findIndex(f=>f[0]===b)),nq=Q.filter(x=>x.m).length;
+  const FN=k=>OZVL_F.find(f=>f[0]===k);
+  let h=`<div class="hrw"><h3>${OZL}Что влияет на место</h3><span class="muted${old?' warnc':''}" style="font-size:12.5px">Москва · замер ${esc(dm(at.slice(0,10)))} ${esc(at.slice(11,16))}</span></div>`;
+  h+=`<div class="note ozvls">`+(ord.length?`Узкое место: `+ord.slice(0,2).map((k,i)=>`${i?'потом ':''}<b>${FN(k)[1]}</b> <span class="muted num">(${C[k]} из ${nq} запрос${nq===1?'а':'ов'})</span>`).join(', ')+`<br><span class="muted">${esc(FN(ord[0])[2])}</span>`
+    :nq?'По главным запросам заметно не отстаём от топ-3.':'Нас нет в выдаче по главным запросам товара.')+`</div>`;
+  const c=(v,k,L,bt)=>`<td class="num${L[k]?' bad':''}">${v}</td>`,
+    rowv=r=>r?[f1(r[1]),f1(r[2]),(r[3]!=null?f1(r[3]):'—')+`<small>${r[4]!=null?f0(r[4]):''}</small>`,r[5]!=null?f0(r[5])+'&nbsp;₽':'—',esc(String(r[7]||'—').replace('-','–')).replace(/ (день|дня|дней)$/,'&nbsp;дн'),r[6]===1?'да':r[6]===0?'нет':'—']:['—','—','—','—','—','—'],
+    LAB=['Соответствие','Популярность','Оценка','Цена','Доставка','Акция'],KK=['rel','pop','otz','','dost','ak'];
+  Q.forEach((x,qi)=>{const L=lags[qi],m=x.m,T3=x.t||[],my=rowv(m),tv=T3.map(r=>r&&r.length>8?rowv(r):my);
+    const hd=T3.map((r,i)=>r&&r.length>8?`<th title="${esc(r[8]+' — '+r[9])}">№${f0(r[0]||i+1)}<small>${esc(r[8])}</small></th>`:`<th>№${f0(r&&r[0]||i+1)}<small>мы</small></th>`).join('');
+    const tips=Object.keys(L).map(k=>FN(k)[1]);
+    h+=`<details class="ozvl"${qi===0?' open':''}><summary><b>${esc(x.q)}</b> <span class="num">· ${m&&m[0]?'мы <b>'+f0(m[0])+'</b>-е'+(x.n?' из '+f0(x.n):''):'нас нет в выдаче'}${x.o?' · заказов с запроса '+f0(x.o)+' за 28 дн':''}</span></summary>
+      <div class="tw ozvlt"><table><thead><tr><th></th><th class="my">Мы</th>${hd}</tr></thead><tbody>${LAB.map((l,i)=>`<tr><td class="t1">${l}</td>${c(my[i],KK[i],L)}${tv.map(v=>`<td class="num">${v[i]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="muted tnote">${m?(tips.length?'Отстаём: '+tips.join(', ')+'.':'Здесь заметно не отстаём.'):'Наш товар в первых '+f0(x.n||0)+' не найден.'}</div></details>`});
+  h+=`<div class="muted tnote">Цифры — кабинет Озона «Аналитика → Видимость в поиске → Что влияет на место», Москва, наш замер 3 раза в день. Соответствие и популярность — баллы Озона 0–100 (больше — лучше). Красным — где мы заметно хуже середины топ-3. Цены разных товаров — для сравнения, в подсказку не идут.</div>`;
+  return h}
 
 /* ───────── 01.12 VEDU п.8 (Маркетолог К): советник ставки Озона по товару в кампании «за клик» + прогноз «было → стало» ─────────
    Андрей 28.10: ДРР не выше 15% по панели (вся реклама / выручка продаж); отчёты рекламы считают от заказов — там держать ниже,
