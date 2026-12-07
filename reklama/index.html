@@ -3458,7 +3458,23 @@ function evShort(z){let ch=String(z.chto||''),by=evCut(z.bylo),st=evCut(z.stalo)
   else if(/^свой график: час показа/i.test(ch)){ch='Запуск';tl='по графику';by=st=''}
   else if(/^пауза$/i.test(ch)){ch='Пауза';tl=tl||(z.kto==='сервис'&&!z.avto?'остановили командой: с сайта или из чата':'в кабинете ВБ, причина не записана');by=st=''}
   else if(/^запуск$/i.test(ch)){ch='Запуск';by=st=''}
+  else if(/^свой график показа$/i.test(ch)){ch='График показа';by=grNazv(z.bylo);st=grNazv(z.stalo)}
+  else{const g=ch.match(/^свой график показа:\s*(.+?)\s*→\s*(.+)$/i);if(g){ch='График показа';by=grNazv(g[1]);st=grNazv(g[2])}}   // Озон: «было → стало» внутри записи
   return {ch:ch.charAt(0).toUpperCase()+ch.slice(1),by,st,tl}}
+/* 08.12 Андрей (кадр истории «Свой график показа выключен, показ без расписания → 112 ч показа в неделю: каждый день 0–1, 2–3, …»):
+   «Тут просто названия как его в настройках задают без лишнего» — в истории график называем как шаблон в листе «График показа» («Всего 16ч»);
+   часы не из шаблона — только часы, снят — «выключен». В журнале запись прежняя, с числом часов: по нему сверки (proverka, audit_pravok, oz_audit) */
+const GR_DN=['пн','вт','ср','чт','пт','сб','вс'];
+function grIzTeksta(t){const h=Array(7).fill(null);   // «каждый день 9–14, 15–17» / «пн–пт 9–19; сб–вс без показа» → 7 строк по 24 «0/1» (как пишет worker.gr_opis)
+  for(const part of String(t).split(/;\s*/)){const m=part.trim().match(/^(каждый день|[а-я]{2}(?:–[а-я]{2})?)\s+(.+)$/);if(!m)return null;
+    let d0=0,d1=6;if(m[1]!=='каждый день'){const [a,b]=m[1].split('–');d0=GR_DN.indexOf(a);d1=b?GR_DN.indexOf(b):d0;if(d0<0||d1<d0)return null}
+    const a=Array(24).fill('0');if(m[2]!=='без показа')for(const r of m[2].split(/,\s*/)){const x=r.match(/^(\d+)–(\d+)$/);if(!x)return null;for(let i=+x[1];i<+x[2]&&i<24;i++)a[i]='1'}
+    for(let d=d0;d<=d1;d++)h[d]=a.join('')}
+  return h.every(Boolean)?h:null}
+function grNazv(v){const s=String(v||'').trim();if(!s||/^(нет|выкл|снят)/i.test(s))return 'выключен';
+  const m=s.match(/^(\d+)\s*ч показа в неделю(?::\s*(.+))?$/);if(!m)return s;if(!m[2])return m[1]+' ч в неделю';
+  let tp=null;try{const h=grIzTeksta(m[2]);tp=h?grTplOf(h):null}catch(e){}
+  return tp?tp.n:m[2]}
 /* 23.11 Андрей (кадр «История изменений» лимита: десять «Пауза до завтра» подряд): «не нужно столько сообщений, одного достаточно».
    Одинаковая автоматика (пауза по лимиту, новый день — запуск и т.п.) одной кампании — одна строка: последняя запись и «N раз с ДД.ММ».
    Записи с раскрываемым списком (det) и ручные правки не сворачиваем */
