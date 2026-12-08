@@ -652,7 +652,8 @@ async function openKey(enc,pass){
   throw new Error('BAD_PASS');
 }
 async function gunzip(u8){const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
-async function fetchEnc(){const r=await fetch('data.enc.json',{cache:'no-cache'});if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');return r.json()}
+/* 08.12 Андрей «Долго грузит»: не висеть — 10 с на попытку, до 3 попыток */
+async function fetchEnc(){let last;for(let i=1;i<=3;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),10000);try{const r=await fetch('data.enc.json',{cache:'no-cache',signal:ac.signal});clearTimeout(t);if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');return await r.json()}catch(e){clearTimeout(t);last=e}}throw new Error(last&&last.name==='AbortError'?'Сеть не отвечает — обновите страницу':(last&&last.message)||'Данные не загрузились')}
 async function decFile(enc,dk){
   let plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)));
   if(enc.z)plain=await gunzip(plain);return JSON.parse(new TextDecoder().decode(plain))}
@@ -760,7 +761,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='d5970131a2';
+const VER='18595b627e';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
