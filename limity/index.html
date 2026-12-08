@@ -488,7 +488,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='82971ac14f';
+const VER='43f2d3e58f';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -511,8 +511,15 @@ async function openKey(enc,pass){
   try{PS.set('kc',{salt:sl.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}
   return dk}
 async function gunzip(u8){const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
-async function load(pass){
-  const r=await fetch('data.enc.json',{cache:'no-cache'});if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');const enc=await r.json();
+/* 08.12 Андрей «Долго грузит» (телефон висел на «Открываю…»): загрузка с ограничением 10 с и до 3 попыток,
+   а прошлые данные этого браузера показываются сразу, свежие подменяют их, как только придут */
+async function fget(url,msg){let last;for(let i=1;i<=3;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),10000);
+  try{const r=await fetch(url+(url.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store',signal:ac.signal});clearTimeout(t);
+    if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');return await r.json()}
+  catch(e){clearTimeout(t);last=e;if(msg)msg('Сеть медленная, пробую ещё раз ('+(i+1)+' из 3)…')}}
+  throw new Error(last&&last.name==='AbortError'?'Сеть не отвечает — обновите страницу':(last&&last.message)||'Данные не загрузились')}
+async function load(pass,enc){
+  if(!enc){const m=$('#lockMsg');enc=await fget('data.enc.json',D?null:t=>{if(m)m.textContent=t});try{localStorage.setItem('lim.enc',JSON.stringify(enc))}catch(e){}}
   const dk=await openKey(enc,pass);
   let plain;try{plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)))}catch(e){PS.del('dk');throw new Error('BAD_PASS')}
   if(enc.z)plain=await gunzip(plain);PS.set('dk',{id:enc.kid,k:u8b64(dk)});DK=dk;try{localStorage.setItem('kart.a','1')}catch(e){}return JSON.parse(new TextDecoder().decode(plain))}
@@ -605,6 +612,7 @@ const tip=$('#tip');
 document.addEventListener('pointerover',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}tip.textContent=t.dataset.tip;tip.style.opacity=1});
 document.addEventListener('pointermove',e=>{if(tip.style.opacity!=='0'){const x=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px'}});
 async function start(pass){
+  if(!pass&&!D){try{const c=JSON.parse(localStorage.getItem('lim.enc')||'null');if(c){D=await load(null,c);render()}}catch(e){}}
   try{D=await load(pass);render()}
   catch(e){const m=$('#lockMsg');if(!m){return}
     if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){$('#lockF').hidden=false;m.textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите пароль «Лимитов»'}else m.textContent=e.message}}
