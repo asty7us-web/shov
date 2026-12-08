@@ -303,6 +303,29 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
 .rk{grid-template-columns:40px 1fr auto;padding:13px 14px}
 .rk>.n{width:40px;height:40px;font-size:18px}
 @media (min-width:760px){.pl{grid-template-columns:repeat(4,1fr)}}
+/* 08.12 компактный лист «Лимиты» под телефон: строка на лимит */
+.card.lg{margin-top:8px;padding:8px 12px 4px}
+.lg .gh{display:flex;align-items:center;gap:7px;margin-bottom:2px}.lg .gh b{font:700 15px/1.2 var(--fd)}
+.lg .gh .ik{width:20px;height:20px;flex:none}.lg .gh .ik svg{width:100%;height:100%}
+.ls{padding:5px 0 4px;border-top:.5px solid var(--line2)}.lg .gh+.ls{border-top:0}
+.ls .t{display:flex;align-items:baseline;gap:8px}.ls .t span{flex:1;font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls .t b{font:800 18px/1 var(--fd);color:var(--good)}.ls .t b.w{color:var(--warn)}.ls .t b.b{color:var(--bad)}
+.bar2.s{height:6px;border-radius:3px;margin:5px 0 3px}.bar2.s i{border-radius:3px}.bar2.s u{top:-3px;bottom:-3px;width:2px}
+.ls .z{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.mini div{background:var(--card);border-radius:14px;box-shadow:var(--sh1);padding:8px 10px;min-width:0}
+.mini b{display:block;font:800 18px/1.2 var(--fd)}.mini b.ok{color:var(--good)}.mini b.w{color:var(--warn)}.mini b.b{color:var(--bad)}
+.mini span{display:block;font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 08.12 остальные листы на телефоне — плотнее */
+@media (max-width:560px){
+  main{padding:4px 10px 0}.tabs{margin:6px 0 2px}.tabs button{padding:8px 4px;font-size:14px}
+  .card{padding:12px}.card:not(.lm){margin-top:10px}h3{margin:16px 4px 6px}
+  .pl{gap:8px;margin-top:10px}.pc{padding:9px 11px;border-radius:14px}.pc b{font-size:21px;margin:3px 0 2px}.pc b.dl{font-size:16px}
+  .pc span,.pc em{font-size:11.5px}
+  .rk{padding:10px 12px;gap:10px;grid-template-columns:40px 1fr auto;margin-top:8px}
+  .note{font-size:11.5px;margin:10px 4px 0}
+  .dn{height:120px}.kn{padding:8px 0}.kn .l b,.rk .t{font-size:14.5px}.kn .r b,.rk .r b{font-size:19px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -488,7 +511,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='43f2d3e58f';
+const VER='83db270684';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -549,15 +572,25 @@ function tLim(A){
   const bad=A.limity.filter(x=>x.v>=90||(x.c==='b'&&x.v>=80));
   let h='';
   if(bad.length)h+=`<div class="itog b"><div class="dot">!</div><div><b>Кончается</b><ul>${bad.map(x=>`<li>${esc(x.nm)}: ${f1(x.v)}%, сброс ${esc(x.sbros)}</li>`).join('')}</ul></div></div>`;
-  h+=`<p class="lead">У каждого свой сброс и свой ровный темп. Черта на полоске — где должны быть сейчас.</p>`;
-  for(const x of A.limity){
-    const w=Math.max(0,Math.min(100,x.v));
-    const fill=x.segs&&x.segs.length?x.segs.map(s=>`<i class="sg ${s.c}" style="width:${Math.min(s.v,100)}%"><span>${s.v>=14?esc(s.nm)+' '+f1(s.v)+'%':''}</span></i>`).join(''):(w>0?`<i class="${x.c}" style="width:${Math.max(w,2)}%"></i>`:'');
-    h+=`<div class="card lm"><div class="hd"><span class="nm">${esc(x.nm)}</span>${x.sbros?`<span class="sb">сброс<br><b class="num">${esc(x.sbros)}</b></span>`:''}</div>
-    <div class="big num ${x.c}">${f1(x.v)}<small>% занято</small></div>
-    <div class="bar2">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div>
-    ${x.niz?`<div class="niz">${esc(x.niz)}</div>`:''}<div class="pod">${esc(x.pod)}</div></div>`}
-  h+='<p class="note">Опенроутер — без недельного запаса, потолок $0,10 на задание.</p>';
+  /* 08.12 Андрей «нужен нормальный дашборд на одном экране, очень много большое, не для телефона»: каждый лимит — одна
+     строка (имя, %, тонкая полоска с чертой ровного темпа, сброс), две группы; пояснение лимита — по нажатию на строку. */
+  const KR={'Claude · окно 5 часов':'Окно 5 часов','Claude · неделя':'Неделя','Фейбл · неделя':'Фейбл · неделя',
+    'Claude сверх подписки · окно 5 ч':'Сверх подписки','Грок · неделя (сервер)':'Сервер · неделя',
+    'Курсор ноутбука · авто, месяц':'Ноутбук · авто, месяц','Курсор ноутбука · названные модели, месяц':'Ноутбук · по имени, месяц',
+    'Грок Бот ноутбука · неделя':'Ноутбук · Грок Бот, неделя'};
+  const stroka=x=>{
+    const w=Math.max(0,Math.min(100,x.v)),mz=(x.niz||'').match(/можно ~?[\d,]+% в день/);
+    const fill=x.segs&&x.segs.length?x.segs.map(s=>`<i class="sg ${s.c}" style="width:${Math.min(s.v,100)}%"></i>`).join(''):(w>0?`<i class="${x.c}" style="width:${Math.max(w,1.5)}%"></i>`:'');
+    const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.plan==null&&!x.sbros?esc(x.pod):''].filter(Boolean).join(' · ');
+    return `<div class="ls" data-tip="${esc(x.nm+': '+[x.niz,x.pod].filter(Boolean).join('; '))}"><div class="t"><span>${esc(KR[x.nm]||x.nm)}</span><b class="num ${x.c}">${f1(x.v)}%</b></div>
+    <div class="bar2 s">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div><div class="z">${niz}</div></div>`};
+  const cl=A.limity.filter(x=>/Claude|Фейбл/.test(x.nm)),dr=A.limity.filter(x=>!/Claude|Фейбл/.test(x.nm));
+  h+=`<div class="card lg"><div class="gh">${ikon('claude','C')}<b>Claude</b></div>${cl.map(stroka).join('')}</div>`;
+  if(dr.length)h+=`<div class="card lg"><div class="gh">${ikon('grok','G')}${ikon('cursor','K')}<b>Грок и Курсор</b></div>${dr.map(stroka).join('')}</div>`;
+  const p1=A.plit1||[],p2=A.plit2||[];
+  const pm=[p2[0]&&['заданий',p2[0].big,''],p2[1]&&['верно',p2[1].big,p2[1].c],p1[2]&&['сберегли',p1[2].big,p1[2].c]].filter(Boolean);
+  if(pm.length)h+=`<div class="mini">${pm.map(p=>`<div><b class="num ${p[2]}">${esc(p[1])}</b><span>${esc(p[0])}</span></div>`).join('')}</div>`;
+  h+='<p class="note">Черта — ровный темп. Нажми строку — пояснение. Опенроутер без запаса, до $0,10 на задание.</p>';
   return h}
 function tEko(A){
   let h=plit(A.plit1);
