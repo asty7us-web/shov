@@ -940,6 +940,20 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .chsv .num b,.chsv .num{font-weight:600}.chsv .v{font-size:11.5px}
 div.chsv.muted{display:block}
 
+/* 08.12 Андрей: сроки по городам как выдержка из панели — полоса из 7 городов под «По панели» (d_novoe.js dgBlock) */
+.pnq.dgq{margin-top:8px}
+.dgv{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.dgc{border-radius:9px;padding:4px 1px 3px;text-align:center;background:var(--fill2)}
+.dgc small{display:block;font-size:10.5px;letter-spacing:-.01em;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dgc b{display:block;font:700 16px/1.15 var(--fd);letter-spacing:-.02em}
+.dgc i{display:block;font-style:normal;font-size:11.5px;color:var(--ink3)}
+.dgc.bad{background:var(--bad-soft)}
+.dgc.bad b{color:var(--bad)}
+.dgn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:6px;font-size:12px}
+.dgn .good{color:var(--good);font-weight:600}
+.dgs{color:var(--bad);font-weight:600}
+.dgl{margin-left:auto;color:var(--acc);text-decoration:none;font-weight:600;white-space:nowrap}
+
 /* ───────── «Реклама»: добавочные стили помощника «Е» — стопка листов (шапка, плавность), листы действий, график показа, биддер, пополнение,
    сообщения о ходе команд (14.11, по замечаниям Андрея). Подключается после стилей a_head.html (make.py) и перекрывает их. Цвета — переменными темы ───────── */
 
@@ -2773,17 +2787,40 @@ const LOCAL=/^(localhost|127\.|192\.168\.)/.test(location.hostname);
    Теперь у скачивания предел по времени — повис, обрываем, и следующее нажатие качает заново */
 async function fetchJ(u,o,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(u,Object.assign({},o,{signal:c.signal}));return {ok:r.ok,st:r.status,j:r.ok?await r.json():null}}finally{clearTimeout(t)}}
+const RAWU='https://raw.githubusercontent.com/asty7us-web/shov/main/reklama/';
+const EIV={};   // 09.12: метка (iv) файла данных, который сейчас на экране, — по ней видно, изменился ли файл на сайте
 async function fetchEnc(name,fresh){
-  /* сразу после обновления GitHub Pages ещё раздаёт старый файл — свежий берём прямо из репозитория */
-  if(fresh&&!LOCAL){try{const x=await fetchJ('https://raw.githubusercontent.com/asty7us-web/shov/main/reklama/'+name+'?t='+Date.now(),{cache:'no-store'},20000);if(x.ok){cachePut(name,x.j);return x.j}}catch(e){}}
+  /* сразу после обновления GitHub Pages ещё раздаёт старый файл — свежий берём прямо из репозитория.
+     09.12 Андрей «нужно кратно ускорить загрузку»: раньше при медленном ответе репозитория ждали его до 20 с и только потом шли на сайт;
+     теперь через 2,5 с параллельно качаем и с сайта — берём то, что пришло первым, второе обрываем */
+  if(fresh&&!LOCAL){let won=false;const cR=new AbortController(),cP=new AbortController();
+    const one=(u,o,c,ms)=>{const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).then(r=>r.ok?r.json():Promise.reject(new Error('Данные не загрузились ('+r.status+')'))).finally(()=>clearTimeout(t))};
+    const pR=one(RAWU+name+'?t='+Date.now(),{cache:'no-store'},cR,20000);
+    const pP=new Promise((ok,no)=>{let st=false;const go=()=>{if(st||won)return;st=true;one(name+'?t='+Date.now(),{cache:'no-cache'},cP,30000).then(ok,no)};
+      const t=setTimeout(go,2500);pR.catch(()=>{clearTimeout(t);go()});pR.then(()=>{clearTimeout(t);if(!st)no(new Error('-'))},()=>{})});
+    try{const j=await Promise.any([pR,pP]);won=true;try{cR.abort();cP.abort()}catch(e){}cachePut(name,j);if(j&&j.iv)EIV[name]=j.iv;return j}
+    catch(e){const er=(e&&e.errors||[]).find(x=>x&&x.message&&x.message!=='-');throw new Error(er&&er.name!=='AbortError'?er.message:'Данные долго не приходят — нажмите ещё раз')}}
   let x;try{x=await fetchJ(name+(fresh?'?t='+Date.now():''),{cache:'no-cache'},30000)}
   catch(e){throw new Error(e&&e.name==='AbortError'?'Данные долго не приходят — нажмите ещё раз':(e.message||e))}
-  if(!x.ok)throw new Error('Данные не загрузились ('+x.st+')');return x.j}
+  if(!x.ok)throw new Error('Данные не загрузились ('+x.st+')');if(x.j&&x.j.iv)EIV[name]=x.j.iv;return x.j}
+/* 09.12 «кратно ускорить»: изменился ли файл на сайте — по первому 1 КБ (в нём метка iv), без скачивания всего файла (0,5–0,8 МБ).
+   Репозиторий свежий сразу после выкладки, сайт отстаёт до минуты: «не изменился» от сайта ещё до 1,5 с ждём подтверждения репозитория.
+   Ответ: true — файл тот же, что на экране; false — изменился или узнать не вышло (тогда качаем как раньше) */
+async function encSame(name){const cur=EIV[name];if(!cur)return false;
+  const one=(u,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+    return fetch(u+name+'?t='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-1023'},signal:c.signal}).then(r=>r.ok?r.text():Promise.reject(0))
+      .then(s=>{const m=s.match(/"iv":\s*"([^"]+)",\s*"ct"/);if(!m)throw 0;return m[1]}).finally(()=>clearTimeout(t))};
+  if(LOCAL)return one('',5000).then(v=>v===cur,()=>false);
+  const r=one(RAWU,6000),p=one('',6000);
+  const v=await new Promise(res=>{let done=false,rE=false,pE=false,pv;const fin=x=>{if(!done){done=true;res(x)}};
+    r.then(fin,()=>{rE=true;if(pv!==undefined)fin(pv);else if(pE)fin(null)});
+    p.then(x=>{pv=x;if(rE||x!==cur)fin(x);else setTimeout(()=>fin(x),1500)},()=>{pE=true;if(rE)fin(null)})});
+  return !!v&&v===cur}
 /* 06.12 Андрей «ускорить прогрузку, сделать более плавной без обрывков»: файлы данных, скачанные в прошлый раз, лежат в памяти телефона
    (кэш приложения, sw.js). При открытии страница сразу рисуется из них, а свежие подтягиваются тихо и обновляют экран на месте — без пустого
    экрана и ожидания. Данные зашифрованы, ключ — у пользователя, как и раньше. Свежий файл с raw.githubusercontent тоже кладём в эту память */
 const CKN=n=>new URL(n,location.href).href.split('?')[0];
-async function cacheEnc(name){try{if(!window.caches)return null;const r=await caches.match(CKN(name));return r?await r.json():null}catch(e){return null}}
+async function cacheEnc(name,nomark){try{if(!window.caches)return null;const r=await caches.match(CKN(name));const j=r?await r.json():null;if(j&&j.iv&&!nomark)EIV[name]=j.iv;return j}catch(e){return null}}
 function cachePut(name,j){try{if(!window.caches||LOCAL)return;setTimeout(()=>{caches.open('konk-v2').then(c=>c.put(CKN(name),new Response(JSON.stringify(j),{headers:{'content-type':'application/json'}}))).catch(()=>{})},1500)}catch(e){}}
 async function decFile(enc,dk){
   let plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)));
@@ -4544,6 +4581,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   if(ostNet(t)&&W.length)h+='<div class="note b">'+(fboR(t)===0&&t.fbo>0?`На складах ВБ по отчёту ${f0(t.fbo)} шт, но заказать нельзя ни одной, а реклама идёт.`:'Товара нет ни на складах '+MPN()+', ни на своём складе, а реклама идёт.')+'</div>';
   if(isOz())h+=(t.rk||[]).map(id=>ozKnWarn(RK[id],(t.rk||[]).length>1?'t':'')).join('');   // 05.12 Андрей «предупреждения при открытии товара… чтобы меняя осознавал» — d_oz.js ozKnWarn
   h+=panBlock(t,a);   // 14.11 23:08 Андрей: «по панели надо видеть сверху ситуацию, необязательно сразу 3 периода» — сразу под ценой и остатками, один период
+  h+=dgBlock(t,nm);   // 08.12 Андрей: сроки по городам как выдержка из панели — сразу под «По панели»
   h+='AKROW';   /* 24.11 Андрей (кадр листа товара Сетка20х20_10м): «в таких разделах тоже надо работу с акциями блок» — как в листе кампании, свёрнутой строкой «Акции» под «Показателями» (они по-прежнему выше акций); блок «Акции ВБ» снизу переехал сюда */
   /* 14.11 (четвёртый заход): строки «панель неделя / месяц: ДРР · маржа» над главными цифрами больше нет — те же числа в блоке «Показатели» под кампаниями (panBlock) */
   /* 14.11 Андрей: «в товаре плашка „ДРР вчера“ завис, зачем, если период выше — выбор»: плашки «вчера» нет, «Вчера» — кнопкой периода */
@@ -4691,6 +4729,18 @@ function panBlock(t,a,akc){const pn=t.pan||{},w=pn.w,m=pn.m,w2=pn.w2,has=x=>!!(x
     sl=has(x)?`<b class="num">${kr(x[0])} ₽</b>`:no,ch=has(x)&&x[3]>0?`<b class="num">${f0(x[3])} ₽</b>`:no,bt=(v,l)=>`<button type="button" class="press" data-act="pnp" data-k="${v}" aria-pressed="${k===v}">${l}</button>`;
   return `<div class="pnt pnq"><div class="pnqh"><span class="pnql">По панели</span><span class="pnqs">${bt('w','неделя')}${PANL()&&PANL().w2l?bt('w2','2 недели'):''}${bt('m','месяц')}</span><small class="pnqd">${esc(k==='m'?ml:k==='w2'?w2l:wl)}</small></div>`
     +`<div class="pnqv"><div data-pn="m"><small>Маржа</small>${mg}</div><div data-pn="d"><small>ДРР</small>${dr}</div><div data-pn="s"><small>Продажи</small>${sl}</div><div data-pn="c"><small>Ср. чек</small>${ch}</div></div></div>`}   /* 15.11 Андрей «по панели ср. чек также покажи» — четвёртая цифра, средний чек листа панели (x[3]) */
+/* 08.12 Андрей: сроки по городам как выдержка из панели («вариант основных показателей, как выдержка из панели»). Одна полоса из 7 городов:
+   крупно — наш срок доставки, под ним — у самого быстрого конкурента этого товара, дней; где мы дольше на день и больше — красным, ниже — сколько таких городов.
+   Данные — готовые из «Конкурентов» ВБ (sbor.py dostavka_gorod → t.dg), раз в день, только Каб 1: у Каб 2, Озона и Маркета блока нет.
+   По часам (t.dg.c[i][4]=1) — дни с десятыми, иначе целые дни, как пишет ВБ */
+const DGK={'Москва':'Мск','Краснодар':'Крд','Екатеринбург':'Екб','Новосибирск':'Нск'};
+function dgBlock(t,nm){const g=t&&t.dg;if(isOz()||isYm()||!g||!(g.c||[]).length)return '';
+  const C=g.c,sl=C.filter(x=>x[3]).map(x=>x[0]),nb=!C.some(x=>x[2]!=null),fd=v=>v==null?'—':f1(v);
+  const cel=C.map(x=>`<div class="dgc${x[3]?' bad':''}" title="${esc(x[0])}: у нас ${fd(x[1])} дн., у самого быстрого конкурента ${fd(x[2])} дн."><small>${esc(DGK[x[0]]||x[0])}</small><b class="num">${fd(x[1])}</b>${nb?'':`<i class="num">${fd(x[2])}</i>`}</div>`).join('');
+  const ln=S.kab==='kab1'?` <a class="dgl press" href="../konkurenty/#sku=${encodeURIComponent(nm)}&mp=wb">Конкуренты ↗</a>`:'';
+  const ft=nb?'<span class="muted">конкурентов для сравнения нет</span>':(sl.length?`<span class="dgs" title="${esc(sl.join(', '))}">дольше конкурентов в ${sl.length} из ${C.length}</span>`:'<span class="good">нигде не дольше конкурентов</span>')+'<span class="muted">снизу — самый быстрый конкурент</span>';
+  return `<div class="pnt pnq dgq"><div class="pnqh"><span class="pnql">Доставка по городам</span><small class="pnqd">дней · ${esc(dm(g.at||''))}</small></div>`
+    +`<div class="dgv">${cel}</div><div class="dgn">${ft}${ln}</div></div>`}
 /* 14.11 Андрей 08:05: «над акции динамику цен» — «Цена по дням» над блоком «Акции ВБ»: компактная гистограмма (общая chart, ось слева) по дням с заказами
    (t.pd — [день, наша цена, у покупателя, скидка ВБ %], медиана по заказам дня); день без заказов — пустой. Переключатель «Наша цена | У покупателя | Скидка ВБ»
    (прежний отдельный блок «Скидка ВБ (СПП)» — третьей кнопкой), нажатие на день — строка над графиком со всеми тремя. Столбики цен — от нижней круглой
@@ -7129,8 +7179,16 @@ const PTRK='rek.ptr';
 let PVER=null;const pverGet=()=>fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(r=>r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):null).catch(()=>null);
 function ptrFull(){try{sessionStorage.setItem(PTRK,String(Date.now()))}catch(e){}document.body.classList.add('ptrout');setTimeout(()=>location.reload(),180);return new Promise(()=>{})}
 async function ptrDo(){const rb=$('#refBtn');if(rb)rb.classList.add('spin');
-  try{const v=await pverGet();if(PVER&&v&&v!==PVER)return ptrFull();
-    await reload();const pm=RS.get(PMEMK,null)||[];const w=$('#view');w.classList.remove('ptrin');w.offsetWidth;w.classList.add('ptrin');setTimeout(()=>w.classList.remove('ptrin'),450);
+  /* 09.12 Андрей «нужно кратно ускорить загрузку»: сначала по 1 КБ узнаём, изменились ли файлы данных (encSame, c_core.js). Ничего нового —
+     не качаем и не перерисовываем (меньше секунды); изменился один файл — качаем только его, остальные берём из памяти телефона */
+  try{const nO=!!(OZD||ozOn()),nY=!!(YMD||isYm());
+    const [v,sd,so,sy]=await Promise.all([pverGet(),encSame('data.enc.json'),nO?encSame('oz.enc.json'):true,nY?encSame('ym.enc.json'):true]);
+    if(PVER&&v&&v!==PVER)return ptrFull();
+    const pm=RS.get(PMEMK,null)||[];
+    if(!(sd&&so&&sy)){const mem=async(n,need,same)=>{if(!need||!same)return undefined;const c=await cacheEnc(n,true);return c&&c.iv===EIV[n]?c:undefined};
+      const [pd,po,py]=await Promise.all([mem('data.enc.json',true,sd),mem('oz.enc.json',nO,so),mem('ym.enc.json',nY,sy)]);
+      await reload(pd,po,py);const w=$('#view');w.classList.remove('ptrin');w.offsetWidth;w.classList.add('ptrin');setTimeout(()=>w.classList.remove('ptrin'),450)}
+    else if(pm.length){rknMerge();pmemMerge();prep();sync();render(true)}   // данные те же, но есть ваши принятые правки — наложить их на экран
     setTimeout(()=>ptrNote(pm),200)}
   catch(e){return ptrFull()}
   finally{if(rb)rb.classList.remove('spin')}}
@@ -7213,8 +7271,11 @@ async function boot(pass){
 /* 06.12 после быстрого старта из памяти: качаем свежие файлы (ВБ и, если открыты, Озон/Маркет) параллельно; не изменились — экран не трогаем,
    изменились — перерисовываем на месте (прокрутка и листы остаются), мягким проявлением */
 async function bgFresh(c0,note){const rb=$('#refBtn');if(rb)rb.classList.add('spin');
-  try{const po=(OZD||ozOn())?fetchEnc('oz.enc.json',true).catch(()=>null):null,py=(YMD||isYm())?fetchEnc('ym.enc.json',true).catch(()=>null):null;
-    const [d,o,y]=await Promise.all([fetchEnc('data.enc.json',true),po,py]);
+  /* 09.12 «кратно ускорить»: сначала по 1 КБ — изменились ли файлы; не изменились — ничего не качаем, изменившиеся — только их */
+  try{const nO=!!(OZD||ozOn()),nY=!!(YMD||isYm());
+    const [sd,so,sy]=await Promise.all([encSame('data.enc.json'),nO?encSame('oz.enc.json'):true,nY?encSame('ym.enc.json'):true]);
+    const po=nO?(so&&c0.o?c0.o:fetchEnc('oz.enc.json',true).catch(()=>null)):null,py=nY?(sy&&c0.y?c0.y:fetchEnc('ym.enc.json',true).catch(()=>null)):null;
+    const [d,o,y]=await Promise.all([sd?c0.d:fetchEnc('data.enc.json',true),po,py]);
     const same=(a,b)=>!a||(b&&a.iv===b.iv);
     if(!(same(d,c0.d)&&same(o,c0.o)&&same(y,c0.y))){await reload(d,o,y);const w=$('#view');w.classList.remove('ptrin');w.offsetWidth;w.classList.add('ptrin');setTimeout(()=>w.classList.remove('ptrin'),450)}
     if(note)setTimeout(()=>ptrNote(RS.get(PMEMK,null)||[]),200)}
