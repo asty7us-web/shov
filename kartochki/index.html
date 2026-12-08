@@ -472,7 +472,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='efc78d75f8';
+const VER='3aad8636f4';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('kc.'),SH=LS('shov.');
@@ -503,7 +503,8 @@ async function openKey(enc,pass){
   try{PS.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}
   return dk}
 async function gunzip(u8){const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
-async function fetchEnc(){const r=await fetch('data.enc.json',{cache:'no-cache'});if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');return r.json()}
+/* 08.12 Андрей «Долго грузит»: не висеть — 10 с на попытку, до 3 попыток */
+async function fetchEnc(){let last;for(let i=1;i<=3;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),10000);try{const r=await fetch('data.enc.json',{cache:'no-cache',signal:ac.signal});clearTimeout(t);if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');return await r.json()}catch(e){clearTimeout(t);last=e}}throw new Error(last&&last.name==='AbortError'?'Сеть не отвечает — обновите страницу':(last&&last.message)||'Данные не загрузились')}
 async function decFile(enc,dk){let plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)));
   if(enc.z)plain=await gunzip(plain);return JSON.parse(new TextDecoder().decode(plain))}
 async function load(pass){ENC=await fetchEnc();const dk=await openKey(ENC,pass);let d;try{d=await decFile(ENC,dk)}catch(e){PS.del('dk');throw new Error('BAD_PASS')}
