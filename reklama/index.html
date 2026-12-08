@@ -1888,6 +1888,24 @@ button.rkpr i,.prbtn i{font-style:normal;font-size:.7em;opacity:.55}
 .frtt i{font-style:normal;opacity:.6;flex:none}
 .frtt .frw{display:inline-block;width:16px;height:16px;flex:none;background:var(--wbi0,var(--wbi)) center/contain no-repeat}
 
+/* 08.12 Андрей «по едет более читабельно, выделить»: блок «Что едет и где лежит» — итог «куда уедет», поставки блоками по площадке */
+.edr{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.18));font-size:13.5px}
+.edr .edk{min-width:9.5em}
+.edmp{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:7px;font-size:12px;font-weight:700;background:var(--fill);color:var(--ink)}
+.edmp.wb{background:#a73afd22;color:#b66bff}.edmp.oz{background:#005bff22;color:#4d8dff}.edmp.ym{background:#ffcc0026;color:#e0b000}
+.edsum{margin:8px 0 6px;padding:9px 11px;border-radius:12px;background:var(--acc-soft,rgba(127,127,127,.1))}
+.edst{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.75;margin-bottom:4px}
+.edst2{font-size:12px;margin-top:4px}
+.edsr{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:3px 0;font-size:14px}
+.edsk{display:inline-flex;gap:4px;align-items:baseline;padding:1px 7px;border-radius:7px;background:var(--fill,rgba(127,127,127,.12));font-size:13px}
+.edsk.nov{background:var(--good-soft);color:var(--good)}
+.edg{margin:8px 0;padding:8px 10px;border-radius:12px;background:var(--fill,rgba(127,127,127,.08));border-left:3px solid var(--line,#888);font-size:13.5px}
+.edg.wb{border-left-color:#a73afd}.edg.oz{border-left-color:#005bff}.edg.ym{border-left-color:#ffcc00}
+.edgh{display:flex;flex-wrap:wrap;gap:3px 6px;align-items:center;font-size:14px}
+.edgp{margin-top:3px}
+.edgl{padding:4px 0 0 2px;line-height:1.35}
+.edgl .edn{font-size:11.5px}
+
 /* 28.11 Озон в «Рекламе» (d_oz.js); 29.11 (Андрей «как на ВБ»): на Озоне внизу Товары, Кампании, Цены, Акции, Ещё — склеек, баллов и А/Б у Озона нет; значок Озона в переключателе виден и на телефоне */
 html[data-mp="oz"] #tabs [data-tab="ceny"],html[data-mp="oz"] #tabs [data-tab="ak"],html[data-mp="oz"] #tabs [data-tab="bl"]{display:none}
 .ozps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.ozps .tile .v{font-size:19px}
@@ -2525,6 +2543,12 @@ body.ptrout #view{opacity:.35;transition:opacity .16s ease}
 .shh .rkphw .rkot .zv{display:block;width:fit-content;margin:0 auto 2px}
 @media (max-width:379px){.shh .rkphw{width:86px}.shh>.bk{margin-top:14px}}
 
+/* 09.12 только дашборд (d_dash.js): нижних разделов нет */
+html.dash #tabs{display:none!important}
+html.dash #view{padding-bottom:24px}
+.dashin{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 6px;font-size:13px}
+html.dash .ozsvr{cursor:default}
+
 /* 05.12 Андрей «отцентруй норм картинку чуть больше»: фото в шапке листа кампании и листа товара — по центру столбца под ним (раньше .shh .shph.rkph{align-self:flex-start} прижимало к левому краю) и крупнее: 54×72 → 66×88 */
 .shh .rkphw>.shph,.shh .rkphw>.shph.rkph{align-self:center;width:66px;height:88px;margin-top:2px}
 @media (max-width:379px){.shh .rkphw>.shph,.shh .rkphw>.shph.rkph{width:58px;height:77px}}
@@ -2764,21 +2788,27 @@ const PANL=()=>S.kab==='ym'?(typeof YMK!=='undefined'&&YMK&&YMK.pan)||{}:S.kab==
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64u8(salt),iterations:iter},base,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function unwrap(key,slot){try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(slot.iv)},key,b64u8(slot.wk)))}catch(e){return null}}
-async function openKey(enc,pass){
-  const own=enc.keys.find(s=>s.r==='own');
+/* 09.12 Андрей «Бондареву по его ключу оставь из рекламы только дашборд этот, остальное чтобы не видел»: общий пароль сервисов открывает только
+   дашборд (dash.enc.json — «Все площадки», «Сводка», «Заказы | Выкупы»). Полные данные — пароль управления, личный пароль Андрея (как у «Лимитов»)
+   или устройство, где управление уже включено (замок «u» — ключ команд сторожу). DASH — открыт только дашборд (d_dash.js). */
+let DASH=false;
+async function openKey(enc,pass,kn){
+  const own=enc.keys.find(s=>s.r==='own');kn=kn||'dk';
   if(!pass){
-    const c=RS.get('dk',null);if(c&&c.id===enc.kid)return b64u8(c.k);
+    const c=RS.get(kn,null);if(c&&c.id===enc.kid)return b64u8(c.k);
+    const us=enc.keys.find(s=>s.r==='u');
+    if(us&&UPR&&UPR.key){try{const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(UPR.key),'AES-GCM',false,['decrypt']),us);if(dk)return dk}catch(e){}}
+    if(!own)throw new Error('NEED_FULL');
     const kc=SH.get('kc',null);
-    if(own&&kc&&kc.salt===own.salt){const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(kc.k),'AES-GCM',false,['decrypt']),own);if(dk)return dk}
+    if(kc&&kc.salt===own.salt){const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(kc.k),'AES-GCM',false,['decrypt']),own);if(dk)return dk}
     let p=SH.get('pass','');if(!p){try{p=JSON.parse(localStorage.getItem('unitka.pass')||'""')}catch(e){p=''}}
     if(!p)throw new Error('NEED_PASS');pass=p;
   }
-  const key=await pbk(pass,own.salt,enc.iter),dk=await unwrap(key,own);
-  if(!dk){const us=enc.keys.find(s=>s.r==='upr');   // 13.11: пароль управления тоже открывает сайт — и сразу включает управление (boot)
-    if(us){const dk2=await unwrap(await pbk(pass,us.salt,enc.iter),us);if(dk2){UPASS=pass;return dk2}}
-    throw new Error('BAD_PASS')}
-  SH.set('pass',pass);try{SH.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}
-  return dk;
+  if(own){const key=await pbk(pass,own.salt,enc.iter),dk=await unwrap(key,own);
+    if(dk){SH.set('pass',pass);try{SH.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}return dk}}
+  for(const r of ['upr','a']){const us=enc.keys.find(s=>s.r===r);   // 13.11: пароль управления тоже открывает сайт — и сразу включает управление (boot)
+    if(us){const dk2=await unwrap(await pbk(pass,us.salt,enc.iter),us);if(dk2){if(r==='upr')UPASS=pass;return dk2}}}
+  throw new Error(own?'BAD_PASS':'NEED_FULL');
 }
 async function gunzip(u8){if(!('DecompressionStream' in window))throw new Error('NO_GZ');
   return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
@@ -2825,13 +2855,19 @@ function cachePut(name,j){try{if(!window.caches||LOCAL)return;setTimeout(()=>{ca
 async function decFile(enc,dk){
   let plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)));
   if(enc.z)plain=await gunzip(plain);return JSON.parse(new TextDecoder().decode(plain))}
-async function load(pass,fresh,pre){
-  let enc=pre||await fetchEnc('data.enc.json',fresh),dk=await openKey(enc,pass),d;
+async function load1(fn,pass,fresh,pre){const kn=fn==='dash.enc.json'?'dkd':'dk';
+  let enc=pre||await fetchEnc(fn,fresh),dk=await openKey(enc,pass,kn),d;
   try{d=await decFile(enc,dk)}catch(e){if(e.message==='NO_GZ')throw e;
     /* файл мог прийти недокачанным или старым — это не «неверный пароль»: пробуем свежий, и только потом спрашиваем пароль */
-    if(!pass){try{enc=await fetchEnc('data.enc.json',true);dk=await openKey(enc,null);d=await decFile(enc,dk)}catch(e2){d=null}}
-    if(!d){RS.del('dk');throw new Error('BAD_PASS')}}
-  RS.set('dk',{id:enc.kid,k:u8b64(dk)});DKC=dk;return d}
+    if(!pass){try{enc=await fetchEnc(fn,true);dk=await openKey(enc,null,kn);d=await decFile(enc,dk)}catch(e2){d=null}}
+    if(!d){RS.del(kn);throw new Error('BAD_PASS')}}
+  RS.set(kn,{id:enc.kid,k:u8b64(dk)});if(kn==='dk')DKC=dk;return d}
+/* 09.12 сначала полные данные; не открылись этим ключом (NEED_FULL — общий пароль) — дашборд */
+async function load(pass,fresh,pre){
+  if(!DASH){try{const d=await load1('data.enc.json',pass,fresh,pre);document.documentElement.classList.remove('dash');return d}
+    catch(e){if(e.message!=='NEED_FULL')throw e}
+    DASH=true;pre=null}
+  const d=await load1('dash.enc.json',pass,fresh,pre);document.documentElement.classList.add('dash');return d}
 let KLP=null;
 function loadKl(fresh){   // кластеры — отдельным файлом, когда понадобились
   if(fresh)KLP=null;
@@ -3227,11 +3263,12 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#fs
 /* 14.11 Андрей 06:40: «раздел цены…» — седьмой раздел «Цены» (vCeny). Порядок разделов внизу: Товары, Кампании, Склейки, Цены, Акции, Баллы, Ещё.
    Список разделов TABS и карта сцены «Космос 3D» K3MAP — в d_novoe.js (там уже с «Ценами») */
 function sync(){
-  $('#kabSeg').innerHTML=ozSeg();   // 28.11 кабинеты ВБ и Озон — один переключатель (d_oz.js)
+  $('#kabSeg').innerHTML=DASH?dashSeg():ozSeg();   // 09.12 дашборд — только кабинеты ВБ (d_dash.js)   // 28.11 кабинеты ВБ и Озон — один переключатель (d_oz.js)
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
   /* 29.11 Озон — третий кабинет (S.kab 'oz'): та же строка периодов и отборов, что у ВБ; своих разделов «Склейки», «Баллы», «А/Б» у Озона нет (скрыты стилем html[data-mp=oz]) */
   const per=seg('per',PERS(),perKey(),'sm');let h='',wp=1;   // wp — в строке есть периоды: лупа справа от них, без подписи
-  if(S.tab==='tov')h=per+srch('Товар');   // вид «таблица / карточки» — в шапке самого списка (vTov), как в «Кампаниях»: 14.11 Андрей «когда меняешь вид сверху, не видишь, что меняешь ниже»
+  if(DASH)h=per;   // 09.12 дашборд: только периоды
+  else if(S.tab==='tov')h=per+srch('Товар');   // вид «таблица / карточки» — в шапке самого списка (vTov), как в «Кампаниях»: 14.11 Андрей «когда меняешь вид сверху, не видишь, что меняешь ниже»
   else if(S.tab==='rk'){const nw=K.rk.filter(r=>rkLive(r)).length;   // числа на кнопках — видно, что это отбор списка (14.11 Андрей: «кнопка „Работают“ — не понял смысл»)
     h=per+seg('rkf',[['w','Работают · '+nw],['p','Остановлены · '+(K.rk.length-nw)],['all','Все · '+K.rk.length]],S.rkf.f,'sm')+srch('Кампания или товар')}
   else if(S.tab==='skl')h=per+srch('Товар склейки');
@@ -3239,7 +3276,7 @@ function sync(){
   else if(S.tab==='bl'){wp=0;h=K.bally?seg('blf',[['on','Идут'],['no','Товары без акции']],S.blf,'sm')+srch('Товар или акция'):''}
   else if(S.tab==='ak'){wp=0;h=seg('akf',[['can','Можно войти'],['in','Участвуем'],['all','Все']],S.ak.f,'sm')+srch('Товар')}
   else wp=0;
-  const sb=$('#sub');sb.innerHTML=h+FSB(h?'Поиск':'Найти товар или кампанию');sb.hidden=false;sb.classList.toggle('only',!h);sb.classList.toggle('wper',!!wp);fsSync();
+  const sb=$('#sub');sb.innerHTML=h+(DASH?'':FSB(h?'Поиск':'Найти товар или кампанию'));sb.hidden=false;sb.classList.toggle('only',!h);sb.classList.toggle('wper',!!wp);fsSync();
   /* кнопка в шапке показывает время данных — так понятно, что она про обновление (13.11 Андрей: «кнопка обновить — не понял, что делает»).
      14.11 Андрей: «время обновл стоит, а если 3 дня назад как» — данные не сегодняшние и уже не свежие: вместо часов дата («12.11»), кнопка красная (.old2);
      старше полутора часов, но сегодняшние — жёлтая (.old), как было */
@@ -3254,7 +3291,7 @@ function sync(){
 /* 18.11 Андрей «сами принципы другие может» (сравнил с приложением ВБ): разделы лежат готовыми, как экраны в приложении. Переход только подставляет готовый раздел.
    Ушли из раздела — он остаётся целиком; остальные собираются заранее, когда телефон свободен. Любая обычная перерисовка (новые данные, срок, кабинет, сортировка) сбрасывает запас,
    а после подстановки раздел в свободную минуту сверяется со свежим расчётом: разошёлся — перерисовывается. Устаревшие цифры так не задержатся. */
-const VBODY=()=>isYm()?ymBody():ozOn()?ozBody():({tov:vTov,rk:vRk,skl:vSkl,ceny:vCeny,bl:vBl,ak:vAk,ab:vAb,esh:vEsh}[S.tab]||vTov)();   // ozBody: те же vTov / vRk / vCeny / vAk, своё — только «Ещё»
+const VBODY=()=>DASH?vDash():isYm()?ymBody():ozOn()?ozBody():({tov:vTov,rk:vRk,skl:vSkl,ceny:vCeny,bl:vBl,ak:vAk,ab:vAb,esh:vEsh}[S.tab]||vTov)();   // ozBody: те же vTov / vRk / vCeny / vAk, своё — только «Ещё»
 const VC=new Map();let VCUR=null,VGO=false,VWT=0,VCT=0;
 const vcSig=()=>{const{tab,q,...r}=S;return JSON.stringify(r,(k,v)=>v instanceof Set||v instanceof Map?[...v]:v)};
 const vcOk=()=>!!D&&!S.q&&!Object.keys(FRZ).length;
@@ -4515,23 +4552,36 @@ function ostHist(t){const od=K.oh_d||[],ix=[],at={};od.forEach((d,k)=>{const i=D
         read:i=>`<b>${dlab(i)}${i===T?' (сейчас)':''}</b> · ${ttl===SK?SK.toLowerCase():'свой склад'}: <b>${f0(f(i)||0)} шт</b>`})+'</div>'};
   return `<div class="osh">${one(0,SK,t.fbo,'var(--acc)')}${one(1,'Свой склад',t.fbs,'var(--acc2,var(--acc))')}${oz&&ix.length<14?`<div class="muted tnote">У Озона истории остатков нет — копим сами с 02.12, дней пока ${ix.length}.</div>`:''}${kl}${edBlk(t)}</div>`}
 /* 04.12 Андрей в «К1»: «начиная с закупки … далее как поставка уже конкретика что куда сколько по всем мп» — что едет и где лежит, из edet\edet.json */
-function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'',MPC={'ВБ':'wb'},r=[],row=(a,b)=>`<div class="edr" style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line,rgba(127,127,127,.18));font-size:13.5px"><span class="muted" style="min-width:9.5em">${a}</span><span>${b}</span></div>`;
+function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'',r=[],row=(a,b)=>`<div class="edr"><span class="muted edk">${a}</span><span>${b}</span></div>`;
+  /* 08.12 Андрей (кадр «Что едет» Теплоленты 40мм, Озон): «более читабельно… выделить. Указывать на какой ФФ едет. На какие склады в итоге уедет» —
+     сверху итог по площадкам «куда уедет», у заказа поставщику — ФФ прихода (склад заказа в МС), поставки одной сдачи — одним блоком со списком складов */
+  const MPK={'ВБ':'wb','Озон':'oz','Маркет':'ym'},mpP=m=>`<span class="edmp ${MPK[m]||''}">${esc(m)}</span>`,ffN=f=>f?'ФФ <b>'+esc(f)+'</b>':'';
   /* 04.12 Андрей: «он заносит срок до ФФ, ты рассчитываешь примерные сроки … на этапе календаря … потом после создания поставок конкретика»:
-     план закупки из «Календаря» и заказ поставщику — с прикидкой «≈ дата» на площадках; конкретика — строки «Поставка на …» ниже */
+     план закупки из «Календаря» и заказ поставщику — с прикидкой «≈ дата» на площадках; конкретика — блоки «Поставка на …» ниже */
   const pr=p=>Object.entries(p||{}).map(([m,d])=>esc(m)+' ≈'+dd(d)).join(' · ');
+  const P=e.p||[];
+  /* итог: куда уедет — по площадкам, склады по убыванию штук; новый для товара склад — зелёным */
+  if(P.length){const by={};P.forEach(p=>{const m=by[p[0]]=by[p[0]]||{q:0,k:{}};m.q+=+p[3]||0;const k=p[1]||'склад не указан',x=m.k[k]=m.k[k]||{q:0,nov:0};x.q+=+p[3]||0;if(p[9]===0)x.nov=1});
+    r.push(`<div class="edsum"><div class="edst">Куда уедет</div>${Object.entries(by).map(([m,v])=>`<div class="edsr">${mpP(m)} <b class="num">${f0(v.q)} шт</b> <span class="muted">→</span> ${Object.entries(v.k).sort((a,b)=>b[1].q-a[1].q).map(([k,x])=>`<span class="edsk${x.nov?' nov':''}">${esc(k.split(':')[0])} <b class="num">${f0(x.q)}</b></span>`).join('')}</div>`).join('')}`
+      +(P.some(p=>p[9]===0)?'<div class="muted edst2">зелёным — склада с этим товаром там ещё нет</div>':'')+'</div>')}
   (e.pl||[]).forEach(x=>r.push(row('План закупки',`${x.q?`<b class="num">${f0(x.q)} шт</b> · `:''}${x.f?'на ФФ '+dd(x.f):'дата на ФФ не указана'}${x.s?' · '+esc(x.s):''}${Object.keys(x.k||{}).length?' · '+Object.entries(x.k).map(([m,q])=>esc(m)+' '+f0(q)).join(' · '):' · куда — не указано'}${Object.keys(x.p||{}).length?` · <span class="muted">на площадке ${pr(x.p)}</span>`:''}${x.o?'':' <span class="pill">не оплачено</span>'}`)));
-  (e.z||[]).forEach(z=>r.push(row('Заказано у поставщика',`<b class="num">${f0(z[0])} шт</b>${z[1]?' · придёт '+dd(z[1]):' · дата прихода не указана'}${z[2]?' · '+esc(z[2]):''}${z[3]&&Object.keys(z[3]).length?` · <span class="muted">на площадке ${pr(z[3])}</span>`:''}`)));
+  (e.z||[]).forEach(z=>r.push(row('Заказано у поставщика',`<b class="num">${f0(z[0])} шт</b> · ${z[4]?'придёт на '+ffN(z[4])+(z[1]?' <b class="num">'+dd(z[1])+'</b>':''):z[1]?'придёт '+dd(z[1])+' <span class="muted">· ФФ в заказе не указан</span>':'дата прихода не указана'}${z[2]?' · '+esc(z[2]):''}${z[3]&&Object.keys(z[3]).length?`<div class="muted">на площадке ${pr(z[3])}</div>`:''}`)));
   if(!(e.z||[]).length&&!(e.pl||[]).length)r.push(row('Заказано у поставщика','<span class="muted">заказов поставщику в МойСкладе нет</span>'));
-  if(e.sr)r.push(row('≈ — прикидка',`<span class="muted">${e.sr[0]} дн. на ФФ + от сдачи до приёмки по нашим поставкам за 2 мес: ${e.sr.slice(1).map(x=>esc(x[0])+' '+x[1]+' дн.').join(', ')}</span>`));
   if(e.s)r.push(row('На складе поставщика',`<b class="num">${f0(e.s)} шт</b>`));
-  if(e.ff&&e.ff.length)r.push(row('На наших складах ФФ',`<b class="num">${f0(e.ff.reduce((s,x)=>s+x[1],0))} шт</b>: ${e.ff.map(x=>esc(x[0])+' '+f0(x[1])).join(' · ')}`));
+  if(e.ff&&e.ff.length)r.push(row('Лежит на наших ФФ',`<b class="num">${f0(e.ff.reduce((s,x)=>s+x[1],0))} шт</b>: ${e.ff.map(x=>'<b>'+esc(x[0])+'</b> '+f0(x[1])).join(' · ')}`));
   if(e.tr)r.push(row('Между складами',`<b class="num">${f0(e.tr)} шт</b> в пути`));
   /* 04.12 Андрей: «важно понимать прогноз когда на каком складе появится и что это + склад после прихода будет, а не пополнится»:
-     p[7] ≈ дата на складе (по нашим поставкам), p[8] '' | mx (дольше обычного) | z (задерживается) | net (не отгружена, дата прошла), p[9] шт на этом складе сейчас */
-  const prg=p=>{const f=p[7],fl=p[8],q=p[9];let a=fl==='net'?'<span class="muted">не отгружена — срок не посчитать</span>':fl==='z'?'<span class="pill w">задерживается</span> дольше самой долгой нашей поставки':f?`≈ на складе <b class="num">${fl==='mx'?'до ':''}${dd(f)}</b>${fl==='mx'?' <span class="muted">(дольше обычного)</span>':''}`:'';
-    const b=q==null?'':q>0?`<span class="muted">пополнит: там сейчас ${f0(q)} шт</span>`:'<span class="pill g">+ новый склад</span>';
-    return a||b?`<div style="margin-top:2px">${a}${a&&b?' · ':''}${b}</div>`:''};
-  const P=e.p||[];P.forEach(p=>r.push(row(`Поставка на <span class="pill ${MPC[p[0]]||''}">${esc(p[0])}</span>`,`<b class="num">${f0(p[3])} шт</b> · ${esc(p[1]||'склад не указан')}${p[2]?' · '+dd(p[2]):''} · ${esc(p[4])}${p[6]?' <span class="pill b">дата прошла</span>':''} <span class="muted num">№${esc(p[5])}</span>${prg(p)}`)));
+     p[7] ≈ дата на складе (по нашим поставкам), p[8] '' | mx (дольше обычного) | z (задерживается) | net (не отгружена, дата прошла), p[9] шт на этом складе сейчас,
+     p[10] пункт сдачи (Озон / Маркет), p[11] с какого ФФ (по городу пункта сдачи, если наш ФФ там один) */
+  const prA=p=>{const f=p[7],fl=p[8];return fl==='net'?'<span class="muted">не отгружена — срок не посчитать</span>':fl==='z'?'<span class="pill w">задерживается</span> дольше самой долгой нашей поставки':f?`≈ на складе <b class="num">${fl==='mx'?'до ':''}${dd(f)}</b>${fl==='mx'?' <span class="muted">(дольше обычного)</span>':''}`:''};
+  const prB=p=>{const q=p[9];return q==null?'':q>0?`<span class="muted">пополнит, там ${f0(q)} шт</span>`:'<span class="pill g">+ новый склад</span>'};
+  /* поставки одной площадки с одной датой, пунктом сдачи и статусом — одним блоком (у Озона каждый кластер — своя заявка) */
+  const G=[];P.forEach(p=>{const k=[p[0],p[2],p[10]||'',p[4],p[6]].join('|');let g=G.find(x=>x.k===k);if(!g)G.push(g={k,a:[]});g.a.push(p)});
+  G.forEach(({a})=>{const p=a[0],q=a.reduce((s,x)=>s+(+x[3]||0),0),pa=a.map(prA),odin=pa.every(x=>x===pa[0]);
+    const ot=p[11]?'с '+ffN(p[11]):'',sd=p[10]?esc(p[10].replace(/^\S+/,w=>w.charAt(0)+w.slice(1).toLowerCase())):'';
+    r.push(`<div class="edg ${MPK[p[0]]||''}"><div class="edgh">${mpP(p[0])} <b class="num">${f0(q)} шт</b>${p[2]?' · сдача <b class="num">'+dd(p[2])+'</b>':''} · ${esc(p[4])}${p[6]?' <span class="pill b">дата прошла</span>':''}${ot?' · '+ot:''}${sd?` <span class="muted">(${sd})</span>`:''}</div>`
+      +(odin&&pa[0]?`<div class="edgp">${pa[0]}</div>`:'')
+      +a.map((x,i)=>`<div class="edgl"><span>→ ${esc(x[1]||'склад не указан')}</span> <b class="num">${f0(x[3])} шт</b> ${prB(x)}${!odin&&pa[i]?' · '+pa[i]:''} <span class="muted num edn">№${esc(x[5])}</span></div>`).join('')+'</div>')});
   if(!P.length)r.push(row('Поставки на площадки','<span class="muted">открытых поставок нет</span>'));
   return `<div class="hrw" style="margin-top:10px"><h3>Что едет и где лежит</h3><span class="muted num" style="font-size:12.5px">все площадки · на ${esc((e.at||'').slice(11))}</span></div>${r.join('')}`}
 /* 18.11 Андрей (кадр листа товара, обвёл «Продажи по дням» и «По дням: ДРР и заказы»): «пусть свёрнуты и будут каждый с раскрытием» — каждый график открывается своей строкой;
@@ -7112,6 +7162,7 @@ function onSeg0(id,v){
   else if(SEGCB[id])SEGCB[id](v)}
 document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
   if(x=c('[data-seg] button')){onSeg(x.parentNode.dataset.seg,x.dataset.v);return}
+  if((x=c('[data-kab]'))&&DASH&&!D.kab[x.dataset.kab])return;   // 09.12 в дашборде Озон и Маркет — только строкой итогов
   if(x=c('[data-kab]')){S.kab=x.dataset.kab;RS.set('kab',S.kab);S.kw.cid=0;S.ist.nm=0;S.ist.cid=0;unfz();prep();closeAll();sync();render();return}
   if(x=c('#tabs [data-tab]')){go(x.dataset.tab);if(SHS.length)shSave();return}
   if(x=c('[data-bp]')){const v=numv('bv');$('#bv').value=f2((isNaN(v)?0:v)+(+x.dataset.bp)/100).replace(/\s/g,'');$('#bv').oninput();return}   // 17.11 Андрей: сколько раз нажал — столько и прибавилось
@@ -7149,7 +7200,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='uf'){e.preventDefault()
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHS.length)back()});
 /* 14.11 Андрей: «вообще если сверху нажмёшь — сворачивается, так не очень, искать потом». Касание затемнения (и шапки сайта под ним) лист больше
    не закрывает. Закрывают: стрелка «назад», шторка (потянуть лист или его шапку вниз), «назад» телефона, Esc на компьютере */
-$('#refBtn').addEventListener('click',()=>openRef());
+$('#refBtn').addEventListener('click',()=>DASH?ptrDo():openRef());   // 09.12 в дашборде — просто перечитать
 if(window.svcPicker)svcPicker({btn:'#thBtn',list:THL,cur:RS.get('theme','auto'),onPick:t=>applyTheme(t,true)});else $('#thBtn').addEventListener('click',themeCycle);
 /* шторка: тянем вниз за полоску или за шапку листа (14.11 — полоска одна была мелкой целью для пальца). Лист идёт за пальцем, затемнение светлеет;
    отпустили — лист плавно возвращается или уезжает (далеко утянули либо коротко смахнули вниз). На широком экране лист сбоку — шторки нет */
@@ -7181,7 +7232,8 @@ function ptrFull(){try{sessionStorage.setItem(PTRK,String(Date.now()))}catch(e){
 async function ptrDo(){const rb=$('#refBtn');if(rb)rb.classList.add('spin');
   /* 09.12 Андрей «нужно кратно ускорить загрузку»: сначала по 1 КБ узнаём, изменились ли файлы данных (encSame, c_core.js). Ничего нового —
      не качаем и не перерисовываем (меньше секунды); изменился один файл — качаем только его, остальные берём из памяти телефона */
-  try{const nO=!!(OZD||ozOn()),nY=!!(YMD||isYm());
+  try{if(DASH){const v=await pverGet();if(PVER&&v&&v!==PVER)return ptrFull();await reload();return}   // 09.12 дашборд — один маленький файл
+    const nO=!!(OZD||ozOn()),nY=!!(YMD||isYm());
     const [v,sd,so,sy]=await Promise.all([pverGet(),encSame('data.enc.json'),nO?encSame('oz.enc.json'):true,nY?encSame('ym.enc.json'):true]);
     if(PVER&&v&&v!==PVER)return ptrFull();
     const pm=RS.get(PMEMK,null)||[];
@@ -7241,7 +7293,7 @@ async function ptrDo(){const rb=$('#refBtn');if(rb)rb.classList.add('spin');
 let rsT=0,wide0=WIDE();addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{twFit();if(WIDE()!==wide0){wide0=WIDE();if(D)render(true)}},200)});
 
 /* ───────── старт ───────── */
-const LOCKF='<form class="card" id="pwf"><div class="lgo"><svg viewBox="0 0 32 32" width="38" height="38" fill="none"><circle cx="15" cy="17" r="9" stroke="#ff8fb1" stroke-width="2.6"/><circle cx="15" cy="17" r="3.6" stroke="#ff8fb1" stroke-width="2.6"/><path d="m15 17 9-9" stroke="#ff8fb1" stroke-width="2.6" stroke-linecap="round"/><circle cx="25.5" cy="6.5" r="2.6" fill="#fff59d"/></svg></div><h1>Реклама</h1><div class="lbl">Реклама ВБ и Озона: статистика, места, акции.<br>Подойдёт пароль сервисов или пароль управления.</div><input type="text" name="username" autocomplete="username" value="Сервисы" readonly tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><input class="inp" id="pw" name="password" type="password" autocomplete="current-password" aria-label="Пароль" style="font-size:17px"><button class="btn press" id="pwgo" type="submit" style="margin-top:12px">Открыть</button><div id="pwerr"></div></form>';
+const LOCKF='<form class="card" id="pwf"><div class="lgo"><svg viewBox="0 0 32 32" width="38" height="38" fill="none"><circle cx="15" cy="17" r="9" stroke="#ff8fb1" stroke-width="2.6"/><circle cx="15" cy="17" r="3.6" stroke="#ff8fb1" stroke-width="2.6"/><path d="m15 17 9-9" stroke="#ff8fb1" stroke-width="2.6" stroke-linecap="round"/><circle cx="25.5" cy="6.5" r="2.6" fill="#fff59d"/></svg></div><h1>Реклама</h1><div class="lbl">Реклама ВБ, Озона и Маркета.<br>Пароль сервисов открывает дашборд, пароль управления — всё.</div><input type="text" name="username" autocomplete="username" value="Сервисы" readonly tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><input class="inp" id="pw" name="password" type="password" autocomplete="current-password" aria-label="Пароль" style="font-size:17px"><button class="btn press" id="pwgo" type="submit" style="margin-top:12px">Открыть</button><div id="pwerr"></div></form>';
 /* личная ссылка (deploy.py link): #k=… — ключ данных и ключ команд. Кладём в память устройства и сразу стираем из адреса: дальше сайт
    открывается без паролей (13.11 Андрей: «пароль всё равно просит, не нужен» — у встроенного браузера Telegram своя память) */
 function hashKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(!m)return;
@@ -7251,19 +7303,21 @@ function hashKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(!m)r
 async function boot(pass){
   let fr=false;try{fr=!!sessionStorage.getItem(PTRK)}catch(e){}
   /* 06.12 быстрый старт: есть прошлые файлы в памяти телефона и ключ — рисуем сразу из них, свежие потом тихо (bgFresh) */
-  let c0=null;if(!pass){const ce=await cacheEnc('data.enc.json');if(ce){try{D=await load(null,false,ce);c0={d:ce,o:null,y:null}}catch(e){D=null;c0=null}}}
+  if(pass)DASH=false;   // 09.12 ввели пароль — сначала пробуем полные данные
+  let c0=null;if(!pass){const ce=await cacheEnc('data.enc.json');if(ce&&!(ce.keys||[]).some(s=>s.r==='own')){try{D=await load(null,false,ce);c0=DASH?null:{d:ce,o:null,y:null}}catch(e){D=null;c0=null}}}   // 09.12 файл старого вида (открывался общим паролем) из памяти не берём
   const pick=n=>c0?cacheEnc(n).then(x=>x||fetchEnc(n,fr)):fetchEnc(n,fr);
   let ozf=null,ymf=null;try{if(S.kab==='oz')ozf=pick('oz.enc.json').then(x=>{if(c0)c0.o=x;return x}).catch(()=>null);if(S.kab==='ym')ymf=pick('ym.enc.json').then(x=>{if(c0)c0.y=x;return x}).catch(()=>null)}catch(e){}   // 03.12 открыли на Озоне — его файл качается вместе с данными ВБ
   if(!c0)try{D=await load(pass,fr)}catch(e){
     if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){const L=$('#lock');if(!$('#pwf'))L.innerHTML=LOCKF;L.hidden=false;$('#pwerr').textContent=pass?'Пароль не подошёл':'';$('#pwgo').disabled=false;setTimeout(()=>$('#pw').focus(),60);return}
     $('#view').innerHTML=`<div class="empty"><b>Не открылось</b>${e.message==='NO_GZ'?'Этот браузер слишком старый. Обновите его или откройте в другом.':esc(e.message)}<br><br><button class="btn sm gray press" type="button" onclick="location.reload()">Повторить</button></div>`;return}
+  if(DASH){S.tab='tov';if(!D.kab[S.kab])S.kab=Object.keys(D.kab)[0]}   // 09.12 только дашборд: кабинеты ВБ, раздел «Товары»
   rknMerge();   // 14.11: созданная с сайта кампания видна и после обновления страницы, пока её не принёс сбор
   const pm=pmemMerge();let ptr0=0;try{ptr0=+sessionStorage.getItem(PTRK)||0;sessionStorage.removeItem(PTRK)}catch(e){}   // 14.11: принятые ВБ правки — поверх данных до сбора
   const sha=shRead();shPre(sha);   // 14.11: обновили страницу в листе — тот же кабинет и раздел…
   if(ozOn()){try{await ozLoad(fr,ozf)}catch(e){S.kab=Object.keys(D.kab)[0];RS.set('kab',S.kab)}if(ozOn()&&OZHIDE.includes(S.tab))S.tab='tov'}
   if(isYm()){try{await ymLoad(fr,ymf)}catch(e){S.kab=Object.keys(D.kab)[0];RS.set('kab',S.kab)}if(isYm()&&YMHIDE.includes(S.tab))S.tab='tov'}   // 04.12 открыли на Маркете — сначала его данные (d_ym.js)   // 28.11 открыли на Озоне — сначала его данные (d_oz.js); 29.11 Озон — кабинет 'oz'
   if(fr){const v=$('#view');v.classList.add('ptrin');setTimeout(()=>v.classList.remove('ptrin'),600)}
-  $('#lock').hidden=true;$('#lock').innerHTML='';pverGet().then(v=>{if(v)PVER=v});prep();sync();render();applyTheme(RS.get('theme','auto'));checkUpr();
+  $('#lock').hidden=true;$('#lock').innerHTML='';pverGet().then(v=>{if(v)PVER=v});prep();sync();render();applyTheme(RS.get('theme','auto'));if(!DASH)checkUpr();
   if(UPASS){const p=UPASS;UPASS=null;if(!UPR)unlockDo(p).then(()=>{render(true);toast('Управление включено')}).catch(()=>{})}   // вошли паролем управления — второй раз его не спрашиваем
   const h=location.hash.match(/nm=(\d+)/);if(h&&TOV[h[1]])openProd(+h[1]);else if(abHash()){}else if(sha&&!SHS.length)shOpen(sha);   // 27.11 #ab=<id> / #ab — А/Б-тест (d_ab.js)
   if(c0)setTimeout(()=>bgFresh(c0,ptr0&&Date.now()-ptr0<60000),60);   // 06.12 свежие данные — тихо, на месте; плашка после обновления — уже по свежим
@@ -8755,6 +8809,20 @@ const ymPust=r=>!!(r&&r.ym&&r.ym.lk&&!r.ym.api&&+r.ym.n===0);
 function ymPustBtn(){if(!isYm()||!YMPN)return '';const sh=!!S.rkf.pust,w=YMPN%10===1&&YMPN%100!==11?'пустая кампания':YMPN%10>=2&&YMPN%10<=4&&(YMPN%100<10||YMPN%100>=20)?'пустые кампании':'пустых кампаний';
   return `<button type="button" class="ympb press" data-ympust="1" aria-expanded="${sh}"><span><b class="num">${YMPN}</b> ${w}</span><small>${sh?'показаны выше · нажмите, чтобы спрятать':'включены, но товаров в них 0, денег не тратят'}</small><i>${sh?'✕':'›'}</i></button>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ympust]');if(!b)return;S.rkf.pust=!S.rkf.pust;RS.set('ympust',S.rkf.pust?1:0);if(typeof unfz==='function')unfz();render(true)});
+
+/* ───────── 09.12 Андрей («К», кадр верха «Товаров», обвёл): «Бондареву по его ключу оставь из рекламы только дашборд этот, остальное чтобы не видел».
+   Открыли общим паролем сервисов — грузится только dash.enc.json (deploy.make_dash: без кампаний, ставок, фраз, истории, акций и цен), и экран один:
+   «Все площадки», «Сводка», «Заказы | Выкупы». Нижних разделов, поиска, листов товара и управления нет. Кнопка «Открыть всё» — ввести пароль управления. */
+function dashSeg(){return Object.keys(D.kab).map(k=>`<button type="button" data-kab="${k}" aria-pressed="${k===S.kab}">${WBL}${esc(D.kab[k].name)}</button>`).join('')}
+function vDash(){let h=fresh()+mpvBlock();
+  if(typeof ozSvodBlock==='function')h+=ozSvodBlock().replace(/ data-nm="/g,' data-dnm="').replace(' Нажмите товар — откроется его лист.','');   // товар в сводке не открывает лист — полного листа в дашборде нет
+  h+=zchBlock();
+  h+=`<div class="dashin muted">Открыт только дашборд. <button class="chip press" type="button" id="dashIn">Открыть всё</button></div>`;
+  return h}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#dashIn');if(!b)return;
+  const L=$('#lock');L.innerHTML=LOCKF;L.hidden=false;$('#pwerr').textContent='';$('#pwgo').disabled=false;
+  const x=document.createElement('button');x.type='button';x.className='btn sm gray press';x.textContent='Назад';x.style.marginTop='10px';
+  x.onclick=()=>{L.hidden=true;L.innerHTML=''};const f=$('#pwf');if(f)f.appendChild(x);setTimeout(()=>{const p=$('#pw');if(p)p.focus()},60)});
 
 })();
 </script>
