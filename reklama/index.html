@@ -4696,7 +4696,12 @@ function prOur(t,cx){const P=t&&t.pr&&+t.pr.f;if(!(P>0)||!cx||!cx.length)return 
 /* 06.12 Андрей (кадр «Акции ВБ», обвёл «наша цена 1 500 ✎ до скидки… скидка…»): «Лишнее удали» — строку убрал на ВБ/Озоне/Маркете: цена с ✎ уже в шапке листа (до скидки и скидка — в подсказке кнопки). Функция осталась без вызовов.
    24.11 Андрей «Я хотел чтобы это решалось в блоке цен акций»: смена цены (✎) и история цены — в блоке «Акции ВБ» листа товара, в шапке цена снова текстом */
 function prAkLine(t,nm){return t&&t.pr?`<div class="prak"><span class="pl1">наша цена</span><button class="prbtn num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену">${rub2(t.pr.f)} <i>✎</i></button><small class="num">до скидки ${f0(t.pr.p)} ₽ · скидка ${t.pr.d}%</small></div>`:''}
-function prcBlock(t,nm,cx){const n=(t.pd||[]).filter(x=>cx.includes(x[0])).length;return n<2&&!prOur(t,cx)?'':`<div class="prc" data-prc="${nm}">${prcIn(t,cx)}</div>`}
+function prcBlock(t,nm,cx){const n=(t.pd||[]).filter(x=>cx.includes(x[0])).length;return n<2&&!prOur(t,cx)?ozDopTx(t):`<div class="prc" data-prc="${nm}">${prcIn(t,cx)}</div>`}
+/* 08.12 VEDU п.5а: «Озон доплатил» за 4 недели и последнюю неделю (t.dop из начислений Озона, oz_sbor.DOP_OZ) — от выбранного периода не зависит,
+   поэтому стоит и без «Цены по дням» (короткий период) */
+function ozDopTx(t){const dp=t&&t.dop,pc_=v=>String(v).replace('.',',');if(!isOz()||!dp||!dp[2])return '';
+  return `<div class="note prdop num" style="margin-top:6px">Озон доплатил покупателям из своих: за 4 нед (${dm(dp[3])}–${dm(dp[4])}) <b>${rub(dp[0])}</b> — ${pc_(dp[1])}% от нашей цены, выкуплено ${f0(dp[2])} шт`
+    +(dp[7]?` · за последнюю неделю <b>${rub(dp[5])}</b> — ${pc_(dp[6])}%, ${f0(dp[7])} шт`:' · за последнюю неделю выкупов не было')+`</div>`}
 function prcIn(t,cx){const md=PRM.some(x=>x[0]===S.prd)?S.prd:'f',K={f:1,b:2,s:3}[md],pdm={};for(const x of t.pd||[])pdm[x[0]]=x;
   const prv=i=>{for(let j=i-1;j>=0;j--)if(pdm[j])return pdm[j];return null};
   /* наша цена: по журналу (O) — каждый день; нет нынешней цены — как раньше, по заказам */
@@ -4712,7 +4717,9 @@ function prcIn(t,cx){const md=PRM.some(x=>x[0]===S.prd)?S.prd:'f',K={f:1,b:2,s:3
   /* 14.11 (четвёртый заход) Андрей 09:18: «выше динамика цен гистограмма чтобы я понимал реально войти в акцию» — на «Нашей цене» линии плановых цен идущих
      и будущих акций: пунктир — где не участвуем, зелёная — где участвуем; под графиком строка «чтобы войти в …, цену нужно снизить на N ₽» для ближайшей
      по цене акции без участия. Шкала — от круглой отметки ниже самой низкой линии и столбика: разница видна, а не «все одной высоты» */
-  const AK=[],inTx='';
+  /* 08.12 VEDU п.5а (Андрей 29.11 «отчёт по спп по озону… в панели»): у Озона под ценой по дням — сколько Озон доплатил покупателям из своих за 4 недели
+     (лист панели «Данные соинвест»: продажи по нашей цене − что заплатил покупатель, по дню выкупа) */
+  const AK=[],inTx=ozDopTx(t);
   if(!has.length)return hd('нет заказов')+'<div class="note prnz" style="margin-top:6px">За период не было заказов — цены у покупателя нет.</div>'+inTx;
   const vs=has.map(vOf),mn0=Math.min(...vs),mx=Math.max(...vs),iMx=has.filter(i=>vOf(i)===mx).pop(),iMn=has.filter(i=>vOf(i)===mn0).pop(),HL=md==='f'?AK:[];
   const mn=HL.length?Math.min(mn0,...HL.map(x=>x.plan)):mn0,mxL=HL.length?Math.max(mx,...HL.map(x=>x.plan)):mx;
