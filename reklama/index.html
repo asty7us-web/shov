@@ -1864,6 +1864,12 @@ button.rkpr i,.prbtn i{font-style:normal;font-size:.7em;opacity:.55}
 /* 04.12 строка «Акции»: зелёным только «участвуем N» */
 .ctlt b .akof{color:var(--ink3);font-weight:600}.ctlt b .akon{color:var(--good)}
 
+/* 08.12 Андрей: название карточки ВБ ссылкой над «Фразы и места» (d_novoe.js rkBody) */
+.frtt{display:flex;align-items:center;gap:7px;margin:14px 0 2px;padding:9px 11px;border-radius:12px;background:var(--card2,var(--fill));box-shadow:0 0 0 .5px var(--line);color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:600;line-height:1.3}
+.frtt span{flex:1;min-width:0}
+.frtt i{font-style:normal;opacity:.6;flex:none}
+.frtt .frw{display:inline-block;width:16px;height:16px;flex:none;background:var(--wbi0,var(--wbi)) center/contain no-repeat}
+
 /* 28.11 Озон в «Рекламе» (d_oz.js); 29.11 (Андрей «как на ВБ»): на Озоне внизу Товары, Кампании, Цены, Акции, Ещё — склеек, баллов и А/Б у Озона нет; значок Озона в переключателе виден и на телефоне */
 html[data-mp="oz"] #tabs [data-tab="ceny"],html[data-mp="oz"] #tabs [data-tab="ak"],html[data-mp="oz"] #tabs [data-tab="bl"]{display:none}
 .ozps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.ozps .tile .v{font-size:19px}
@@ -4904,6 +4910,9 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
      кампании, полки и рекомендации = всё остальное (по расчёту). Только у кампаний, которые показываются и в поиске, и в рекомендациях */
   const zon=!isOz()&&((r.pl||[]).includes('combined')||((r.pl||[]).includes('search')&&(r.pl||[]).includes('recommendations')));
   if(zon)h+=`<div class="hrw"><h3>Зоны показа</h3><span class="muted" style="font-size:12.5px">по расчёту · ${perZa()}</span></div><div id="rkzon">${zonBlock(id,nm)}</div>`;
+  /* 08.12 Андрей (кадр листа кампании «СПС Пленка 2», обвёл место над «Фразы и места»): «Сюда название на сайте и ссылку на ВБ с значком как сверху» —
+     название карточки ВБ (t.tt, перечитывается ночью) одной плашкой-ссылкой на товар на ВБ, значок W как у «Товар ↗» в шапке; оба кабинета, Озон/Маркет не трогаем */
+  if(!isOz()&&!isYm()){const tn=t&&t.tt?String(t.tt):'';h+=`<a class="frtt press" href="https://www.wildberries.ru/catalog/${encodeURIComponent(nm)}/detail.aspx" target="_blank" rel="noopener" title="Открыть товар на ВБ"><b class="frw" aria-hidden="true"></b><span>${tn?esc(tn):'Товар на ВБ'}</span><i aria-hidden="true">↗</i></a>`}
   if(srch)h+=`<div class="hrw"><h3>Фразы и места</h3><span class="muted" style="font-size:12.5px">траты и заказы — ${perZa()}</span></div><div id="rkkw"${FR.key===id+'|'+nm&&FR.mh?` style="min-height:${FR.mh}px"`:''}>${frBlock(id,nm)}</div>`;
   /* 17.11 Андрей «там просто не было изначально вообще поля где ключи, когда полки были»: блок есть всегда; на полках ВБ ключей не даёт — говорим это
      и даём включить поиск отсюда же (тот же лист «Где показ», если ВБ разрешает менять места у этой кампании) */
