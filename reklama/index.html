@@ -2054,6 +2054,14 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 /* 03.12 галочки у запросов Озона (d_ozkw.js ozCk) */
 .ozck{display:inline-block;margin-right:7px;vertical-align:-3px}
 
+/* 09.12 одна таблица запросов Озона (ozQT, d_ozkw.js) — как фразы ВБ */
+.ozq th{padding:8px 6px 5px}
+.ozq td.ozn{text-align:center;font-size:13px;font-weight:600;padding:3px 7px;white-space:nowrap;color:var(--ink2)}
+.ozq td.q .ozvlb{margin-top:3px}
+.ozq tr.ozvlr td{padding:0 0 8px}
+.ozq .ozvlin{position:sticky;left:12px;width:min(600px,calc(100vw - 60px));padding-right:8px}
+.ozq tr.sel td.q{box-shadow:inset 3px 0 0 var(--acc)}
+
 /* 14.11 Андрей: «прожатие — кнопка заметная, как у Марплы, зелёным наливается по мере поступления данных, как в Эпл» — d_novoe.js mBtn */
 .mbtn{position:relative;overflow:hidden;width:100%;height:50px;border:0;border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:16px;letter-spacing:-.01em;
   color:#fff;background:var(--good);box-shadow:0 6px 18px -8px rgba(22,144,74,.55);display:flex;align-items:center;justify-content:center;padding:0 16px;isolation:isolate}
@@ -2154,6 +2162,27 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 .pd .pdbl i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .pd .pdbi small{font-size:11.5px}
 .pd .pdft{font-size:11.5px;line-height:16px;display:flex;flex-direction:column;gap:3px}
+/* 09.12 «надо более удобно, много кликов»: одна кнопка периода + свой календарь (быстрые периоды, месяц по названию, начало-конец) */
+.pd .pdin{border:0;color:inherit;gap:8px;cursor:pointer;font-family:inherit}
+.pd .pdin.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.pd .pdin svg{opacity:.7;flex:none}
+.pd .pdcal{display:flex;flex-direction:column;gap:8px;margin-top:-4px;padding:10px;border-radius:14px;background:var(--fill)}
+.pd .pdqs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pd .pdqs::-webkit-scrollbar{display:none}
+.pd .pdq{flex:none;height:34px;padding:0 12px;border:0;border-radius:10px;background:var(--bg,rgba(127,127,127,.14));color:inherit;font:inherit;font-size:13.5px;white-space:nowrap;cursor:pointer}
+.pd .pdq.on{background:var(--acc);color:#fff}
+.pd .pdhn{font-size:12px}
+.pd .pdwk,.pd .pdgd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.pd .pdwk span{text-align:center;font-size:11px;opacity:.6}
+.pd .pdms{max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.pd .pdmt{align-self:flex-start;border:0;background:none;color:var(--acc);font:inherit;font-weight:700;font-size:14px;padding:4px 2px;cursor:pointer}
+.pd .pdgd button,.pd .pdgd i{height:38px;display:flex;align-items:center;justify-content:center;font-size:14px;font-style:normal;border-radius:9px}
+.pd .pdgd button{border:0;background:none;color:inherit;font-family:inherit;cursor:pointer;padding:0}
+.pd .pdgd i.x{opacity:.25}
+.pd .pdgd button.in{background:color-mix(in srgb,var(--acc) 20%,transparent);border-radius:0}
+.pd .pdgd button.ed{background:var(--acc);color:#fff;font-weight:700}
+.pd .pdgd button.td{box-shadow:inset 0 0 0 1px var(--acc)}
+.pd .pdnp{font-size:12.5px;margin-top:-4px}
 
 /* 15.11 Андрей «неудобно с этими стрелками, размашисто всё»: лист «Столбцы» компактный — ручка ⠿ вместо стрелок, строки ниже, пояснение в одну строку, переключатель меньше */
 .colr{gap:10px;padding:7px 0}
@@ -7824,11 +7853,11 @@ function ozFinBlock(){const F=OZD&&OZD.fin;if(!F||F.ir==null)return '';const rb=
     <div class="muted tnote">Как в «Финансах» кабинета Озона, на ${dm(F.at.slice(0,10))} ${F.at.slice(11,16)}${F.staro?' — кабинет сейчас не ответил, цифры прошлые':''}. Обновляется при сборе, не чаще раза в 20 минут.</div></div></details>`}
 
 /* 01.12 VEDU п.10: «В Excel» — таблица Озона как на экране (те же столбцы, порядок и сортировка) в файл для Excel: «;», числа числами */
-function ozXls(id){const w=$(`.tw[data-tbl="${id}"]`);if(!w){toast('Таблица не на экране');return}
+function ozXls(id){const w=$(`.tw[data-tbl="${id}"]`)||$(`[data-tbl="${id}"]`);   // 09.12: таблица запросов Озона (ozq) — в обёртке mxwif(!w){toast('Таблица не на экране');return}
   const cell=td=>{let t=(td.innerText||'').replace(/\s*\n+\s*/g,' · ').trim();const n=t.replace(/[\s\u00a0\u202f]/g,'').replace('−','-').replace(/(₽|%|шт)$/,'');
     if(/^[-+]?\d+([.,]\d+)?$/.test(n))return n.replace('.',',');return /[;"]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
-  const L=[...w.querySelectorAll('tr')].map(tr=>[...tr.children].map(cell).join(';'));
-  const nm={tov:'товары',rk:'кампании',skl:'склейка',skb:'без склейки'}[id]||id.replace(/^d_/,'по дням ');
+  const L=[...w.querySelectorAll('tr')].filter(tr=>!tr.classList.contains('ozvlr')&&!tr.closest('.ozvlt')).map(tr=>[...tr.children].map(cell).join(';'));
+  const nm={tov:'товары',rk:'кампании',skl:'склейка',skb:'без склейки',ozq:'запросы'}[id]||id.replace(/^d_/,'по дням ');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download=`${isYm()?'Маркет':'Озон'} ${nm} ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Скачано: '+(L.length-1)+' строк')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ozxls]');if(!b)return;e.preventDefault();e.stopPropagation();ozXls(b.dataset.ozxls)},true);
@@ -8565,25 +8594,41 @@ function ozKw(r,nm){ozSelKey(r,nm);if(!(r.pl||[]).includes('search'))return ozMs
   const MS=(OZD.mst||{})[String(nm)]||{},mz=x=>MS[x.q.toLowerCase().trim()],mc=x=>{const m=mz(x);return ozPlb(nm,x.q,m?`<b>${f0(m[0])}</b>${m[2]&&m[2]!==m[0]?`<small class="muted"> ← ${f0(m[2])}</small>`:''}`:'—')},nM=sh.filter(mz).length;
   /* 02.12 VEDU п.18 (сверка ВБ ↔ Озон): «запрос есть в тексте карточки?» — как у ВБ (d_txk.js txkTag): название и описание Озона из сбора (oz_sbor, раз в сутки) */
   const tq=x=>!pr(x)&&!/\(Каталог\)$/.test(x.q)&&typeof txkTag==='function',tsh=sh.filter(tq),tr=tsh.map(x=>txRes(nm,x.q)).filter(Boolean),t2=tr.filter(v=>Math.max(...v)===2).length,t0=tr.filter(v=>Math.max(...v)===0).length,tt_=TOV[nm]||{};
-  /* 02.12 Андрей 01.12 ~17:30 (кадр «Средство от засоров», «Место» пустое): «Мест почему не видно там по дням же как в марпла можем фиксировать?» —
-     переключатель «Места по дням»: таблица как у ВБ (сегодня и 6 дней назад), последний замер дня (oz_sbor mstd: свой замер + «Конкуренты»), под местом — время */
-  const sw=`<div class="chips" style="margin:0 0 4px"><button class="chip press" type="button" data-act="ozkwd" data-v="0" aria-pressed="${!S.ozkwD}">Показы и клики</button><button class="chip press" type="button" data-act="ozkwd" data-v="1" aria-pressed="${!!S.ozkwD}">Места по дням</button></div>`,
-    allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
-  if(S.ozkwD){const z=ozKwD(nm,sh);
-    return h+`<div class="card ozkw">${sw}${z.h}${ozSelBar(r,nm)||ozMAll()}${allB}</div>`}
-  h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>${ozCkAll()}Запрос</th><th>Показы</th><th>Клики</th><th>CTR</th><th>≈ Расход</th><th>Место</th></tr></thead><tbody>`
-    +sh.map(x=>`<tr${/\(Каталог\)$/.test(x.q)?' class="kat"':''}><td>${pr(x)?'':ozCk(x.q)}${esc(x.q)}${tq(x)?ozTxk(nm,x.q):''}${pr(x)?'':ozVlTag(nm,x.q)}</td><td class="num">${x.v==null?'—':f0(x.v)}</td><td class="num">${x.c==null?'—':f0(x.c)}</td><td class="num">${x.v&&!pr(x)?f1(100*x.c/x.v)+'%':'—'}</td><td class="num">${cpc!=null&&x.c?f0(x.c*cpc)+' ₽':'—'}</td><td class="num">${pr(x)||/\(Каталог\)$/.test(x.q)?'—':mc(x)}</td></tr>`+(pr(x)?'':ozVlRow(nm,x.q,6))).join('')
-    +`</tbody></table>${ozSelBar(r,nm)||ozMAll()}${allB}`
-    +(tr.length?`<div class="muted tnote">В тексте карточки дословно ${t2} из ${tr.length} запросов${t0?', совсем нет — '+t0:''}.</div>`:'')+'</div>';   /* 06.12 Андрей «Убери» (подсказка под фразами ВБ): пояснения под запросами Озона тоже убраны, осталась только цифра «в тексте карточки» */
+  /* 09.12 Андрей (кадр «…40мм Поиск+рек», зачеркнул «Место сейчас»): «удалить лишнюю кнопку, добавить почему в правую и оставить как на ВБ + столбцы
+     частота и прочее» — переключателя «Показы и клики | Места по дням» больше нет: одна таблица как у фраз ВБ (ozQT ниже). Было — d_ozkw.js.bak_20261209_odna */
+  const allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
+  h+=`<div class="card ozkw">`+ozQT(nm,sh.map(x=>({q:x.q,v:x.v,c:x.c,pr:pr(x),kat:/\(Каталог\)$/.test(x.q),tx:tq(x)})),{st:1,cpc})+`${ozSelBar(r,nm)||ozMAll()}${allB}`
+    +(tr.length?`<div class="muted tnote">В тексте карточки дословно ${t2} из ${tr.length} запросов${t0?', совсем нет — '+t0:''}.</div>`:'')+'</div>';
   return h}
-/* 02.12 места по дням (см. выше): строки — те же запросы таблицы, без «прочих» и «(Каталог)»; ячейка — как у ВБ (cellIn: зелёный/красный к прошлому замеру) */
-function ozKwD(nm,sh){const MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
-  const rows=sh.filter(x=>!/^прочие запросы/.test(x.q)&&!/\(Каталог\)$/.test(x.q));let nz=0;
-  let h='<div class="mxw"><table class="mx ozmx"><thead><tr><th class="q">${ozCkAll()}Запрос</th>'+days.map(i=>`<th>${i===T?'сегодня':D.days[i].slice(8,10)+'.'+D.days[i].slice(5,7)}</th>`).join('')+'</tr></thead><tbody>';
-  for(const x of rows){const m=MD[x.q.toLowerCase().trim()]||{},cs=days.map(i=>{const v=m[D.days[i]];return v?{v:v[0],hm:v[1]}:null});if(cs.some(Boolean))nz++;
-    h+=`<tr${FR.selQ.has(x.q)?' class="sel"':''}><td class="q">${ozCk(x.q)}<b>${esc(x.q)}</b>${x.c!=null?`<small class="num">${f0(x.c)} кл. · ${f0(x.v)} пок.</small>`:x.g?'<small class="muted">главный</small>':''}</td>`
-      +cs.map((c,k)=>{let p=null;for(let j=k+1;j<cs.length;j++)if(cs[j]){p=cs[j];break}return '<td>'+cellIn(c,p)+(c?`<small class="num mhm">${esc(c.hm||'')}</small>`:'')+'</td>'}).join('')+'</tr>'}
-  return {h:h+'</tbody></table></div>',nz,n:rows.length}}
+/* 09.12 одна таблица запросов Озона — как фразы ВБ (frBlock): «Сейчас» (сегодняшняя дата, нажатие — снять место), за ним места по дням (последний замер дня,
+   под местом — время), дальше столбцы на выбор («Столбцы», запоминаются на устройстве): «Искали» и «Заказы» — последние цифры Озона за 28 дней до 01.12
+   (oz_sbor chastota_oz: свежую частоту Озон даёт только с «Премиум Плюс»), у кампаний «Поиск» ещё показы, клики, CTR, ≈ расход. «▸ что влияет» —
+   строкой под запросом. Было: переключатель «Место сейчас / Показы и клики | Места по дням» (ozKwD) — d_ozkw.js.bak_20261209_odna */
+const OZQ_ST=['v','c','ctr','s'];
+function ozQTbl(){if(!TBL.ozq)TBL.ozq={nosort:1,sort:['p',1],cols:[{k:'q',l:'Запрос'},{k:'p',l:'Место сейчас',t:'место товара в поиске Озона (Москва), последний замер; нажмите на место — снять заново'},
+  {k:'dn',l:'Места по дням',t:'6 прошлых дней: последний замер дня, под местом — время'},
+  {k:'f',l:'Искали',t:'сколько покупателей искали запрос на Озоне за 28 дней до 01.12 — свежее Озон даёт только с подпиской «Премиум Плюс»'},
+  {k:'o',l:'Заказы',t:'заказов нашего товара с запроса за 28 дней до 01.12'},
+  {k:'v',l:'Показы',t:'показы в кампании за период — только у кампаний «Поиск»'},{k:'c',l:'Клики',t:'клики в кампании за период — только у кампаний «Поиск»'},
+  {k:'ctr',l:'CTR',t:'клик из показа, % — только у кампаний «Поиск»'},{k:'s',l:'≈ Расход',t:'клики × средняя цена клика кампании за период — только у кампаний «Поиск»'},
+  {k:'cv',l:'Конверсия',def:0,t:'% заказов от покупателей, увидевших наш товар по запросу, 28 дней до 01.12'}]}}
+function ozQT(nm,rows,o){ozQTbl();o=o||{};const fc=tblCols('ozq').map(c=>c.k).filter(k=>k!=='q'&&(o.st||!OZQ_ST.includes(k))),dn=fc.includes('dn');
+  const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},FQ=((OZD&&OZD.frq)||{})[String(nm)]||{},days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
+  const td0=D.days[T]||'',dmy=d=>d.slice(8,10)+'.'+d.slice(5,7),ncol=1+fc.filter(k=>k!=='dn').length+(dn?days.length-1:0),TT=Object.fromEntries(TBL.ozq.cols.map(c=>[c.k,c.t||'']));
+  const LB={p:dmy(td0)||'Сейчас',f:'Искали',o:'Заказы',v:'Показы',c:'Клики',ctr:'CTR',s:'≈ Расход',cv:'Конв.'};
+  let h=`<div class="chips" style="margin:0 0 6px">${tblBtn('ozq')}</div><div class="mxw" data-tbl="ozq"><table class="mx ozmx ozq"><thead><tr><th class="q">${ozCkAll()}Запрос</th>`
+    +fc.map(k=>k==='dn'?days.slice(1).map(i=>`<th>${dmy(D.days[i])}</th>`).join(''):`<th title="${esc(TT[k])}">${LB[k]}</th>`).join('')+'</tr></thead><tbody>';
+  const nmb=v=>`<td class="ozn num">${v}</td>`;
+  for(const x of rows){const k=String(x.q).toLowerCase().trim(),noM=x.pr||x.kat,m=noM?null:MS[k],d=noM?{}:(MD[k]||{}),fq=noM?null:FQ[k];
+    const cs=days.map(i=>{const v=d[D.days[i]];return v?{v:v[0],hm:v[1]}:null}),pv=j=>{for(let t=j+1;t<cs.length;t++)if(cs[t])return cs[t];return null};
+    const mt=m?String(m[1]||''):'',mDen=mt?(td0.slice(0,4)+'-'+mt.slice(0,5)):'',c0=m?{v:m[0],hm:mt.slice(6,11)}:cs[0],p0=m&&m[2]?{v:m[2]}:pv(0);
+    const pC=noM?'<td>—</td>':`<td>${ozPlb(nm,x.q,cellIn(c0,p0)+(c0?`<small class="num mhm">${m&&m[2]&&m[2]!==m[0]?'← '+f0(m[2])+' · ':''}${esc(mDen&&mDen!==td0?dmy(mDen):c0.hm||'')}</small>`:''))}</td>`;
+    const dC=cs.slice(1).map((c,j)=>'<td>'+cellIn(c,pv(j+1))+(c?`<small class="num mhm">${esc(c.hm||'')}</small>`:'')+'</td>').join('');
+    const val={f:fq&&fq[0]!=null?f0(fq[0]):'—',o:fq&&fq[1]!=null?f0(fq[1]):'—',cv:fq&&fq[2]!=null?f1(fq[2])+'%':'—',v:x.v==null?'—':f0(x.v),c:x.c==null?'—':f0(x.c),
+      ctr:x.v&&!x.pr?f1(100*x.c/x.v)+'%':'—',s:o.cpc!=null&&x.c?f0(x.c*o.cpc)+' ₽':'—'};
+    h+=`<tr${FR.selQ.has(x.q)?' class="sel"':x.kat?' class="x"':''}><td class="q">${x.pr?'':ozCk(x.q)}<b>${esc(x.q)}</b>${x.tx?ozTxk(nm,x.q):''}${x.pr?'':ozVlTag(nm,x.q)}</td>`
+      +fc.map(k=>k==='p'?pC:k==='dn'?dC:nmb(val[k])).join('')+'</tr>'+(x.pr?'':ozVlRow(nm,x.q,ncol))}
+  return h+'</tbody></table></div>'+(Object.keys(FQ).length&&(fc.includes('f')||fc.includes('o'))?'<div class="muted tnote">«Искали» и «Заказы» — последние цифры Озона за 28 дней до 01.12: свежие Озон даёт только с подпиской «Премиум Плюс».</div>':'')}
 
 /* 03.12 Андрей (кадр листа «…Теплолента 40мм Поиск+рек») «Почему нет по поисковым фразам мест и прочее тут и в таких»: у «Поиск+рек» (и «за заказ»)
    отчёта запросов Озон не даёт — проверено 03.12: phrases/json по такой кампании → 400. Поэтому вместо таблицы запросов кампании — места ТОВАРА
@@ -8594,15 +8639,9 @@ function ozMst(r,nm){ozSelKey(r,nm);const MS=((OZD&&OZD.mst)||{})[String(nm)]||{
   if(!ks.length)return h+'<div class="note">Запросов этой кампании Озон не отдаёт: такой отчёт есть только у кампаний «Поиск». Своих замеров мест у этого товара пока нет.</div>';
   const R=ks.map(q=>({q,m:MS[q],g:G.has(q),vl:!!ozVlQ(nm,q)})).sort((x,y)=>(y.vl-x.vl)||(y.g-x.g)||(x.m[0]-y.m[0]));   // 09.12: запросы с «что влияет» — первыми
   const sh=S.ozkwAll?R:R.slice(0,15),nG=R.filter(x=>x.g).length;OZSH=sh.map(x=>x.q);
-  const sw=`<div class="chips" style="margin:0 0 4px"><button class="chip press" type="button" data-act="ozkwd" data-v="0" aria-pressed="${!S.ozkwD}">Место сейчас</button><button class="chip press" type="button" data-act="ozkwd" data-v="1" aria-pressed="${!!S.ozkwD}">Места по дням</button></div>`,
-    allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
-  const nt=`Озон отдаёт запросы с показами и кликами только у кампаний «Поиск», у «Поиск+рек» такого отчёта нет. Поэтому здесь место самого товара в поиске Озона (Москва) по запросам, которые мы замеряем: главные запросы товара — 3 раза в день, остальные — раз в 4 часа днём. Сверху ${nG?nG+' главных, дальше ':''}по месту.`;
-  if(S.ozkwD){const z=ozKwD(nm,sh);
-    return h+`<div class="card ozkw">${sw}${z.h}${ozSelBar(r,nm)||ozMAll()}${allB}</div>`}
-  const tq=()=>typeof txkTag==='function';
-  h+=`<div class="card ozkw">${sw}<table class="ozkwt"><thead><tr><th>${ozCkAll()}Запрос</th><th>Место</th><th>Замер</th></tr></thead><tbody>`
-    +sh.map(x=>{const m=x.m,t=String(m[1]||'');return `<tr${FR.selQ.has(x.q)?' class="sel"':''}><td>${ozCk(x.q)}${x.g?'<b>'+esc(x.q)+'</b>':esc(x.q)}${tq()?ozTxk(nm,x.q):''}${ozVlTag(nm,x.q)}</td><td class="num">${ozPlb(nm,x.q,`<b>${f0(m[0])}</b>${m[2]&&m[2]!==m[0]?`<small class="${m[2]>m[0]?'up':'dn'}"> ← ${f0(m[2])}</small>`:''}`)}</td><td class="num muted">${esc(t.slice(3,5)+'.'+t.slice(0,2)+' '+t.slice(6,11))}</td></tr>`+ozVlRow(nm,x.q,3)}).join('')
-    +`</tbody></table>${ozSelBar(r,nm)||ozMAll()}${allB}</div>`;
+  const allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
+  /* 09.12 Андрей «удалить лишнюю кнопку … оставить как на ВБ + столбцы»: одна таблица ozQT, без переключателя «Место сейчас | Места по дням» */
+  h+=`<div class="card ozkw">`+ozQT(nm,sh.map(x=>({q:x.q,tx:typeof txkTag==='function'})),{})+`${ozSelBar(r,nm)||ozMAll()}${allB}</div>`;
   return h}
 
 /* 03.12 Андрей (кадры «Места товара в поиске» 40мм): «Такой же функционал чтобы можно копировать текст и прочее», «Что же кроме ставок все как в ВБ сделай» —
@@ -8713,7 +8752,7 @@ const OZVLO=new Set();
 function ozVlTag(nm,q){const x=ozVlQ(nm,q);if(!x)return '';const n=Object.keys(ozVlLag(x)).length,o=OZVLO.has(nm+'|'+x.q);
   return `<button type="button" class="ozvlb press" data-ozvl="${esc(x.q)}" aria-expanded="${o}">${o?'▾':'▸'} что влияет${n?` <b class="bad">· ${n}</b>`:''}</button>`}
 function ozVlRow(nm,q,cols){const x=ozVlQ(nm,q);if(!x||!OZVLO.has(nm+'|'+x.q))return '';const V=OZD.vl[String(nm)]||{},at=String(V.at||'');
-  return `<tr class="ozvlr"><td colspan="${cols}"><div class="muted" style="font-size:12px;margin:2px 0 4px">${x.m&&x.m[0]?'мы '+f0(x.m[0])+'-е'+(x.n?' из '+f0(x.n):''):'нас нет в выдаче'}${x.o?' · заказов с запроса '+f0(x.o)+' за 28 дн':''} · Москва, замер ${esc(dm(at.slice(0,10)))} ${esc(at.slice(11,16))}</div>${ozVlBody(x)}</td></tr>`}
+  return `<tr class="ozvlr"><td colspan="${cols}"><div class="ozvlin"><div class="muted" style="font-size:12px;margin:2px 0 4px">${x.m&&x.m[0]?'мы '+f0(x.m[0])+'-е'+(x.n?' из '+f0(x.n):''):'нас нет в выдаче'}${x.o?' · заказов с запроса '+f0(x.o)+' за 28 дн':''} · Москва, замер ${esc(dm(at.slice(0,10)))} ${esc(at.slice(11,16))}</div>${ozVlBody(x)}</div></td></tr>`}
 function ozVlAdd(nm,sh){const V=OZD&&OZD.vl&&OZD.vl[String(nm)];if(!V)return sh;const have=new Set(sh.map(x=>String(x.q).toLowerCase().trim())),add=[];
   for(const x of V.q||[])if(!have.has(String(x.q).toLowerCase().trim()))add.push({q:x.q,v:null,c:null,vl:1});
   if(!add.length)return sh;const i=sh.findIndex(x=>/^прочие запросы/.test(x.q));return i<0?sh.concat(add):sh.slice(0,i).concat(add,sh.slice(i))}
@@ -9028,6 +9067,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
    (ВБ — оба кабинета или один), при «Все» — разбивка по площадкам.
    Данные — reklama_wb\prodazhi.py → prodazhi.json → D.prod (по дням за год: ВБ по воронке карточки, Озон и Маркет — как «Все площадки»);
    сегодня — живое из блока «Заказы | Выкупы» (берётся большее). Только показывает. ── */
+const PDMN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const PDMS=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 let PD=null;
 function pdSt(){if(!PD){const s=RS.get('pd',{})||{};PD={m:'o',u:s.u==='q'?'q':'r',per:s.per||7,off:0,g:s.g||'d',mp:'all',kb:s.kb||'both',a:'',b:''}}return PD}
@@ -9068,20 +9108,24 @@ function pdHtml(){pdSt();const P=D.prod;
   if(!P||!P.mp)return '<div class="muted" style="padding:16px 4px">Отчёт по продажам ещё собирается — загляните через час.</div>';
   const T=pdT(),R=pdPer(),ks=pdKeys(),S2=pdSum(ks,PD.m),A=PD.u==='q'?S2.q:S2.r,u=PD.u==='q'?' шт':' ₽';
   const nop=R.pe<S2.f;   // прошлый период целиком до начала данных — сравнения нет (не «+100%»)
+  /* 09.12: кабинет ВБ ещё догружается за год, а прошлый период начинается раньше его данных — сравнение неполное, проценты не показываем */
+  const nsb=!nop&&ks.some(k=>(P.mp[k]||{}).sb&&R.ps<((P.mp[k]||{}).f||0));
   const cr=pdAdd(S2.r,R.s,R.e),cq=pdAdd(S2.q,R.s,R.e),pr=pdAdd(S2.r,R.ps,R.pe),pq=pdAdd(S2.q,R.ps,R.pe);
   const mps=seg('pdmp',[['all','Все'],['wb',WBL+'ВБ'],['oz',OZL+'Озон'],['ym',YML+'Маркет']],PD.mp,'sm');
   const wbk=Object.keys(D.kab).filter(k=>D.prod.mp[k]);
   const kbs=PD.mp==='wb'&&wbk.length>1?`<div class="pdkb">${seg('pdkb',[['both','Оба'],...wbk.map(k=>[k,esc(D.kab[k].name)])],PD.kb,'sm')}</div>`:'';
   const pers=`<div class="pseg">${seg('pdp',[['7','Неделя'],['30','Месяц'],['90','Квартал'],['182','Полгода'],['365','Год'],['c','Свой']],String(PD.per),'')}</div>`;
-  const dmin=pdIso(ks.length?Math.max(0,Math.min(...ks.map(k=>(P.mp[k]||{}).f||0))):0),dmax=D.today;
+  /* 09.12 Андрей «надо более удобно, много кликов»: вместо двух родных выборов даты — одна кнопка, под ней свой календарь:
+     быстрые периоды одним нажатием, месяц — нажатием на его название, свой — два нажатия (начало и конец) */
+  const fd=ks.length?Math.max(0,Math.min(...ks.map(k=>(P.mp[k]||{}).f||0))):0;
   const dates=`<div class="pddt"><button type="button" class="pdar press" data-pdsh="-1" aria-label="Раньше"${R.s<=0?' disabled':''}>‹</button>
-    <label class="pdin"><input type="date" id="pdA" value="${pdIso(Math.max(0,R.s))}" min="${dmin}" max="${dmax}"><span class="num">${pdDm(Math.max(0,R.s))}</span></label><span class="pddash">—</span>
-    <label class="pdin"><input type="date" id="pdB" value="${pdIso(R.e)}" min="${dmin}" max="${dmax}"><span class="num">${pdDm(R.e)}</span></label>
-    <button type="button" class="pdar press" data-pdsh="1" aria-label="Позже"${R.e>=T?' disabled':''}>›</button></div>`;
+    <button type="button" class="pdin press${PD.cal?' on':''}" data-pdcal="1"><span class="num">${pdDm(Math.max(0,R.s))} — ${pdDm(R.e)}</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2Zm12 8H5v9h14v-9ZM5 8h14V6H5v2Z"/></svg></button>
+    <button type="button" class="pdar press" data-pdsh="1" aria-label="Позже"${R.e>=T?' disabled':''}>›</button></div>${PD.cal?pdCal(R,fd):''}`;
   const tops=`<div class="pdtop">${seg('pdm',[['o','Заказы'],['v','Выкупы']],PD.m,'')}${seg('pdu',[['r','₽'],['q','шт']],PD.u,'')}</div>`;
   const big=`<div class="pdlbl pdcur">За выбранный период${R.e===T?' · сегодня — неполный день':''}</div>
-    <div class="pdbig"><div><b class="num">${f0(cq)} шт</b><div class="pdpl">${nop?'':pdPill(cq,pq,' шт')}</div></div><div><b class="num">${f0(cr)} ₽</b><div class="pdpl">${nop?'':pdPill(cr,pr,' ₽')}</div></div></div>
+    <div class="pdbig"><div><b class="num">${f0(cq)} шт</b><div class="pdpl">${nop||nsb?'':pdPill(cq,pq,' шт')}</div></div><div><b class="num">${f0(cr)} ₽</b><div class="pdpl">${nop||nsb?'':pdPill(cr,pr,' ₽')}</div></div></div>
     <div class="pdlbl muted">Прошлый такой же период <span class="num">(${pdDm(Math.max(0,R.ps))} — ${pdDm(Math.max(0,R.pe))})</span></div>
+    ${nsb?'<div class="muted pdnp">Прошлый период ещё догружается — сравним, когда год докачается</div>':''}
     <div class="pdbig pdold">${nop?'<div class="muted" style="grid-column:1/-1;font-size:14px">Данных за этот период нет — сравнивать не с чем</div>':`<div><b class="num">${f0(pq)} шт</b></div><div><b class="num">${f0(pr)} ₽</b></div>`}</div>`;
   /* столбики */
   const g=PD.g,B=pdBuckets(R,g),cv=B.map(([a,b])=>pdAdd(A,a,b)),pv=B.map(([a,b])=>pdAdd(A,a-R.L,b-R.L));
@@ -9116,27 +9160,50 @@ function pdHtml(){pdSt();const P=D.prod;
   if(miss.length)nt.unshift(ks.length?WBL+'ВБ ещё собирается за год — пока без него':WBL+'ВБ ещё собирается за год — цифры появятся после сбора');
   const ft=`<div class="muted pdft">${nt.map(x=>'<div>'+x+'</div>').join('')}<div>По дням — на ${esc(String(P.at||'').slice(8,10)+'.'+String(P.at||'').slice(5,7)+' '+String(P.at||'').slice(11,16))}, сегодня — живые цифры блока «Заказы | Выкупы». ${PD.m==='v'?'Выкупы — по дню выкупа.':'Заказы — по дню заказа.'}</div></div>`;
   return pers+`<div class="pd">${mps}${kbs}${tops}${dates}${big}${chart}${stats}${brk}${ft}</div>`}
+/* календарь: быстрые периоды, месяцы с начала данных до сегодня (Пн первым), выбранное подсвечено */
+function pdApply(a,b){const T=pdT();if(a>b)[a,b]=[b,a];a=Math.max(0,a);b=Math.min(T,b);PD.per='c';PD.a=pdIso(a);PD.b=pdIso(b);PD.cal=false;PD.ca=null;
+  const L=b-a+1;PD.g=L<=31?'d':L<=190?'w':'m';redraw()}
+function pdQuick(){const T=pdT(),d=pdDate(T),wd=(d.getUTCDay()+6)%7,md=d.getUTCDate()-1,y0=pdI(d.getUTCFullYear()+'-01-01');
+  const pm=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1,12)),pmA=pdI(pm.toISOString().slice(0,10));
+  return [['Сегодня',T,T],['Вчера',T-1,T-1],['Эта неделя',T-wd,T],['Прошлая неделя',T-wd-7,T-wd-1],['Этот месяц',T-md,T],['Прошлый месяц',pmA,T-md-1],['30 дней',T-29,T],['С начала года',y0,T]]}
+function pdCal(R,fd){const T=pdT(),a=Math.max(0,R.s),b=R.e,ca=PD.ca;
+  const q=pdQuick().map(([l,x,y])=>`<button type="button" class="pdq press${x===a&&y===b?' on':''}" data-pdq="${Math.max(0,x)},${y}">${l}</button>`).join('');
+  const d0=pdDate(fd);let y=d0.getUTCFullYear(),m=d0.getUTCMonth(),h='';const dT=pdDate(T);
+  while(y<dT.getUTCFullYear()||(y===dT.getUTCFullYear()&&m<=dT.getUTCMonth())){
+    const first=pdI(y+'-'+String(m+1).padStart(2,'0')+'-01'),nd=new Date(Date.UTC(y,m+1,0)).getUTCDate(),sh=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7;
+    let c='';for(let i=0;i<sh;i++)c+='<i></i>';
+    for(let k=0;k<nd;k++){const i=first+k;const off=i>T||i<fd;const cls=ca!=null?(i===ca?' ed':''):(i===a||i===b?' ed':i>a&&i<b?' in':'');
+      c+=off?`<i class="x">${k+1}</i>`:`<button type="button" class="num${cls}${i===T?' td':''}" data-pdd="${i}">${k+1}</button>`}
+    h+=`<div class="pdmo"><button type="button" class="pdmt press" data-pdmo="${Math.max(first,fd)},${Math.min(first+nd-1,T)}">${PDMN[m]} ${y}</button><div class="pdgd">${c}</div></div>`;
+    if(++m>11){m=0;y++}}
+  return `<div class="pdcal"><div class="pdqs">${q}</div><div class="pdhn muted">${ca!=null?'Теперь нажмите конец периода':'Нажмите начало и конец периода · месяц целиком — по его названию'}</div>
+    <div class="pdwk">${ZWD.map(x=>`<span>${x}</span>`).join('')}</div><div class="pdms">${h}</div></div>`}
 function pdSub(){return PD.mp==='all'?'Все площадки':PD.mp==='oz'?'Озон':PD.mp==='ym'?'Маркет':PD.kb==='both'?'ВБ, оба кабинета':'ВБ, '+esc((D.kab[PD.kb]||{}).name||'')}
 function pdOpen(){pdSt();const m=typeof zMp==='function'?zMp():'all';PD.mp=m;if(m==='wb'){const k=typeof zK==='function'&&ZWB&&D.kab[ZWB]?ZWB:null;PD.kb=S.kab&&D.kab[S.kab]?S.kab:(k||PD.kb)}
   PD.m=S.zcm==='v'?'v':'o';PD.off=0;
   SEGCB.pdmp=v=>{PD.mp=v;redraw()};SEGCB.pdkb=v=>{PD.kb=v;pdSave();redraw()};SEGCB.pdm=v=>{PD.m=v;redraw()};SEGCB.pdu=v=>{PD.u=v;pdSave();redraw()};
   SEGCB.pdg=v=>{PD.g=v;pdSave();redraw()};
-  SEGCB.pdp=v=>{if(v==='c'){const R=pdPer();PD.a=pdIso(Math.max(0,R.s));PD.b=pdIso(R.e);PD.per='c';redraw();setTimeout(()=>{const x=$('#pdA');try{x&&x.showPicker&&x.showPicker()}catch(e){}},60);return}
-    PD.per=+v;PD.off=0;PD.g=+v<=30?'d':+v<=182?'w':'m';pdSave();redraw()};
+  SEGCB.pdp=v=>{if(v==='c'){const R=pdPer();PD.a=pdIso(Math.max(0,R.s));PD.b=pdIso(R.e);PD.per='c';PD.cal=true;PD.ca=null;redraw();return}
+    PD.per=+v;PD.off=0;PD.cal=false;PD.ca=null;PD.g=+v<=30?'d':+v<=182?'w':'m';pdSave();redraw()};
   sheet(()=>({t:'Отчёт по продажам',s:pdSub(),h:pdHtml()}))}
-document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-pdopen],.pd .pdc,[data-pdsh]');if(!t)return;
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-pdopen],.pd .pdc,[data-pdsh],[data-pdcal],[data-pdq],[data-pdmo],[data-pdd]');if(!t)return;
   if(t.dataset.pdopen){ev.preventDefault();pdOpen();return}
-  if(t.dataset.pdsh){if(t.disabled)return;const d=+t.dataset.pdsh,R=pdPer();
+  if(t.dataset.pdcal){PD.cal=!PD.cal;PD.ca=null;redraw();return}
+  if(t.dataset.pdq||t.dataset.pdmo){const [a,b]=(t.dataset.pdq||t.dataset.pdmo).split(',').map(Number);pdApply(a,b);return}
+  if(t.dataset.pdd){const i=+t.dataset.pdd;
+    if(PD.ca==null){PD.ca=i;   // первое нажатие — без перерисовки: календарь остаётся на месте прокрутки
+      const c=t.closest('.pdcal');c.querySelectorAll('.ed,.in').forEach(x=>x.classList.remove('ed','in'));t.classList.add('ed');
+      c.querySelector('.pdhn').textContent='Теперь нажмите конец периода';return}
+    pdApply(PD.ca,i);return}
+  if(t.dataset.pdsh){if(t.disabled)return;const d=+t.dataset.pdsh,R=pdPer();PD.cal=false;PD.ca=null;
     if(PD.per==='c'){const a=Math.max(0,R.s+d*R.L),b=Math.min(pdT(),a+R.L-1);PD.a=pdIso(a);PD.b=pdIso(b)}else PD.off=Math.max(0,PD.off-d);redraw();return}
   const w=t.closest('.pd'),row=t.closest('.pdrow'),rd=w.querySelector('.pdrd');const again=t.classList.contains('sel');
   row.querySelectorAll('.pdc.sel').forEach(x=>x.classList.remove('sel'));
   if(again){row.classList.remove('pick');rd.innerHTML='Нажмите столбик — покажу его цифры.';return}
   t.classList.add('sel');row.classList.add('pick');rd.innerHTML=t.dataset.r});
-document.addEventListener('change',ev=>{const t=ev.target;if(!t||(t.id!=='pdA'&&t.id!=='pdB')||!PD)return;if(!t.value)return;
-  const R=pdPer();PD.a=t.id==='pdA'?t.value:pdIso(Math.max(0,R.s));PD.b=t.id==='pdB'?t.value:pdIso(R.e);PD.per='c';
-  const L=Math.abs(pdI(PD.b)-pdI(PD.a))+1;PD.g=L<=31?'d':L<=190?'w':'m';redraw()});
 /* после показа листа — столбики прокручены к концу периода */
-new MutationObserver(()=>{const s=document.querySelector('.pd .pdsc:not([data-sc])');if(s){s.dataset.sc=1;s.scrollLeft=s.scrollWidth}}).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver(()=>{const s=document.querySelector('.pd .pdsc:not([data-sc])');if(s){s.dataset.sc=1;s.scrollLeft=s.scrollWidth}
+  const c=document.querySelector('.pd .pdms:not([data-sc])');if(c){c.dataset.sc=1;const e=c.querySelectorAll('.ed');const x=e.length?e[e.length-1].closest('.pdmo'):null;c.scrollTop=x?x.offsetTop-c.offsetTop-4:c.scrollHeight}}).observe(document.documentElement,{childList:true,subtree:true});
 
 /* ───────── 09.12 Андрей («К», кадр верха «Товаров», обвёл): «Бондареву по его ключу оставь из рекламы только дашборд этот, остальное чтобы не видел».
    Открыли общим паролем сервисов — грузится только dash.enc.json (deploy.make_dash: без кампаний, ставок, фраз, истории, акций и цен), и экран один:
