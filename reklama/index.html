@@ -2604,7 +2604,8 @@ try{if(localStorage.getItem('svc.buh')==='1')svcBuh(true)}catch(e){}
 /* 04.12 Андрей «Лимиты только я вижу»: пункт «Лимиты» виден только там, где их уже открыли своим паролем (lim.dk) */
 /* 05.12 Андрей «Виден только мне» про «Карточки»: так же — пункт только там, где «Карточки» открыли личным паролем (kart.a) */
 /* 05.12 Андрей прислал меню «Лимитов» без «Карточек»: пароль у них один, поэтому вход в любой из двух показывает оба пункта */
-try{[['/shov/limity/',['lim.dk','kart.a']],['/shov/kartochki/',['kart.a','lim.dk']]].forEach(([u,ks])=>{if(!ks.some(k=>localStorage.getItem(k)))m.querySelectorAll('a.svc-it[href="'+u+'"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})})}catch(e){}
+/* 09.12 Андрей «Карточки открой»: «Карточки» видны всем, кроме бухгалтеров; скрыты остаются только «Лимиты» */
+try{[['/shov/limity/',['lim.dk','kart.a']]].forEach(([u,ks])=>{if(!ks.some(k=>localStorage.getItem(k)))m.querySelectorAll('a.svc-it[href="'+u+'"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})})}catch(e){}
 const prerender=()=>{   // пока выбирают — соседние сервисы уже открываются в фоне (Chrome), переход мгновенный
   if(pre)return;pre=true;
   try{if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules')))return;
@@ -7330,6 +7331,8 @@ async function boot(pass){
     if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){const L=$('#lock');if(!$('#pwf'))L.innerHTML=LOCKF;L.hidden=false;$('#pwerr').textContent=pass?'Пароль не подошёл':'';$('#pwgo').disabled=false;setTimeout(()=>$('#pw').focus(),60);return}
     $('#view').innerHTML=`<div class="empty"><b>Не открылось</b>${e.message==='NO_GZ'?'Этот браузер слишком старый. Обновите его или откройте в другом.':esc(e.message)}<br><br><button class="btn sm gray press" type="button" onclick="location.reload()">Повторить</button></div>`;return}
   if(DASH){S.tab='tov';if(!D.kab[S.kab])S.kab=Object.keys(D.kab)[0]}   // 09.12 только дашборд: кабинеты ВБ, раздел «Товары»
+  if(DASH&&pass&&window.DASHIN)setTimeout(()=>toast('Этот пароль открывает только дашборд. Всё — личным паролем или паролем управления'),300);   // 09.12 нажали «Открыть всё», а ввели общий
+  window.DASHIN=false;
   rknMerge();   // 14.11: созданная с сайта кампания видна и после обновления страницы, пока её не принёс сбор
   const pm=pmemMerge();let ptr0=0;try{ptr0=+sessionStorage.getItem(PTRK)||0;sessionStorage.removeItem(PTRK)}catch(e){}   // 14.11: принятые ВБ правки — поверх данных до сбора
   const sha=shRead();shPre(sha);   // 14.11: обновили страницу в листе — тот же кабинет и раздел…
@@ -7362,7 +7365,8 @@ async function bgFresh(c0,note){const rb=$('#refBtn');if(rb)rb.classList.add('sp
 /* плашка после «потянуть — обновить»: свежесть данных и что из ваших правок применено и закреплено */
 function ptrNote(pm){const nm=[...new Set((pm||[]).map(x=>x.n).filter(Boolean))];
   runRes({k:'_ptr'},'g',atTx()+(pm&&pm.length?' · ваши изменения применены ('+pm.length+(nm.length?': '+nm.slice(0,3).join(', ').toLowerCase():'')+'), в данных закрепятся со сбором':' · все ваши изменения уже в данных'))}
-$('#lock').addEventListener('submit',e=>{e.preventDefault();const p=$('#pw').value.trim();if(!p)return;$('#pwgo').disabled=true;$('#pwerr').textContent='';boot(p)});
+/* 09.12 Андрей «всё равно»: как в окне управления — телефон ставит заглавную букву и длинное тире, пароли у нас строчные с «-» */
+$('#lock').addEventListener('submit',e=>{e.preventDefault();const p=$('#pw').value.trim().toLowerCase().replace(/[\s‐-―−]+/g,m=>/\s/.test(m[0])?'':'-');if(!p)return;$('#pwgo').disabled=true;$('#pwerr').textContent='';boot(p)});
 if(window.svcBack)svcBack({pop:[()=>navBack()],main:()=>{if(tabBack())return true;if(S.tab!=='tov'){go('tov');return true}return false},home:()=>{}});
 window.REK={secHist,evSvern,tabBack,get shNav(){const x=SHS[SHS.length-1];return x&&x.nav?{i:x.nav.i,n:x.nav.n}:null},actStatus,noLim,get D(){return D},get KL(){return KL},S,go,pAgg,kabAgg,rkAgg,PI,PP,calcPrice,openProd,openRk,openKw,kwData,tovRows,render,loadKl,get TOV(){return TOV},get RK(){return RK},get K(){return K},rkSt,get upr(){return UPR},applyPatch,shMark,bdAll,openNotes,rkRows,marPer,grHex,actPerenos,navBack,applyTheme,minTxt,
   FR,FRZ,TBL,tblSt,tblCols,sklRows,sklAgg,openSkl,openCols,openRef,openIst,frShown,cellOf,blLive,buyer,onSeg0,get T(){return T},
@@ -8862,6 +8866,11 @@ function vDash(){let h=`<div class="dashin muted">Открыт только да
   return h}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#dashIn,[data-dashin]');if(!b)return;
   const L=$('#lock');L.innerHTML=LOCKF;L.hidden=false;$('#pwerr').textContent='';$('#pwgo').disabled=false;
+  /* 09.12 Андрей «всё равно» (только дашборд): телефон подставлял сюда сохранённый общий пароль («Сервисы») — и снова открывалась сводка.
+     Здесь — другое имя входа и пустое поле, подпись: личный пароль или пароль управления */
+  window.DASHIN=true;
+  {const u=L.querySelector('input[name=username]');if(u)u.value='Реклама полностью';const pw=$('#pw');if(pw){pw.value='';pw.placeholder='личный пароль или пароль управления'}
+   const lb=L.querySelector('.lbl');if(lb)lb.innerHTML='Открыть всё: введите личный пароль или пароль управления.<br>Общий пароль сервисов открывает только дашборд.'}
   const x=document.createElement('button');x.type='button';x.className='btn sm gray press';x.textContent='Назад';x.style.marginTop='10px';
   x.onclick=()=>{L.hidden=true;L.innerHTML=''};const f=$('#pwf');if(f)f.appendChild(x);setTimeout(()=>{const p=$('#pw');if(p)p.focus()},60)});
 
