@@ -2137,7 +2137,7 @@ details.ozsvdt summary .good,details.ozsvdt summary .bad{margin-left:6px}
 .ozsvh .nm{font-weight:700;font-size:15px;line-height:1.25;color:var(--ink);overflow-wrap:break-word}
 .ozsvo{font-size:12px;line-height:1.3;color:var(--ink3);margin:2px 0 6px}
 .ozsvc{font-size:16px;white-space:nowrap}
-.ozsvb{display:grid;grid-template-columns:92px 1fr 64px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.ozsvb{display:grid;grid-template-columns:104px 1fr 64px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
 .ozsvb>span:first-child{color:var(--ink3)}
 .ozsvb>i{display:block;height:12px;border-radius:6px;background:var(--card2);overflow:hidden}
 .ozsvb>i>b{display:block;height:100%;border-radius:6px;background:var(--acc)}
@@ -8671,20 +8671,26 @@ function ozSvodBlock(){if(!K||!K.tov||!D||T<8)return '';const OZ=ozOn();
   if(typeof SEGCB==='object')SEGCB.ozsvd=v=>{S.ozsvd=v;render(true)};
   const mskNow=()=>new Date(Date.now()+3*3600e3).toISOString().replace('T',' '),zT=!K.tov.some(t=>t.o&&t.o.q&&t.o.q[T]>0),mode=S.ozsvd||(zT||+mskNow().slice(11,13)<12?'v':'t'),X=mode==='v'?T-1:T;   // до 12:00 МСК (и пока за сегодня нет заказов) — сразу вчера: полный день, а не начало дня против целого (Р-61)
   const tod=[X],p7=[],l7=[];for(let i=X-7;i<X;i++)p7.push(i);for(let i=X-6;i<=X;i++)l7.push(i);
-  let rS=0,rU=0;for(const t of K.tov){rS+=sum(t.o&&t.o.r,tod);rU+=sum(t.o&&t.o.r,p7)/7}
-  const qX=t=>t.o.q[X]||0,top=K.tov.filter(t=>sum(t.o&&t.o.q,l7)>0).sort((a,b)=>qX(b)-qX(a)||sum(b.o.q,l7)-sum(a.o.q,l7)).slice(0,15);   // 09.12 Андрей («ПультК»): «Топ 10 по колвам продаж за день вообще надо. Сделай топ 15 по всем мп» — порядок по штукам за выбранный день, равные — по 7 днямif(!top.length)return '';
+  /* 09.12 Андрей (кадр «Сводки дня» в 07:36, «Маркетолог К»): «Тут надо показывать на текущий момент сравнения а не вчера с сегодня» — неполный сегодня
+     сравниваем не с целым обычным днём, а с 7 прошлыми днями к той же минуте (сбор: t.o.hn = [шт, ₽] в среднем за день, K.hn = «ЧЧ:ММ» замера; Р-61) */
+  const idet=X===T&&D.days[T]===mskDay(),HN=idet&&K.hn&&K.tov.some(t=>t.o&&t.o.hn)?K.hn:'',uQ=t=>HN?(t.o&&t.o.hn?t.o.hn[0]:0):sum(t.o&&t.o.q,p7)/7;
+  // ВБ: воронка за сегодня утром отстаёт от ленты заказов — сбор кладёт «сегодня» = больше из двух в t.o.hn[2] шт, [3] ₽ (у Озона и Маркета их нет: там заказы точные)
+  const hT=t=>HN&&t.o&&t.o.hn&&t.o.hn.length>2,qX=t=>hT(t)?t.o.hn[2]:t.o.q[X]||0;
+  let rS=0,rU=0;for(const t of K.tov){rS+=hT(t)?t.o.hn[3]:sum(t.o&&t.o.r,tod);rU+=HN?(t.o&&t.o.hn?t.o.hn[1]:0):sum(t.o&&t.o.r,p7)/7}
+  const top=K.tov.filter(t=>sum(t.o&&t.o.q,l7)>0).sort((a,b)=>qX(b)-qX(a)||sum(b.o.q,l7)-sum(a.o.q,l7)).slice(0,15);   // 09.12 Андрей («ПультК»): «Топ 10 по колвам продаж за день вообще надо. Сделай топ 15 по всем мп» — порядок по штукам за выбранный день, равные — по 7 дням
+  if(!top.length)return '';
   const ch=(v,u)=>u>0?Math.round((v/u-1)*100):null,chT=c=>c==null?'':`<b class="${c>=0?'good':'bad'}">${c>=0?'▲':'▼'} ${Math.abs(c)}%</b>`;
-  const idet=X===T&&D.days[T]===mskDay(),at=(OZ?ozAt():String(D.at||'').replace('T',' ')).slice(11,16),cR=ch(rS,rU);
-  const R=top.map(t=>{const v=t.o.q[X]||0,u=sum(t.o.q,p7)/7;return {t,v,u,c:ch(v,u),a1:pAgg(t,tod),a7:pAgg(t,l7)}}),mx=Math.max(1,...R.map(x=>Math.max(x.v,x.u)));
+  const at=HN||(OZ?ozAt():String(D.at||'').replace('T',' ')).slice(11,16),cR=ch(rS,rU),uL=HN?'Обычно к '+HN:'Обычный день';
+  const R=top.map(t=>{const v=qX(t),u=uQ(t);return {t,v,u,c:ch(v,u),a1:pAgg(t,tod),a7:pAgg(t,l7)}}),mx=Math.max(1,...R.map(x=>Math.max(x.v,x.u)));
   const sk=t=>{const fa=t.fa!=null?t.fa:fboR(t),fb=fa>0?`ФБО: ${OZ&&t.fk?t.fk+' рег. · ':''}${f0(fa)} шт`:'<span class="bad">ФБО: нет</span>',fs=t.fbs>0?`ФБС: ${f0(t.fbs)} шт`:'<span class="bad">ФБС: нет</span>';return fb+' · '+fs};
   const dr=a=>a.s>0||a.or>0?`<b class="${dcls(a.drr)}">${drrT(a.drr)}</b>`:'<b>—</b>';
   const rows=R.map(x=>`<button class="ozsvr press" type="button" data-nm="${x.t.nm}">
     <div class="ozsvh"><span class="nm">${esc(x.t.art)}</span><span class="ozsvc num">${x.c==null?'':chT(x.c)}</span></div><div class="ozsvo">${sk(x.t)}</div>
     <div class="ozsvb"><span>${X===T?'Сегодня':'Вчера'}</span><i><b style="width:${Math.max(2,x.v/mx*100).toFixed(1)}%"></b></i><b class="num">${f0(x.v)} шт</b></div>
-    <div class="ozsvb u"><span>Обычный день</span><i><b style="width:${Math.max(2,x.u/mx*100).toFixed(1)}%"></b></i><span class="num">${f1(x.u)} шт</span></div>
+    <div class="ozsvb u"><span>${uL}</span><i><b style="width:${Math.max(2,x.u/mx*100).toFixed(1)}%"></b></i><span class="num">${f1(x.u)} шт</span></div>
     <div class="ozsvd muted">доля рекламы ${X===T?'сегодня':'вчера'} ${dr(x.a1)} · 7 дней ${dr(x.a7)}</div></button>`).join('');
   return `<details class="abdt ozsvdt"${OZSVO?' open':''}><summary>Сводка ${X===T?'дня':'вчера'} · заказы ${rub(rS)} ${cR==null?'':chT(cR)}</summary>
-    ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · обычный день ${rub(rU)} — среднее 7 прошлых дней · топ-15 по заказам за ${X===T?'сегодня':'вчера'}, штук</div>
+    ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · ${HN?`обычно к ${HN} — ${rub(rU)}: среднее 7 прошлых дней к этому же времени`:`обычный день ${rub(rU)} — среднее 7 прошлых дней`} · топ-15 по заказам за ${X===T?'сегодня':'вчера'}, штук</div>
     <div class="ozsvl">${rows}</div>
     <div class="muted tnote">Доля рекламы — вся реклама товара к его заказам; зелёная — ниже цели ${NORMA}%. ${OZ?'ФБО — регионов со складом Озона и штук к продаже.':'ФБО — штук к продаже на складах ВБ.'} Нажмите товар — откроется его лист.</div></details>`}
 
