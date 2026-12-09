@@ -1407,6 +1407,8 @@ html,body{overscroll-behavior-y:contain}
    непрозрачный (тот же цвет, что у .sheet в a_head.html). На 360 кнопки прокручиваются вбок внутри себя, лист не раздвигают ── */
 .sheet{--shbg:var(--card)}
 :root:is([data-theme="kosmos"],[data-theme="space"]) .sheet{--shbg:#0a0d2c}
+#sbody .fqtop{position:sticky;top:-8px;z-index:7;margin:0 -16px;padding:12px 16px 6px;background:var(--shbg);box-shadow:0 .5px 0 var(--line)}   /* 09.12 поиск прилипает сверху листа */
+#sbody .fqtop .sfn:empty{display:none}
 #sbody .pseg{position:sticky;top:0;z-index:7;display:block;margin:0 -16px;padding:6px 16px 8px;background:var(--shbg);box-shadow:0 .5px 0 var(--line);font-size:12.5px}
 :is(#sbody,.shh) .pseg .seg{display:flex;touch-action:pan-x;width:100%;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 :is(#sbody,.shh) .pseg .seg::-webkit-scrollbar{display:none}
@@ -3427,9 +3429,9 @@ function fqList(){const L=$('#fql'),n=$('#fqn');if(!L)return;const base=fqBase()
   n.innerHTML=R.kb?`Искали «${esc(R.kb)}» — была английская раскладка`:on?`Найдено ${R.r.length} из ${base.length}`:''}
 function openFind(){FQ.f=S.tab==='rk'?'rk':'tov';
   sheet(()=>({t:'Поиск',s:esc(K.name)+' · название или артикул',
-    h:`<div class="sf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="fq" type="search" placeholder="Название или артикул" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${esc(FQ.q)}"><button class="sfx press" type="button" id="fqx" aria-label="Очистить"${FQ.q?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+    h:`<div class="fqtop"><div class="sf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="fq" type="search" placeholder="Название или артикул" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${esc(FQ.q)}"><button class="sfx press" type="button" id="fqx" aria-label="Очистить"${FQ.q?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
       <div class="chips"><button class="chip press" type="button" data-fqf="tov" aria-pressed="${FQ.f==='tov'}">Товары · ${K.tov.length}</button><button class="chip press" type="button" data-fqf="rk" aria-pressed="${FQ.f==='rk'}">Кампании · ${K.rk.reduce((z,r)=>z+Object.keys(r.nm).length,0)}</button></div>
-      <div class="sfn" id="fqn"></div><div class="fql" id="fql"></div>`,
+      <div class="sfn" id="fqn"></div></div><div class="fql" id="fql"></div>`,   /* 09.12 Андрей («Маркетолог К», кадр «Поиск» без поля): «Когда тянешь вниз должен появляться поиск» — поле, «Товары | Кампании» и «Найдено» прилипают сверху листа (.fqtop), список уходит под них */
     after:()=>{const i=$('#fq'),x=$('#fqx'),L=$('#fql');fqList();
       i.oninput=()=>{FQ.q=i.value;x.hidden=!i.value;fqList();$('#sbody').scrollTop=0};
       x.onclick=()=>{i.value='';FQ.q='';x.hidden=true;fqList();i.focus()};
@@ -9175,7 +9177,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 const PDMN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const PDMS=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 let PD=null;
-function pdSt(){if(!PD){const s=RS.get('pd',{})||{};PD={m:'o',u:s.u==='q'?'q':'r',per:s.per||7,off:0,g:s.g||'d',mp:'all',kb:s.kb||'both',a:'',b:''}}return PD}
+function pdSt(){if(!PD){const s=RS.get('pd',{})||{};PD={m:'o',u:s.u==='q'?'q':'r',per:s.per==30||s.per==='M'?'M':(s.per||7),mo:'',off:0,g:s.g||'d',mp:'all',kb:s.kb||'both',a:'',b:''}}return PD}
 function pdSave(){RS.set('pd',{u:PD.u,per:PD.per==='c'?7:PD.per,g:PD.g,kb:PD.kb})}
 const pdMs=ds=>Date.parse(ds+'T12:00:00Z');
 function pdI(ds){return Math.round((pdMs(ds)-pdMs(D.prod.d0))/864e5)}
@@ -9196,10 +9198,17 @@ function pdKeys(){const all=['kab1','kab2','oz','ym'].filter(k=>(k==='oz'||k==='
   if(PD.mp==='wb')return all.filter(k=>k!=='oz'&&k!=='ym'&&(PD.kb==='both'||PD.kb===k));if(PD.mp==='oz'||PD.mp==='ym')return all.filter(k=>k===PD.mp);return all}
 function pdSum(ks,m){const T=pdT(),r=new Array(T+1).fill(0),q=new Array(T+1).fill(0),per={};let f=T;
   for(const k of ks){const o=pdOne(k,m);if(!o)continue;per[k]=o;f=Math.min(f,o.f);for(let i=0;i<=T;i++){r[i]+=o.r[i];q[i]+=o.q[i]}}return {r,q,f,per}}
+/* 09.12 Андрей («Маркетолог К», кадр «Месяц» = 10.11–09.12): «Нужно выбирать ноябрь окт легко» — «Месяц» теперь календарный:
+   строкой месяцев (Декабрь, Ноябрь, Октябрь…) одним нажатием, ‹ › — на месяц; прошлый период — прошлый месяц
+   (целиком, если выбранный месяц закончился; те же числа, если идёт). R.sh — на сколько дней назад прошлый период для столбиков. */
+const pdYm=(y,m)=>new Date(Date.UTC(y,m,1,12)).toISOString().slice(0,10);
 function pdPer(){const T=pdT();let L,e;
+  if(PD.per==='M'){const dT=pdDate(T);let y=dT.getUTCFullYear(),m=dT.getUTCMonth();if(PD.mo){y=+PD.mo.slice(0,4);m=+PD.mo.slice(5,7)-1}
+    const s=pdI(pdYm(y,m)),last=pdI(pdYm(y,m+1))-1;e=Math.min(last,T);L=e-s+1;const ps=pdI(pdYm(y,m-1)),pl=s-1;
+    return {s,e,L,ps,pe:e===last?pl:Math.min(pl,ps+L-1),sh:s-ps,mo:[y,m]}}
   if(PD.per==='c'&&PD.a&&PD.b){let a=pdI(PD.a),b=pdI(PD.b);if(a>b)[a,b]=[b,a];b=Math.min(b,T);a=Math.max(0,Math.min(a,b));L=b-a+1;e=b}
   else{L=+PD.per||7;e=T-PD.off*L}
-  return {s:e-L+1,e,L,ps:e-2*L+1,pe:e-L}}
+  return {s:e-L+1,e,L,ps:e-2*L+1,pe:e-L,sh:L}}
 const pdAdd=(A,a,b)=>{let s=0;for(let i=Math.max(0,a);i<=b&&i<A.length;i++)s+=A[i]||0;return s};
 /* столбики: дни, недели (с понедельника) или месяцы, обрезанные по периоду; прошлый — те же дни на длину периода раньше */
 function pdBuckets(P,g){const out=[];
@@ -9220,7 +9229,7 @@ function pdHtml(){pdSt();const P=D.prod;
   const mps=seg('pdmp',[['all','Все'],...Object.keys(D.kab).filter(k=>D.prod.mp[k]).map(k=>[k,WBL+esc(D.kab[k].name||k)]),['oz',OZL+'Озон'],['ym',YML+'Маркет']],PD.mp,'sm zmp5');   // 09.12 (вечер) Андрей «тогда и тут Каб 2 надо»: Каб 1 и Каб 2 — своими кнопками
   const wbk=Object.keys(D.kab).filter(k=>D.prod.mp[k]);
   const kbs=PD.mp==='wb'&&wbk.length>1?`<div class="pdkb">${seg('pdkb',[['both','Оба'],...wbk.map(k=>[k,esc(D.kab[k].name)])],PD.kb,'sm')}</div>`:'';
-  const pers=`<div class="pseg">${seg('pdp',[['7','Неделя'],['30','Месяц'],['90','Квартал'],['182','Полгода'],['365','Год'],['c','Свой']],String(PD.per),'')}</div>`;
+  const pers=`<div class="pseg">${seg('pdp',[['7','Неделя'],['M','Месяц'],['90','Квартал'],['182','Полгода'],['365','Год'],['c','Свой']],String(PD.per),'')}</div>`;
   /* 09.12 Андрей «надо более удобно, много кликов»: вместо двух родных выборов даты — одна кнопка, под ней свой календарь:
      быстрые периоды одним нажатием, месяц — нажатием на его название, свой — два нажатия (начало и конец) */
   const fd=ks.length?Math.max(0,Math.min(...ks.map(k=>(P.mp[k]||{}).f||0))):0;
@@ -9234,10 +9243,10 @@ function pdHtml(){pdSt();const P=D.prod;
     ${nsb?'<div class="muted pdnp">Прошлый период ещё догружается — сравним, когда год докачается</div>':''}
     <div class="pdbig pdold">${nop?'<div class="muted" style="grid-column:1/-1;font-size:14px">Данных за этот период нет — сравнивать не с чем</div>':`<div><b class="num">${f0(pq)} шт</b></div><div><b class="num">${f0(pr)} ₽</b></div>`}</div>`;
   /* столбики */
-  const g=PD.g,B=pdBuckets(R,g),cv=B.map(([a,b])=>pdAdd(A,a,b)),pv=B.map(([a,b])=>pdAdd(A,a-R.L,b-R.L));
+  const g=PD.g,B=pdBuckets(R,g),cv=B.map(([a,b])=>pdAdd(A,a,b)),pv=B.map(([a,b])=>a===R.s&&b===R.e?pdAdd(A,R.ps,R.pe):pdAdd(A,a-R.sh,b-R.sh));
   const mx=Math.max(1,...cv,...pv),st=PD.u==='q'?(mx>=2e3?500:mx>=1e3?200:mx>=400?100:mx>=200?50:mx>=80?20:mx>=40?10:5):(mx>=3e6?1e6:mx>=12e5?5e5:mx>=6e5?2e5:mx>=3e5?1e5:mx>=12e4?5e4:mx>=6e4?2e4:mx>=24e3?1e4:mx>=12e3?5e3:mx>=6e3?2e3:1e3),top=Math.ceil(mx/st/2)*st*2;
   const ht=v=>v>0?Math.max(1.5,100*v/top).toFixed(1):0,wide=B.length>14;
-  const lab=([a,b])=>a===b?pdLong(a):pdDm(a)+' — '+pdDm(b),plab=([a,b])=>a===b?pdLong(a-R.L):pdDm(Math.max(0,a-R.L))+' — '+pdDm(Math.max(0,b-R.L));
+  const lab=([a,b])=>a===b?pdLong(a):pdDm(a)+' — '+pdDm(b),plab=([a,b])=>a===R.s&&b===R.e?pdDm(Math.max(0,R.ps))+' — '+pdDm(Math.max(0,R.pe)):a===b?pdLong(a-R.sh):pdDm(Math.max(0,a-R.sh))+' — '+pdDm(Math.max(0,b-R.sh));
   const fmt=v=>PD.u==='q'?f0(v)+' шт':rub(v);
   const rd=i=>{const [a,b]=B[i],c=cv[i],p=pv[i],qq=PD.u==='q'?pdAdd(S2.r,a,b):pdAdd(S2.q,a,b);
     return `<b>${lab(B[i])}</b> · <b class="num">${fmt(c)}</b>${PD.u==='q'?', '+rub(qq):', '+f0(qq)+' шт'}${b>=T?' (сегодня — неполный)':''}<br><span class="muted">прошлый период (${plab(B[i])}) ${fmt(p)}</span>${p?` <span class="num ${c>=p?'pdup':'pddn'}">${c>=p?'▲':'▼'} ${Math.round(Math.abs(100*(c-p)/p))}%</span>`:''}`};
@@ -9265,9 +9274,19 @@ function pdHtml(){pdSt();const P=D.prod;
   const miss=['kab1','kab2'].filter(k=>D.kab[k]&&!P.mp[k]&&(PD.mp==='all'||PD.mp==='wb'||PD.mp===k));
   if(miss.length)nt.unshift(ks.length?WBL+'ВБ ещё собирается за год — пока без него':WBL+'ВБ ещё собирается за год — цифры появятся после сбора');
   const ft=`<div class="muted pdft">${nt.map(x=>'<div>'+x+'</div>').join('')}<div>По дням — на ${esc(String(P.at||'').slice(8,10)+'.'+String(P.at||'').slice(5,7)+' '+String(P.at||'').slice(11,16))}, сегодня — живые цифры блока «Заказы | Выкупы». ${PD.m==='v'?'Выкупы — по дню выкупа.':'Заказы — по дню заказа.'}</div></div>`;
-  return pers+`<div class="pd">${mps}${kbs}${tops}${dates}${big}${chart}${stats}${brk}${ft}</div>`}
+  return pers+`<div class="pd">${PD.per==='M'?pdMch(R,fd):''}${mps}${kbs}${tops}${dates}${big}${chart}${stats}${brk}${ft}</div>`}
 /* календарь: быстрые периоды, месяцы с начала данных до сегодня (Пн первым), выбранное подсвечено */
-function pdApply(a,b){const T=pdT();if(a>b)[a,b]=[b,a];a=Math.max(0,a);b=Math.min(T,b);PD.per='c';PD.a=pdIso(a);PD.b=pdIso(b);PD.cal=false;PD.ca=null;
+/* строка месяцев: с месяца начала данных до текущего, новые первыми */
+function pdMch(R,fd){const dT=pdDate(pdT()),d0=pdDate(Math.max(0,fd));let y=dT.getUTCFullYear(),m=dT.getUTCMonth(),h='';
+  while(y>d0.getUTCFullYear()||(y===d0.getUTCFullYear()&&m>=d0.getUTCMonth())){
+    h+=`<button type="button" class="pdq press${R.mo&&R.mo[0]===y&&R.mo[1]===m?' on':''}" data-pdmc="${y}-${String(m+1).padStart(2,'0')}">${PDMN[m]}${y!==dT.getUTCFullYear()?' '+y:''}</button>`;
+    if(--m<0){m=11;y--}}
+  return `<div class="pdqs pdmcs">${h}</div>`}
+function pdApply(a,b){const T=pdT();if(a>b)[a,b]=[b,a];a=Math.max(0,a);b=Math.min(T,b);
+  const da=pdDate(a),db=pdDate(b),ln=new Date(Date.UTC(da.getUTCFullYear(),da.getUTCMonth()+1,0)).getUTCDate();   // 09.12: месяц целиком → «Месяц»
+  if(da.getUTCDate()===1&&da.getUTCMonth()===db.getUTCMonth()&&da.getUTCFullYear()===db.getUTCFullYear()&&(db.getUTCDate()===ln||b===T)){
+    PD.per='M';PD.mo=pdIso(a).slice(0,7);PD.cal=false;PD.ca=null;PD.g='d';redraw();return}
+  PD.per='c';PD.a=pdIso(a);PD.b=pdIso(b);PD.cal=false;PD.ca=null;
   const L=b-a+1;PD.g=L<=31?'d':L<=190?'w':'m';redraw()}
 function pdQuick(){const T=pdT(),d=pdDate(T),wd=(d.getUTCDay()+6)%7,md=d.getUTCDate()-1,y0=pdI(d.getUTCFullYear()+'-01-01');
   const pm=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1,12)),pmA=pdI(pm.toISOString().slice(0,10));
@@ -9289,11 +9308,13 @@ function pdOpen(){pdSt();const m=typeof zSel==='function'?zSel():typeof zMp==='f
   PD.m=S.zcm==='v'?'v':'o';PD.off=0;
   SEGCB.pdmp=v=>{PD.mp=v;redraw()};SEGCB.pdkb=v=>{PD.kb=v;pdSave();redraw()};SEGCB.pdm=v=>{PD.m=v;redraw()};SEGCB.pdu=v=>{PD.u=v;pdSave();redraw()};
   SEGCB.pdg=v=>{PD.g=v;pdSave();redraw()};
-  SEGCB.pdp=v=>{if(v==='c'){const R=pdPer();PD.a=pdIso(Math.max(0,R.s));PD.b=pdIso(R.e);PD.per='c';PD.cal=true;PD.ca=null;redraw();return}
+  SEGCB.pdp=v=>{if(v==='M'){PD.per='M';PD.mo='';PD.off=0;PD.cal=false;PD.ca=null;PD.g='d';pdSave();redraw();return}
+    if(v==='c'){const R=pdPer();PD.a=pdIso(Math.max(0,R.s));PD.b=pdIso(R.e);PD.per='c';PD.cal=true;PD.ca=null;redraw();return}
     PD.per=+v;PD.off=0;PD.cal=false;PD.ca=null;PD.g=+v<=30?'d':+v<=182?'w':'m';pdSave();redraw()};
   sheet(()=>({t:'Отчёт по продажам',s:pdSub(),h:pdHtml()}))}
-document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-pdopen],.pd .pdc,[data-pdsh],[data-pdcal],[data-pdq],[data-pdmo],[data-pdd]');if(!t)return;
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-pdopen],.pd .pdc,[data-pdsh],[data-pdcal],[data-pdq],[data-pdmo],[data-pdd],[data-pdmc]');if(!t)return;
   if(t.dataset.pdopen){ev.preventDefault();pdOpen();return}
+  if(t.dataset.pdmc){PD.per='M';PD.mo=t.dataset.pdmc;PD.cal=false;PD.ca=null;PD.g='d';redraw();return}
   if(t.dataset.pdcal){PD.cal=!PD.cal;PD.ca=null;redraw();return}
   if(t.dataset.pdq||t.dataset.pdmo){const [a,b]=(t.dataset.pdq||t.dataset.pdmo).split(',').map(Number);pdApply(a,b);return}
   if(t.dataset.pdd){const i=+t.dataset.pdd;
@@ -9302,7 +9323,8 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
       c.querySelector('.pdhn').textContent='Теперь нажмите конец периода';return}
     pdApply(PD.ca,i);return}
   if(t.dataset.pdsh){if(t.disabled)return;const d=+t.dataset.pdsh,R=pdPer();PD.cal=false;PD.ca=null;
-    if(PD.per==='c'){const a=Math.max(0,R.s+d*R.L),b=Math.min(pdT(),a+R.L-1);PD.a=pdIso(a);PD.b=pdIso(b)}else PD.off=Math.max(0,PD.off-d);redraw();return}
+    if(PD.per==='M'){PD.mo=pdYm(R.mo[0],R.mo[1]+d).slice(0,7)}
+    else if(PD.per==='c'){const a=Math.max(0,R.s+d*R.L),b=Math.min(pdT(),a+R.L-1);PD.a=pdIso(a);PD.b=pdIso(b)}else PD.off=Math.max(0,PD.off-d);redraw();return}
   const w=t.closest('.pd'),row=t.closest('.pdrow'),rd=w.querySelector('.pdrd');const again=t.classList.contains('sel');
   row.querySelectorAll('.pdc.sel').forEach(x=>x.classList.remove('sel'));
   if(again){row.classList.remove('pick');rd.innerHTML='Нажмите столбик — покажу его цифры.';return}
