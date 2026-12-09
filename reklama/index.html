@@ -8854,12 +8854,13 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
    Открыли общим паролем сервисов — грузится только dash.enc.json (deploy.make_dash: без кампаний, ставок, фраз, истории, акций и цен), и экран один:
    «Все площадки», «Сводка», «Заказы | Выкупы». Нижних разделов, поиска, листов товара и управления нет. Кнопка «Открыть всё» — ввести пароль управления. */
 function dashSeg(){return Object.keys(D.kab).map(k=>`<button type="button" data-kab="${k}" aria-pressed="${k===S.kab}">${WBL}${esc(D.kab[k].name)}</button>`).join('')}
-function vDash(){let h=fresh()+mpvBlock();
+/* 09.12 Андрей (кадр сводки, «у меня теперь только виджеты»): кнопку «Открыть всё» внизу не нашёл — она теперь и сверху */
+function vDash(){let h=`<div class="dashin muted">Открыт только дашборд. <button class="chip press" type="button" id="dashIn">Открыть всё</button></div>`+fresh()+mpvBlock();
   if(typeof ozSvodBlock==='function')h+=ozSvodBlock().replace(/ data-nm="/g,' data-dnm="').replace(' Нажмите товар — откроется его лист.','');   // товар в сводке не открывает лист — полного листа в дашборде нет
   h+=zchBlock();
-  h+=`<div class="dashin muted">Открыт только дашборд. <button class="chip press" type="button" id="dashIn">Открыть всё</button></div>`;
+  h+=`<div class="dashin muted">Открыт только дашборд. <button class="chip press" type="button" data-dashin="1">Открыть всё</button></div>`;
   return h}
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#dashIn');if(!b)return;
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#dashIn,[data-dashin]');if(!b)return;
   const L=$('#lock');L.innerHTML=LOCKF;L.hidden=false;$('#pwerr').textContent='';$('#pwgo').disabled=false;
   const x=document.createElement('button');x.type='button';x.className='btn sm gray press';x.textContent='Назад';x.style.marginTop='10px';
   x.onclick=()=>{L.hidden=true;L.innerHTML=''};const f=$('#pwf');if(f)f.appendChild(x);setTimeout(()=>{const p=$('#pw');if(p)p.focus()},60)});
