@@ -4855,8 +4855,8 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   /* 14.11 (утро, четвёртый заход) Андрей 09:10, кадр «Лопата»: заказов за период нет — вместо пустого графика из нулей одна строка */
   const nzq=!cx.some(i=>(sq(i)||0)>0);
   /* 02.12 Андрей (кадр листа товара Каб 1, обвёл «Продажи по дням, шт»): «Не нужно» — блок убран: заказы по дням есть цифрой в столбиках «По дням» ниже. Было — d_novoe.js.bak_20261202_sal */
-  if(typeof trProd==='function')h+=trProd(nm);   // 09.12 Андрей «по часам трафик + трафик + заказы» (d_trafik.js)
-  if(isOz())h+=ozPoisk(t,cx)+(typeof ozVl==='function'?ozVl(nm):'');   // 07.12 Маркетолог К: «Что влияет на место» (d_ozkw.js ozVl)   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
+  /* 09.12 Андрей (кадр листа 40мм Озона, «По дням: ДРР и заказы» и кампании): «это поднять чуть выше и по часам дня отчёт свернуть» —
+     «По дням» и строка урезки стоят сразу под главными цифрами, «Трафик по часам» под ними свёрнутой строкой; «Поиск Озона» и «Что влияет» — ниже */
   /* 01.12 Андрей «расположи также как на ВБ»: управление рекламой Озона — внизу, где у ВБ кнопки действий (ниже, перед историей) */
   const cd=chgDays(nm,0);
   /* 14.11 (четвёртый заход): заказов за период нет — график трат остаётся (видно, сколько ушло впустую), сверху подпись; нет и трат — только строка */
@@ -4869,6 +4869,8 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
       +(()=>{const W=isOz()?ozWkTov(t):null,m=dmChart(cx,gm,W?{dot:i=>cd.has(i)||!!W.A[i],dotc:i=>W.A[i]&&!cd.has(i)?'av':'',mk:i=>W.L[i]?'<i class="chw"></i>':'',mkc:i=>!!W.L[i],fut:W.F,mkh:ozFutLine(W.F),
         mkt:i=>(W.L[i]?' · <span style="color:#f5a524">последний день недели: '+W.L[i].join(', ')+'</span>':'')+(W.A[i]?' · <span style="color:#f5a524">сам: '+W.A[i].join('; ')+'</span>':''),
         mkn:' Оранжевым — ближайший последний день недели бюджета (у каждой кампании своя неделя): сегодня — полосой, впереди — пунктиром справа; оранжевая точка — в этот день сам урезал бюджет, вернул его или выключал/включал.'}:{dot:i=>cd.has(i)});return `<div class="hrw" style="justify-content:flex-end;margin-top:2px">${m.tabs}</div>`+m.body})());   /* 02.12 Маркетолог К (очередь Озона п.19): и на Озоне тот же блок — «ДРР общий | Расход», без «ДРР РК» */
+  if(typeof trProd==='function')h+=trProd(nm);   // 09.12 Андрей «по часам трафик + трафик + заказы» (d_trafik.js), свёрнут
+  if(isOz())h+=ozPoisk(t,cx)+(typeof ozVl==='function'?ozVl(nm):'');   // 07.12 Маркетолог К: «Что влияет на место» (d_ozkw.js ozVl)   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
   /* 14.11 Андрей 08:10: «пусть рк будет выше в товаре и заметнее» — кампании товара сразу под главными цифрами (раньше стояли после гистограмм,
      таблицы по дням и «Что меняли»), заголовок крупный, с числом; кампании на паузе — свёрнутой строкой «На паузе · N ›» под работающими */
   h+=prodRk(t,nm,ix,pp,a,W,P,rctx);
@@ -9338,7 +9340,7 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   /* показы Озона копим с 09.12 18:30: кнопка — только когда день целый (с полуночи) */
   const ms=TRM.filter(([k])=>(k!=='pok'||(tra.sp||{})[td]===0)&&[td,yd].some(d=>H[d]&&H[d][TRI[k]].some(v=>v>0)));
   const raH=tra.ra?Math.min(24,+tra.ra.slice(0,2)+(+tra.ra.slice(3,5)>0?1:0)):nowH+1,isAd=k=>k==='rc'||k==='rs'||k==='rv';   // реклама Озона снимается раз в час: позже последнего замера часы неизвестны
-  const hdr=nm?`<div class="hrw"><h3>Трафик по часам</h3></div>`:`<div class="hrw zhd trhd">${seg('zcm',[['o','Заказы'],['v','Выкупы'],['t','Трафик']],'t','sm')}${mps}</div>`;
+  const hdr=nm?'':`<div class="hrw zhd trhd">${seg('zcm',[['o','Заказы'],['v','Выкупы'],['t','Трафик']],'t','sm')}${mps}</div>`;
   if(!T&&!ms.length)return `<div class="card trf" data-trsrc="${esc(src)}">${hdr}<div class="muted tnote">${nm?'По этому товару':'По площадке'} трафика по часам пока нет. ${mp==='ym'?'Маркет по часам трафик не отдаёт — только заказы.':'Копим замеры раз в 30 минут — первая картинка появится после следующего сбора.'}</div></div>`;
   if(!ms.length)ms.push(['op','Переходы']);
   if(!S.trm)S.trm=RS.get('trm','op');const m=ms.some(x=>x[0]===S.trm)?S.trm:ms[0][0],mi=TRI[m];
@@ -9371,7 +9373,14 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
     <div class="trrd num">${rd(nowH)}</div>${note}
     <div class="hrw trft">${cmpSeg}<span class="muted">Цветной — сегодня, серый — ${cmpN.replace(/\.$/,'')}.${warnWb}${isAd(m)?' Реклама Озона — замер раз в час.':''} Замер ${at||'—'}</span></div></div>`}
 function trMain(mps){return trBlock('z',mps)}
-function trProd(nm){if(isYm())return '';const s=trSrc(null,nm);if(!s.tra||!Object.keys(s.H).length)return '';return trBlock('p:'+nm,'')}
+/* 09.12 Андрей (Маркетолог К, кадр листа 40мм Озона): «по часам дня отчёт свернуть» — в листе товара блок свёрнутой строкой, как «По дням: ДРР и заказы»;
+   в строке — переходы и заказы сегодня к последнему замеру. Открыто / закрыто помнит PGF (как у «По дням») */
+function trHint(s){const H=s.H,tra=s.tra||{},td=D.today,yd=trDay(td,-1),at=tra.at||'',nh=at?Math.min(23,+at.slice(0,2)):(new Date()).getHours(),fr=at?(+at.slice(3,5))/60:0;
+  const v=(d,k,f)=>{const r=H[d]&&H[d][TRI[k]];if(!r)return null;let x=0;for(let i=0;i<nh;i++)x+=r[i]||0;return x+(r[nh]||0)*f};
+  const op=v(td,'op',1),o=v(td,'o',1),yo=v(yd,'op',fr),yz=v(yd,'o',fr);if(op==null&&o==null)return 'сегодня пока нет';
+  return `${f0(op||0)} перех. · ${f0(o||0)} зак.`}   // вчера к тому же часу — внутри блока (строка под крупной цифрой)
+function trProd(nm){if(isYm())return '';const s=trSrc(null,nm);if(!s.tra||!Object.keys(s.H).length)return '';const b=trBlock('p:'+nm,'');
+  return typeof gfBlk==='function'?gfBlk('trf','По часам: трафик',trHint(s),'',b):`<div class="hrw"><h3>Трафик по часам</h3></div>`+b}
 function trSwap(){document.querySelectorAll('.trf[data-trsrc]').forEach(el=>{const src=el.dataset.trsrc,tp=document.createElement('template');
   tp.innerHTML=src==='z'?trMain(zMpSeg()):trBlock(src,'');const nw=tp.content.querySelector('.trf');if(nw)el.replaceWith(nw)})}
 if(typeof SEGCB==='object'){SEGCB.trm=v=>{S.trm=v;RS.set('trm',v);trSwap()};SEGCB.trc=v=>{S.trc=v;RS.set('trc',v);trSwap()}}
