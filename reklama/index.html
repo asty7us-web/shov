@@ -6621,10 +6621,12 @@ let INACT=false;
 const need=()=>{if(UPR)return true;   // 04.12 вечер Маркет: управление открыто (ставка, вкл/выкл — d_ym.js)
 PEND=INACT?LASTA:null;unlock();return false};   // PEND — действие, которое продолжится само после ввода пароля
 function unlock(){sheet(()=>({t:'Управление',s:'пароль вводится один раз на устройстве',h:`<form id="uf"><div class="note">Вводится один раз на этом устройстве. Каждое действие всё равно с подтверждением.</div>
-   <label class="fld"><span>Пароль управления</span><input class="inp" id="up" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx" style="font-size:17px"></label><div class="muted" style="font-size:12px;margin-top:5px">Маленькие буквы через дефис. Заглавные и пробелы сайт поправит сам.</div><div id="uerr" class="bad" style="font-size:13px;min-height:18px;margin-top:6px"></div>
+   <label class="fld"><span>Пароль управления или личный</span><input class="inp" id="up" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx" style="font-size:17px"></label><div class="muted" style="font-size:12px;margin-top:5px">Маленькие буквы через дефис. Заглавные и пробелы сайт поправит сам.</div><div id="uerr" class="bad" style="font-size:13px;min-height:18px;margin-top:6px"></div>
    <div class="acts" style="grid-template-columns:1fr 1.6fr"><button class="btn gray press" type="button" data-act="back">Отмена</button><button class="btn press" type="submit" id="ugo">Открыть</button></div></form>`,after:()=>{setTimeout(()=>{const i=$('#up');if(i)i.focus()},350)}}),true)}
-async function unlockDo(pass){const e=await (await fetch('upr.enc.json',{cache:'no-cache'})).json(),key=await pbk(pass,e.salt,e.iter);
-  const u=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(e.iv)},key,b64u8(e.ct))));u.id=e.id;UPR=u;RS.set('upr',u);listen()}
+async function unlockDo(pass){const e=await (await fetch('upr.enc.json',{cache:'no-cache'})).json();
+  const dec=async x=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(x.iv)},await pbk(pass,x.salt,e.iter),b64u8(x.ct))));
+  let u;try{u=await dec(e)}catch(er){if(!e.a)throw er;u=await dec(e.a)}   // 08.12 личный пароль Андрея тоже включает управление (слот «a»)
+  u.id=e.id;UPR=u;RS.set('upr',u);listen()}
 async function checkUpr(){if(!UPR)return;try{const e=await (await fetch('upr.enc.json',{cache:'no-cache'})).json();if(e.id!==UPR.id){UPR=null;RS.del('upr');render(true)}else listen()}catch(e){}}
 
 /* ───────── действия (каждое — лист подтверждения «было → стало») ───────── */
