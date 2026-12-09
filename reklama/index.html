@@ -4574,7 +4574,9 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
      z[5].u — уже в поставках с этого ФФ, .p — ещё предлагаю [площадка, кластер, шт], .ff — останется на ФФ под ФБС, .dn — запас дней, .sp — продажи в день */
   (e.z||[]).forEach(z=>{const s=z[5];if(!s)return;const g={};(s.p||[]).forEach(x=>{(g[x[0]]=g[x[0]]||[]).push(x)});
     const uq=(s.u||[]).reduce((a,x)=>a+x[2],0);
-    r.push(`<div class="edsum edrs"><div class="edst">Раскладка заказа ${f0(z[0])} шт · прикидка</div>`
+    const st=s.st||{},dt_=x=>x?x.slice(8,10)+'.'+x.slice(5,7)+' '+x.slice(11,16):'',  /* 09.12 Андрей «Бондарева дожать до ок… потом поставки»: статус из edet raskl_bond.py */
+      stT=st.s==='zhdu'?'ждём «ок» Бондарева с '+dt_(st.sent):st.s==='ok'?'одобрено '+dt_(st.ok)+' — согласую с ФФ даты и делаю поставки':st.s==='postavki'?'поставки созданы: '+esc(st.post||''):'прикидка';
+    r.push(`<div class="edsum edrs"><div class="edst">Раскладка заказа ${f0(z[0])} шт · ${stT}</div>`
       +(uq?`<div class="edsr"><span class="muted">уже в поставках</span> <b class="num">${f0(uq)} шт</b></div>`:'')
       +Object.entries(g).map(([m,a])=>`<div class="edsr">${mpP(m)} <b class="num">${f0(a.reduce((q,x)=>q+x[2],0))} шт</b>${a.some(x=>x[1])?' <span class="muted">→</span> '+a.map(x=>`<span class="edsk">${esc(x[1]||'')} <b class="num">${f0(x[2])}</b></span>`).join(''):' <span class="muted">'+(m==='ВБ'?'на ближайший ПФЦ':'')+'</span>'}</div>`).join('')
       +`<div class="edsr"><span class="muted">останется на ФФ${z[4]?' '+esc(z[4]):''} под ФБС</span> <b class="num">${f0(s.ff)} шт</b></div>`
