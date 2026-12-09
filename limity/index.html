@@ -516,7 +516,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='b833747776';
+const VER='5654e49223';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -653,7 +653,7 @@ document.addEventListener('pointermove',e=>{if(tip.style.opacity!=='0'){const x=
 async function start(pass){
   if(!pass&&!D){try{const c=JSON.parse(localStorage.getItem('lim.enc')||'null');if(c){D=await load(null,c);render()}}catch(e){}}
   try{D=await load(pass);render()}
-  catch(e){const m=$('#lockMsg');if(!m){return}
+  catch(e){const m=$('#lockMsg');if(!m){if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){PS.del('dk');location.reload()}return}   /* 09.12 сменили пароль: открытая страница не держит старые цифры молча — просит новый */
     if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){$('#lockF').hidden=false;m.textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите пароль «Лимитов»'}else m.textContent=e.message}}
 document.addEventListener('submit',e=>{if(e.target.id==='lockF'){e.preventDefault();start($('#pw').value)}});
 $('#thBtn').onclick=()=>{const L=['auto','light','dark','space'];let t=PS.get('theme','auto');t=L[(L.indexOf(t)+1)%L.length];PS.set('theme',t);
