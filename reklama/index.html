@@ -7582,6 +7582,17 @@ function ozBoostAt(a,v){if(!ozEl(a)||!(v>0))return null;if(v>a.emin+0.5)return 0
   return Math.round(((a.bmin||0)+(a.bmax-(a.bmin||0))*(a.emin-v)/(a.emin-a.emax))*10)/10}
 const ozPc=v=>String(Math.round(v*10)/10).replace('.',',');
 const ozAkVid=a=>a.typ==='ELASTIC_BOOSTING'?'ниже цена — выше в поиске':a.typ==='STOCK_DISCOUNT'?'скидка и подъём в поиске':'';
+/* 09.12 Андрей [М] «Конкретно» (кадр «Новогодний максимальный бустинг: усиление» 22х8 3,6м бежевый: «Что даёт — скидка и подъём в поиске»):
+   вместо общих слов — строки с цифрами. Подъём у акций со скидкой Озон пишет только в описании акции (oz_sbor: abst, доп. скидка dop, бейдж vau);
+   скидка покупателю — наша цена против предела акции; у эластичного — коридор подъёма min…max */
+function ozAkDaet(a,P){const R=[],pl=a.uch&&a.ap>0?a.ap:a.plan;
+  if(a.typ==='ELASTIC_BOOSTING'&&a.bmax>0)R.push(['Подъём в поиске',`+${ozPc(a.bmin||0)}…+${ozPc(a.bmax)}%`]);
+  else if(a.abst>0)R.push(['Подъём в поиске',`+${a.abst}%`]);
+  else if(a.typ==='STOCK_DISCOUNT')R.push(['Подъём в поиске','Озон не пишет']);
+  if(a.typ==='STOCK_DISCOUNT'&&P>0&&pl>0)R.push(['Скидка покупателю',pl<P-0.5?`${rub(P-pl)} (${f1(100*(P-pl)/P)}%)`:'не нужна']);
+  if(a.dop>0)R.push(['Скидка от Озона',`ещё ${String(a.dop).replace('.',',')}%`]);
+  if(a.vau)R.push(['Бейдж','«Вау-цены»']);
+  if(!R.length&&ozAkVid(a))R.push(['Что даёт',ozAkVid(a)]);return R}
 /* 01.12 Андрей (акции Уплотнитель черный 6м): «нужно понимать, стоит ли входить — просчёт, что даст буст и прочее». Как у ВБ (akBz): под каждой акцией
    чистая маржа и ДРР ПО РАСЧЁТУ при цене акции и рекламе как сейчас. База — панель Озона за неделю (нет — месяц): маржа на штуку = доля × средний чек;
    при цене акции — минус разница со средним чеком (комиссию Озона с разницы не возвращаем — оценка чуть ниже настоящей); ДРР = ДРР панели × чек / цена акции.
@@ -7914,7 +7925,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
     return {t:esc(a.name),s:esc(t.art),h:`<div class="card ozak"><div class="kv"><span>Сроки</span><b>${a.s?dm(a.s):'—'}–${a.e?dm(a.e):'—'}${akFut(a)?' · ещё не началась':''}</b>
       <span>Предельная цена акции</span><b class="num">${mx?rub(mx):'—'}</b><span>Наша цена сейчас</span><b class="num">${P?rub(P):'—'}</b>
       <span>Участие</span><b class="${a.uch?'good':''}">${a.uch?'участвуем'+(a.ap?' по '+rub(a.ap):''):'не участвуем'}</b>${a.avto?'<span>Как попал</span><b>Озон добавил сам</b>':''}
-      ${ozAkVid(a)?`<span>Что даёт</span><b>${ozAkVid(a)}</b>`:''}${a.uch&&a.boost>0?`<span>Продвижение сейчас</span><b class="num good">+${ozPc(a.boost)}% в поиске</b>`:''}
+      ${ozAkDaet(a,P).map(([k,v])=>`<span>${k}</span><b class="num" style="white-space:normal">${v}</b>`).join('')}${a.uch&&a.boost>0?`<span>Продвижение сейчас</span><b class="num good">+${ozPc(a.boost)}% в поиске</b>`:''}
       ${ozEl(a)?`<span>При цене ${rub(a.emin)}</span><b class="num">+${ozPc(a.bmin||0)}% в поиске</b><span>При ${rub(a.emax)} и ниже</span><b class="num">+${ozPc(a.bmax)}% в поиске</b>`:''}
       ${oth.length?`<span>Ещё участвуем</span><b class="num">в ${oth.length} ${oth.length===1?'акции':'акциях'}${othMin?' · от '+rub(othMin):''}</b>`:''}
       ${a.ms>0?`<span>Остаток для акции</span><b class="num">не меньше ${f0(a.ms)} шт</b>`:''}
