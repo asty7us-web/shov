@@ -317,7 +317,8 @@ try{if(localStorage.getItem('svc.buh')==='1')svcBuh(true)}catch(e){}
 /* 04.12 Андрей «Лимиты только я вижу»: пункт «Лимиты» виден только там, где их уже открыли своим паролем (lim.dk) */
 /* 05.12 Андрей «Виден только мне» про «Карточки»: так же — пункт только там, где «Карточки» открыли личным паролем (kart.a) */
 /* 05.12 Андрей прислал меню «Лимитов» без «Карточек»: пароль у них один, поэтому вход в любой из двух показывает оба пункта */
-try{[['/shov/limity/',['lim.dk','kart.a']],['/shov/kartochki/',['kart.a','lim.dk']]].forEach(([u,ks])=>{if(!ks.some(k=>localStorage.getItem(k)))m.querySelectorAll('a.svc-it[href="'+u+'"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})})}catch(e){}
+/* 09.12 Андрей «Карточки открой»: «Карточки» видны всем, кроме бухгалтеров; скрыты остаются только «Лимиты» */
+try{[['/shov/limity/',['lim.dk','kart.a']]].forEach(([u,ks])=>{if(!ks.some(k=>localStorage.getItem(k)))m.querySelectorAll('a.svc-it[href="'+u+'"]').forEach(a=>{if(!a.hasAttribute('aria-current'))a.remove()})})}catch(e){}
 const prerender=()=>{   // пока выбирают — соседние сервисы уже открываются в фоне (Chrome), переход мгновенный
   if(pre)return;pre=true;
   try{if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules')))return;
@@ -477,7 +478,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='aae41a0d17';
+const VER='2dc4ca9e91';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('kc.'),SH=LS('shov.');
@@ -492,28 +493,35 @@ const ST={zhdet:'в очереди',idet:'в работе',vas:'ждёт вас'
 const S={v:PS.get('v','list'),pid:PS.get('pid',null),f:PS.get('f','vse')};
 let PEND=PS.get('pend',[]);const savePend=()=>{PEND=PEND.filter(c=>Date.now()-c.ts<15*60*1000);PS.set('pend',PEND)};
 
-/* ───────── ключ: личный пароль Андрея, как у «Лимитов» (05.12 «Виден только мне»); общий пароль сервисов не подходит ───────── */
+/* ───────── ключ: личный пароль Андрея, как у «Лимитов» (замок 'a'), или общий пароль сервисов (замок 'own', 09.12 Андрей «Карточки открой»; второй человек).
+   Метку kart.a (показывает «Лимиты» в списке сервисов) ставим только при входе личным паролем. ───────── */
 async function pbk(pass,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64u8(salt),iterations:iter},base,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function unwrap(key,slot){try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(slot.iv)},key,b64u8(slot.wk)))}catch(e){return null}}
+async function kcTry(kc,slot){if(!slot||!kc||kc.salt!==slot.salt)return null;try{return await unwrap(await crypto.subtle.importKey('raw',b64u8(kc.k),'AES-GCM',false,['decrypt']),slot)}catch(e){return null}}
+let VIA=PS.get('via','a');
 async function openKey(enc,pass){
-  const own=enc.keys.find(s=>s.r==='a');if(!own)throw new Error('NEED_PASS');
+  const a=enc.keys.find(s=>s.r==='a'),own=enc.keys.find(s=>s.r==='own');if(!a&&!own)throw new Error('NEED_PASS');
   if(!pass){
     const c=PS.get('dk',null);if(c&&c.id===enc.kid)return b64u8(c.k);
-    const kc=PS.get('kc',null);
-    if(kc&&kc.salt===own.salt){const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(kc.k),'AES-GCM',false,['decrypt']),own);if(dk)return dk}
+    let dk=await kcTry(PS.get('kc',null),a);if(dk){VIA='a';return dk}
+    dk=await kcTry(SH.get('kc',null),own);if(dk){VIA='own';return dk}
+    let p=SH.get('pass','');if(!p){try{p=JSON.parse(localStorage.getItem('unitka.pass')||'""')}catch(e){p=''}}
+    if(p&&own){const key=await pbk(p,own.salt,enc.iter);dk=await unwrap(key,own);
+      if(dk){try{SH.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}VIA='own';return dk}}
     throw new Error('NEED_PASS')}
-  const key=await pbk(pass,own.salt,enc.iter),dk=await unwrap(key,own);
-  if(!dk)throw new Error('BAD_PASS');
-  try{PS.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}
-  return dk}
+  if(a){const key=await pbk(pass,a.salt,enc.iter),dk=await unwrap(key,a);
+    if(dk){try{PS.set('kc',{salt:a.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}VIA='a';return dk}}
+  if(own){const key=await pbk(pass,own.salt,enc.iter),dk=await unwrap(key,own);
+    if(dk){try{SH.set('pass',pass);SH.set('kc',{salt:own.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}VIA='own';return dk}}
+  throw new Error('BAD_PASS')}
 async function gunzip(u8){const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
 /* 08.12 Андрей «Долго грузит»: не висеть — 10 с на попытку, до 3 попыток */
 async function fetchEnc(){let last;for(let i=1;i<=3;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),10000);try{const r=await fetch('data.enc.json',{cache:'no-cache',signal:ac.signal});clearTimeout(t);if(!r.ok)throw new Error('Данные не загрузились ('+r.status+')');return await r.json()}catch(e){clearTimeout(t);last=e}}throw new Error(last&&last.name==='AbortError'?'Сеть не отвечает — обновите страницу':(last&&last.message)||'Данные не загрузились')}
 async function decFile(enc,dk){let plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)));
   if(enc.z)plain=await gunzip(plain);return JSON.parse(new TextDecoder().decode(plain))}
 async function load(pass){ENC=await fetchEnc();const dk=await openKey(ENC,pass);let d;try{d=await decFile(ENC,dk)}catch(e){PS.del('dk');throw new Error('BAD_PASS')}
-  PS.set('dk',{id:ENC.kid,k:u8b64(dk)});try{localStorage.setItem('kart.a','1')}catch(e){}DKC=dk;return d}
+  PS.set('dk',{id:ENC.kid,k:u8b64(dk)});PS.set('via',VIA);if(VIA==='a'){try{localStorage.setItem('kart.a','1')}catch(e){}}DKC=dk;return d}
 
 /* ───────── команды на компьютер (зашифровано, три сервера связи — как «Календарь») ───────── */
 const NH=['https://ntfy.sh','https://ntfy.envs.net','https://ntfy.adminforge.de'];
@@ -771,7 +779,7 @@ window.svcRefresh=async()=>{try{ENC=await fetchEnc();D=await decFile(ENC,DKC);pr
 async function start(pass){
   try{D=await load(pass);prune();upd();render();resend();poll()}
   catch(e){const m=$('#lockMsg');if(!m)return;
-    if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){$('#lockF').hidden=false;m.textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите свой пароль — как у «Лимитов»';$('#pw').focus()}
+    if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){$('#lockF').hidden=false;m.textContent=e.message==='BAD_PASS'&&pass?'Пароль не подошёл':'Введите пароль';$('#pw').focus()}
     else m.textContent=e.message}}
 $('#lockF').addEventListener('submit',e=>{e.preventDefault();const p=$('#pw').value.trim();if(p)start(p)});
 setInterval(()=>{if(!document.hidden&&D)window.svcRefresh()},60*1000);
