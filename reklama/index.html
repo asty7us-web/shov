@@ -7352,7 +7352,12 @@ async function bgFresh(c0,note){const rb=$('#refBtn');if(rb)rb.classList.add('sp
     const same=(a,b)=>!a||(b&&a.iv===b.iv);
     if(!(same(d,c0.d)&&same(o,c0.o)&&same(y,c0.y))){await reload(d,o,y);const w=$('#view');w.classList.remove('ptrin');w.offsetWidth;w.classList.add('ptrin');setTimeout(()=>w.classList.remove('ptrin'),450)}
     if(note)setTimeout(()=>ptrNote(RS.get(PMEMK,null)||[]),200)}
-  catch(e){if(note)setTimeout(()=>ptrNote(RS.get(PMEMK,null)||[]),200)}
+  catch(e){
+    /* 09.12 Андрей «всё равно открылось само, я не вводил» (после смены ключей): старые цифры из памяти телефона открывались старым ключом,
+       а свежий файл новым ключом не открывался — ошибку глотали и старые цифры оставались на экране. Теперь — стереть память и спросить пароль */
+    if(/^(NEED_PASS|BAD_PASS|NEED_FULL)$/.test(e&&e.message||'')){try{RS.del('dk');RS.del('dkd')}catch(x){}
+      try{if(window.caches){const c=await caches.open('konk-v2');for(const n of ['data.enc.json','dash.enc.json','kl.enc.json','oz.enc.json','ym.enc.json'])await c.delete(CKN(n))}}catch(x){}location.reload();return}
+    if(note)setTimeout(()=>ptrNote(RS.get(PMEMK,null)||[]),200)}
   finally{if(rb)rb.classList.remove('spin')}}
 /* плашка после «потянуть — обновить»: свежесть данных и что из ваших правок применено и закреплено */
 function ptrNote(pm){const nm=[...new Set((pm||[]).map(x=>x.n).filter(Boolean))];
@@ -7586,6 +7591,9 @@ function ozBzAll(){if(!K)return;for(const t of K.tov){const pn=t.pan||{},w=[pn.w
        предел акции выше нашей цены: та же оценка при цене = пределу (подъём в поиске там меньше — ozBoostAt), подъём сейчас — для сравнения */
     if(x.uch&&x.ap>0&&x.plan>x.ap+0.5){const pu=x.plan,nu=100*(w[2]*C-(C-pu))/pu,du=100*(w[1]||0)*C/pu,bu=ozBoostAt(x,pu),b0=x.boost>0?x.boost:ozBoostAt(x,x.ap);
       x.bz.up={p:pu,n:nu,d:du,b:bu,b0}}}}}   /* 01.12 Андрей «разве не сможем при 10 дрр»: n10 — чистая, если реклама будет 10% от цены акции */
+/* 09.12 VEDU К [12] (Андрей, кадр 20х20 6м белый «Эластичный бустинг 1 476 · участвуем по 1 370»: «Чтобы можно было войти и поднять цену одной кнопкой до акции если у нас ниже»):
+   оценка «чистая и ДРР» при любой цене — та же база панели, что у ozBzAll */
+function ozBzAt(t,v){const pn=t&&t.pan||{},w=[pn.w,pn.w2,pn.m].find(x=>ozBzN(x)>=5&&x[2]!=null);if(!w||!(v>0))return null;const C=w[3];return {n:100*(w[2]*C-(C-v))/v,d:100*(w[1]||0)*C/v}}
 const ozAkBo=a=>a.uch&&a.boost>0?'+'+ozPc(a.boost)+'% в поиске':!a.uch&&ozEl(a)?'+'+ozPc(a.bmin||0)+'…'+ozPc(a.bmax)+'% в поиске':'';
 const ozAkSub=a=>jn(akFut(a)?'с '+dm(a.s)+' до '+dm(a.e):'идёт до '+dm(a.e),ozAkBo(a),a.avto?'Озон добавил сам':'',a.uch?'':esc(akWhy(a)));
 /* 04.12 Андрей «и что даёт какой буст»: эластичный — +% в поиске (Озон отдаёт), у остальных бустингов процент Озон не раскрывает — так и пишем */
@@ -7885,6 +7893,18 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
     /* 01.12 Андрей «войти именно в день акции и прямо сейчас кнопка»: «Войти сейчас» — как было; «Войти в день» — план, сторож входит в первые минуты того дня */
     const zav=ozD(D.today,1),d1=a.s&&a.s>zav?a.s:zav,dts=[];for(let i=0;i<4;i++){const d=ozD(d1,i);if(a.e&&d>a.e)break;dts.push(d)}
     const dd0=a.pl&&dts.includes(a.pl)?a.pl:dts[0];
+    /* 09.12 VEDU К [12]: «поднять цену до цены акции одной кнопкой» — наша цена ниже предела акции (идёт сейчас): кнопка ставит цену = пределу (вниз до рубля)
+       и входит / остаётся в акции. Рядом — что изменится: подъём в поиске, чистая и ДРР по расчёту, цена до скидки (вверх — ценой до скидки, скидка та же),
+       из каких акций Озон выведет (единая цена: их предел ниже новой цены) */
+    const X=Math.floor(mx||0),upOk=!bl&&!akFut(a)&&X>0&&P>0&&X>P+0.5&&(!a.uch||!a.ap||X>a.ap+0.5),Dc=t.pr&&t.pr.d||0,
+      drop=upOk?oth.filter(x=>x.plan>0&&x.plan<X-0.5):[],oldX=upOk&&Dc>0&&t.pr.p>P?Math.round(X*100/(100-Dc)):0,
+      bzX=upOk?ozBzAt(t,X):null,bzP=upOk?ozBzAt(t,P):null,boX=ozBoostAt(a,X),bo0=a.uch&&a.boost>0?a.boost:ozBoostAt(a,P);
+    const upH=upOk?`<div class="card ozup" style="margin-top:10px"><div class="kv grk"><span>Цена акции выше нашей</span><b class="num">на ${rub(X-P)} (+${f1(100*(X-P)/P)}%)</b>
+      ${ozEl(a)?`<span>Подъём в поиске</span><b class="num">+${ozPc(bo0||0)}% → +${ozPc(boX||0)}%</b>`:''}
+      ${bzX&&bzP?`<span>Чистая по расчёту</span><b class="num">${f1(bzP.n)}% → <span class="${bzX.n>=5?'good':'bad'}">${f1(bzX.n)}%</span></b><span>ДРР по расчёту</span><b class="num">${f1(bzP.d)}% → ${f1(bzX.d)}%</b>`:''}
+      ${oldX?`<span>До скидки (скидка ${Dc}% та же)</span><b class="num">${rub(t.pr.p)} → ${rub(oldX)}</b>`:''}</div>
+      ${drop.length?`<div class="note w" style="margin-top:8px">Озон выведет из акций с пределом ниже: ${drop.slice(0,3).map(x=>esc(x.name)+' — '+rub(x.plan)).join('; ')}${drop.length>3?' и ещё '+(drop.length-3):''}.</div>`:''}
+      <button class="btn press" type="button" id="ozakup" style="width:100%;margin-top:10px">⬆ Поднять цену до ${rub(X)} и ${a.uch?'остаться в акции':'войти'}</button></div>`:'';
     return {t:esc(a.name),s:esc(t.art),h:`<div class="card ozak"><div class="kv"><span>Сроки</span><b>${a.s?dm(a.s):'—'}–${a.e?dm(a.e):'—'}${akFut(a)?' · ещё не началась':''}</b>
       <span>Предельная цена акции</span><b class="num">${mx?rub(mx):'—'}</b><span>Наша цена сейчас</span><b class="num">${P?rub(P):'—'}</b>
       <span>Участие</span><b class="${a.uch?'good':''}">${a.uch?'участвуем'+(a.ap?' по '+rub(a.ap):''):'не участвуем'}</b>${a.avto?'<span>Как попал</span><b>Озон добавил сам</b>':''}
@@ -7893,7 +7913,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
       ${oth.length?`<span>Ещё участвуем</span><b class="num">в ${oth.length} ${oth.length===1?'акции':'акциях'}${othMin?' · от '+rub(othMin):''}</b>`:''}
       ${a.ms>0?`<span>Остаток для акции</span><b class="num">не меньше ${f0(a.ms)} шт</b>`:''}
       ${pz?`<span>Маржа по панели</span><b class="num ${mcls(100*pz[2])}">${pc(100*pz[2])}</b>`:''}</div></div>
-      ${bl?`<div class="note b">${esc(a.st)}</div>`:''}
+      ${bl?`<div class="note b">${esc(a.st)}</div>`:''}${upH}
       <label class="fld"><span>${a.uch?'Цена в акции, ₽ · сейчас '+(a.ap?f0(a.ap):'—'):'Цена в акции, ₽'} · не выше ${mx?f0(mx):'—'}</span><input class="inp num" id="ozav" inputmode="numeric" value="${a.uch&&a.ap?Math.round(a.ap):def||''}"></label>
       <div class="chips">${PRSTEP('ozav')}</div>
       ${ozEl(a)?`<div class="chips">${[[a.emin,a.bmin||0],[Math.round((a.emin+a.emax)/2),null],[a.emax,a.bmax]].map(([v,b])=>`<button class="chip press" type="button" data-ozakv="${Math.floor(v)}"><span style="opacity:.65">+${ozPc(b!=null?b:ozBoostAt(a,Math.floor(v)))}%</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub(Math.floor(v))}</b></button>`).join('')}</div>`:''}
@@ -7912,6 +7932,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
        const cmd=den=>Object.assign({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'in',price:Math.round(ozNum(inp.value)),max:mx||0,ms:a.ms||0,name:a.name},den?{den}:{}),db=()=>{const b=$('#ozakdb');if(b)b.remove();const q=$('#ozakpo');if(q)q.remove()};
        let dsel=dd0;document.querySelectorAll('[data-ozakd]').forEach(b=>b.onclick=()=>{dsel=b.dataset.ozakd;document.querySelectorAll('[data-ozakd]').forEach(x=>x.classList.toggle('on',x===b));$('#ozakden').textContent='Войти '+ozWdd(dsel)});
        $('#okBtn').onclick=()=>{db();run(cmd())};
+       const ub=$('#ozakup');if(ub)ub.onclick=()=>{inp.value=X;up();db();ub.disabled=true;run(Object.assign(cmd(),{price:X,up:1,aks:oth.map(x=>String(x.id))}))};   // 09.12 К [12]: одна кнопка — цена до предела акции
        const od=$('#ozakden');if(od)od.onclick=()=>{if($('#okBtn').disabled&&!(a.uch))return;db();run(cmd(dsel))};
        const po=$('#ozakpo');if(po)po.onclick=()=>{db();run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'planoff',name:a.name})};
        const o=$('#ozaout');if(o)o.onclick=()=>run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'out',name:a.name})}}},true)}
