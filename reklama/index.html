@@ -3846,8 +3846,18 @@ TBL.skl={sort:['or',-1],cols:[
 /* 17.11 Андрей (кадр раскрытой склейки): «тут надо больше наших параметров и кастомизация + сортировка внутри склейки удобно плавно» —
    товары в раскрытой карточке склейки: свои столбцы (кнопка «Столбцы»), сортировка нажатием на шапку (вторая — как у общих таблиц), строки переезжают плавно.
    Панель (лист «SKU»): t.pan.<w|w2|m> = [продажи ₽, ДРР доля, маржа доля, …, выкуп доля] — период как у шапки склейки (sklPk) */
-const sklPk=()=>S.pnp||(S.per>=30?'m':S.per>=14&&D.pan&&D.pan.w2l?'w2':'w');
-const pnv=(x,i,k)=>{const z=x.t.pan&&x.t.pan[k||sklPk()];return z&&z[0]>0&&z[i]!=null?z[i]:null};
+/* 09.12 Андрей (кадр «Склейки» Озона: выбрано «Позавчера», а цифры «по панели: 01–06 дек.») «Не соответствует»: у Озона панель есть ПО ДНЯМ
+   (oz_sbor.panel → t.pan.dd[i] = [продажи ₽, реклама ₽, чистая ₽, шт] по дням, PANL().dl — последний день, где в панели есть и начисления, и реклама).
+   По умолчанию (S.pnp пусто или 'p') цифры панели — за выбранный кнопками срок; дней позже dl в панели ещё нет — так и пишем. Неделя/месяц — кнопками листа товара */
+const panDdOn=()=>isOz()&&!!(PANL()&&PANL().dl)&&(!S.pnp||S.pnp==='p');
+function panSum(L,ix){const dl=PANL().dl,iin=ix.filter(i=>D.days[i]<=dl),iout=ix.filter(i=>D.days[i]>dl);let s=0,r=0,p=0,q=0,any=0;
+  for(const t of L){const a=t&&t.pan&&t.pan.dd;if(!a)continue;for(const i of iin){const z=a[i];if(!z)continue;any=1;s+=z[0];r+=z[1];p+=z[2];q+=z[3]}}
+  const rg=I=>I.length?dm(D.days[I[0]])+(I.length>1?'–'+dm(D.days[I[I.length-1]]):''):'';
+  const l=iin.length?rg(iin)+(iout.length?' · за '+rg(iout)+' панели ещё нет':''):'за '+rg(iout)+' панели ещё нет, есть по '+dm(dl);
+  return {s:any&&s>0?s:null,d:any&&s>0?r/s:null,m:any&&s>0?p/s:null,mr:any?p:null,ch:any&&q>0&&s>0?s/q:null,l,any}}
+const sklPk=()=>S.pnp||(S.per>=30?'m':S.per>=14&&PANL()&&PANL().w2l?'w2':'w');
+const pnv=(x,i,k)=>{if(!k&&panDdOn()&&i<3){const z=panSum([x.t],PI());return i===0?z.s:i===1?z.d:z.m}
+  const z=x.t.pan&&x.t.pan[k||sklPk()];return z&&z[0]>0&&z[i]!=null?z[i]:null};
 TBL.skc={sort:['or',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${tSd(x)}${esc(x.t.art)}</span>`+(x.w?'':`<small>${x.a.s?rkOffTx(x.t):'без своей рекламы'}</small>`))},
   {k:'drr',l:'ДРР',t:'реклама товара ÷ заказы товара, ₽',v:x=>x.a.s||x.a.or?x.a.drr:null,h:x=>x.a.s||x.a.or?`<b>${drrT(x.a.drr)}</b>`:'—',cls:x=>dcls(x.a.drr)},
@@ -3949,9 +3959,10 @@ function dayTbl(kind,ix,get,spl){const id='d_'+kind;if(!TBL[id])TBL[id]={sort:['
 function sklAgg(L,ix){const a={s:0,or:0,oq:0,q:0,c:0,v:0,sp:0,a:0};for(const t of L){const x=pAgg(t,ix);a.s+=x.s;a.or+=x.or;a.oq+=x.oq;a.q+=x.q;a.c+=x.c;a.v+=x.v;a.sp+=x.sp;a.a+=x.a;if(x.kt!=null)a.kt=(a.kt||0)+x.kt}   // a — корзины (для таблицы по дням)
   a.drr=a.or?100*a.s/a.or:(a.s?Infinity:null);a.drrk=a.sp?100*a.s/a.sp:(a.s?Infinity:null);a.cpa=a.oq?a.s/a.oq:null;return a}
 /* 15.11: панель склейки — ДРР и маржа по продажам товаров, продажи суммой; выкуп по воронке карточки за выбранный период */
-function sklPan(g){const k=S.pnp||(S.per>=30?'m':S.per>=14&&D.pan&&D.pan.w2l?'w2':'w');let s=0,sd=0,dd=0,sm=0,mm=0;
+function sklPan(g){if(panDdOn()){const z=panSum(g.L.map(x=>x.t),PI());return {s:z.s,d:z.d,m:z.m,mr:z.mr,l:z.l}}
+  const k=sklPk();let s=0,sd=0,dd=0,sm=0,mm=0;
   for(const x of g.L){const z=x.t.pan&&x.t.pan[k];if(!z||!(z[0]>0))continue;s+=z[0];if(z[1]!=null){sd+=z[0];dd+=z[0]*z[1]}if(z[2]!=null){sm+=z[0];mm+=z[0]*z[2]}}
-  if(!s)return null;const lb=D.pan?(k==='m'?D.pan.ml:k==='w2'?D.pan.w2l:D.pan.wl):'';
+  if(!s)return null;const P=PANL()||{},lb=k==='m'?P.ml:k==='w2'?P.w2l:P.wl;   // 09.12: подписи — панели своей площадки (было D.pan — у Озона стояла неделя ВБ)
   return {s,d:sd?dd/sd:null,m:sm?mm/sm:null,mr:sm?mm:null,l:(k==='m'?'':'')+(typeof panWk==='function'&&k!=='m'?panWk(lb):lb||(k==='m'?'месяц':k==='w2'?'2 недели':'неделя'))}}
 function sklVyk(g){let s=0,v=0;for(const x of g.L){const z=x.t.pan&&x.t.pan.m;if(!z||!(z[0]>0)||z[4]==null)continue;s+=z[0];v+=z[0]*z[4]}return s?100*v/s:null}   // 15.11: «% выкупа» листа «SKU» панели за месяц, среднее по продажам (воронка за 7 дн. давала 21% — свежие заказы ещё не выкуплены)
 function sklGroups(){const ix=PI(),G=new Map();
@@ -4002,7 +4013,7 @@ function vSkl(){const rows=sklRows();let h=fresh();
         <button class="skx press" type="button" data-act="sklx" data-imt="${g.imt}" aria-expanded="${op}" aria-label="${op?'Свернуть товары':'Показать товары'}">${CHEV}</button></div>
       <div class="kpi k4"><div><b class="num ${dcls(a.drr)}">${drrT(a.drr)}</b><span>ДРР склейки</span></div><div><b class="num ${ms==null?'':ms>=10?'good':ms>=0?'warnc':'bad'}">${ms==null?'—':pc(ms)}</b><span>маржа сейчас</span></div><div><b class="num ${pz&&pz.mr!=null?(pz.mr>=0?'':'bad'):''}">${pz&&pz.mr!=null?kr(pz.mr)+' ₽':'—'}</b><span>чистая маржа</span></div><div><b class="num">${a.cpa==null?'—':f0(a.cpa)+' ₽'}</b><span>на 1 заказ</span></div></div>
       <div class="kpi k4 skpn"><div><b class="num ${pz&&pz.d!=null?dcls(100*pz.d):''}">${pz&&pz.d!=null?pc(100*pz.d):'—'}</b><span>ДРР панели</span></div><div><b class="num ${pz&&pz.m!=null?(pz.m>=.1?'good':pz.m>=0?'warnc':'bad'):''}">${pz&&pz.m!=null?pc(100*pz.m):'—'}</b><span>маржа панели</span></div><div><b class="num">${pz&&pz.s?kr(pz.s)+' ₽':'—'}</b><span>продажи</span></div><div><b class="num">${vk==null?'—':pc(vk)}</b><span>выкуп</span></div></div>
-      <div class="muted skpl">${pz?'по панели: '+esc(pz.l):'в панели этих товаров нет'}${vk==null?'':' · выкуп — '+esc(D.pan&&D.pan.ml||'месяц').toLowerCase()}</div>
+      <div class="muted skpl">${pz?'по панели: '+esc(pz.l):'в панели этих товаров нет'}${vk==null?'':' · выкуп — '+esc(PANL()&&PANL().ml||'месяц').toLowerCase()}</div>
       <div class="skls"><div class="skbar"><span class="muted">Нажмите на столбец — сортировка</span>${tblBtn('skc')}</div>`
       +tblHtml('skc',g.L,x=>`data-nm="${x.t.nm}"`,'skw').replace('data-tbl="skc"',`data-tbl="skc" data-grp="${g.imt}"`)
       +`${g.bez&&g.a.s?`<div class="muted tnote">Товары без рекламы дали ${f0(g.bez)} из ${f0(a.oq)} заказов склейки.</div>`:''}</div></div>`}
@@ -4016,6 +4027,7 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
   const spn={};for(const k of ['w','w2','m']){let s0=0,dd=0,ds=0,mm=0,ms=0,qq=0,qs=0;
     for(const t of L){const z=t.pan&&t.pan[k];if(!z||!(z[0]>0))continue;s0+=z[0];if(z[1]!=null){dd+=z[0]*z[1];ds+=z[0]}if(z[2]!=null){mm+=z[0]*z[2];ms+=z[0]}if(z[3]>0){qq+=z[0]/z[3];qs+=z[0]}}
     if(s0>0)spn[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null]}
+  {const n=D.days.length,dd=new Array(n).fill(null);let e=0;for(const t of L){const A=t.pan&&t.pan.dd;if(!A)continue;for(let i=0;i<n;i++){const z=A[i];if(!z)continue;e=1;const o=dd[i]||(dd[i]=[0,0,0,0]);for(let j=0;j<4;j++)o[j]+=z[j]}}if(e)spn.dd=dd}   // 09.12: панель Озона по дням — суммой товаров склейки
   let h=perSeg()+panBlock({pan:spn},a)+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:'на '+kr(a.or)+' ₽ · с рекламы <b>'+f0(a.q)+'</b>'});
   /* 17.11 Андрей «товары склейки должны быть вверху сразу после первого блока данных» */
   const rows=tblSort('skl',g.L);
@@ -4819,11 +4831,13 @@ function ymPanBlock(t,akc,has,no){const pn=t.pan||{},mm=pn.mm||{},M=(PANL().mon|
 function panBlock(t,a,akc){const pn=t.pan||{},w=pn.w,m=pn.m,w2=pn.w2,has=x=>!!(x&&x[0]>0),no='<b class="muted">—</b>';
   if(isYm())return ymPanBlock(t,akc,has,no);
   if(akc&&!has(w)&&!has(m)&&!has(w2))return '';   // 19.11 Андрей «блок будет у всех одинаковый, просто данных не будет»: в листах блок всегда, без продаж — прочерки; в «Акциях» без продаж — график заказов
-  const k=S.pnp||(S.per>=30?'m':S.per>=14&&PANL()&&PANL().w2l?'w2':'w'),x=k==='m'?m:k==='w2'?w2:w;
+  /* 09.12 Андрей «Не соответствует» (панель не за выбранный день): у Озона первая кнопка «за срок» — панель по дням за выбранный вверху срок (panSum, d_tabl.js), она же по умолчанию */
+  const dO=isOz()&&!!(PANL()&&PANL().dl)&&!!pn.dd,pz=dO?panSum([t],PI()):null;
+  const k=dO&&(!S.pnp||S.pnp==='p')?'p':S.pnp&&S.pnp!=='p'?S.pnp:(S.per>=30?'m':S.per>=14&&PANL()&&PANL().w2l?'w2':'w'),x=k==='p'?(pz.any?[pz.s||0,pz.d,pz.m,pz.ch]:null):k==='m'?m:k==='w2'?w2:w;
   const wl=PANL()&&PANL().wl?panWk(PANL().wl):'',ml=PANL()&&PANL().ml?String(PANL().ml).toLowerCase():'',w2l=PANL()&&PANL().w2l?panWk(PANL().w2l):'';
   const mg=has(x)&&x[2]!=null?`<b class="num ${mcls(100*x[2])}">${pc(100*x[2])}</b>`:no,dr=has(x)&&x[1]!=null?`<b class="num ${dcls(100*x[1])}">${pc(100*x[1])}</b>`:no,
     sl=has(x)?`<b class="num">${kr(x[0])} ₽</b>`:no,ch=has(x)&&x[3]>0?`<b class="num">${f0(x[3])} ₽</b>`:no,bt=(v,l)=>`<button type="button" class="press" data-act="pnp" data-k="${v}" aria-pressed="${k===v}">${l}</button>`;
-  return `<div class="pnt pnq"><div class="pnqh"><span class="pnql">По панели</span><span class="pnqs">${bt('w','неделя')}${PANL()&&PANL().w2l?bt('w2','2 недели'):''}${bt('m','месяц')}</span><small class="pnqd">${esc(k==='m'?ml:k==='w2'?w2l:wl)}</small></div>`
+  return `<div class="pnt pnq"><div class="pnqh"><span class="pnql">По панели</span><span class="pnqs">${dO?bt('p','за срок'):''}${bt('w','неделя')}${PANL()&&PANL().w2l?bt('w2','2 недели'):''}${bt('m','месяц')}</span><small class="pnqd">${esc(k==='p'?pz.l:k==='m'?ml:k==='w2'?w2l:wl)}</small></div>`
     +`<div class="pnqv"><div data-pn="m"><small>Маржа</small>${mg}</div><div data-pn="d"><small>ДРР</small>${dr}</div><div data-pn="s"><small>Продажи</small>${sl}</div><div data-pn="c"><small>Ср. чек</small>${ch}</div></div></div>`}   /* 15.11 Андрей «по панели ср. чек также покажи» — четвёртая цифра, средний чек листа панели (x[3]) */
 /* 08.12 Андрей: сроки по городам как выдержка из панели («вариант основных показателей, как выдержка из панели»). Одна полоса из 7 городов:
    крупно — наш срок доставки, под ним — у самого быстрого конкурента этого товара, дней; где мы дольше на день и больше — красным, ниже — сколько таких городов.
@@ -7519,7 +7533,8 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
   const Kz=JSON.parse(JSON.stringify(OZD.kab));
   for(const r of Kz.rk||[])for(const nm in r.nm||{}){const d=r.nm[nm].d;if(d)for(const k in d)d[k]=al(d[k])}
   for(const t of Kz.tov||[]){if(t.o)for(const k in t.o)if(k!=='hn')t.o[k]=al(t.o[k]);if(t.f)for(const k in t.f)t.f[k]=k==='pos'?aln(t.f[k]):al(t.f[k]);
-    if(t.pd)t.pd=t.pd.map(x=>{const i=im[x[0]];return i==null?null:[i].concat(x.slice(1))}).filter(Boolean)}
+    if(t.pd)t.pd=t.pd.map(x=>{const i=im[x[0]];return i==null?null:[i].concat(x.slice(1))}).filter(Boolean);
+    if(t.pan&&t.pan.dd)t.pan.dd=aln(t.pan.dd)}   // 09.12: панель по дням → дни ВБ
   OZK=Kz;
   {const G={};for(const k in D.gr||{})if(k.slice(0,3)!=='oz|')G[k]=D.gr[k];D.gr=Object.assign(G,OZD.gr||{})}   // 01.12 VEDU п.7: график показа Озона (oz_grafik.json через oz_sbor)
   D.ist=(D.ist||[]).filter(z=>z.kab!=='oz').concat(OZD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);
