@@ -6649,11 +6649,14 @@ async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.
   const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(),new TextEncoder().encode(JSON.stringify(cmd))));
   const body=u8b64(iv)+'.'+u8b64(ct);   /* шлём на все серверы связи разом; хватит одного принявшего — остальные досылаются сами */
   const ok=await new Promise(res=>{let n=NH.length,fin=false;NH.forEach(h=>fetch(h+'/'+UPR.cmd,{method:'POST',body,signal:nhSig()}).then(r=>r.ok,()=>false).then(v=>{n--;if(fin)return;if(v){fin=true;res(true)}else if(!n){fin=true;res(false)}}))});
-  if(!ok)throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.');return cmd.id}
+  if(!ok)throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.');try{pendAdd(cmd)}catch(e){}return cmd.id}
 async function onMsg(m){if(!m||m.event!=='message'||SEEN.has(m.id))return;SEEN.add(m.id);
   try{const [a,b]=String(m.message).split('.'),r=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(a)},await ckey(),b64u8(b))));
     const dk=r.id+'|'+r.st+'|'+(r.msg||'');if(DONE.has(dk))return;DONE.add(dk);   /* тот же ответ приходит с каждого сервера связи — берём первый */
-    wqAlive(r.id);if(WAIT[r.id])WAIT[r.id](r);else if(r.st==='done'&&r.patch){pmemSave(r.patch,'');applyPatch(r.patch);if(SHS.length){if(!$('#runbox'))redraw()}else render(true)}}catch(e){}}
+    wqAlive(r.id);const pe=r.st==='done'||r.st==='err'?pendSet(r):null;
+    if(WAIT[r.id])WAIT[r.id](r);else{if(r.st==='done'&&r.patch){pmemSave(r.patch,'');applyPatch(r.patch)}
+      if(pe&&(r.st==='done'||r.st==='err')){runRes({k:pe.k,cid:pe.cid,nm:pe.nm},r.st==='done'?'g':'b',r.msg||(r.st==='done'?'Готово':'Не получилось'))}   // 09.12: итог пришёл, когда лист уже закрыли или страницу обновили
+      if((r.st==='done'&&r.patch)||pe){if(SHS.length){if(!$('#runbox'))redraw()}else render(true)}}}catch(e){}}
 function listen(){if(ES||!UPR)return;const L=[];for(const h of NH)try{const s=new EventSource(h+'/'+UPR.res+'/sse');s.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(x){}};s.onerror=()=>{};L.push(s)}catch(e){}
   ES=L.length?{L,close(){L.forEach(s=>{try{s.close()}catch(e){}})}}:null}
 async function pollRes(){await Promise.all(NH.map(async h=>{try{const r=await fetch(h+'/'+UPR.res+'/json?poll=1&since=3m',{cache:'no-store',signal:nhSig()});if(!r.ok)return;for(const l of (await r.text()).split('\n'))if(l.trim())try{await onMsg(JSON.parse(l))}catch(e){}}catch(e){}}))}
@@ -6705,7 +6708,7 @@ function wqAlive(id){const now=Date.now();for(const e of WQ){if(e.id!==id&&!e.ms
 function wqDraw(){const now=Date.now();
   for(const e of WQ){if(!wqTop(e))continue;let tx=$('#runtx');if(!tx){const b=$('#runbox');if(!b)continue;b.innerHTML=runProg(1);tx=$('#runtx')}   // лист перерисовали посреди ожидания — кнопки не возвращаем, чтобы команду не отправили второй раз
     const w=runW(e.cmd),el=now-e.t0,sb=$('#runsub');tx.textContent=e.msg||w[0]+'…';
-    if(sb)sb.textContent=(el>w[2]*1000?(e.q&&!e.msg?'Сервис доделывает прошлую команду — ваша следующая. ':'Дольше обычного, сервис ещё работает. ')+'Лист можно закрыть: итог появится внизу экрана. ':w[1].charAt(0).toUpperCase()+w[1].slice(1)+'. ')+'Прошло '+mmss(el)}
+    if(sb)sb.textContent=(el>w[2]*1000?(e.q&&!e.msg?'Сервис доделывает прошлую команду — ваша следующая. ':'Дольше обычного, сервис ещё работает. ')+'Можно закрыть лист и даже страницу: итог встанет в «Что меняли» сам. ':w[1].charAt(0).toUpperCase()+w[1].slice(1)+'. ')+'Прошло '+mmss(el)}
   /* 14.11 (четвёртый заход) Андрей: «Пуши чтобы смахнуть мог надо» — плашку хода убирают нажатие и смахивание (вбок, вниз); снова она появится только для новой
      команды (RUNPX — какие команды уже смахнули). Команды, у которых есть итог, из очереди уходят сразу — плашка с ними тоже */
   const B=WQ.filter(e=>!wqTop(e)&&(e.my||now-e.t0>2500)&&!RUNPX.has(e.id));let p=$('#runp');   // ушли из листа команды — плашка сразу
@@ -6725,7 +6728,7 @@ function waitRes(cmd,id,ms,o){o=o||{};return new Promise((res,rej)=>{const e={id
 async function run(cmd,done,o){const box=$('#runbox');if(!box)return false;const my=SHS[SHS.length-1],keep=[...box.childNodes];   /* 14.11 Андрей: «после включения РК выкинуло в раздел» — помним свой лист подтверждения */
   const mine=()=>SHS[SHS.length-1]===my?$('#runbox'):null;let sent=false;box.innerHTML=runProg(0);const t0=Date.now();
   try{listen();const id=await send(cmd);sent=true;{const b1=mine(),s=b1&&b1.querySelector('.rsteps');if(s)s.outerHTML=runSteps(1)}
-    const r=await waitRes(cmd,id,cmd.k==='refresh'?(cmd.mode==='full'?50:8)*60000:/^bally/.test(cmd.k)?300000:120000,{my,late:mn=>'Сервис не ответил за '+mn+' мин. Команда могла выполниться — сразу не повторяйте, загляните в журнал правок через пару минут.'});
+    const r=await waitRes(cmd,id,cmd.k==='refresh'?(cmd.mode==='full'?50:8)*60000:/^bally/.test(cmd.k)?300000:360000,{my,late:mn=>'Сервис ещё не ответил за '+mn+' мин. Команда в работе: итог встанет сам в «Что меняли» и внизу экрана, даже если закрыть страницу. Повторять не нужно.'});
     if(r.st!=='done'){const er=new Error(r.msg||'Не получилось');er.no=1;throw er}
     const b2=mine(),fact=r.msg||'Готово';
     if(b2)b2.innerHTML=runSteps(2)+`<div class="rfact g"><b>✓ ${esc(fact)}</b><small>ответ сервиса · ${mmss(Date.now()-t0)}</small></div>`;
@@ -6769,6 +6772,41 @@ function rknMerge(){if(!D||!D.kab)return;const now=Date.now();
    на странице сразу (patch), а файл данных догоняет только со следующим сбором (раз в 30 мин). Раньше перезагрузил страницу до сбора — ставка, лимит,
    график, статус показывались старые, будто не применилось. Теперь каждый принятый ВБ patch помним в памяти устройства (rek.pmem, со временем и названием)
    и после любой загрузки накладываем снова, пока сбор его не догонит (время данных ≥ времени правки) или не пройдёт 3 часа */
+/* 09.12 Андрей (Маркетолог К): «Сделанные изменения должен видеть сразу же в истории» и «надо иметь возможность выйти из окна вообще, вернуться — и доделано».
+   Отправленная команда сразу встаёт строкой в «Что меняли» с пометкой «⏳ выполняется»; ответ сервиса меняет её на итог: правка с записью журнала —
+   строка уступает место записи, отказ — «✗ не применилось» с причиной (3 часа). Строки помним в памяти устройства (rek.pend): закрыли лист, приложение
+   или обновили страницу — после загрузки ответ дочитывается с серверов связи (они хранят ответы), строка доводится до итога сама (ждём до 30 минут). */
+const PENDK='pend',PEND_TTL=3*3600e3,PEND_W=30*60e3,PEND_NO=/^(refresh|mesto|mesta|ozmesto|rkref|bidmin|txt|abref|vabref|note|nst|grtpl|_ptr)$/;
+const mskNow=()=>new Date(Date.now()+3*3600e3).toISOString().slice(0,16).replace('T',' ');
+function pendTxt(c){const n=RUNNM[c.k]||RUNNM[String(c.k).replace(/^oz/,'')]||({ozbud:'Бюджет недели',ozbid:'Ставка',ozst:'Включение / выключение',ozak:'Акция',ozgr:'График показа',txadd:'Фразы в описание'})[c.k]||'Правка',
+    v=x=>f0(+x),num=x=>x!=null&&x!==''&&typeof x!=='object'&&isFinite(+x);
+  return n+(num(c.rub)&&num(c.was)?' '+v(c.was)+' → '+v(c.rub)+' ₽':num(c.rub)?' '+v(c.rub)+' ₽':num(c.target)?' '+v(c.target)+' ₽':num(c.sum)?' '+v(c.sum)+' ₽':c.to==='on'?': включить':c.to==='off'?': выключить':Array.isArray(c.q)?' ('+c.q.length+')':'')}
+function pendList(){const L=RS.get(PENDK,[]),now=Date.now();return Array.isArray(L)?L.filter(e=>e&&e.id&&now-e.t0<PEND_TTL):[]}
+function pendSave(L){if(L.length)RS.set(PENDK,L.slice(-30));else RS.del(PENDK)}
+function pendAdd(c){if(!c||!c.id||PEND_NO.test(String(c.k||''))||String(c.k||'').startsWith('ab'))return;
+  const cid=c.cid!=null&&c.cid!==''?+c.cid:c.rk?+c.rk:null,nm=+(c.nm||c.sku)||null;
+  pendSave(pendList().filter(e=>e.id!==c.id).concat([{id:c.id,t0:Date.now(),tm:mskNow(),kab:c.kab,nm,cid:isFinite(cid)?cid:null,k:c.k,tx:pendTxt(c),ps:'w'}]));
+  pendDraw();if(SHS.length)try{redraw()}catch(e){}}
+/* ответ сервиса → строка; вернуть строку, если она ждала ответа (для плашки, когда лист уже закрыт) */
+function pendSet(r){const L=pendList(),e=L.find(x=>x.id===r.id);if(!e)return null;const was=e.ps;
+  e.ps=r.st==='done'?'g':'b';e.msg=String(r.msg||'').slice(0,200);e.ist=!!(r.patch&&(r.patch.ist||(r.patch.oz&&r.patch.oz.ist)));e.t1=Date.now();
+  pendSave(L);pendDraw();return was==='w'?e:null}
+function pendRow(e){return {t:e.tm,kab:e.kab,nm:e.nm,cid:e.cid,kto:'сервис',avto:0,pend:e.id,
+  chto:e.tx+(e.ps==='b'?' — '+(e.msg||'не получилось'):e.ps==='g'&&e.msg?' — '+e.msg:''),tag:e.ps==='w'?'⏳ выполняется':e.ps==='g'?'✓ готово':'✗ не применилось'}}
+/* после каждой загрузки данных и каждого итога: строки «ожидающих» поверх журнала; готовое с записью журнала — не дублируем; готовое без записи — до сбора */
+function pendDraw(){if(!D)return;const at=atMs(),now=Date.now(),L=pendList();
+  for(const e of L)if(e.ps==='w'&&now-e.t0>PEND_W){e.ps='b';e.msg='сервис не ответил за 30 минут — посмотрите в кабинете, что стоит, и при нужде повторите'}
+  pendSave(L);
+  const rows=L.filter(e=>!(e.ps==='g'&&(e.ist||(at&&at>=(e.t1||e.t0))))).map(pendRow);
+  D.ist=rows.concat((D.ist||[]).filter(z=>!z.pend));pendResume()}
+/* страницу открыли заново, а ответ на команду ещё не пришёл — дочитываем ответы с серверов связи раз в 6 секунд, пока не придут (до 30 минут) */
+let PENDT=0;
+function pendResume(){if(PENDT||!UPR)return;const need=()=>pendList().filter(e=>e.ps==='w'&&!WAIT[e.id]&&Date.now()-e.t0<PEND_W);if(!need().length)return;
+  listen();const tick=async()=>{const L=need();if(!L.length){clearInterval(PENDT);PENDT=0;pendDraw();return}
+    const sec=Math.ceil((Date.now()-Math.min(...L.map(e=>e.t0)))/1000)+90;
+    await Promise.all(NH.map(async h=>{try{const r=await fetch(h+'/'+UPR.res+'/json?poll=1&since='+sec+'s',{cache:'no-store',signal:nhSig()});if(!r.ok)return;
+      for(const l of (await r.text()).split('\n'))if(l.trim())try{await onMsg(JSON.parse(l))}catch(e){}}catch(e){}}))};
+  PENDT=setInterval(tick,6000);tick()}
 const PMEM_TTL=3*3600e3,PMEMK='pmem';
 const atMs=()=>{try{return new Date(D.at+':00+03:00').getTime()}catch(e){return 0}};
 function pmemSave(p,nmT){if(!p)return;let c;try{c=JSON.parse(JSON.stringify(p))}catch(e){return}delete c.ms;   /* 15.11 Андрей «почему в заметках не отражается сразу»: запись в «Что меняли» и отметку акции тоже держим до сбора */
@@ -6779,6 +6817,7 @@ function pmemMerge(){const L=RS.get(PMEMK,null);if(!Array.isArray(L)||!D)return 
   const keep=L.filter(x=>x&&x.p&&now-x.t<PMEM_TTL&&!(at&&at>=x.t));
   if(keep.length!==L.length){if(keep.length)RS.set(PMEMK,keep);else RS.del(PMEMK)}
   for(const x of keep)try{applyPatch(JSON.parse(JSON.stringify(x.p)),1)}catch(e){}
+  try{pendDraw()}catch(e){}   // 09.12: строки «⏳ выполняется / ✗ не применилось» — поверх журнала
   return keep}
 function pmemKl(){const L=RS.get(PMEMK,null);if(!Array.isArray(L))return;for(const x of L)if(x&&x.p&&x.p.kl)try{applyPatch({kab:x.p.kab,kl:x.p.kl},1)}catch(e){}}
 function applyPatch(p,quiet){if(!p)return;const Kk=D.kab[p.kab||S.kab];
@@ -7681,7 +7720,7 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
     if(t.pan&&t.pan.dd)t.pan.dd=aln(t.pan.dd)}   // 09.12: панель по дням → дни ВБ
   OZK=Kz;
   {const G={};for(const k in D.gr||{})if(k.slice(0,3)!=='oz|')G[k]=D.gr[k];D.gr=Object.assign(G,OZD.gr||{})}   // 01.12 VEDU п.7: график показа Озона (oz_grafik.json через oz_sbor)
-  D.ist=(D.ist||[]).filter(z=>z.kab!=='oz').concat(OZD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);
+  D.ist=(D.ist||[]).filter(z=>z.kab!=='oz').concat(OZD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);if(typeof pendDraw==='function')try{pendDraw()}catch(e){}   // 09.12: строки «выполняется» и после загрузки Озона
   /* 01.12 «А/Б» Озона: тесты из oz.enc.json (oz_ab.py) — в общий список D.ab с kab 'oz'; ответ сторожа новее — оставляем его */
   {D.ab=D.ab&&Array.isArray(D.ab.tests)?D.ab:{tests:[]};const L=D.ab.tests;
    D.bsto=OZD.buster||null;   // 04.12 бустер Озона (buster.py → oz_sbor)
@@ -9274,7 +9313,7 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   const at=tra.at||'',nowH=at?Math.min(23,+at.slice(0,2)):(new Date()).getHours(),fr=at?(+at.slice(3,5))/60:0;
   /* показы Озона копим с 09.12 18:30: кнопка — только когда день целый (с полуночи) */
   const ms=TRM.filter(([k])=>(k!=='pok'||(tra.sp||{})[td]===0)&&[td,yd].some(d=>H[d]&&H[d][TRI[k]].some(v=>v>0)));
-  const raH=tra.ra?Math.min(24,+tra.ra.slice(0,2)):nowH,isAd=k=>k==='rc'||k==='rs'||k==='rv';   // реклама Озона снимается раз в час: позже последнего замера часы неизвестны
+  const raH=tra.ra?Math.min(24,+tra.ra.slice(0,2)+(+tra.ra.slice(3,5)>0?1:0)):nowH+1,isAd=k=>k==='rc'||k==='rs'||k==='rv';   // реклама Озона снимается раз в час: позже последнего замера часы неизвестны
   const hdr=nm?`<div class="hrw"><h3>Трафик по часам</h3></div>`:`<div class="hrw zhd trhd">${seg('zcm',[['o','Заказы'],['v','Выкупы'],['t','Трафик']],'t','sm')}${mps}</div>`;
   if(!T&&!ms.length)return `<div class="card trf" data-trsrc="${esc(src)}">${hdr}<div class="muted tnote">${nm?'По этому товару':'По площадке'} трафика по часам пока нет. ${mp==='ym'?'Маркет по часам трафик не отдаёт — только заказы.':'Копим замеры раз в 30 минут — первая картинка появится после следующего сбора.'}</div></div>`;
   if(!ms.length)ms.push(['op','Переходы']);
@@ -9288,10 +9327,10 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   const mx=Math.max(1,...A,...B),ht=v=>v>0?Math.max(2,100*v/mx).toFixed(1):0;
   const hH=d=>H[d]||TRM.concat([0]).map(()=>Z24);
   const cmpH=avg?TRM.concat([0]).map((_,k)=>Z24.map((__,i)=>prev.reduce((s,d)=>s+H[d][k][i],0)/prev.length)):hH(yd);
-  const rd=i=>{if(i>nowH)return `<b>${i}:00–${i+1}:00</b> · ещё не наступил`;if(T&&i<stH)return `<b>${i}:00–${i+1}:00</b> · замеров ещё не было, копим с ${Math.floor(st/60)}:${String(st%60).padStart(2,'0')}`;
-    const t=T||hH(td),c=cmpH,one=k=>`${TRM.find(x=>x[0]===k)[1].toLowerCase()} <b>${isAd(k)&&i>=raH?'—':ve(t[TRI[k]][i])+(k==='rs'?' ₽':'')}</b> <span class="muted">(${ve(c[TRI[k]][i])})</span>`;
+  const rd=i=>{if(i>nowH)return `<b>${i}:00–${i+1}:00</b> · ещё не наступил`;if(T&&i<stH&&!isAd(m))return `<b>${i}:00–${i+1}:00</b> · замеров ещё не было, копим с ${Math.floor(st/60)}:${String(st%60).padStart(2,'0')}`;
+    const t=T||hH(td),c=cmpH,one=k=>`${TRM.find(x=>x[0]===k)[1].toLowerCase()} <b>${isAd(k)&&i>=raH||!isAd(k)&&T&&i<stH?'—':ve(t[TRI[k]][i])+(k==='rs'?' ₽':'')}</b> <span class="muted">(${ve(c[TRI[k]][i])})</span>`;
     const ks=ms.map(x=>x[0]);return `<b>${i}:00–${i+1}:00</b> · ${ks.map(one).join(' · ')}<br>переход → корзина <b>${trPc(t[2][i],t[1][i])}</b> · корзина → заказ <b>${trPc(t[3][i],t[2][i])}</b> <span class="muted">· в скобках ${cmpN}</span>`};
-  let cols='';for(let i=0;i<24;i++){const fut=i>nowH,a=A[i],b=B[i],no=T&&i<stH,col=a>=b?'var(--good)':'var(--bad)';
+  let cols='';for(let i=0;i<24;i++){const fut=i>nowH,a=A[i],b=B[i],no=T&&i<stH&&!isAd(m),col=a>=b?'var(--good)':'var(--bad)';
     const adNo=isAd(m)&&i>=raH;
     cols+=`<button type="button" class="trc${i===nowH?' sel':''}" data-i="${i}" data-r="${esc(rd(i))}"><div class="trb${no?' trno':''}">${fut||no||adNo||!a?'':`<i style="height:${ht(a)}%;background:${col}"></i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${i}</span></button>`}
   const vT=T?trVor(T,nowH,0):null,vC=trVor(cmpH,nowH,0);
