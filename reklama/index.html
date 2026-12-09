@@ -3008,12 +3008,14 @@ const ourGr=r=>(D.gr||{})[S.kab+'|'+r.id]||null;   // свой график по
 function rkSt(r){
   const ol=ourLim(r);
   if(r.st===9)return {c:'on',t:'идёт',w:1};
-  if(r.st===11&&ol&&ol.on&&!ol.hold&&ol.p===D.today)return {c:'gr',t:'лимит дня выбран'+(limHm(r)?' в '+limHm(r):''),w:1};   // 24.11: + час срабатывания; 23.11: остановили вручную (hold) — лимит её не включит, это пауза
+  /* 09.12 [ВМ] Андрей (кадр Теплоленты 60мм: «Работают 1», «лимит дня выбран в 11:23», кнопки «Остановить» и «Запустить»): «Непонятно что на паузе» —
+     стоящая по лимиту дня пишется «пауза до завтра», lim:1 — вместо «Запустить» кнопка «Поднять лимит» (rkGoB, шапка листа кампании), в счёте — «на паузе» */
+  if(r.st===11&&ol&&ol.on&&!ol.hold&&ol.p===D.today)return {c:'gr',t:'пауза до завтра · лимит дня выбран'+(limHm(r)?' в '+limHm(r):''),w:1,lim:1};   // 24.11: + час срабатывания; 23.11: остановили вручную (hold) — лимит её не включит, это пауза
   if(r.st===11&&isOz()){const g=ourGr(r),av=(r.oz&&r.oz.av)||{};   // 01.12 [ВМ] Андрей «проверь везде такое»: Озон — встала по своему графику или на последний день недели (включит правило) — работает
     if(g&&g.on&&!g.hold&&(g.p||g.first))return {c:'gr',t:'пауза по графику',w:1};
     if(av.vp)return {c:'gr',t:'выключена на последний день недели',w:1}}
   if(r.st===11&&r.w===2){const g=ourGr(r),gOn=g&&g.on&&!g.hold;   // 01.12 [ВМ]: вчерашний лимит у кампании с графиком — её включит график в час показа
-    return {c:'gr',t:(gOn&&(g.p||g.zs||(ol&&ol.on&&ol.p)))||(r.mar&&r.mar.gr&&!r.mar.gr.now)?'пауза по графику':'лимит дня выбран',w:1}}
+    return (gOn&&(g.p||g.zs||(ol&&ol.on&&ol.p)))||(r.mar&&r.mar.gr&&!r.mar.gr.now)?{c:'gr',t:'пауза по графику',w:1}:{c:'gr',t:'пауза до завтра · лимит дня выбран',w:1,lim:ol&&ol.on&&!ol.hold?1:0}}
   if(r.st===11)return {c:'off',t:'остановлена',w:0};   // 24.11 Андрей: свёрнутые — остановленные, «пауза» — только график/лимит
   if(r.st===4)return {c:'off',t:'готова к запуску',w:0};
   return {c:'off',t:'завершена',w:0}}
@@ -4760,7 +4762,7 @@ function rkCrSort(L,nm,ix){const all=D.days.map((_,i)=>i),k=new Map(L.map(r=>{le
   return L.slice().sort((x,y)=>(y.nov?1:0)-(x.nov?1:0)||k.get(y)-k.get(x))}
 function prodRk(t,nm,ix,pp,a,W,P,rctx){W=rkCrSort(W,nm,ix);P=rkCrSort(P,nm,ix);
   /* 14.11 Андрей (кадр листа товара, обвёл блок кампаний): «обведи красиво эффект перелива света… очень аккуратно мягко и подпиши Рекламные кампании» — рамка .rkbox (a_css_k.css) */
-  let h=`<div class="rkbox"><div class="rkcap">Рекламные кампании</div><div class="hrw rkhd"><h3>Работают <b class="num">${W.filter(r=>rkSt(r).w).length}</b>${W.some(r=>!rkSt(r).w)?` <small class="muted">· остановлены ${W.filter(r=>!rkSt(r).w).length}</small>`:''}</h3><span class="muted num">${perZa()}</span></div>`;
+  let h=`<div class="rkbox"><div class="rkcap">Рекламные кампании</div><div class="hrw rkhd"><h3>Работают <b class="num">${W.filter(r=>rkSt(r).w&&r.st!==11).length}</b>${W.some(r=>rkSt(r).w&&r.st===11)?` <small class="muted">· на паузе ${W.filter(r=>rkSt(r).w&&r.st===11).length}</small>`:''}${W.some(r=>!rkSt(r).w)?` <small class="muted">· остановлены ${W.filter(r=>!rkSt(r).w).length}</small>`:''}</h3><span class="muted num">${perZa()}</span></div>`;
   /* 03.12 Андрей (Маркетолог К, кадр «Теплолента 60мм», перечеркнул плитки «ДРР от всего / РК · Траты · Заказы с рекламы / всего» над кампаниями): «Убираем» —
      те же цифры есть в главных плитках листа выше. Было — d_novoe.js.bak_20261203_vb2 */
   h+=W.length?`<div class="rows" data-rctx="${rctx}">`+W.map(r=>rkRow(r,nm,ix)).join('')+'</div>':'<div class="note" style="margin-top:0">Сейчас ни одна кампания товара не работает.</div>';
@@ -4957,7 +4959,7 @@ function rkCtl(r,nm){const e=r.nm[nm]||{},b=e.bd,m=r.mar||{},ol=ourLim(r),g=ourG
     :mb?til('Биддер','цель '+mb.cel+fk(mb.kw||bq,b&&(!mb.kw||nq(bq)===nq(mb.kw))?b:null),'до '+kop(mb.max)+(mb.kw?' · '+esc(mb.kw):''),'bidder','m'):til('Биддер','выключен','включить','bidder');
   /* 15.11 Андрей «не настроено автопополнение»: в Каб 1 пополняет наш wb_rk_popolnenie (каждые 5 мин идущие РК, остаток ≤ 205 ₽ → +1000) — плитка показывает его */
   h+=m.ad?til('Автопополнение','+'+f0(m.ad.add)+' ₽','когда остаток ниже '+f0(m.ad.min)+' ₽','adinfo','m'):S.kab==='kab1'?til('Автопополнение','+1 000 ₽','когда остаток 205 ₽ и меньше','adinfo','o'):til('Автопополнение','нет','пополняется вручную','adinfo');
-  return `<div class="cts ${st.c}"><div class="s"><i></i><div><small>Кампания</small><b>${st.t}</b>${pzWhy(r)?`<small class="pzw">${pzWhy(r)}</small>`:''}</div></div>${run9?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:`<button class="ctgo go press${lk}" type="button" data-act="st" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>Запустить</button>`}${r.st===11&&st.w?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:''}</div>
+  return `<div class="cts ${st.c}"><div class="s"><i></i><div><small>Кампания</small><b>${st.t}</b>${pzWhy(r)?`<small class="pzw">${pzWhy(r)}</small>`:''}</div></div>${run9?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:r.st===11&&st.lim?RKLIMB(key,lk,'ctgo'):`<button class="ctgo go press${lk}" type="button" data-act="st" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>Запустить</button>`}${r.st===11&&st.w?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:''}</div>
     <div class="ctg${r.st!==9&&!st.w?' dim':''}">${h}</div>${lcLine(r.id)}`}
 function openRk(id,nm,ctx){const r0=RK[id];if(!r0)return;nm=String(nm||Object.keys(r0.nm)[0]);const i=ctx?ctx.findIndex(x=>+x[0]===+id&&String(x[1])===nm):-1;
   if(typeof shMark==='function')shMark('rk',id,nm);   // 14.11: обновление страницы возвращает в этот лист
@@ -6410,7 +6412,11 @@ const rkMoney=v=>v==null||!isFinite(v)?'—':Math.abs(v)>=1e5?`<span class="lng"
 const rkDrr=v=>v==null?'—':!isFinite(v)?'<em>нет зак.</em>':pc(v);
 /* 15.11 Андрей «кнопка остановить где и снаружи»: кнопки «Пауза / Запустить» и «Стоп» (стоит по графику или лимиту — остановить до ручного запуска) —
    одни и те же в строке кампании листа товара, в карточках раздела «Кампании» */
-function rkGoB(r,nm){const go=r.st===11||r.st===4?'go':'';   // 24.11: идущая — только «Остановить» (до ручного запуска), «Пауза» убрана; 24.11 Андрей «ко всем применено»: подпись как в шапке листа кампании
+/* 09.12 [ВМ] Андрей «Непонятно что на паузе»: стоит по своему лимиту дня — «Запустить» ничего не давал (страж сразу снова ставил на паузу); вместо неё «Поднять лимит» —
+   лист лимита, поднятый выше сегодняшнего расхода лимит запускает кампанию сам (worker.do_limit) */
+const RKLIMB=(key,lk,cls)=>`<${cls==='ctgo'?'button':'span'} class="${cls} go${cls==='ctgo'?' press':''}${lk}" ${cls==='ctgo'?'type="button"':'role="button"'} data-act="lim" data-rk="${key}" aria-label="Поднять лимит дня"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Поднять лимит</${cls==='ctgo'?'button':'span'}>`;
+function rkGoB(r,nm){if(!isYm()&&!isOz()&&r.st===11&&rkSt(r).lim)return `<span class="rkgo pz${UPR?'':' nolk'}" role="button" data-act="st" data-to="stop" data-rk="${r.id}|${nm}" aria-label="Остановить: ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</span>`+RKLIMB(r.id+'|'+nm,UPR?'':' nolk','rkgo');
+  const go=r.st===11||r.st===4?'go':'';   // 24.11: идущая — только «Остановить» (до ручного запуска), «Пауза» убрана; 24.11 Андрей «ко всем применено»: подпись как в шапке листа кампании
   const gs=!isYm()&&(r.st===9||r.st===11&&rkSt(r).w)?`<span class="rkgo pz${UPR?'':' nolk'}" role="button" data-act="st" data-to="stop" data-rk="${r.id}|${nm}" aria-label="Остановить: ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</span>`:'';
   return gs+(go?`<span class="rkgo ${go}${UPR?'':' nolk'}" role="button" data-act="st" data-rk="${r.id}|${nm}" aria-label="${go==='pz'?'Поставить на паузу':'Запустить'}: ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="${go==='pz'?'none':'currentColor'}" stroke="currentColor" stroke-width="${go==='pz'?3:1.6}" stroke-linecap="round" stroke-linejoin="round">${go==='pz'?'<path d="M8.5 6v12M15.5 6v12"/>':'<path d="M8 5.5v13l11-6.5z"/>'}</svg>${go==='pz'?'Пауза':'Запустить'}</span>`:'');
 }
