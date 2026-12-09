@@ -2993,6 +2993,10 @@ const ourLim=r=>(D.lim||{})[S.kab+'|'+r.id]||null;
 let LIMHM=null,LIMHS=null;
 const limHm=r=>{if(!r||!D.ist)return '';if(LIMHS!==D.ist){LIMHS=D.ist;LIMHM={};for(const i of D.ist){const t=String(i.t||'');if(t.slice(0,10)===D.today&&/^свой лимит дня выбран/.test(String(i.chto||''))){const k=i.kab+'|'+i.cid;if(!(LIMHM[k]>=t))LIMHM[k]=t}}}
   const t=LIMHM[S.kab+'|'+r.id];return t?t.slice(11,16):''};
+/* 09.12 Андрей (кадр истории лимита): «лимит не показывает, что был выработан» — подъёмы стражем, когда лимит выбран и доля рекламы ≤ 5%:
+   сколько раз сегодня, первый час и до скольких поднял (событие «лимит дня выбран, поднял сам») */
+const limUp=r=>{if(!r||!D.ist)return null;let o=null;for(const i of D.ist){const t=String(i.t||'');if(i.kab===S.kab&&i.cid===r.id&&t.slice(0,10)===D.today&&/^лимит дня выбран, поднял сам/.test(String(i.chto||''))){
+    if(!o)o={n:0,t:t,to:''};o.n++;if(t<o.t)o.t=t;o.to=String(i.stalo||'')}}return o?{n:o.n,hm:o.t.slice(11,16),to:o.to}:null};
 const ourGr=r=>(D.gr||{})[S.kab+'|'+r.id]||null;   // свой график показа по часам (страж)
 function rkSt(r){
   const ol=ourLim(r);
@@ -4932,7 +4936,7 @@ function rkCtl(r,nm){const e=r.nm[nm]||{},b=e.bd,m=r.mar||{},ol=ourLim(r),g=ourG
   let h=til('Ставка',(bv.length?bv.map(v=>f2(v/100)).join(' / ')+' ₽':'—')+bzBadge(e,r.pay==='cpm'),(r.pay==='cpm'?'за 1000 показов':'за клик')+(mt?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${mt}</b>`:''),'bid')   /* «·» виден только без стилей (текст листа читают тесты и сосед): строкой ниже его прячет a_css_n.css */
     +(typeof zonyMozhno==='function'&&zonyMozhno(r)?til('Где показ',zonyTxt(['search','recommendations'].filter(p=>(r.pl||[]).includes(p))),'поиск / полки — переключить','zony'):'')   /* 17.11 Андрей: переключение «Поиск / Полки», как в Марпле */
     +til('Остаток бюджета',r.bud==null?'—':rub(r.bud),low?(r.bud<=0?'пусто — пополнить':'мало — пополнить'):'пополнить','dep','','',low?' low':'');
-  h+=ol&&ol.on?til('Лимит дня',f0(ol.sum)+' ₽',spent+(limHm(r)?' · выбран в '+limHm(r):'')+(m.lim?' · и лимит Марплы '+f0(m.lim.max)+' ₽':''),'lim','o')
+  h+=ol&&ol.on?til('Лимит дня',f0(ol.sum)+' ₽',spent+(limHm(r)?' · выбран в '+limHm(r):'')+((lu=>lu?' · выбран в '+lu.hm+', поднял сам до '+lu.to+(lu.n>1?' ('+lu.n+' раза)':''):'')(limUp(r)))+(m.lim?' · и лимит Марплы '+f0(m.lim.max)+' ₽':''),'lim','o')
     :r.lw&&r.lw.on?til('Лимит дня',f0(r.lw.sum)+' ₽',spent,'lim','o','ВБ'):m.lim?til('Лимит дня',f0(m.lim.max)+' ₽',spent,'lim','m')
     :limGoNet(r)?til('Лимит дня','⚠ нет','⚠ не задан — может уйти весь бюджет · '+spent,'lim','','',' low'):til('Лимит дня','нет',spent,'lim');
   if(g&&g.on){const same=g.h.every(x=>x===g.h[0]);h+=til('График показа',same?(g1(g.h[0])||Math.round(grHours(g)/7)+' ч в день'):grHours(g)+' ч в неделю',(same?'каждый день':'по дням недели')+(m.gr?' · и график Марплы':''),'gr','o')}
@@ -6742,10 +6746,10 @@ function actLim(id,nm){if(!need())return;const r=RK[id],ol=ourLim(r),cpc=r.pay==
   sheet(()=>{const own=!!(ol&&ol.on),cur=kind==='our'?(own?ol.sum:null):(r.lw&&r.lw.on?r.lw.sum:null);return {t:'Лимит расхода в день',s:esc(r.name),h:`${!ml?'':own?`<div class="marb"><b>В Марпле тоже стоит лимит ${f0(ml)} ₽ в день</b><span>Работают оба — сработает меньший. Лимит в Марпле отсюда не выключается: выключите его в Марпле.</span></div>`
        :`<div class="marb"><b>Сейчас лимит ${f0(ml)} ₽ в день держит Марпла</b><button class="btn sm press${kind==='our'&&val===String(ml)?' gray':''}" type="button" id="lmar">${kind==='our'&&val===String(ml)?'✓ Подставлено — сохраните ниже':'Поставить такой же свой лимит — '+f0(ml)+' ₽'}</button><span>Свой лимит ведёт наш сервис. Лимит в Марпле отсюда не выключается — после сохранения выключите его в Марпле, иначе работать будут оба.</span></div>`}
      ${cpc?seg('limk',[['our','Свой лимит · любая сумма'],['wb','Лимит ВБ · от '+f0(mdl)+' ₽']],kind,'sm'):''}
-     <div class="opt"><div><b>Лимит включён</b><span>сейчас: ${cur?(kind==='our'?'свой ':'ВБ ')+f0(cur)+' ₽ в день':kind==='our'?'своего нет':'лимита ВБ нет'}</span></div><button class="sw" type="button" role="switch" id="lon" aria-checked="${on}"></button></div>
+     <div class="opt"><div><b>Лимит включён</b><span>сейчас: ${cur?(kind==='our'?'свой ':'ВБ ')+f0(cur)+' ₽ в день':kind==='our'?'своего нет':'лимита ВБ нет'}${kind==='our'&&own&&ol.sd===D.today&&ol.spent!=null?' · сегодня потрачено '+f0(Math.round(ol.spent))+' ₽'+(ol.chk?' на '+ol.chk:''):''}</span></div><button class="sw" type="button" role="switch" id="lon" aria-checked="${on}"></button></div>
      <label class="fld"><span>Не больше, ₽ в день</span><input class="inp num" id="lv" inputmode="numeric" value="${esc(val!=null?val:String(cur||(kind==='wb'?mdl:300)))}"></label>
      <div class="chips">${[-100,-50,-30,30,50,100].map(k=>`<button class="chip press" type="button" data-lp="${k}">${k>0?'+ ':'− '}${Math.abs(k)} ₽</button>`).join('')}</div><!-- 05.12 Андрей «Лимиты +100 +50 +30 и с минусом тоже варианты»: прибавка к сумме в поле, сколько раз нажал — столько и прибавилось -->
-     <div class="hint">${kind==='our'?'Сервис сверяет расход раз в 2 минуты: дошёл до лимита — пауза, после полуночи запустит снова. Встала по лимиту, а вы подняли его выше сегодняшнего расхода — запустит сразу.':'Показы при достижении суммы останавливает сам ВБ.'}</div>
+     <div class="hint">${kind==='our'?'Сервис сверяет расход раз в 2 минуты. Дошёл до лимита: если реклама товара за 3 дня не больше 5% от заказов — не останавливает, а поднимает лимит на 100 ₽ (до 5 раз в день, в истории «Лимит дня выбран, поднял сам»); если больше — пауза, после полуночи запустит снова. Встала по лимиту, а вы подняли его выше сегодняшнего расхода — запустит сразу.':'Показы при достижении суммы останавливает сам ВБ.'}</div>
      <div id="lerr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Сохранить лимит')}${secHist('limit',id)}`,
      after:()=>{const up=()=>{const v=numv('lv'),ok=!on||(isFinite(v)&&v>=(kind==='wb'?mdl:50)&&v<=100000);val=$('#lv').value;$('#lerr').textContent=on&&isFinite(v)&&kind==='wb'&&v<mdl?'ВБ принимает лимит от '+f0(mdl)+' ₽ — для меньшей суммы выберите «Свой лимит».':on&&isFinite(v)&&v<50?'Меньше 50 ₽ не ставим.':'';$('#okBtn').disabled=!ok;$('#lv').disabled=!on};
        $('#lv').oninput=up;up();$('#lon').onclick=e=>{on=!on;e.currentTarget.setAttribute('aria-checked',on);up()};
@@ -8629,7 +8633,7 @@ Object.assign(window.REK,{ozRzChk,ozRzBlock,ozRz:()=>OZD&&OZD.rz});   // для 
 
 /* ───────── 02.12 Андрей (Маркетолог К): «Такую сводку надо как-то красиво нам… Я про сервис реклама» ─────────
    Сводка дня Озона, как картинка «Озон: топ-10 по заказам» вечерней сводки 22:00 (ozon_svodka.py d_zak), только живая:
-   заказы сегодня против обычного дня (среднее 7 дней до сегодня), топ-10 товаров по заказам за 7 дней (сегодня включительно) —
+   заказы сегодня против обычного дня (среднее 7 дней до сегодня), топ-15 товаров по заказам за выбранный день, штук (с 09.12; было топ-10 за 7 дней) —
    полоски «сегодня / обычный день», остатки ФБО (регионов · шт к продаже, oz_sbor fk/fa) и ФБС, доля рекламы сегодня и за 7 дней.
    Нажатие на товар — его лист. Цифры — те же t.o.q / t.o.r и pAgg, что в карточках товаров ниже. */
 /* 04.12 Андрей «Всегда свернута»: сводка и «Баланс Озона» при открытии свёрнуты; раскрыл — остаются раскрытыми до обновления страницы */
@@ -8641,7 +8645,7 @@ function ozSvodBlock(){if(!K||!K.tov||!D||T<8)return '';const OZ=ozOn();
   const mskNow=()=>new Date(Date.now()+3*3600e3).toISOString().replace('T',' '),zT=!K.tov.some(t=>t.o&&t.o.q&&t.o.q[T]>0),mode=S.ozsvd||(zT||+mskNow().slice(11,13)<12?'v':'t'),X=mode==='v'?T-1:T;   // до 12:00 МСК (и пока за сегодня нет заказов) — сразу вчера: полный день, а не начало дня против целого (Р-61)
   const tod=[X],p7=[],l7=[];for(let i=X-7;i<X;i++)p7.push(i);for(let i=X-6;i<=X;i++)l7.push(i);
   let rS=0,rU=0;for(const t of K.tov){rS+=sum(t.o&&t.o.r,tod);rU+=sum(t.o&&t.o.r,p7)/7}
-  const top=K.tov.filter(t=>sum(t.o&&t.o.q,l7)>0).sort((a,b)=>sum(b.o.q,l7)-sum(a.o.q,l7)).slice(0,10);if(!top.length)return '';
+  const qX=t=>t.o.q[X]||0,top=K.tov.filter(t=>sum(t.o&&t.o.q,l7)>0).sort((a,b)=>qX(b)-qX(a)||sum(b.o.q,l7)-sum(a.o.q,l7)).slice(0,15);   // 09.12 Андрей («ПультК»): «Топ 10 по колвам продаж за день вообще надо. Сделай топ 15 по всем мп» — порядок по штукам за выбранный день, равные — по 7 днямif(!top.length)return '';
   const ch=(v,u)=>u>0?Math.round((v/u-1)*100):null,chT=c=>c==null?'':`<b class="${c>=0?'good':'bad'}">${c>=0?'▲':'▼'} ${Math.abs(c)}%</b>`;
   const idet=X===T&&D.days[T]===mskDay(),at=(OZ?ozAt():String(D.at||'').replace('T',' ')).slice(11,16),cR=ch(rS,rU);
   const R=top.map(t=>{const v=t.o.q[X]||0,u=sum(t.o.q,p7)/7;return {t,v,u,c:ch(v,u),a1:pAgg(t,tod),a7:pAgg(t,l7)}}),mx=Math.max(1,...R.map(x=>Math.max(x.v,x.u)));
@@ -8653,7 +8657,7 @@ function ozSvodBlock(){if(!K||!K.tov||!D||T<8)return '';const OZ=ozOn();
     <div class="ozsvb u"><span>Обычный день</span><i><b style="width:${Math.max(2,x.u/mx*100).toFixed(1)}%"></b></i><span class="num">${f1(x.u)} шт</span></div>
     <div class="ozsvd muted">доля рекламы ${X===T?'сегодня':'вчера'} ${dr(x.a1)} · 7 дней ${dr(x.a7)}</div></button>`).join('');
   return `<details class="abdt ozsvdt"${OZSVO?' open':''}><summary>Сводка ${X===T?'дня':'вчера'} · заказы ${rub(rS)} ${cR==null?'':chT(cR)}</summary>
-    ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · обычный день ${rub(rU)} — среднее 7 прошлых дней · топ-10 по заказам за 7 дней</div>
+    ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · обычный день ${rub(rU)} — среднее 7 прошлых дней · топ-15 по заказам за ${X===T?'сегодня':'вчера'}, штук</div>
     <div class="ozsvl">${rows}</div>
     <div class="muted tnote">Доля рекламы — вся реклама товара к его заказам; зелёная — ниже цели ${NORMA}%. ${OZ?'ФБО — регионов со складом Озона и штук к продаже.':'ФБО — штук к продаже на складах ВБ.'} Нажмите товар — откроется его лист.</div></details>`}
 
