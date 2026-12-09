@@ -2285,6 +2285,7 @@ small.txk{display:block;font-size:11px;margin-top:2px;opacity:.9}
 .tw.dtw td.t1{min-width:0;max-width:none}
 .tw.dtw td.t1 small{display:block;font-size:11px;font-weight:500;color:var(--ink3);margin-top:1px}
 .tw.dtw tr.dtr{cursor:default}
+.tw.dtw tr.dout td{opacity:.45}   /* 09.12: день вне выбранного периода */
 .tw.dtw tr.dtot td{font-weight:650;box-shadow:inset 0 -1px 0 var(--line)}
 .tw.dtw tr.dtot td{background:color-mix(in srgb,var(--acc) 8%,var(--card))}
 .sheet .tw.dtw tr.dtot td{background:color-mix(in srgb,var(--acc) 10%,var(--card2))}
@@ -3926,17 +3927,20 @@ function znSpl(pairs){if((typeof isOz==='function'&&isOz())||!pairs.some(p=>p[0]
     for(const w in o)for(const k of KS)o[w][k]=k==='s'?Math.round(100*o[w][k])/100:Math.round(o[w][k]*10)/10;return o};
   f.real=1;Object.defineProperty(f,'note',{get:()=>dol?' Часть цифр по зонам — по расчёту: в кампании есть заказы или показы других товаров, здесь — доля этого товара.':''});return f}
 function dayTbl(kind,ix,get,spl){const id='d_'+kind;if(!TBL[id])TBL[id]={sort:['d',-1],cols:DCOLS};
-  const R=ix.map(i=>dRow(i,get(i))),tt={};
-  for(const k of DFL){let s=null;for(const r of R)if(r[k]!=null)s=(s||0)+r[k];tt[k]=s}
-  const tot=Object.assign(dRow(-1,tt),{tot:1,lab:ix.length?dm(D.days[ix[0]])+'–'+dm(D.days[ix[ix.length-1]]):''});
+  /* 09.12 Андрей (кадр листа товара: выбрано «14 дн», а «За период» 10.11–09.12) «надо чтобы коррелировалось»: дни — по-прежнему все 30 (06.12),
+     а строка «За период» — за выбранный кнопками период (PI), дни вне периода — бледнее */
+  const R=ix.map(i=>dRow(i,get(i))),tt={},sel=(typeof PI==='function'?PI():ix).filter(i=>ix.includes(i)),sS=new Set(sel.length?sel:ix);
+  for(const r of R)if(!sS.has(r.i))r.out=1;
+  for(const k of DFL){let s=null;for(const r of R)if(sS.has(r.i)&&r[k]!=null)s=(s||0)+r[k];tt[k]=s}
+  const sl=[...sS].sort((a,b)=>a-b),tot=Object.assign(dRow(-1,tt),{tot:1,lab:sl.length?dm(D.days[sl[0]])+(sl.length>1?'–'+dm(D.days[sl[sl.length-1]]):'')+' · '+sl.length+' дн.':''});
   let rows=[tot].concat(tblSort(id,R));
   /* 17.11 Андрей «зоны показа в каждой рк … как в марпла при нажатии на каждую дату»: spl(i) → {p: поиск, k: каталог, r: рекомендации} — зоны ВБ (zony.py);
      у spl.real нет — прежний расчёт (поиск по кластерам, рекомендации — остальное) */
   const ZL=[['p','поиск'],['k','каталог'],['r','полки'],['x','без раскладки']];   // 01.12 Андрей «поиск полки, как в марпла»: рекомендации = полки
   if(spl){const ex=S.dtx||(S.dtx=new Set()),ss=L=>{const o={};for(const s of L)if(s)for(const w in s){o[w]=o[w]||{};for(const k in s[w])if(s[w][k]!=null)o[w][k]=(o[w][k]||0)+s[w][k]}return o};
-    rows=rows.flatMap(x=>{const s=x.tot?ss(ix.map(spl)):spl(x.i);if(!s||!ZL.some(([w])=>s[w]))return [x];const k=kind+'|'+(x.tot?-1:x.i);x.ex=k;x.op=ex.has(k);
+    rows=rows.flatMap(x=>{const s=x.tot?ss(sl.map(spl)):spl(x.i);if(!s||!ZL.some(([w])=>s[w]))return [x];const k=kind+'|'+(x.tot?-1:x.i);x.ex=k;x.op=ex.has(k);
       return x.op?[x].concat(ZL.filter(([w])=>s[w]&&(!spl.real||s[w].v||s[w].s)).map(([w,l])=>Object.assign(dRow(x.i,s[w]),{sub:l,tot:x.tot}))):[x]})}
-  const at=x=>x.sub?'class="dsub"':(x.ex?`data-act="dtx" data-k="${x.ex}" `:'')+(x.tot?'class="dtot'+(x.ex?' dex':'')+'"':'class="dtr'+(x.ex?' dex':'')+'"');
+  const at=x=>x.sub?'class="dsub"':(x.ex?`data-act="dtx" data-k="${x.ex}" `:'')+(x.tot?'class="dtot'+(x.ex?' dex':'')+'"':'class="dtr'+(x.ex?' dex':'')+(x.out?' dout':'')+'"');
   /* 04.12 Андрей (кадр «По дням таблицей» на главной): «Свёрнуто по умолчанию раздел» — свёрнута везде (главная, товар, кампания, склейка);
      раскрыл — остаётся раскрытой до обновления страницы (PGF, как графики «По дням») */
   return gfBlk('dt_'+kind,'По дням таблицей',ix.length+' дн.','',`<div class="hrw" style="justify-content:flex-end;margin:0 0 6px">${tblBtn(id)}</div>`+tblHtml(id,rows,at,'dtw')+(spl?'<div class="muted tnote">'+(spl.real?'Нажмите на день — раскроется по зонам показа: поиск, каталог, полки (рекомендации). Цифры ВБ.'+(spl.note||''):'Нажмите на день — раскроется: поиск и полки (рекомендации). Поиск — по статистике запросов, полки — остальное, по расчёту.')+'</div>':''))}
