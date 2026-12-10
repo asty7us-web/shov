@@ -306,7 +306,7 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
 /* 08.12 компактный лист «Лимиты» под телефон: строка на лимит */
 .card.lg{margin-top:8px;padding:8px 12px 4px}
 .lg .gh{display:flex;align-items:center;gap:7px;margin-bottom:2px}.lg .gh b{font:700 15px/1.2 var(--fd)}
-.lg .gh .ik{width:20px;height:20px;flex:none}.lg .gh .ik svg{width:100%;height:100%}
+.lg .gh .kt{margin-left:auto;font-size:12px;color:var(--ink3);font-weight:400;white-space:nowrap}.lg .gh .ik{width:20px;height:20px;flex:none}.lg .gh .ik svg{width:100%;height:100%}
 .ls{padding:5px 0 4px;border-top:.5px solid var(--line2)}.lg .gh+.ls{border-top:0}
 .ls .t{display:flex;align-items:baseline;gap:8px}.ls .t span{flex:1;font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ls .t b{font:800 18px/1 var(--fd);color:var(--good)}.ls .t b.w{color:var(--warn)}.ls .t b.b{color:var(--bad)}
@@ -517,7 +517,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='ff2e3146dc';
+const VER='d535aac04b';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -587,11 +587,14 @@ function tLim(A){
   const stroka=x=>{
     const w=Math.max(0,Math.min(100,x.v)),mz=(x.niz||'').match(/можно ~?[\d,]+% в день/);
     const fill=x.segs&&x.segs.length?x.segs.map(s=>`<i class="sg ${s.c}" style="width:${Math.min(s.v,100)}%"></i>`).join(''):(w>0?`<i class="${x.c}" style="width:${Math.max(w,1.5)}%"></i>`:'');
-    const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.nm==='Процессор сервера'?esc(x.niz):x.plan==null&&!x.sbros?esc(x.pod):''].filter(Boolean).join(' · ');
+    /* 10.12 Андрей «посл номера карт добавь в лимиты»: карта и дата оплаты; у Claude — один раз в шапке группы */
+    const kt=!/Claude|Фейбл/.test(x.nm)&&x.karta?'💳 ••'+esc(x.karta)+(x.opl?', оплата '+esc(x.opl):''):'';
+    const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.nm==='Процессор сервера'?esc(x.niz):x.plan==null&&!x.sbros?esc(x.pod):'',kt].filter(Boolean).join(' · ');
     return `<div class="ls" data-tip="${esc(x.nm+': '+[x.niz,x.pod].filter(Boolean).join('; '))}"><div class="t"><span>${esc(KR[x.nm]||x.nm)}</span><b class="num ${x.c}">${f1(x.v)}%</b></div>
     <div class="bar2 s">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div><div class="z">${niz}</div></div>`};
   const cl=A.limity.filter(x=>/Claude|Фейбл/.test(x.nm)),dr=A.limity.filter(x=>!/Claude|Фейбл|Процессор/.test(x.nm)),cpu=A.limity.filter(x=>x.nm==='Процессор сервера');
-  h+=`<div class="card lg"><div class="gh">${ikon('claude','C')}<b>Claude</b></div>${cl.map(stroka).join('')}</div>`;
+  const ck=cl.find(x=>x.karta);
+  h+=`<div class="card lg"><div class="gh">${ikon('claude','C')}<b>Claude</b>${ck?`<span class="kt">💳 ••${esc(ck.karta)}${ck.opl?', оплата '+esc(ck.opl):''}</span>`:''}</div>${cl.map(stroka).join('')}</div>`;
   if(dr.length)h+=`<div class="card lg"><div class="gh">${ikon('grok','G')}${ikon('cursor','K')}<b>Грок и Курсор</b></div>${dr.map(stroka).join('')}</div>`;
   if(cpu.length)h+=`<div class="card lg"><div class="gh"><b>Сервер</b></div>${cpu.map(stroka).join('')}</div>`;
   const p1=A.plit1||[],p2=A.plit2||[];
