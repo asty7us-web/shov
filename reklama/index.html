@@ -2703,7 +2703,7 @@ body.ptrout #view{opacity:.35;transition:opacity .16s ease}
 .zch .zc .zbl{display:block;height:15px;line-height:15px;font-style:normal;font-size:12px;font-weight:700;text-align:center;opacity:.85;white-space:nowrap;font-variant-numeric:tabular-nums}
 .zch .zc .zbl.on{opacity:1;color:#ffcf5e}
 .zch .zwr.zbg .zax{margin-top:15px}
-.zch .zb i{position:relative;overflow:hidden}.zch .zb i .zbs{position:absolute;left:0;right:0;bottom:0;display:block;background:#ffcf5e}   /* 10.12 доля заказов с блогеров внутри столбика */
+.zch .zb i{position:relative;overflow:hidden}.zch .zb i .zbs{position:absolute;left:0;right:0;top:0;display:block;background:#ffcf5e}   /* 10.12 доля заказов/выкупов с блогеров внутри столбика — сверху (Андрей «сверху а не снизу красить») */
 
 /* ── 30.11 Андрей («К», скрин шапки на Озоне): «вид странный вообще у этого блока и шапки» — на телефоне был один значок ВБ на оба кабинета
    и голый значок Озона. Теперь три одинаковые кнопки, как «данные» рядом: свой значок сверху, подпись снизу (Каб 1 · Каб 2 · Озон) ── */
@@ -5780,9 +5780,11 @@ function zAt(){const mp=zMp();return mp==='wb'?D.at.slice(11,16):((D.mp&&D.mp.at
    над столбиком дня число заказов с блогеров (D.blg из blogery.py: 🟣 ВБ Каб 1 «Инфлюенс», 🔵 Озон «Внешнее продвижение»; по дням —
    прирост итогов заданий, учёт с 10.12; дни до 10.12 = 0 — итог всех заданий за всё время был 0). 10.12 «должно быть закрашена часть зелёной» — низ столбика
    жёлтым (.zbs) долей блогерских заказов в штуках от всех (не меньше 4%, чтобы 1 заказ был виден). Дни до начала учёта и Маркет (у него блогеров нет) — без числа. Было — d_zch.js.bak_20261210_blog */
-function zBlg(i,d0){const B=D.blg;if(!B)return null;const x=new Date(d0);x.setDate(d0.getDate()+i);
+/* 10.12 Андрей («Отчеты К»): «добавить в выкупы недельные везде часть блогеров и надо сверху а не снизу красить» — в «Выкупы | Неделя» то же число и
+   жёлтая часть (выкупы с блогеров: 🔵 Озон «Подтверждённые заказы» ozv, 🟣 ВБ Каб 1 «Выкупы» kab1v), жёлтое теперь сверху столбика. Было — d_zch.js.bak_20261210_vyk */
+function zBlg(i,d0,v){const B=D.blg;if(!B)return null;const x=new Date(d0);x.setDate(d0.getDate()+i);
   const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),e=B[k];if(!e)return null;
-  const mp=zMp(),ks=mp==='all'?Object.keys(e):[mp==='wb'?zKk():mp];let n=null;for(const q of ks)if(e[q]!=null)n=(n||0)+(+e[q]||0);return n}
+  const mp=zMp(),ks=mp==='all'?Object.keys(e).filter(q=>v?/v$/.test(q):!/v$/.test(q)):[(mp==='wb'?zKk():mp)+(v?'v':'')];let n=null;for(const q of ks)if(e[q]!=null)n=(n||0)+(+e[q]||0);return n}
 let ZKAB=null;   // 30.11: сменили площадку вверху — блок показывает её же (Озон → Озон, Каб 1/2 → ВБ); «Все» и «Маркет» внутри — по нажатию
 /* 09.12 Андрей (кадр приложения ВБ, обвёл «Ещё»): «добавь ещё и далее также» — кнопка «Ещё» в шапке блока открывает «Отчёт по продажам» (d_prod.js) */
 function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null&&ZKAB!==S.kab){S.zmp=S.kab;RS.set('zmp',S.zmp)}ZKAB=S.kab;const mp=zMp(),Z=zZ();
@@ -5801,11 +5803,11 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   const n=dd?24:7,A=dd?z.t:z.w,AQ=dd?z.tq:z.wq,B=dd?z.y:z.pw,BQ=dd?z.yq:z.pwq,nowI=dd?+Z.hm.slice(0,2):Z.wd,bl=dd?'вчера':'неделей раньше',wl=i=>ZWD[((Z.w0==null?0:Z.w0)+i)%7];
   const mx=Math.max(1,...A,...B),st=mx>=3e5?1e5:mx>=12e4?5e4:mx>=6e4?2e4:mx>=24e3?1e4:mx>=12e3?5e3:mx>=6e3?2e3:1e3,top=Math.ceil(mx/st/2)*st*2;
   const ht=v=>v>0?Math.max(2,100*v/top).toFixed(1):0,per=i=>dd?i+':00–'+(i+1)+':00':wl(i);
-  const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&m==='o'&&i<=nowI&&zBlg(i,d0)!=null?' · с блогеров '+f0(zBlg(i,d0))+' шт':''}`;
+  const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&i<=nowI&&zBlg(i,d0,m==='v')!=null?' · с блогеров '+f0(zBlg(i,d0,m==='v'))+' шт':''}`;
   const dlT=i=>{if(dd)return `${td.getDate()} ${ZMS[td.getMonth()]}, ${i}:00–${i+1}:00`;const x=new Date(d0);x.setDate(d0.getDate()+i);return `${ZWD[((Z.w0==null?0:Z.w0)+i)%7]}, ${x.getDate()} ${ZMS[x.getMonth()]}`};
-  const bgOn=!dd&&m==='o',BG=i=>bgOn&&i<=nowI?zBlg(i,d0):null,bgAny=bgOn&&[...Array(n).keys()].some(i=>BG(i)!=null);
+  const bgOn=!dd,BG=i=>bgOn&&i<=nowI?zBlg(i,d0,m==='v'):null,bgAny=bgOn&&[...Array(n).keys()].some(i=>BG(i)!=null);
   let cols='';for(let i=0;i<n;i++){const fut=i>nowI,a=A[i],b=B[i],col=a>=b?'var(--good)':'var(--bad)';const bg=BG(i);
-    cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${fut?' data-fut="1"':''}>${bgAny?`<em class="zbl${bg?' on':''}" title="заказы с блогеров">${bg==null?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':`<i style="height:${ht(a)}%;background:${col}">${bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:''}</i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
+    cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${fut?' data-fut="1"':''}>${bgAny?`<em class="zbl${bg?' on':''}" title="${m==='v'?'выкупы':'заказы'} с блогеров">${bg==null?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':`<i style="height:${ht(a)}%;background:${col}">${bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:''}</i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
   const ax=[top,top/2,0].map(v=>`<div class="zy" style="bottom:${(100*v/top).toFixed(1)}%"><span class="num">${v?f0(v):'0'}</span></div>`).join('');
   setTimeout(zchScroll,0);
   return `<div class="card zch${Z.v?'':' zmpn'}"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',ZCM,m,'sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div>
@@ -5814,7 +5816,7 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
     <div class="muted zcm">${ps||pn?'Разница '+cmpT:''}</div>
     <div class="zwr${bgAny?' zbg':''}"><div class="zsc"${dd?` data-h="${nowI}"`:''}><div class="zrow${dd?'':' wk'}" data-now="${nowI}">${cols}</div></div><div class="zax">${ax}</div></div>
     <div class="zrd num">${rdT(nowI)}</div>
-    <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm')}<span class="muted">${!dd&&m==='o'&&D.blg&&zMp()!=='ym'?'Сверху — заказы с блогеров · ':''}${z.dn?'Выкупы Озона — только по дням · ':''}Данные на сегодня, ${zAt()}</span></div></div>`+(mp==='wb'?zsvBlock():'')+zltBlock()}
+    <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm')}<span class="muted">${!dd&&bgAny?'Сверху — '+(m==='v'?'выкупы':'заказы')+' с блогеров · ':''}${z.dn?'Выкупы Озона — только по дням · ':''}Данные на сегодня, ${zAt()}</span></div></div>`+(mp==='wb'?zsvBlock():'')+zltBlock()}
 /* 18.11 Андрей (скрин приложения ВБ «Лента заказов», «там 3 ряда ленты»): последние заказы / выкупы / отказы / возвраты —
    по 3 в столбике, следующий столбик видно справа, листается вбок; «Ещё» — весь список (до 30). Данные — sbor.zak_chas → K.zch.lt. */
 const ZMK=['янв','февр','марта','апр','мая','июня','июля','авг','сент','окт','нояб','дек'];
