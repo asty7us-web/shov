@@ -309,7 +309,7 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
 .lg .gh .kt{margin-left:auto;font-size:12px;color:var(--ink3);font-weight:400;white-space:nowrap}.lg .gh .ik{width:20px;height:20px;flex:none}.lg .gh .ik svg{width:100%;height:100%}
 .ls{padding:5px 0 4px;border-top:.5px solid var(--line2)}.lg .gh+.ls{border-top:0}
 .ls .t{display:flex;align-items:baseline;gap:8px}.ls .t span{flex:1;font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ls .t b{font:800 18px/1 var(--fd);color:var(--good)}.ls .t b.w{color:var(--warn)}.ls .t b.b{color:var(--bad)}
+.ls .t em.kt{font-style:normal;font-size:12px;color:var(--ink3);white-space:nowrap}.ls .t b{font:800 18px/1 var(--fd);color:var(--good)}.ls .t b.w{color:var(--warn)}.ls .t b.b{color:var(--bad)}
 .bar2.s{height:6px;border-radius:3px;margin:5px 0 3px}.bar2.s i{border-radius:3px}.bar2.s u{top:-3px;bottom:-3px;width:2px}
 .ls .z{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
@@ -517,7 +517,7 @@ document.addEventListener('pointerup',end,true);document.addEventListener('point
 <script>
 (()=>{
 'use strict';
-const VER='d535aac04b';
+const VER='cc98c9d3b0';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -589,8 +589,9 @@ function tLim(A){
     const fill=x.segs&&x.segs.length?x.segs.map(s=>`<i class="sg ${s.c}" style="width:${Math.min(s.v,100)}%"></i>`).join(''):(w>0?`<i class="${x.c}" style="width:${Math.max(w,1.5)}%"></i>`:'');
     /* 10.12 Андрей «посл номера карт добавь в лимиты»: карта и дата оплаты; у Claude — один раз в шапке группы */
     const kt=!/Claude|Фейбл/.test(x.nm)&&x.karta?'💳 ••'+esc(x.karta)+(x.opl?', оплата '+esc(x.opl):''):'';
-    const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.nm==='Процессор сервера'?esc(x.niz):x.plan==null&&!x.sbros?esc(x.pod):'',kt].filter(Boolean).join(' · ');
-    return `<div class="ls" data-tip="${esc(x.nm+': '+[x.niz,x.pod].filter(Boolean).join('; '))}"><div class="t"><span>${esc(KR[x.nm]||x.nm)}</span><b class="num ${x.c}">${f1(x.v)}%</b></div>
+    const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.nm==='Процессор сервера'?esc(x.niz):x.plan==null&&!x.sbros?esc(x.pod):''].filter(Boolean).join(' · ');
+    /* 10.12 Андрей «всплывающее не надо, также справа вверху каждый покажи срок»: без пояснения по нажатию, карта и срок оплаты — справа в строке имени */
+    return `<div class="ls"><div class="t"><span>${esc(KR[x.nm]||x.nm)}</span>${kt?`<em class="kt">${kt}</em>`:''}<b class="num ${x.c}">${f1(x.v)}%</b></div>
     <div class="bar2 s">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div><div class="z">${niz}</div></div>`};
   const cl=A.limity.filter(x=>/Claude|Фейбл/.test(x.nm)),dr=A.limity.filter(x=>!/Claude|Фейбл|Процессор/.test(x.nm)),cpu=A.limity.filter(x=>x.nm==='Процессор сервера');
   const ck=cl.find(x=>x.karta);
@@ -600,7 +601,7 @@ function tLim(A){
   const p1=A.plit1||[],p2=A.plit2||[];
   const pm=[p2[0]&&['заданий',p2[0].big,''],p2[1]&&['верно',p2[1].big,p2[1].c],p1[2]&&['сберегли',p1[2].big,p1[2].c]].filter(Boolean);
   if(pm.length)h+=`<div class="mini">${pm.map(p=>`<div><b class="num ${p[2]}">${esc(p[1])}</b><span>${esc(p[0])}</span></div>`).join('')}</div>`;
-  h+='<p class="note">Черта — ровный темп. Нажми строку — пояснение. Опенроутер без запаса, до $0,10 на задание.</p>';
+  h+='<p class="note">Черта — ровный темп. Опенроутер без запаса, до $0,10 на задание.</p>';
   return h}
 function tEko(A){
   let h=plit(A.plit1);
