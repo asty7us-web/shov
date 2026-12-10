@@ -6571,6 +6571,9 @@ function shSave(){clearTimeout(SHAT);SHAT=setTimeout(()=>{const a=shAdr(),ours=/
    страницы ещё нет (их ставит касание, svcBack) — и «назад» телефона уводил обратно в «Панель». Теперь из памяти вкладки листы открываются только при
    обновлении страницы и при возврате к ней «назад / вперёд» (тогда и записи «назад» на месте); пришли заново — главная, память стёрта */
 const navType=()=>{try{const n=performance.getEntriesByType('navigation')[0];return n?String(n.type):''}catch(e){return ''}};
+/* 10.12 ссылку из отчёта нажали, когда «Реклама» уже открыта (меняется только адрес после #) — перечитываем страницу, чтобы открыть лист;
+   свои адреса сайт пишет через replaceState, они это событие не вызывают */
+addEventListener('hashchange',()=>{if(D&&!history.state&&/^#(nm|sh)=/.test(location.hash))location.reload()});   // у записей «назад» (svcBack) state есть — их не трогаем
 function shRead(){let o=null;const g=k=>{const m=location.hash.match(new RegExp('[#&]'+k+'=([^&]*)'));return m?decodeURIComponent(m[1]):''};
   if(/^#sh=/.test(location.hash))o={a:g('sh'),kab:g('kb'),tab:g('tb')};
   if(!o){const nt=navType();if(nt==='reload'||nt==='back_forward')try{o=JSON.parse(sessionStorage.getItem(SHAK)||'null')}catch(e){}else try{sessionStorage.removeItem(SHAK)}catch(e){}}
@@ -7588,6 +7591,7 @@ async function boot(pass){
   window.DASHIN=false;
   rknMerge();   // 14.11: созданная с сайта кампания видна и после обновления страницы, пока её не принёс сбор
   const pm=pmemMerge();let ptr0=0;try{ptr0=+sessionStorage.getItem(PTRK)||0;sessionStorage.removeItem(PTRK)}catch(e){}   // 14.11: принятые ВБ правки — поверх данных до сбора
+  {const m=/^#nm=(\d+)/.exec(location.hash);if(m){const kb=Object.keys(D.kab).find(k=>((D.kab[k]||{}).tov||[]).some(t=>String(t.nm)===m[1]));if(kb&&kb!==S.kab){S.kab=kb;RS.set('kab',kb)}}}   // 10.12 Андрей «ссылка не приводит туда»: старая ссылка #nm= без кабинета — берём кабинет, где этот товар
   const sha=shRead();shPre(sha);   // 14.11: обновили страницу в листе — тот же кабинет и раздел…
   if(ozOn()){try{await ozLoad(fr,ozf)}catch(e){S.kab=Object.keys(D.kab)[0];RS.set('kab',S.kab)}if(ozOn()&&OZHIDE.includes(S.tab))S.tab='tov'}
   if(isYm()){try{await ymLoad(fr,ymf)}catch(e){S.kab=Object.keys(D.kab)[0];RS.set('kab',S.kab)}if(isYm()&&YMHIDE.includes(S.tab))S.tab='tov'}   // 04.12 открыли на Маркете — сначала его данные (d_ym.js)   // 28.11 открыли на Озоне — сначала его данные (d_oz.js); 29.11 Озон — кабинет 'oz'
