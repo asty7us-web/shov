@@ -2703,6 +2703,7 @@ body.ptrout #view{opacity:.35;transition:opacity .16s ease}
 .zch .zc .zbl{display:block;height:15px;line-height:15px;font-style:normal;font-size:12px;font-weight:700;text-align:center;opacity:.85;white-space:nowrap;font-variant-numeric:tabular-nums}
 .zch .zc .zbl.on{opacity:1;color:#ffcf5e}
 .zch .zwr.zbg .zax{margin-top:15px}
+.zch .zb i{position:relative;overflow:hidden}.zch .zb i .zbs{position:absolute;left:0;right:0;bottom:0;display:block;background:#ffcf5e}   /* 10.12 доля заказов с блогеров внутри столбика */
 
 /* ── 30.11 Андрей («К», скрин шапки на Озоне): «вид странный вообще у этого блока и шапки» — на телефоне был один значок ВБ на оба кабинета
    и голый значок Озона. Теперь три одинаковые кнопки, как «данные» рядом: свой значок сверху, подпись снизу (Каб 1 · Каб 2 · Озон) ── */
@@ -4453,11 +4454,17 @@ const FR={key:'',sel:new Set(),all:false,f:'act',sort:'f',dir:-1,sort2:'s',dir2:
 /* 05.12 Андрей (кадр СПС Теплолента 50мм, обвёл место под ценой): «во все поисковые спс и поиск среднее место по топ 5 запросам» — под фото и ценой
    в шапке листа кампании ВБ с показом в поиске: среднее «место сейчас» (как столбец сегодняшнего дня в «Фразах и местах», curCell) по 5 самым частым
    неисключённым фразам кампании, у которых есть замер. Глубже замера («300+») берём саму глубину и ставим «+» — среднее тогда «не лучше чем» */
+/* 10.12 Андрей (кадр «Авто Утеплитель 4х7», «ср. место 96+»): «также как в озоне сделай ср место» — выбор запросов как у ozMesto:
+   5 фраз кампании с наибольшими показами в рекламе (у кампаний за клик показов ВБ не отдаёт — по кликам), при равных и без статистики — по частоте;
+   только неисключённые и только свежий замер — сегодня или вчера (раньше брали последний за 7 дней); фразы длиннее 6 слов не берём.
+   Глубже замера («300+») — считаем глубину и ставим «+»: среднее тогда «не лучше чем» */
 function rkMesto(id,nm){if(isOz()||isYm())return '';if(!KL)return '<span class="rkmp" id="rkmp"><small>место…</small></span>';
-  const L=(frAll(id,nm)||[]).filter(e=>!e.xall&&e.cur).sort((a,b)=>(b.f||0)-(a.f||0)).slice(0,5);if(!L.length)return '';
-  let sm=0,dp=0;const pv=c=>c.deep?(+c.g||c.v||2000):c.v;for(const e of L){sm+=pv(e.cur);if(e.cur.deep)dp=1}
-  const av=Math.round(sm/L.length),tt='Среднее место сейчас по '+L.length+' самым частым фразам: '+L.map(e=>e.t+' — '+cellTx(e.cur)).join('; ');
-  return `<span class="rkmp num" id="rkmp" title="${esc(tt)}">ср. место <b>${plTx(av)}${dp?'+':''}</b><small>топ-${L.length} запрос${L.length===1?'':L.length<5?'а':'ов'}</small></span>`}
+  const fr=e=>cellOf(e,T)||(T>0?cellOf(e,T-1):null),dl=q=>String(q).split(/\s+/).length>6,vw=e=>(e.a&&(e.a.v||e.a.c))||0;
+  const L0=(frAll(id,nm)||[]).filter(e=>!e.xall&&!dl(e.t)).map(e=>({e,c:fr(e)})).filter(x=>x.c);
+  const pf=L0.some(x=>vw(x.e)>0),L=L0.sort((a,b)=>vw(b.e)-vw(a.e)||(b.e.f||0)-(a.e.f||0)).slice(0,5);if(!L.length)return '';
+  let sm=0,dp=0;const pv=c=>c.deep?(+c.g||c.v||2000):c.v;for(const x of L){sm+=pv(x.c);if(x.c.deep)dp=1}
+  const av=Math.round(sm/L.length),n=L.length,tt='Среднее место товара в поиске ВБ сейчас (наш замер, сегодня или вчера) по '+n+(pf?' фразам с наибольшими показами в рекламе':' самым частым фразам')+': '+L.map(x=>x.e.t+' — '+cellTx(x.c)).join('; ');
+  return `<span class="rkmp num" id="rkmp" title="${esc(tt)}">ср. место <b>${plTx(av)}${dp?'+':''}</b><small>топ-${n} запрос${n===1?'':n<5?'а':'ов'}</small></span>`}
 function frAll(id,nm){const t=TOV[nm];if(!t||!KL||!((KL.kab[S.kab]||{}).k||{})[id+'|'+nm])return null;
   const sv={sort:S.kw.sort,dir:S.kw.dir};S.kw.sort='s';S.kw.dir=-1;const L=kwData(t,+id);Object.assign(S.kw,sv);return L}
 function frSort(L){const KS={t:e=>e.t.toLowerCase(),b:e=>e.b||null,f:e=>e.f||null,s:e=>e.a.s,o:e=>e.a.o,cpo:e=>e.cpo,p:e=>e.pn,v:e=>e.a.v||null,c:e=>e.a.c,ctr:e=>e.a.v?e.a.c/e.a.v:null,cpc:e=>e.a.c?e.a.s/e.a.c:null,a:e=>e.a.a},key=KS[FR.sort]||(e=>e.a.s),key2=FR.sort2&&FR.sort2!==FR.sort?KS[FR.sort2]:null;
@@ -5771,7 +5778,8 @@ function zZ(){const mp=zMp();return mp==='wb'?zK().zch:mp==='all'?zAll():(D.mp&&
 function zAt(){const mp=zMp();return mp==='wb'?D.at.slice(11,16):((D.mp&&D.mp.at)||'').slice(11,16)}
 /* 10.12 Андрей («ПультК», кадр «Неделя»): «Показывай какое кол-во заказов с блогеров» → «в недельный вид прямо на нем сверху» —
    над столбиком дня число заказов с блогеров (D.blg из blogery.py: 🟣 ВБ Каб 1 «Инфлюенс», 🔵 Озон «Внешнее продвижение»; по дням —
-   прирост итогов заданий, учёт с 10.12). Дни до начала учёта и Маркет (у него блогеров нет) — без числа. Было — d_zch.js.bak_20261210_blog */
+   прирост итогов заданий, учёт с 10.12; дни до 10.12 = 0 — итог всех заданий за всё время был 0). 10.12 «должно быть закрашена часть зелёной» — низ столбика
+   жёлтым (.zbs) долей блогерских заказов в штуках от всех (не меньше 4%, чтобы 1 заказ был виден). Дни до начала учёта и Маркет (у него блогеров нет) — без числа. Было — d_zch.js.bak_20261210_blog */
 function zBlg(i,d0){const B=D.blg;if(!B)return null;const x=new Date(d0);x.setDate(d0.getDate()+i);
   const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),e=B[k];if(!e)return null;
   const mp=zMp(),ks=mp==='all'?Object.keys(e):[mp==='wb'?zKk():mp];let n=null;for(const q of ks)if(e[q]!=null)n=(n||0)+(+e[q]||0);return n}
@@ -5797,7 +5805,7 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   const dlT=i=>{if(dd)return `${td.getDate()} ${ZMS[td.getMonth()]}, ${i}:00–${i+1}:00`;const x=new Date(d0);x.setDate(d0.getDate()+i);return `${ZWD[((Z.w0==null?0:Z.w0)+i)%7]}, ${x.getDate()} ${ZMS[x.getMonth()]}`};
   const bgOn=!dd&&m==='o',BG=i=>bgOn&&i<=nowI?zBlg(i,d0):null,bgAny=bgOn&&[...Array(n).keys()].some(i=>BG(i)!=null);
   let cols='';for(let i=0;i<n;i++){const fut=i>nowI,a=A[i],b=B[i],col=a>=b?'var(--good)':'var(--bad)';const bg=BG(i);
-    cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${fut?' data-fut="1"':''}>${bgAny?`<em class="zbl${bg?' on':''}" title="заказы с блогеров">${bg==null?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':`<i style="height:${ht(a)}%;background:${col}"></i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
+    cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${fut?' data-fut="1"':''}>${bgAny?`<em class="zbl${bg?' on':''}" title="заказы с блогеров">${bg==null?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':`<i style="height:${ht(a)}%;background:${col}">${bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:''}</i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
   const ax=[top,top/2,0].map(v=>`<div class="zy" style="bottom:${(100*v/top).toFixed(1)}%"><span class="num">${v?f0(v):'0'}</span></div>`).join('');
   setTimeout(zchScroll,0);
   return `<div class="card zch${Z.v?'':' zmpn'}"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',ZCM,m,'sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div>
