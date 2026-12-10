@@ -1072,10 +1072,10 @@ function zoomClose(){zoomBox.classList.remove('on')}
 zoomBox.onclick=zoomClose;
 document.addEventListener('click',e=>{const im=e.target.closest('.phero img,.cmrow img,.shead img');if(!im||!im.src)return;e.preventDefault();e.stopPropagation();const z=zoomBox.querySelector('img');z.onerror=()=>{z.onerror=null;z.src=im.src};z.src=zoomSrc(im.src);zoomBox.classList.add('on')},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&zoomBox.classList.contains('on')){zoomClose();e.stopImmediatePropagation()}},true);
-(()=>{let y0=null,dy=0;const g=$('#grab');
-  g.addEventListener('pointerdown',e=>{if(innerWidth>=760)return;y0=e.clientY;dy=0;sheet.style.transition='none';g.setPointerCapture(e.pointerId)});
+(()=>{let y0=null,dy=0,t0=0;const g=$('#grab');
+  g.addEventListener('pointerdown',e=>{if(innerWidth>=760)return;y0=e.clientY;dy=0;t0=Date.now();sheet.style.transition='none';g.setPointerCapture(e.pointerId)});
   g.addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);sheet.style.transform=`translateY(${dy}px)`});
-  g.addEventListener('pointerup',()=>{if(y0==null)return;sheet.style.transition='';if(dy>110)closeSheet();else sheet.style.transform='';y0=null});})();
+  g.addEventListener('pointerup',()=>{if(y0==null)return;sheet.style.transition='';if(dy>60||(dy>20&&dy/(Date.now()-t0)>.3))closeSheet();else sheet.style.transform='';y0=null});})();   // 10.12 Андрей «вести долго»: было 110 px
 
 /* ---------- приложение на экран ---------- */
 let BIP=null;const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
