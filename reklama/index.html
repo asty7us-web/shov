@@ -5800,7 +5800,8 @@ function zBlgR(i,d0,v){if(v)return null;const n=zBlg(i,d0,false);if(n==null)retu
   const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),e=(D.blg||{})[k]||{},ro=((D.blgr||{}).oz||{})[k],mp=zMp();
   if(mp==='oz')return ro==null?null:+ro;if(mp==='wb')return null;/* все: рубли есть, только если заказы с блогеров только у Озона */
   const wbn=Object.keys(e).filter(q=>!/v$/.test(q)&&q!=='oz').reduce((a,q)=>a+(+e[q]||0),0);return wbn?null:(ro==null?null:+ro)}
-function zBr(q,r,u){if(q==null)return '';return `<span class="zbr num" title="с блогеров">(${u==='₽'?(r==null?'—':f0(r)+' ₽'):f0(q)})</span>`}
+/* 10.12 Андрей («ПультК», обвёл «(0 ₽)» и «(0)»): «Когда нули то не надо показывать» — скобки, число над столбиком и «с блогеров» в строке дня только при заказах/выкупах с блогеров больше 0. Было — d_zch.js.bak_20261210_nol */
+function zBr(q,r,u){if(!q)return '';return `<span class="zbr num" title="с блогеров">(${u==='₽'?(r==null?'—':f0(r)+' ₽'):f0(q)})</span>`}
 /* 10.12 Андрей («Отчеты К», ответ на «Выкупы с блогеров теперь видны на недельном графике выкупов»): «Ну а дрр то добавь траты если при нынешнем
    проц выкупа все пройдет в тот же день» — в «Выкупы | Неделя» над днём ДРР от выкупа: реклама дня ÷ (заказы дня ₽ × нынешний % выкупа площадки),
    как будто заказы дня выкупились в тот же день. Реклама и заказы ₽ — те же, что в «Все площадки» (mpWb / mpOt), % выкупа — штуки за 30 дней
@@ -5834,15 +5835,15 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   const mx=Math.max(1,...A,...B),st=mx>=3e5?1e5:mx>=12e4?5e4:mx>=6e4?2e4:mx>=24e3?1e4:mx>=12e3?5e3:mx>=6e3?2e3:1e3,top=Math.ceil(mx/st/2)*st*2;
   const ht=v=>v>0?Math.max(2,100*v/top).toFixed(1):0,per=i=>dd?i+':00–'+(i+1)+':00':wl(i);
   const dvOn=!dd&&m==='v',DVC={},DV=i=>{if(!dvOn||i>nowI)return null;if(!(i in DVC))DVC[i]=zDrv(i,d0);return DVC[i]};
-  const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&i<=nowI&&zBlg(i,d0,m==='v')!=null?' · с блогеров '+f0(zBlg(i,d0,m==='v'))+' шт':''}${DV(i)?' · реклама '+rub(DV(i).s)+' · ДРР от выкупа <b>'+pc(DV(i).d)+'</b>':''}`;
+  const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&i<=nowI&&zBlg(i,d0,m==='v')>0?' · с блогеров '+f0(zBlg(i,d0,m==='v'))+' шт':''}${DV(i)?' · реклама '+rub(DV(i).s)+' · ДРР от выкупа <b>'+pc(DV(i).d)+'</b>':''}`;
   const dlT=i=>{if(dd)return `${td.getDate()} ${ZMS[td.getMonth()]}, ${i}:00–${i+1}:00`;const x=new Date(d0);x.setDate(d0.getDate()+i);return `${ZWD[((Z.w0==null?0:Z.w0)+i)%7]}, ${x.getDate()} ${ZMS[x.getMonth()]}`};
-  const bgOn=!dd,BG=i=>bgOn&&i<=nowI?zBlg(i,d0,m==='v'):null,bgAny=bgOn&&[...Array(n).keys()].some(i=>BG(i)!=null);
+  const bgOn=!dd,BG=i=>bgOn&&i<=nowI?zBlg(i,d0,m==='v'):null,bgAny=bgOn&&[...Array(n).keys()].some(i=>BG(i)>0);
   const dvAny=dvOn&&[...Array(n).keys()].some(i=>DV(i)&&DV(i).d!=null);
   const GR=i=>bgOn&&i<=nowI?zBlgR(i,d0,m==='v'):null;
   /* итог в скобках: неделя — сумма дней, день — сегодня */
   let gq=null,gr=null,grOk=true;{const ii=dd?[Z.wd]:[...Array(nowI+1).keys()];for(const i of ii){const q=zBlg(i,d0,m==='v');if(q==null)continue;gq=(gq||0)+q;const r=zBlgR(i,d0,m==='v');if(r==null)grOk=false;else gr=(gr||0)+r}if(!grOk)gr=null}
   let cols='';for(let i=0;i<n;i++){const fut=i>nowI,a=A[i],b=B[i],col=a>=b?'var(--good)':'var(--bad)';const bg=BG(i);
-    cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${bg!=null?` data-gq="${bg}"${GR(i)!=null?` data-gr="${GR(i)}"`:''}`:''}${fut?' data-fut="1"':''}>${dvAny?`<em class="zdr" title="ДРР от выкупа: реклама дня к заказам дня × % выкупа">${DV(i)&&DV(i).d!=null?pc(DV(i).d):''}</em>`:''}${bgAny?`<em class="zbl${bg?' on':''}" title="${m==='v'?'выкупы':'заказы'} с блогеров">${bg==null?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':`<i style="height:${ht(a)}%;background:${col}">${bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:''}</i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
+    cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${bg!=null?` data-gq="${bg}"${GR(i)!=null?` data-gr="${GR(i)}"`:''}`:''}${fut?' data-fut="1"':''}>${dvAny?`<em class="zdr" title="ДРР от выкупа: реклама дня к заказам дня × % выкупа">${DV(i)&&DV(i).d!=null?pc(DV(i).d):''}</em>`:''}${bgAny?`<em class="zbl${bg?' on':''}" title="${m==='v'?'выкупы':'заказы'} с блогеров">${!bg?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':`<i style="height:${ht(a)}%;background:${col}">${bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:''}</i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
   const ax=[top,top/2,0].map(v=>`<div class="zy" style="bottom:${(100*v/top).toFixed(1)}%"><span class="num">${v?f0(v):'0'}</span></div>`).join('');
   setTimeout(zchScroll,0);
   return `<div class="card zch${Z.v?'':' zmpn'}"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',ZCM,m,'sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div>
