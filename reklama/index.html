@@ -2089,6 +2089,8 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 /* 09.12 (вечер) «Все | Каб 1 | Каб 2 | Озон | Маркет» — пять кнопок, на телефоне в одну строку */
 .seg.zmp5 button{padding-left:7px;padding-right:7px;white-space:nowrap}
 
+.ozsg.m{color:var(--mut,#8a93a3);box-shadow:inset 0 0 0 1px color-mix(in srgb,#8a93a3 40%,transparent)}   /* 11.12 «В акции дешевле цены» — приглушённо */
+
 /* 14.11 Андрей: «прожатие — кнопка заметная, как у Марплы, зелёным наливается по мере поступления данных, как в Эпл» — d_novoe.js mBtn */
 .mbtn{position:relative;overflow:hidden;width:100%;height:50px;border:0;border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:16px;letter-spacing:-.01em;
   color:#fff;background:var(--good);box-shadow:0 6px 18px -8px rgba(22,144,74,.55);display:flex;align-items:center;justify-content:center;padding:0 16px;isolation:isolate}
@@ -4926,13 +4928,13 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
     const m2=pl=>mg==null||!pl||!P?null:(mg*P-(P-pl))/pl;let anyM=false;
     /* 14.11 (четвёртый заход): плиток «Цена / ДРР / Маржа» здесь больше нет — маржа и ДРР в блоке «Показатели» выше, цена — в «Цене по дням» */
     h+=`<div class="hrw akh"><h3>Акции ${MPN()}</h3></div>`
-      +prcBlock(t,nm,cx)
+      +prcBlock(t,nm,cx)+(isOz()&&typeof ozNizH==='function'?ozNizH(t):'')   // 11.12 Озон: в акции цена ниже нынешней — серой строкой
       +`<div class="akl">`
       +aks.sort(akSort).map((x,i,a)=>{const lo=x.plan&&Math.round(P-x.plan)>=1,mm=   /* разница меньше рубля — не «ниже на 0 ₽ (−0%)» (кадр 14.11) */lo?m2(x.plan):null;if(mm!=null)anyM=true;
         return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
 }
   {const akH=h;h=h0;const nI=aks.filter(x=>x.uch&&x.s<=D.today).length,nF=aks.filter(akFut).length,tx=akTx(nI,aks.length-nF,nF);
-   h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+akH+'</div>':''))}
+   h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+akH+'</div>':(isOz()&&typeof ozNizH==='function'?ozNizH(t):'')))}
   /* 06.12 Маркетолог К (VEDU п.0д, «у реклама ВБ так красиво, чего не хватает тут добавь»): у ВБ под листом плитки «Изменить цену · Заметки · …», у Озона была одна цена — теперь рядом «Заметки» (oz_upr.do_note), как у ВБ; цены нет — одна плитка заметок */
   if(isOz())h+=`<div class="acts" style="grid-template-columns:${t.pr?'1fr 1fr':'1fr'}">${t.pr?`<button class="ab press${UPR?'':' nolk'}" type="button" data-act="price" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/></svg><b>Изменить цену</b><span>${t.oz&&t.oz.ix?'индекс цены: '+esc(ozIx(t.oz.ix)):'вниз — скидкой, вверх — ценой до скидки'}</span></button>`:''}<button class="ab press" type="button" data-act="notes" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M9 9h6M9 13h3"/></svg><b>Заметки</b><span>мои и из истории</span></button></div>`;   // 01.12 VEDU п.15а
   if(isOz()&&typeof ozTovUpr==='function')h+=ozTovUpr(t,nm);   // 29.11 [9] Озон: новая кампания, в готовую, «за заказ», «Морковск»; 01.12 — на месте кнопок ВБ
@@ -4965,7 +4967,7 @@ function akNet(){return `<div class="akst b">АКЦИЙ НЕТ</div>`+(K.lk?'':'
    04.12 Андрей (кадр Лопатки «участвуем 3 · скоро 1»: «3 из сколько надо писать просил и в озон»): «из N» всегда, и когда участвуем во всех (3 из 3), ВБ и Озон, лист товара и кампании. N — идущие сейчас акции, куда товар можно войти; «скоро» — ещё не начались */
 const akTx=(nI,nT,nF)=>(nI?`<span class="akon">участвуем ${nI}</span>`+`<span class="akof"> из ${Math.max(nT,nI)}</span>`:nT?`<span class="akof">не участвуем · идёт ${nT}</span>`:'<span class="akof">акций нет</span>')+(nF?`<span class="akof"> · скоро ${nF}</span>`:'');
 function rkCenaAk(t,nm,cx,e,nohd){if(!t||!t.pr)return '';const aks=(t.ak||[]).filter(akVis),inA=aks.filter(x=>x.uch&&x.s<=D.today),pb=prcBlock(t,nm,cx);
-  let h=(nohd?'<div style="margin-top:8px"></div>':`<div class="hrw akh"><h3>Цены и акции ${MPN()}</h3></div>`)+(aks.length?'':akNet())+pb;
+  let h=(nohd?'<div style="margin-top:8px"></div>':`<div class="hrw akh"><h3>Цены и акции ${MPN()}</h3></div>`)+(aks.length?'':akNet())+pb+(isOz()&&typeof ozNizH==='function'?ozNizH(t):'');
   if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
   return h}
 /* 04.12 Андрей «Сортировка по лучшей конверсии и на ВБ тоже везде»: кампании товара — по конверсии клик→заказ за период;
@@ -6736,7 +6738,7 @@ const nhSig=()=>{try{return AbortSignal.timeout(9000)}catch(e){return undefined}
 const WAIT={},SEEN=new Set();let ES=null;
 const ckey=()=>crypto.subtle.importKey('raw',b64u8(UPR.key),'AES-GCM',false,['encrypt','decrypt']);
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.kab=S.kab;
+async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.kab=S.kab;if(cmd.kab==='oz'&&typeof ozDev==='function')try{cmd.dev=ozDev()}catch(e){}   // 11.12 Озон: с какого устройства нажали (d_oz.js)
   const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(),new TextEncoder().encode(JSON.stringify(cmd))));
   const body=u8b64(iv)+'.'+u8b64(ct);   /* шлём на все серверы связи разом; хватит одного принявшего — остальные досылаются сами */
   const ok=await new Promise(res=>{let n=NH.length,fin=false;NH.forEach(h=>fetch(h+'/'+UPR.cmd,{method:'POST',body,signal:nhSig()}).then(r=>r.ok,()=>false).then(v=>{n--;if(fin)return;if(v){fin=true;res(true)}else if(!n){fin=true;res(false)}}))});
@@ -7145,6 +7147,7 @@ function actPrice(nm,target,ak,out,akUp){if(!need())return;const t=TOV[nm];if(!t
          ${!oz&&c.f*3<cur?'<div class="note b">Цена упадёт больше чем в 3 раза — ВБ отправит товар в «карантин цен» и не применит цену, пока её не подтвердят в кабинете.</div>':''}
          ${ak&&!outN&&!akUp&&c.f>ak.plan?`<div class="note w">Это выше плановой цены акции (${rub(ak.plan)}) — в акцию товар не войдёт.</div>`:''}${akUp?(()=>{const lo=(t.ak||[]).filter(q=>q.uch&&q.plan&&q.id!==ak.id&&(!q.s||q.s<=D.today)&&q.e>=D.today&&c.f>q.plan);return lo.length?`<div class="note w">Выйдем из ${lo.map(q=>'«'+esc(q.name)+'» (плановая '+rub(q.plan)+')').join(', ')}.</div>`:''})():''}${akUp&&c.f>ak.plan?`<div class="note w">Это выше плановой цены акции (${rub(ak.plan)}) — товар выйдет из акции.</div>`:''}${akUp&&c.f<=ak.plan?`<div class="note">Не выше плановой (${rub(ak.plan)}) — остаёмся в акции.</div>`:''}${ak&&!akUp&&out&&c.f<=ak.plan?`<div class="note w">Это не выше плановой цены акции (${rub(ak.plan)}) — товар останется в акции.</div>`:''}
          ${oz&&akNow.length?`<div class="note w">Товар сейчас в акции ${akNow.map(a=>'«'+esc(a.name)+'»'+(a.ap?' по '+rub(a.ap):'')).join(', ')} — смена цены может выбить его из акции.</div>`:''}
+         ${oz&&typeof ozNiz==='function'?(()=>{const L=ozNiz(t,c.f).filter(akFut);return L.length?`<div class="note w">В акциях, которые ещё не начались, останется старая цена: ${L.map(x=>'«'+esc(x.name)+'» с '+dm(x.s)+' по '+rub(x.ap)).join(', ')} — Озон её сам не поднимет, с первого дня акции товар пойдёт по ней. После смены цены откройте акцию: сменить цену в ней или выйти.</div>`:''})():''}<!-- 11.12 VEDU: 40мм поднят 887 → 1 053, а в будущем «Супербустинге» остался 887 -->
          ${oz?(mnp&&v<mnp?`<div class="note w">Мин. цена для акций сейчас ${rub(mnp)} — выше новой. Иначе Озон цену не примет, поэтому сервис опустит её до ${rub(v)}.</div>
            <div class="opt"><div><b>Понимаю: мин. цена для акций снизится ${rub(mnp)} → ${rub(v)}</b><span>без этой отметки цена не поставится</span></div><button class="sw" type="button" role="switch" id="mnok" aria-checked="${mnOk}"></button></div>`:`<div class="hint">Мин. цена для акций не меняется${mnp?' ('+rub(mnp)+')':''}.</div>`):(()=>{/* 08.12 Андрей «И поднятие мин цены сразу»: подъём цены в акции ВБ — нижняя цена для автоакций вслед за ценой (Каб 1, сторож lk_wb.min_cena) */const mu=!!(ak&&!outN&&c.f>cur),am0=t.am&&t.am[0]?+t.am[0]:null,nv=Math.floor(c.f);if(!mu)return '<div class="hint">Нижняя цена для автоакций не меняется.</div>';if(S.kab!=='kab1')return '<div class="hint">Нижнюю цену для автоакций в Каб 2 сайт не меняет.</div>';return am0&&am0>=nv?'<div class="hint">Нижняя цена для автоакций уже '+rub(am0)+' — не ниже новой, не трогаем.</div>':'<div class="note">Нижняя цена для автоакций поднимется сразу'+(am0?': '+rub(am0)+' → '+rub(nv):' до '+rub(nv)+', если сейчас ниже')+'.</div>'})()}`;
         const m1=$('#dm1'),p1=$('#dp1');if(m1)m1.onclick=()=>{dF=Math.max(c.dmin,c.d-1);up()};if(p1)p1.onclick=()=>{dF=Math.min(95,c.d+1);up()};
@@ -8233,6 +8236,18 @@ function ozActSt(id){const r=RK[id];if(!r)return;const on=r.st!==9,left=r.bud;
      ${on?'':'<div class="note">Сама не включится — только вручную, здесь или в кабинете.</div>'}
      ${RUNBOX(on?'Включить':'Выключить')}${secHist('status',id)}`,after:()=>{$('#okBtn').onclick=()=>run({k:'ozst',kab:'oz',cid:String(id),to:on?'on':'off'})}}),true)}
 /* акция Озона: войти по цене не выше предельной (её даёт Озон — a.plan), сменить цену в акции или выйти. 03.12: единая цена Озона — цена в акции становится ценой товара (oz_upr.do_ozak) */
+/* 11.12 VEDU (Андрей в «ПультК», кадр акций Теплолента 40мм: цена 1 053, а в будущем «Супербустинге» стоим по 887; «Сайт должен все записывать…
+   если такое войдено — приглушённо пусть показывает»): товар записан в акцию по цене ниже нынешней. Идущие акции Озон переписывает единой ценой,
+   а ещё не начавшиеся — нет: 09.12 подъём 887 → 1 053 оставил там 887, с первого дня акции товар пошёл бы по ней. Серой строкой в листе товара и акции,
+   плашкой над товарами; лист цены и кнопка «Поднять цену» предупреждают. ozDev — с какого устройства нажали (send(), журнал правок и нажатий) */
+const ozNiz=(t,P)=>{P=P||(t&&t.pr&&t.pr.f)||0;return t&&P>0?(t.ak||[]).filter(x=>x.uch&&x.ap>0&&P-x.ap>=1&&(!x.e||x.e>=D.today)):[]};
+function ozNizH(t,bez){const P=t&&t.pr&&t.pr.f,L=ozNiz(t).filter(x=>!bez||String(x.id)!==String(bez));if(!L.length)return '';
+  return `<div class="muted ozniz" style="font-size:12.5px;margin:6px 2px 8px;line-height:1.4">${L.map(x=>'в акции «'+esc(x.name)+'» '+(akFut(x)?'с '+dm(x.s):'до '+dm(x.e))+' по '+rub(x.ap)+', сейчас '+rub(P)).join('<br>')}<br><small>${L.some(akFut)?'В акции, которая ещё не началась, Озон цену сам не поднимет — с её первого дня товар пойдёт по ней. Сменить цену в акции или выйти — в листе акции.':'Покупатель видит цену акции, она ниже нашей.'}</small></div>`}
+function ozDev(){const u=navigator.userAgent||'',m=/iPad|Tablet/i.test(u)?'планшет':/iPhone|Mobile/i.test(u)?'телефон':/Android/i.test(u)?'планшет':'компьютер',
+  os=/iPhone|iPad/i.test(u)?'iOS':/Android/i.test(u)?'Android':/Windows/i.test(u)?'Windows':/Mac OS/i.test(u)?'Mac':/Linux/i.test(u)?'Linux':'',
+  br=/YaBrowser/i.test(u)?'Яндекс':/OPR\/|Opera/.test(u)?'Opera':/Edg\//.test(u)?'Edge':/Firefox/i.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari/i.test(u)?'Safari':'';
+  let id='';try{id=localStorage.getItem('ozdev')||'';if(!id){id=Math.random().toString(36).slice(2,6);localStorage.setItem('ozdev',id)}}catch(e){}
+  return [m,os,br].filter(Boolean).join(' ')+(id?' №'+id:'')}
 function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===String(aid));if(!a)return;
   sheet(()=>{const P=t.pr&&t.pr.f,mx=a.plan,def=Math.floor(Math.min(mx||P||0,P||mx||0)),bl=/блокир/i.test(a.st||''),
       oth=(t.ak||[]).filter(x=>x.uch&&String(x.id)!==String(a.id)&&!akFut(x)),othMin=oth.reduce((m,x)=>x.ap&&(!m||x.ap<m)?x.ap:m,0);
@@ -8244,13 +8259,14 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
        и входит / остаётся в акции. Рядом — что изменится: подъём в поиске, чистая и ДРР по расчёту, цена до скидки (вверх — ценой до скидки, скидка та же),
        из каких акций Озон выведет (единая цена: их предел ниже новой цены) */
     const X=Math.floor(mx||0),upOk=!bl&&!akFut(a)&&X>0&&P>0&&X>P+0.5&&(!a.uch||!a.ap||X>a.ap+0.5),Dc=t.pr&&t.pr.d||0,
-      drop=upOk?oth.filter(x=>x.plan>0&&x.plan<X-0.5):[],oldX=upOk&&Dc>0&&t.pr.p>P?Math.round(X*100/(100-Dc)):0,
+      drop=upOk?oth.filter(x=>x.plan>0&&x.plan<X-0.5):[],futLo=upOk?(t.ak||[]).filter(x=>x.uch&&akFut(x)&&x.ap>0&&x.ap<X-0.5&&String(x.id)!==String(a.id)):[],oldX=upOk&&Dc>0&&t.pr.p>P?Math.round(X*100/(100-Dc)):0,
       bzX=upOk?ozBzAt(t,X):null,bzP=upOk?ozBzAt(t,P):null,boX=ozBoostAt(a,X),bo0=a.uch&&a.boost>0?a.boost:ozBoostAt(a,P);
     const upH=upOk?`<div class="card ozup" style="margin-top:10px"><div class="kv grk"><span>Цена акции выше нашей</span><b class="num">на ${rub(X-P)} (+${f1(100*(X-P)/P)}%)</b>
       ${ozEl(a)?`<span>Подъём в поиске</span><b class="num">+${ozPc(bo0||0)}% → +${ozPc(boX||0)}%</b>`:''}
       ${bzX&&bzP?`<span>Чистая по расчёту</span><b class="num">${f1(bzP.n)}% → <span class="${bzX.n>=5?'good':'bad'}">${f1(bzX.n)}%</span></b><span>ДРР по расчёту</span><b class="num">${f1(bzP.d)}% → ${f1(bzX.d)}%</b>`:''}
       ${oldX?`<span>До скидки (скидка ${Dc}% та же)</span><b class="num">${rub(t.pr.p)} → ${rub(oldX)}</b>`:''}</div>
       ${drop.length?`<div class="note w" style="margin-top:8px">Озон выведет из акций с пределом ниже: ${drop.slice(0,3).map(x=>esc(x.name)+' — '+rub(x.plan)).join('; ')}${drop.length>3?' и ещё '+(drop.length-3):''}.</div>`:''}
+      ${futLo.length?`<div class="note w" style="margin-top:8px">В акциях, которые ещё не начались, останется старая цена: ${futLo.slice(0,3).map(x=>'«'+esc(x.name)+'» с '+dm(x.s)+' по '+rub(x.ap)).join('; ')} — Озон её сам не поднимет. После подъёма откройте акцию: сменить цену в ней или выйти.</div>`:''}
       <button class="btn press" type="button" id="ozakup" style="width:100%;margin-top:10px">⬆ Поднять цену до ${rub(X)} и ${a.uch?'остаться в акции':'войти'}</button></div>`:'';
     return {t:esc(a.name),s:esc(t.art),h:`<div class="card ozak"><div class="kv"><span>Сроки</span><b>${a.s?dm(a.s):'—'}–${a.e?dm(a.e):'—'}${akFut(a)?' · ещё не началась':''}</b>
       <span>Предельная цена акции</span><b class="num">${mx?rub(mx):'—'}</b><span>Наша цена сейчас</span><b class="num">${P?rub(P):'—'}</b>
@@ -8260,7 +8276,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
       ${oth.length?`<span>Ещё участвуем</span><b class="num">в ${oth.length} ${oth.length===1?'акции':'акциях'}${othMin?' · от '+rub(othMin):''}</b>`:''}
       ${a.ms>0?`<span>Остаток для акции</span><b class="num">не меньше ${f0(a.ms)} шт</b>`:''}
       ${pz?`<span>Маржа по панели</span><b class="num ${mcls(100*pz[2])}">${pc(100*pz[2])}</b>`:''}</div></div>
-      ${bl?`<div class="note b">${esc(a.st)}</div>`:''}${upH}
+      ${ozNizH(t)}${bl?`<div class="note b">${esc(a.st)}</div>`:''}${upH}
       <label class="fld"><span>${a.uch?'Цена в акции, ₽ · сейчас '+(a.ap?f0(a.ap):'—'):'Цена в акции, ₽'} · не выше ${mx?f0(mx):'—'}</span><input class="inp num" id="ozav" inputmode="numeric" value="${a.uch&&a.ap?Math.round(a.ap):def||''}"></label>
       <div class="chips">${PRSTEP('ozav')}</div>
       ${ozEl(a)?`<div class="chips">${[[a.emin,a.bmin||0],[Math.round((a.emin+a.emax)/2),null],[a.emax,a.bmax]].map(([v,b])=>`<button class="chip press" type="button" data-ozakv="${Math.floor(v)}"><span style="opacity:.65">+${ozPc(b!=null?b:ozBoostAt(a,Math.floor(v)))}%</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub(Math.floor(v))}</b></button>`).join('')}</div>`:''}
@@ -8279,7 +8295,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
        const cmd=den=>Object.assign({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'in',price:Math.round(ozNum(inp.value)),max:mx||0,ms:a.ms||0,name:a.name},den?{den}:{}),db=()=>{const b=$('#ozakdb');if(b)b.remove();const q=$('#ozakpo');if(q)q.remove()};
        let dsel=dd0;document.querySelectorAll('[data-ozakd]').forEach(b=>b.onclick=()=>{dsel=b.dataset.ozakd;document.querySelectorAll('[data-ozakd]').forEach(x=>x.classList.toggle('on',x===b));$('#ozakden').textContent='Войти '+ozWdd(dsel)});
        $('#okBtn').onclick=()=>{db();run(cmd())};
-       const ub=$('#ozakup');if(ub)ub.onclick=()=>{inp.value=X;up();db();ub.disabled=true;run(Object.assign(cmd(),{price:X,up:1,aks:oth.map(x=>String(x.id))}))};   // 09.12 К [12]: одна кнопка — цена до предела акции
+       const ub=$('#ozakup');if(ub)ub.onclick=()=>{inp.value=X;up();db();ub.disabled=true;run(Object.assign(cmd(),{price:X,up:1,aks:(t.ak||[]).filter(x=>x.uch&&String(x.id)!==String(a.id)).sort((x,y)=>(akFut(y)?1:0)-(akFut(x)?1:0)).map(x=>String(x.id))}))};   // 11.12: и будущие — их цену Озон сам не поднимает   // 09.12 К [12]: одна кнопка — цена до предела акции
        const od=$('#ozakden');if(od)od.onclick=()=>{if($('#okBtn').disabled&&!(a.uch))return;db();run(cmd(dsel))};
        const po=$('#ozakpo');if(po)po.onclick=()=>{db();run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'planoff',name:a.name})};
        const o=$('#ozaout');if(o)o.onclick=()=>run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'out',name:a.name})}}},true)}
@@ -8677,7 +8693,8 @@ const OZSIG=[
   ['scale','Можно масштабировать','g','Доля рекламы до 12%, 5+ заказов, запас от 14 дней, а бюджет недели почти выбран — есть куда прибавить.'],
   ['stvn','Совет: ставку снизить','r','За 14 дней реклама кампании «за клик» съедает больше цели: 10% по панели с поправкой на невыкуп. Новая ставка — в листе кампании, плитка «Совет по ставке».'],
   ['stvv','Совет: ставку можно поднять','g','За 14 дней реклама кампании заметно ниже цели, вся реклама товара в норме, бюджет недели не кончается, товара хватит на 7+ дней. Поднимаем до +20% за раз.'],
-  ['bez','Продаётся без рекламы','g','5+ заказов без рекламы за период. Можно пробовать рекламу с малым бюджетом.']];
+  ['bez','Продаётся без рекламы','g','5+ заказов без рекламы за период. Можно пробовать рекламу с малым бюджетом.'],
+  ['akniz','В акции дешевле цены','m','Товар записан в акцию по цене ниже нынешней. В акции, которая ещё не началась, Озон цену сам не поднимет — с первого дня товар пойдёт по ней (11.12: 40мм 1 053 ₽, в будущем «Супербустинге» 887 ₽). Строка — в листе товара, блок «Акции».']];
 const ozMb=t=>{const m=t&&t.pan&&t.pan.m;return m&&m[0]>0&&m[1]!=null&&m[2]!=null?100*(m[1]+m[2]):null};   // маржа до рекламы, % выручки
 const ozDz=(t,a,n)=>{const q=a.oq/(n||1),s=fboR(t)||0;return q>0?s/q:null};   // дней запаса ФБО при продажах периода
 function ozSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),live=x.w>0,o=[],dz=ozDz(t,a,n),c=t.oz&&t.oz.cpo;
@@ -8693,6 +8710,7 @@ function ozSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),live=x.w>0,o=[]
   if(live&&wrk(t).some(r=>{const u=ozAu(r);return u&&u.low}))o.push('prosit');   // 29.11 Андрей «почему нет данных по тому, что просит увеличить»
   if(live&&typeof ozSov==='function'){const L=wrk(t).map(r=>ozSov(r,t.nm)).filter(Boolean);if(L.some(z=>z.k==='nizh'))o.push('stvn');else if(L.some(z=>z.k==='vverh'))o.push('stvv')}   // 01.12 VEDU п.8
   if(!a.s&&a.oq>=5)o.push('bez');
+  if(typeof ozNiz==='function'&&ozNiz(t).length)o.push('akniz');   // 11.12 VEDU: цена в акции ниже нынешней
   return o}
 /* ───────── 04.12 Маркетолог К: те же плашки-фильтры над товарами ВБ (Андрей 03.12 в «ВБ Маркетолог К», кадр плашек Озона: «Такое на ВБ надо») ─────────
    Нормы ВБ: доля рекламы до 9% (NORMA, Андрей 19.11), красная зона — выше 25%. Маржа до рекламы — панель ВБ (pan.m: чистая маржа + доля рекламы), как у Озона.
