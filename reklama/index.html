@@ -8287,6 +8287,10 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
   sheet(()=>{const P=t.pr&&t.pr.f,mx=a.plan,def=Math.floor(Math.min(mx||P||0,P||mx||0)),bl=/блокир/i.test(a.st||''),
       oth=(t.ak||[]).filter(x=>x.uch&&String(x.id)!==String(a.id)&&!akFut(x)),othMin=oth.reduce((m,x)=>x.ap&&(!m||x.ap<m)?x.ap:m,0);
     const pz=t.pan&&t.pan.m&&t.pan.m[2]!=null?t.pan.m:t.pan&&t.pan.w&&t.pan.w[2]!=null?t.pan.w:null;
+    /* 11.12 VEDU п.37 (Андрей, 8х8 10,8м бежевый: «опустил с пониманием, что делаю именно сейчас, а не с той даты»): у акции, которая ещё не началась,
+       Озон записывает товар сразу, а цена в ней действует только с даты начала (10.12 23:36 вход по 1 440 — цена товара осталась 1 484).
+       Кнопка и «Станет» говорят дату прямо, рядом «Снизить цену сейчас» — своя цена товара (лист «Изменить цену»), не акция */
+    const fut=akFut(a),fdm=fut?dm(a.s):'';
     /* 01.12 Андрей «войти именно в день акции и прямо сейчас кнопка»: «Войти сейчас» — как было; «Войти в день» — план, сторож входит в первые минуты того дня */
     const zav=ozD(D.today,1),d1=a.s&&a.s>zav?a.s:zav,dts=[];for(let i=0;i<4;i++){const d=ozD(d1,i);if(a.e&&d>a.e)break;dts.push(d)}
     const dd0=a.pl&&dts.includes(a.pl)?a.pl:dts[0];
@@ -8315,23 +8319,28 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
       <label class="fld"><span>${a.uch?'Цена в акции, ₽ · сейчас '+(a.ap?f0(a.ap):'—'):'Цена в акции, ₽'} · не выше ${mx?f0(mx):'—'}</span><input class="inp num" id="ozav" inputmode="numeric" value="${a.uch&&a.ap?Math.round(a.ap):def||''}"></label>
       <div class="chips">${PRSTEP('ozav')}</div>
       ${ozEl(a)?`<div class="chips">${[[a.emin,a.bmin||0],[Math.round((a.emin+a.emax)/2),null],[a.emax,a.bmax]].map(([v,b])=>`<button class="chip press" type="button" data-ozakv="${Math.floor(v)}"><span style="opacity:.65">+${ozPc(b!=null?b:ozBoostAt(a,Math.floor(v)))}%</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub(Math.floor(v))}</b></button>`).join('')}</div>`:''}
-      <div class="cmp"><div><small>Наша цена</small><b class="num">${P?rub(P):'—'}</b></div><div class="ar">→</div><div><small>В акции</small><b class="num" id="ozanew">—</b></div></div>
-      <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${!a.uch&&a.pl?`<div class="note">Запланировано: войду ${ozWdd(a.pl)} по ${rub(a.plp)} — в первые минуты дня, потом проверю в кабинете.</div>`:''}${RUNBOX(a.uch?'Сменить цену в акции':'Войти сейчас')}
+      <div class="cmp"><div><small>${fut?'Наша цена до '+dm(ozD(a.s,-1)):'Наша цена'}</small><b class="num">${P?rub(P):'—'}</b></div><div class="ar">→</div><div><small>${fut?'Станет с '+fdm+', в акции':'В акции'}</small><b class="num" id="ozanew">—</b></div></div>
+      ${fut?`<div class="note w" id="ozfutn" style="margin-top:8px"></div>`:''}
+      <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${!a.uch&&a.pl?`<div class="note">Запланировано: войду ${ozWdd(a.pl)} по ${rub(a.plp)} — в первые минуты дня, потом проверю в кабинете.</div>`:''}${RUNBOX(fut?(a.uch?'Сменить цену с '+fdm:'Записать: цена с '+fdm):a.uch?'Сменить цену в акции':'Войти сейчас')}
+      ${fut&&P?`<button class="btn gray press" type="button" id="ozaknow" style="width:100%;margin-top:8px">⬇ Снизить цену сейчас</button><div class="hint" style="margin-top:4px">своя цена товара, действует сразу — не акция</div>`:''}
       ${!a.uch&&dts.length?`<div id="ozakdb"><div class="muted" style="margin:12px 2px 6px;font-size:13px">Или войти в день${akFut(a)?' начала':''}:</div><div class="chips">${dts.map(d=>`<button class="chip press${d===dd0?' on':''}" type="button" data-ozakd="${d}">${ozWdd(d)}${d===a.s?' · старт':''}</button>`).join('')}</div>
         <button class="btn press" type="button" id="ozakden" style="width:100%;margin-top:8px">Войти ${ozWdd(dd0)}</button></div>`:''}
       ${!a.uch&&a.pl?`<button class="btn gray press" type="button" id="ozakpo" style="width:100%;margin-top:8px">Отменить план</button>`:''}
       ${a.uch?`<button class="btn gray press" type="button" id="ozaout" style="width:100%;margin-top:8px">Выйти из акции</button>`:''}
-      <div class="muted tnote">Озон возьмёт товар в акцию по этой цене, если она не выше предельной. С 1 декабря у Озона единая цена: цена в акции становится ценой товара. Если она равна нынешней, Озон не берёт — войду на 1 ₽ ниже.${ozEl(a)?' Продвижение при цене считается по правилу Озона (сверено с кабинетом).':''} Сервис проверит участие в кабинете и ответит фактом.</div>${secHist('akcii',null,nm)}`,
+      <div class="muted tnote">Озон возьмёт товар в акцию по этой цене, если она не выше предельной. С 1 декабря у Озона единая цена: цена в акции становится ценой товара. Если она равна нынешней, Озон не берёт — войду на 1 ₽ ниже.${fut?` Эта акция ещё не началась: Озон запишет товар сейчас, а цена в ней начнёт действовать с ${fdm}, до этого товар продаётся по нынешней цене.`:''}${ozEl(a)?' Продвижение при цене считается по правилу Озона (сверено с кабинетом).':''} Сервис проверит участие в кабинете и ответит фактом.</div>${secHist('akcii',null,nm)}`,
      after:()=>{const inp=$('#ozav'),up=()=>{const v=Math.round(ozNum(inp.value)),ok=isFinite(v)&&v>0&&(!mx||v<=mx+0.5);
         const bo=ozBoostAt(a,v);$('#ozanew').textContent=isFinite(v)?f0(v)+' ₽'+(P&&v<P?' (−'+f0(100*(P-v)/P)+'%)':'')+(bo?' · +'+ozPc(bo)+'% в поиске':''):'—';
         $('#berr').textContent=!isFinite(v)?'':!ok?'Цена выше предельной '+f0(mx)+' ₽ — Озон не примет.':ozEl(a)&&v<a.emax-0.5?'Ниже '+f0(a.emax)+' ₽ продвижение уже не растёт — скидка лишняя.':'';
-        $('#okBtn').disabled=!ok||(a.uch&&a.ap&&Math.abs(v-a.ap)<0.5)};
+        $('#okBtn').disabled=!ok||(a.uch&&a.ap&&Math.abs(v-a.ap)<0.5);
+        const fn=$('#ozfutn');if(fn)fn.textContent=isFinite(v)&&v>0?'По '+f0(v)+' ₽ — только с '+fdm+', до этого цена '+(P?f0(P)+' ₽':'прежняя')+'. Нужна ниже уже сейчас — «Снизить цену сейчас».':'';
+        const ob=$('#okBtn');if(fut&&ob&&isFinite(v)&&v>0)ob.textContent=(a.uch?'Сменить на ':'Записать по ')+f0(v)+' ₽ с '+fdm};
        inp.oninput=up;up();document.querySelectorAll('[data-ozakv]').forEach(b=>b.onclick=()=>{inp.value=b.dataset.ozakv;up()});
-       const cmd=den=>Object.assign({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'in',price:Math.round(ozNum(inp.value)),max:mx||0,ms:a.ms||0,name:a.name},den?{den}:{}),db=()=>{const b=$('#ozakdb');if(b)b.remove();const q=$('#ozakpo');if(q)q.remove()};
+       const cmd=den=>Object.assign({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'in',price:Math.round(ozNum(inp.value)),max:mx||0,ms:a.ms||0,name:a.name,s:a.s||''},den?{den}:{}),db=()=>{const b=$('#ozakdb');if(b)b.remove();const q=$('#ozakpo');if(q)q.remove()};
        let dsel=dd0;document.querySelectorAll('[data-ozakd]').forEach(b=>b.onclick=()=>{dsel=b.dataset.ozakd;document.querySelectorAll('[data-ozakd]').forEach(x=>x.classList.toggle('on',x===b));$('#ozakden').textContent='Войти '+ozWdd(dsel)});
        $('#okBtn').onclick=()=>{db();run(cmd())};
        const ub=$('#ozakup');if(ub)ub.onclick=()=>{inp.value=X;up();db();ub.disabled=true;run(Object.assign(cmd(),{price:X,up:1,aks:(t.ak||[]).filter(x=>x.uch&&String(x.id)!==String(a.id)).sort((x,y)=>(akFut(y)?1:0)-(akFut(x)?1:0)).map(x=>String(x.id))}))};   // 11.12: и будущие — их цену Озон сам не поднимает   // 09.12 К [12]: одна кнопка — цена до предела акции
        const od=$('#ozakden');if(od)od.onclick=()=>{if($('#okBtn').disabled&&!(a.uch))return;db();run(cmd(dsel))};
+       const nw=$('#ozaknow');if(nw)nw.onclick=()=>{const v=Math.round(ozNum(inp.value));actPrice(nm,isFinite(v)&&v>0&&v<P?v:Math.round(P))};   // 11.12 п.37
        const po=$('#ozakpo');if(po)po.onclick=()=>{db();run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'planoff',name:a.name})};
        const o=$('#ozaout');if(o)o.onclick=()=>run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'out',name:a.name})}}},true)}
 /* ───────── 01.12 Андрей (кадр листа кампании «04.10 Теплолента 50мм Поиск», плитки бюджета): «надо понимать тут тоже касаемо последнего дня
