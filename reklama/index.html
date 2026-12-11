@@ -7418,7 +7418,10 @@ function grBlock(r,nm){const g=ourGr(r),on=g&&g.on,mg=r.mar&&r.mar.gr,mw=mg&&mg.
     +`<div class="note" style="margin-top:${mw?8:0}px">Свой график: в выбранные часы кампания идёт, в остальные — пауза.</div>`;
   const tp=grTplOf(g.h),same=g.h.every(x=>x===g.h[0]);
   return h+`${grLine(`${tp?'«'+esc(tp.n)+'» · ':''}${same?'':'по дням · '}<span class="num">${grHours(g)} ч/нед</span>`,g.chk)}${grBars(g.h)}${mg?'<div class="note w">В Марпле тоже включён график — выключите его там.</div>':''}`}
-function actGr(id,nm){if(!need())return;const r=RK[id],g=ourGr(r),mg=r.mar&&r.mar.gr,mw=mg&&mg.w&&mg.w.length===7?mg.w:null;let on=true,tn=0;
+function actGr(id,nm){if(!need())return;const r=RK[id],g=ourGr(r),mg=r.mar&&r.mar.gr,mw=mg&&mg.w&&mg.w.length===7?mg.w:null;
+  /* 11.12 Андрей «почему когда заходишь внутрь то по-другому»: график выключен, а лист открывался с включённым переключателем и прежними часами
+     («сервис запустит кампанию») — выглядело, будто график стоит. Теперь переключатель — как на самом деле; нажал час или шаблон — включается сам */
+  let on=!!(g&&g.on),tn=0;const old=!on&&g&&g.h&&g.h.length===7;const aon=()=>{if(!on){on=true;const s=$('#gon');if(s)s.setAttribute('aria-checked','true')}};
   const rows=w=>w.map(x=>x.split('').map(Number));
   let H=rows(g&&g.h&&g.h.length===7?g.h:mw||Array(7).fill('1'.repeat(24)));
   const str=()=>H.map(x=>x.join('')),tot=()=>H.reduce((z,x)=>z+x.reduce((a,b)=>a+b,0),0),dif=()=>!str().every((x,_,a)=>x===a[0]);
@@ -7428,7 +7431,7 @@ function actGr(id,nm){if(!need())return;const r=RK[id],g=ourGr(r),mg=r.mar&&r.ma
     const grid=byDay?`<div class="grw" id="gred">${grStrip(str(),{ed:1,all:1})}</div><div class="hint">Нажмите на час или проведите по строке. День слева — весь день, цифра сверху — этот час во все дни.</div>`
       :`<div class="grw" id="gred"><div class="gbg">${grStrip(str(),{ed:1,one:1})}</div></div><div class="hint">Нажмите на час или проведите по полосе.</div>`;
     return {t:'График показа',s:esc(r.name),h:`${mg&&!(g&&g.on)?`<div class="marb"><b>Сейчас график ведёт Марпла${mg.name?': «'+esc(mg.name)+'»':''}</b><span>Свой график ведёт наш сервис. График в Марпле отсюда не выключается — после сохранения выключите его в Марпле, иначе работать будут оба.</span></div>`:mg?'<div class="marb"><b>В Марпле тоже включён график</b><span>Работают оба. График в Марпле отсюда не выключается: выключите его в Марпле.</span></div>':''}
-     <div class="opt"><div><b>График включён</b><span>сейчас: ${g&&g.on?'свой, '+grHours(g)+' ч показа в неделю':'своего нет'}</span></div><button class="sw" type="button" role="switch" id="gon" aria-checked="${on}"></button></div>
+     <div class="opt"><div><b>График включён</b><span>сейчас: ${g&&g.on?'свой, '+grHours(g)+' ч показа в неделю':old?'выключен — показ без часов, круглые сутки':'своего нет'}</span></div><button class="sw" type="button" role="switch" id="gon" aria-checked="${on}"></button></div>
      <div class="hrw" style="margin:12px 0 0"><h3>Шаблоны часов</h3>${isOz()?'':`<button class="lnk" type="button" id="gtnew">${tn?'скрыть':'свой шаблон'}</button>`}</div>
      <div class="chips gtp" style="margin:6px 0 10px">${tp.map((t,i)=>`<button class="chip press${cur&&cur.n===t.n?' sel':''}" type="button" data-gt="${i}">${esc(t.n)}</button>`).join('')}<button class="chip press" type="button" data-gp="all">Круглые сутки</button><button class="chip press" type="button" data-gp="day">8–23</button>${mg?'<button class="chip press" type="button" data-gp="mar">Как сейчас в Марпле</button>':''}<button class="chip press" type="button" data-gp="none">Очистить</button></div>
      ${tn?`<div class="gtf"><label class="fld"><span>Название шаблона — в него сохранятся часы, выбранные ниже</span><input class="inp" id="gtn" maxlength="40" autocomplete="off" placeholder="например: будни днём"></label>
@@ -7441,10 +7444,10 @@ function actGr(id,nm){if(!need())return;const r=RK[id],g=ourGr(r),mg=r.mar&&r.ma
      after:()=>{const all=q=>Array.from(document.querySelectorAll(q)),gc=b=>b.dataset.gc.split('|').map(Number);
        const paint=()=>all('[data-gc]').forEach(b=>{const [d,i]=gc(b);b.classList.toggle('on',!!H[d][i])});
        const up=()=>{const n=tot(),m=new Date(Date.now()+3*3600e3),wd=(m.getUTCDay()+6)%7,hr=m.getUTCHours(),want=!!H[wd][hr],k=str().join();
-         $('#gsum').innerHTML=on?`Показ <b class="num">${n} ч</b> в неделю из 168. Сейчас ${hr}:${String(m.getUTCMinutes()).padStart(2,'0')} МСК — по графику ${want?'<b>час показа</b>':'<b>показа нет</b>'}: ${want?(r.st===9?'кампания продолжит идти':'сервис запустит кампанию'):(r.st===9?'сервис поставит кампанию на паузу':'кампания останется на паузе')}.`:'График будет снят: кампания перестанет включаться и выключаться по часам.'+(g&&g.p&&r.st===11?' Сейчас она стоит по графику — будет запущена.':'');
+         $('#gsum').innerHTML=on?`Показ <b class="num">${n} ч</b> в неделю из 168. Сейчас ${hr}:${String(m.getUTCMinutes()).padStart(2,'0')} МСК — по графику ${want?'<b>час показа</b>':'<b>показа нет</b>'}: ${want?(r.st===9?'кампания продолжит идти':'сервис запустит кампанию'):(r.st===9?'сервис поставит кампанию на паузу':'кампания останется на паузе')}.`:!(g&&g.on)?(old?`Сейчас график выключен — кампания идёт круглые сутки. Ниже прежние часы, <b class="num">${n} ч</b> в неделю: нажмите шаблон или час — график включится, потом «Сохранить график».`:'Графика нет — кампания идёт круглые сутки. Нажмите шаблон или час — график включится.'):'График будет снят: кампания перестанет включаться и выключаться по часам.'+(g&&g.p&&r.st===11?' Сейчас она стоит по графику — будет запущена.':'');
          $('#gerr').textContent=on&&!n?'Выберите хотя бы один час показа.':'';$('#okBtn').disabled=on&&!n;
          all('[data-gt]').forEach(b=>b.classList.toggle('sel',tp[+b.dataset.gt].h.join()===k))};
-       const set=(d,i,v)=>{if(byDay)H[d][i]=v;else for(const x of H)x[i]=v};
+       const set=(d,i,v)=>{aon();if(byDay)H[d][i]=v;else for(const x of H)x[i]=v};
        /* нажатие и «провести пальцем»: первая клетка задаёт, включаем или выключаем, дальше красим всё, по чему провели */
        const ed=$('#gred');let drag=null;
        const hit=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest?el.closest('#gred [data-gc]'):null};
@@ -7452,9 +7455,9 @@ function actGr(id,nm){if(!need())return;const r=RK[id],g=ourGr(r),mg=r.mar&&r.ma
        ed.onpointermove=e=>{if(drag==null)return;if(e.pointerType==='mouse'&&!e.buttons){drag=null;return}const b=hit(e);if(!b)return;const [d,i]=gc(b);if(H[d][i]!==drag){set(d,i,drag);paint();up()}};
        ed.onpointerup=ed.onpointercancel=()=>{drag=null};
        /* шаблон или заготовка ставит всю неделю; дни стали разными (или одинаковыми) — вид листа переключается сам */
-       const put=w=>{H=rows(w);const was=byDay;byDay=dif();if(was!==byDay)redraw();else{paint();up()}};
-       all('[data-gcol]').forEach(b=>b.onclick=()=>{const i=+b.dataset.gcol,v=H.every(x=>x[i])?0:1;for(const x of H)x[i]=v;paint();up()});
-       all('[data-grow]').forEach(b=>b.onclick=()=>{const d=+b.dataset.grow,v=H[d].every(x=>x)?0:1;if(byDay)H[d]=H[d].map(()=>v);else H=H.map(()=>Array(24).fill(v));paint();up()});
+       const put=w=>{aon();H=rows(w);const was=byDay;byDay=dif();if(was!==byDay)redraw();else{paint();up()}};
+       all('[data-gcol]').forEach(b=>b.onclick=()=>{aon();const i=+b.dataset.gcol,v=H.every(x=>x[i])?0:1;for(const x of H)x[i]=v;paint();up()});
+       all('[data-grow]').forEach(b=>b.onclick=()=>{aon();const d=+b.dataset.grow,v=H[d].every(x=>x)?0:1;if(byDay)H[d]=H[d].map(()=>v);else H=H.map(()=>Array(24).fill(v));paint();up()});
        all('[data-gp]').forEach(b=>b.onclick=()=>{const p=b.dataset.gp;put(p==='mar'?(mw||Array(7).fill(hoursStr(mg.h))):Array(7).fill(p==='all'?'1'.repeat(24):p==='none'?'0'.repeat(24):hoursStr([8,9,10,11,12,13,14,15,16,17,18,19,20,21,22])))});
        all('[data-gt]').forEach(b=>b.onclick=()=>put(tp[+b.dataset.gt].h));
        $('#gon').onclick=e=>{on=!on;e.currentTarget.setAttribute('aria-checked',on);up()};up();
