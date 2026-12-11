@@ -767,7 +767,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='81f3478628';
+const VER='cae736d492';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -871,7 +871,7 @@ function vObz(){
     '<p class="note">По «Учёту» на '+esc((U.at||'').slice(0,16))+'. В календаре их нет, пока не стоит дата оплаты.</p></div>'}
   h+='</div></div>';
   h+='<p class="note">Как считается: остаток своих счетов в «Учёте» сейчас, плюс приходы, минус все неоплаченные платежи с сегодняшнего дня. '+esc(D.pkn_c||'Основной календарь')+' прочитан до '+(D.pk_po?dl(D.pk_po):'—')+'. '+
-    (D.prog&&D.prog.vkl?'Приходы ВБ, Озона и Маркета с завтрашнего дня — прогноз по дням недели, '+esc(D.prog.ist||'')+'.':'Приходы с площадок примерные.')+'</p>';
+    (D.prog&&D.prog.vkl?'Приходы ВБ, Озона и Маркета с завтрашнего дня — прогноз: '+esc(D.prog.ist||'')+'.':'Приходы с площадок примерные.')+'</p>';
   return h}
 const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};
 const tile=(k,v,s,go,c)=>'<button class="tile" type="button" data-go="'+go+'"><div class="k"><span class="dot" style="background:'+c+'"></span>'+k+'</div><div class="v num">'+v+'</div><div class="s">'+s+'</div></button>';
@@ -1227,7 +1227,7 @@ function evSheet(id){
     ((x.o_d||x.o_kop!=null||x.o_cat||x.o_t||x.o_prim!=null||x.o_sht!=null||x.paid||x.off||x.note)?'<button class="btn sec" id="bBack" type="button">Вернуть как в календаре</button>':'')+
     '<button class="btn dng" id="bOff" type="button">'+(x.off?'Вернуть в план':'Убрать из плана')+'</button>'+
     (x.src==='pk'?'<p class="note">Строка в таблице-источнике не меняется: правка живёт в сервисе и видна всем, кто его открывает.</p>':'')+
-    (x.src==='prog'?'<p class="note">Прогноз: средний приход этого дня недели за ноябрь. Сумму и дату можно поправить — правка держится, пока прогноз не пересчитают.</p>':'');
+    (x.src==='prog'?'<p class="note">'+(x.mp==='wb'?'Прогноз ВБ по заявкам: заявка каждое воскресенье, приход через 23 дня; сумма — из кабинета, отчёта ВБ или по продажам.':'Прогноз: средний приход этого дня недели.')+' Сумму и дату можно поправить — правка держится, пока прогноз не пересчитают.</p>':'');
   openSheet(h,()=>{
     const save=$('#bSave'),dirty=()=>{const k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100);
       save.disabled=!(dsCh(x)||$('#nd').value!==x.d||(isFinite(k)&&k>0&&k!==x.kop)||$('#nn').value!==(x.note||'')||nc!==x.cat||($('#nt').value.trim()&&$('#nt').value.trim()!==x.t)||$('#np').value.trim()!==(x.prim||'')||($('#ns')&&shtV($('#ns').value)!==(x.sht||0)))};
