@@ -8099,11 +8099,30 @@ function ozAudKeep(x){sheet(()=>({t:'Оставить как есть?',s:esc(x.
     <div class="muted tnote">В кабинете Озона ничего не меняется. Сверка больше не будет считать эту правку «не держится», запись появится в «Что меняли и заметки».</div>${RUNBOX('Оставить как есть')}`,
     after:()=>{$('#okBtn').onclick=()=>run({k:'ozaudok',kab:'oz',key:x.key,nm:x.nm?String(x.nm):'',txt:x.txt},(r,away)=>{if(!away){closeAll();render(true)}})}}),true)}
 function ozShtSrc(){if(!ozOn()||!OZD||!OZD.aud||!OZK)return [];
-  /* 04.12 Андрей: «Не понял уведомление» — текст по-человечески (ch из oz_audit), «Кто» → «Поменял», на кнопках — какое значение вернём / оставим */
-  const zn=(v,a)=>a==null||typeof a==='object'?'':v==='bud'?f0(a)+' ₽/нед':['bid','pr'].includes(v)?f0(a)+' ₽':'';
-  return (OZD.aud.ne||[]).filter(x=>x.key&&!ozAudFixed(x)).map(x=>({key:'oz|'+x.key,at:OZD.aud.at,mp:'Озон',t:x.art,s:x.ch||x.txt,e:x.e||'',kto:x.kto&&x.kto!=='кто — в журнале не видно'?'Поменял: '+x.kto:'',
-    bl:zn(x.v,x.z)?'Вернуть '+zn(x.v,x.z):x.v==='st'?(x.z==='on'?'Включить снова':'Выключить снова'):'',kl:zn(x.v,x.cur)?'Оставить '+zn(x.v,x.cur):'',
-    back:['bid','bud','st','pr','gr','akin','akout'].includes(x.v)&&x.cid!==undefined?()=>ozAudBack(x):null,keep:()=>ozAudKeep(x)}))}
+  /* 04.12 Андрей: «Не понял уведомление» — текст по-человечески (ch из oz_audit), «Кто» → «Поменял», на кнопках — какое значение вернём / оставим
+     11.12 VEDU п.36 (Андрей 10.12, кадр 22х8 3,6м бежевый: «Что тут я такое не понимаю … много написано что делать»): короче — одна строка
+     «что случилось» (ozShtCh), одна «если не трогать», на кнопках прямо, что будет; вернуть в акцию можно только снижением цены — сказано на кнопке.
+     Подробный рассказ сверки (ch) — в «Ещё → Сверка правок» */
+  return (OZD.aud.ne||[]).filter(x=>x.key&&!ozAudFixed(x)).map(x=>{const L=ozShtCh(x);return {key:'oz|'+x.key,at:OZD.aud.at,mp:'Озон',t:x.art,s:L.s,
+    e:String(x.e||'').replace(/^Если ничего не делать:\s*/,'Если не трогать: '),kto:'',bl:L.bl,kl:L.kl,
+    back:L.bl&&['bid','bud','st','pr','gr','akin','akout'].includes(x.v)&&x.cid!==undefined?()=>ozAudBack(x):null,keep:()=>ozAudKeep(x)}})}
+/* одна строка «что случилось» + подписи кнопок по виду правки (bid | bud | st | pr | akin | akout | gr) */
+function ozShtCh(x){const z=x.z,c=x.cur,d=x.t?dm(String(x.t).slice(0,10)):'',k=x.kto&&x.kto!=='кто — в журнале не видно'?x.kto:'',
+    num=v=>typeof v==='number'&&isFinite(v),kt=k&&k!=='Озон сам'?' Поменял: '+k+'.':'',r=v=>f0(v)+' ₽',
+    t=OZK&&OZK.tov.find(q=>String(q.nm)===String(x.nm))||TOV[String(x.nm)],pr=t&&t.pr?+t.pr.f:null;
+  if(x.v==='akin'&&Array.isArray(z)){const an=String(z[0]||''),a=t&&(t.ak||[]).find(q=>(q.name||'').startsWith(an.slice(0,40))),lim=a&&+a.plan;
+    const s=(k==='Озон сам'?'Озон сам убрал товар из акции':'Товар не в акции')+` «${an}». Ставили ${d}${num(z[1])?' по '+r(z[1]):''}.`+kt;
+    if(!a)return {s:s+' Этой акции больше нет.',bl:'',kl:'Понятно, убрать'};
+    if(num(pr)&&lim&&pr>lim+0.5)return {s,bl:`Вернуть в акцию — цена −${f0(pr-lim)} ₽`,kl:'Не возвращать'};
+    return {s,bl:'Вернуть в акцию, цена та же',kl:'Не возвращать'}}
+  if(x.v==='akout'&&Array.isArray(z))return {s:`Товар снова в акции «${z[0]||''}»${Array.isArray(c)&&num(c[1])?' по '+r(c[1]):''}, а выводили ${d}.`+(k?' Вернул: '+k+'.':''),bl:'Вывести из акции',kl:'Оставить в акции'};
+  if(x.v==='bid'&&num(z)&&num(c))return {s:`Ставка сейчас ${r(c)}, ставили ${d} ${r(z)}.`+kt,bl:'Вернуть ставку '+r(z),kl:'Оставить '+r(c)};
+  if(x.v==='bud'&&num(z)&&num(c))return {s:`Бюджет недели сейчас ${r(c)}, ставили ${d} ${r(z)}.`+kt,bl:'Вернуть '+r(z)+'/нед',kl:'Оставить '+r(c)+'/нед'};
+  if(x.v==='pr'&&num(z)&&num(c))return {s:`Цена сейчас ${r(c)}, ставили ${d} ${r(z)}.`+(k==='Озон сам'?' Поменял Озон сам.':kt),bl:'Вернуть цену '+r(z),kl:'Оставить '+r(c)};
+  if(x.v==='st'&&z==='on'&&c==='off')return {s:`Реклама выключена, а включали ${d}.`+kt,bl:'Включить снова',kl:'Оставить выключенной'};
+  if(x.v==='st'&&z==='off'&&c==='on')return {s:`Реклама снова идёт, а выключали ${d}.`+kt,bl:'Выключить снова',kl:'Пусть идёт'};
+  if(x.v==='gr')return {s:`Часы показа не те, что ставили ${d}.`+kt,bl:'Вернуть часы',kl:'Оставить как есть'};
+  return {s:x.ch||x.txt||'',bl:'Вернуть как ставил',kl:'Оставить как есть'}}
 SHT_SRC.oz=ozShtSrc;
 
 /* ───────── «Ещё» Озона: сверка с кабинетом (расход и заказы по дням) и все изменения ───────── */
