@@ -1922,6 +1922,12 @@ button.rkpr i,.prbtn i{font-style:normal;font-size:.7em;opacity:.55}
 .edgl{padding:4px 0 0 2px;line-height:1.35}
 .edgl .edn{font-size:11.5px}
 
+/* 12.12 увеличение фото товара по нажатию (fotoBig, c_core.js) */
+.zmbx{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));cursor:zoom-out}
+.zmbx img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;background:#fff}
+.zmbx .zmx{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:20px;line-height:36px;text-align:center}
+.shh .shph[data-zm]{cursor:zoom-in}
+
 /* 28.11 Озон в «Рекламе» (d_oz.js); 29.11 (Андрей «как на ВБ»): на Озоне внизу Товары, Кампании, Цены, Акции, Ещё — склеек, баллов и А/Б у Озона нет; значок Озона в переключателе виден и на телефоне */
 html[data-mp="oz"] #tabs [data-tab="ceny"],html[data-mp="oz"] #tabs [data-tab="ak"],html[data-mp="oz"] #tabs [data-tab="bl"]{display:none}
 .ozps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.ozps .tile .v{font-size:19px}
@@ -2240,6 +2246,10 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 .prc .bars .col i{display:flex;align-items:flex-start;justify-content:center}
 .prc .bars .col i em{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;padding:5px 0 0;line-height:1;white-space:nowrap}
 .prc .bars .col .tp .in0{writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto 2px}
+
+/* 12.12 «Себ» пятой цифрой «По панели» */
+.pnqv.pnq5{grid-template-columns:.8fr .8fr .8fr 1.1fr .95fr;gap:5px}
+.pnqv.pnq5 b{font-size:16px}
 
 /* 02.12 VEDU п.22: шторка-уведомление сверху (d_sht.js) — как уведомление Телеграма */
 #sht{position:fixed;left:0;right:0;top:0;z-index:80;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;pointer-events:none;transform:translateY(-120%);transition:transform .38s var(--out)}
@@ -3283,6 +3293,15 @@ function fotoNm(nm){nm=+nm;if(!(nm>0)||!D||!D.kab||isOz()||isYm())return '';   /
   const n=lo&&hi?(v-lo[0]<=hi[0]-v?lo:hi):lo||hi,b=n?n[1]:'';
   return b?`https://basket-${b}.wbbasket.ru/vol${v}/part${Math.floor(nm/1e3)}/${nm}/images/c246x328/1.webp`:''}
 const foto=t=>{const u=t?(t.foto||fotoNm(t.nm)):'';return u?` style="background-image:url('${esc(u)}')"`:''};
+/* 12.12 Андрей (кадр листа 5х8 18м, обвёл фото): «На всех МП при нажатии увел картинку посмотреть» — фото в шапке листа товара по нажатию во весь экран, ещё нажатие — закрыть.
+   Крупный размер: ВБ — images/big, Озон — без /wcNNN/, Маркет — /orig вместо размера */
+const fotoBig=t=>{const u=t?(t.foto||fotoNm(t.nm)):'';return u.replace(/\/images\/c\d+x\d+\//,'/images/big/').replace(/\/w[ch]?\d+\//,'/').replace(/\/\d+x\d+(\?|$)/,'/orig$1')};
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-zm]');if(b){ev.preventDefault();ev.stopPropagation();const sm=b.dataset.zms||'';
+    const o=document.createElement('div');o.className='zmbx';o.setAttribute('role','dialog');o.setAttribute('aria-label','Фото товара, нажмите, чтобы закрыть');
+    o.innerHTML=`<img alt="фото товара" src="${esc(b.dataset.zm)}"><span class="zmx" aria-hidden="true">✕</span>`;const im=o.querySelector('img');if(sm)im.onerror=()=>{im.onerror=null;im.src=sm};
+    document.body.appendChild(o);return}
+  const z=ev.target.closest&&ev.target.closest('.zmbx');if(z)z.remove()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.zmbx').forEach(x=>x.remove())});
 /* остатки — везде одним видом (13.11 Андрей: «где-то показаны остатки, где-то не указано, и если 0, то указывай»): ноль пишем явно и красным,
    «нет данных» — только если отчёт ВБ не прочитался */
 const ost1=(l,v)=>`<span class="pill num${v==null?'':v>0?'':' b'}">${l}: ${v==null?'нет данных':f0(v)+' шт'}</span>`;
@@ -4966,7 +4985,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
      ${K.bally?`<button class="ab press${UPR||t.bl?'':' nolk'}" type="button" data-act="bally" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1L4.5 10l5.2-.8z"/></svg><b>Баллы за отзывы</b><span>${t.bl?'идёт: '+(t.bl.got||0)+' из '+t.bl.cnt+' отзывов':'баллы покупателю за отзыв'}</span></button>`:''}</div>`;
   /* 03.12 «2 таких раздела 1 лишний»: нижней «Истории изменений» больше нет — всё в «Что меняли и заметки» выше */
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — обёртка span.rkphw, фото span.shph без data-nm2 (мы уже в товаре), под ним кнопка цены и «у покуп.» как в шапке кампании. В подсказке кнопки цены — до скидки и наша скидка */
-  const ph=`<span class="rkphw"><span class="shph"><span class="ph"${foto(t)}></span></span>${t.pr&&t.pr.f?(isOz()?ozPrice(t):isYm()?ymPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:''})()}${otzHead(t)}</span>`;
+  const ph=`<span class="rkphw">${(t.foto||fotoNm(t.nm))?`<button type="button" class="shph press" data-zm="${esc(fotoBig(t))}" data-zms="${esc(t.foto||fotoNm(t.nm))}" aria-label="Увеличить фото" title="Увеличить фото"><span class="ph"${foto(t)}></span></button>`:`<span class="shph"><span class="ph"${foto(t)}></span></span>`}${t.pr&&t.pr.f?(isOz()?ozPrice(t):isYm()?ymPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:''})()}${otzHead(t)}</span>`;
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — под названием span.rkchips: остатки с кнопкой osbt rkos, артикул, номер, «Товар ↗». Подзаголовок «N из M · листайте вбок · предмет · № · кабинет» убран. Кнопок кампании (Название, ✎, ⟳, РК ↗) нет */
   const prodHead=`<span class="rkchips">${(t.oh||t.fkl||t.ed)?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)}${isYm()?(t&&t.ym&&t.ym.sku?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${t.ym.sku}" title="Скопировать SKU Маркета">⧉ ${t.ym.sku}</button>`:''):`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>`}${tovLnk(nm)+konkLnk(nm)}</span>`;
   return {ph,t:esc(t.art)+`<span class="tti"><button type="button" class="tti1 press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул" aria-label="Скопировать артикул"></button></span>`,s:prodHead,h}}   // 24.11: копия артикула — значком сразу после названия, как ✎ ⧉ у кампании   // 14.11 (четвёртый заход): фото и в шапке — «Всегда картинка должна быть»
@@ -5027,12 +5046,16 @@ const panWk=s=>{s=String(s||'').trim();const m=s.match(/(\d{1,2})\.?\s*([^\d\s.\
    Столбец «период» убран — те же ДРР и заказы в главных цифрах ниже */
 /* 14.11 Андрей «2 недели добавь» — третья кнопка «2 недели» (t.pan.w2, подпись D.pan.w2l; при «14 дн» выбрана сама) */
 /* 04.12 Андрей «панель помесячно то можно смотреть»: у Маркета панель только по закрытым месяцам — кнопки месяцев вместо недели (ym_sbor.pan_ym) */
+/* 12.12 Андрей (кадр «По панели» 5х8 18м): «Себ во все мп» — себестоимость 1 шт из панели ([5] строки: ВБ лист «SKU»/«неделя факт», Озон — лист «SKU», Маркет — себестоимость/шт месяца).
+   От периода не зависит: берём выбранный период, нет — любой другой, где есть; новинки в панели нет — как в листе «Изменить цену»: Юнитка (t.ux.s), потом МойСклад (t.sb) */
+function panSeb(L,no,t){const v=L.map(x=>x&&x[5]).find(v=>v>0)||(t&&t.ux&&t.ux.s>0?t.ux.s:null)||(t&&t.sb>0?t.sb:null);return v?`<b class="num">${f0(v)} ₽</b>`:no}
 function ymPanBlock(t,akc,has,no){const pn=t.pan||{},mm=pn.mm||{},M=(PANL().mon||[]);if(akc&&!Object.keys(mm).length)return '';
   const k=M.some(x=>x[0]===S.pnp)?S.pnp:(M.length?M[M.length-1][0]:''),x=mm[k],lb=(M.find(z=>z[0]===k)||['',''])[1];
   const mg=has(x)&&x[2]!=null?`<b class="num ${mcls(100*x[2])}">${pc(100*x[2])}</b>`:no,dr=has(x)&&x[1]!=null?`<b class="num ${dcls(100*x[1])}">${pc(100*x[1])}</b>`:no,
     sl=has(x)?`<b class="num">${kr(x[0])} ₽</b>`:no,ch=has(x)&&x[3]>0?`<b class="num">${f0(x[3])} ₽</b>`:no,bt=(v,l)=>`<button type="button" class="press" data-act="pnp" data-k="${v}" aria-pressed="${k===v}">${l}</button>`;
+  const sb=panSeb([x].concat(Object.keys(mm).sort().reverse().map(z=>mm[z])),no,t);
   return `<div class="pnt pnq"><div class="pnqh"><span class="pnql">По панели</span><span class="pnqs">${M.map(z=>bt(z[0],z[1].slice(0,3))).join('')}</span><small class="pnqd">${esc(lb+(k?' '+k.slice(0,4):''))}</small></div>`
-    +`<div class="pnqv"><div data-pn="m"><small>Маржа</small>${mg}</div><div data-pn="d"><small>ДРР</small>${dr}</div><div data-pn="s"><small>Продажи</small>${sl}</div><div data-pn="c"><small>Ср. чек</small>${ch}</div></div></div>`}
+    +`<div class="pnqv pnq5"><div data-pn="sb"><small>Себ</small>${sb}</div><div data-pn="m"><small>Маржа</small>${mg}</div><div data-pn="d"><small>ДРР</small>${dr}</div><div data-pn="s"><small>Продажи</small>${sl}</div><div data-pn="c"><small>Ср. чек</small>${ch}</div></div></div>`}
 function panBlock(t,a,akc){const pn=t.pan||{},w=pn.w,m=pn.m,w2=pn.w2,has=x=>!!(x&&x[0]>0),no='<b class="muted">—</b>';
   if(isYm())return ymPanBlock(t,akc,has,no);
   if(akc&&!has(w)&&!has(m)&&!has(w2))return '';   // 19.11 Андрей «блок будет у всех одинаковый, просто данных не будет»: в листах блок всегда, без продаж — прочерки; в «Акциях» без продаж — график заказов
@@ -5042,8 +5065,9 @@ function panBlock(t,a,akc){const pn=t.pan||{},w=pn.w,m=pn.m,w2=pn.w2,has=x=>!!(x
   const wl=PANL()&&PANL().wl?panWk(PANL().wl):'',ml=PANL()&&PANL().ml?String(PANL().ml).toLowerCase():'',w2l=PANL()&&PANL().w2l?panWk(PANL().w2l):'';
   const mg=has(x)&&x[2]!=null?`<b class="num ${mcls(100*x[2])}">${pc(100*x[2])}</b>`:no,dr=has(x)&&x[1]!=null?`<b class="num ${dcls(100*x[1])}">${pc(100*x[1])}</b>`:no,
     sl=has(x)?`<b class="num">${kr(x[0])} ₽</b>`:no,ch=has(x)&&x[3]>0?`<b class="num">${f0(x[3])} ₽</b>`:no,bt=(v,l)=>`<button type="button" class="press" data-act="pnp" data-k="${v}" aria-pressed="${k===v}">${l}</button>`;
+  const sb=panSeb([x,w,w2,m],no,t);
   return `<div class="pnt pnq"><div class="pnqh"><span class="pnql">По панели</span><span class="pnqs">${dO?bt('p','за срок'):''}${bt('w','неделя')}${PANL()&&PANL().w2l?bt('w2','2 недели'):''}${bt('m','месяц')}</span><small class="pnqd">${esc(k==='p'?pz.l:k==='m'?ml:k==='w2'?w2l:wl)}</small></div>`
-    +`<div class="pnqv"><div data-pn="m"><small>Маржа</small>${mg}</div><div data-pn="d"><small>ДРР</small>${dr}</div><div data-pn="s"><small>Продажи</small>${sl}</div><div data-pn="c"><small>Ср. чек</small>${ch}</div></div></div>`}   /* 15.11 Андрей «по панели ср. чек также покажи» — четвёртая цифра, средний чек листа панели (x[3]) */
+    +`<div class="pnqv pnq5"><div data-pn="sb"><small>Себ</small>${sb}</div><div data-pn="m"><small>Маржа</small>${mg}</div><div data-pn="d"><small>ДРР</small>${dr}</div><div data-pn="s"><small>Продажи</small>${sl}</div><div data-pn="c"><small>Ср. чек</small>${ch}</div></div></div>`}   /* 15.11 Андрей «по панели ср. чек также покажи» — четвёртая цифра, средний чек листа панели (x[3]) */
 /* 08.12 Андрей: сроки по городам как выдержка из панели («вариант основных показателей, как выдержка из панели»). Одна полоса из 7 городов:
    крупно — наш срок доставки, под ним — у самого быстрого конкурента этого товара, дней; где мы дольше на день и больше — красным, ниже — сколько таких городов.
    Данные — готовые из «Конкурентов» ВБ (sbor.py dostavka_gorod → t.dg), раз в день, только Каб 1: у Каб 2, Озона и Маркета блока нет.
