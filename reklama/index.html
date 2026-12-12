@@ -3848,7 +3848,8 @@ const unfz=()=>{for(const k in FRZ)delete FRZ[k]};
 /* период сменили — строки остаются там же, где были: запоминаем порядок показанного списка; сбрасывается сортировкой, отбором, поиском */
 function freeze(){if(S.tab==='tov')FRZ.tov=tovRows().map(x=>x.t.nm);else if(S.tab==='rk')FRZ.rk=rkRows().map(x=>x.r.id+'|'+x.nm);else if(S.tab==='skl'){const R=sklRows();FRZ.skl=R.map(g=>g.imt);FRZ.sklIn=new Map(R.map(g=>[g.imt,g.L.map(x=>x.t.nm)]));FRZ.sklTop=new Map(R.map(g=>[g.imt,g.top.nm]))}}   // 15.11 Андрей «порядок все равно меняется»: товары внутри склейки тоже на своих местах; 25.11 Андрей «при смене срока картинка уходит резко»: фото склейки — тот же товар-лидер, что был на экране
 function tblSt(id){const T0=TBL[id],s=RS.get('tb.'+id,null)||{},all=T0.cols.map(c=>c.k),kn=new Set(s.kn||[]),fx=all[0];
-  const ord=(s.ord||[]).filter(k=>all.includes(k));for(const k of all)if(!ord.includes(k))ord.push(k);
+  /* 12.12 Андрей «Добавить столбец остаток» (после ДРР): новый столбец встаёт рядом с соседом по задумке, а не в конец сохранённого порядка */
+  const ord=(s.ord||[]).filter(k=>all.includes(k));all.forEach((k,i)=>{if(!ord.includes(k)){const p=i?ord.indexOf(all[i-1]):-1;ord.splice(p+1,0,k)}});
   const hid=new Set((s.hid||[]).filter(k=>all.includes(k)));
   for(const c of T0.cols)if(c.def===0&&!kn.has(c.k))hid.add(c.k);   // столбец, которого человек ещё не настраивал, — как задумано по умолчанию
   hid.delete(fx);
@@ -3947,9 +3948,16 @@ const tcell=(t,h)=>`<div class="tf">${tph(t)}<div>${h}</div></div>`;
 const tSd=x=>`<i class="sd${x.w?' on':''}"></i>`;
 const cpoTx=v=>v==null?'—':isFinite(v)?f0(v):'нет зак.';
 const tdA=x=>x._td||(x._td=pAgg(x.t,[T]));
+/* 12.12 Андрей (кадр «Товары», Озон) «Добавить столбец остаток… И на ВБ ям тоже»: остаток сразу после ДРР — склады площадки + свой склад («49 + 100»),
+   сортировка по сумме; нет на складах площадки — красный 0, чтобы видно было, хватает ли товара под рекламу */
+const ostV=t=>{if(!t)return null;const a=t.fbo,b=t.fbs;return a==null&&b==null?null:(a||0)+(b||0)};
+const ostH=t=>{if(!t||(t.fbo==null&&t.fbs==null))return'<span class="muted">—</span>';if(t.fbs==null)return ostCell(t.fbo);if(t.fbo==null)return ostCell(t.fbs);
+  return ostCell(t.fbo)+' <small class="muted">+ '+f0(t.fbs)+'</small>'};
+const OSTC={k:'ost',l:'Остаток, шт',sub:'склады МП + свой',t:'склады площадки + свой склад, шт; сортировка по сумме',v:x=>ostV(x.t),h:x=>ostH(x.t)};
 TBL.tov={sort:['drr',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${tSd(x)}${esc(x.t.art)}</span><small>${x.w?x.w+' РК работает':rkOffTx(x.t)}${typeof ozSigAu==='function'?ozSigAu(x):''}</small>`)},   // 04.12 % аукционов при плашке «Озон просит»
   {k:'drr',l:'ДРР',t:'реклама товара к заказам товара, ₽',v:x=>x.a.drr,h:x=>`<b>${drrT(x.a.drr)}</b>`,cls:x=>dcls(x.a.drr)},
+  OSTC,
   /* 30.11 Маркетолог К (VEDU п.6, столбцы как у ALIP AI): вручено, ДРР по вручениям, расход по видам, прибыль на штуку, склады Озона и дни запаса (ozX в d_oz2.js) */
   {k:'drrv',mp:'oz',l:'ДРР по вручениям',t:'реклама товара ÷ вручено ₽ за срок — ближе к ДРР панели (там от выкупа)',v:x=>ozX(x).drrv,h:x=>`<b>${drrT(ozX(x).drrv)}</b>`,cls:x=>dcls(ozX(x).drrv)},
   {k:'s',l:'Реклама, ₽',v:x=>x.a.s,h:x=>f0(x.a.s),cls:x=>sbad(x.a.s,x.a.oq)},
@@ -4018,6 +4026,7 @@ TBL.rk={sort:['cr',-1],cols:[   /* 04.12 Андрей «Сортировка п�
 TBL.skl={sort:['or',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${tSd(x)}${esc(x.t.art)}</span><small>${x.w?x.w+' РК работает':x.a.s?rkOffTx(x.t):'своей рекламы нет'}</small>`)},
   {k:'drr',l:'ДРР',v:x=>x.a.drr,h:x=>`<b>${drrT(x.a.drr)}</b>`,cls:x=>dcls(x.a.drr)},
+  OSTC,
   {k:'s',l:'Реклама, ₽',v:x=>x.a.s,h:x=>f0(x.a.s),cls:x=>sbad(x.a.s,x.a.oq)},
   {k:'oq',l:'Заказы, шт',v:x=>x.a.oq,h:x=>f0(x.a.oq)},
   {k:'sh',l:'Доля заказов склейки',v:x=>x.sh,h:x=>pc(x.sh)},
@@ -4047,6 +4056,7 @@ const pnv=(x,i,k)=>{if(!k&&panDdOn()&&i<3){const z=panSum([x.t],PI());return i==
 TBL.skc={sort:['or',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${tSd(x)}${esc(x.t.art)}</span>`+(x.w?'':`<small>${x.a.s?rkOffTx(x.t):'без своей рекламы'}</small>`))},
   {k:'drr',l:'ДРР',t:'реклама товара ÷ заказы товара, ₽',v:x=>x.a.s||x.a.or?x.a.drr:null,h:x=>x.a.s||x.a.or?`<b>${drrT(x.a.drr)}</b>`:'—',cls:x=>dcls(x.a.drr)},
+  OSTC,
   {k:'s',l:'Реклама, ₽',v:x=>x.a.s,h:x=>x.a.s?f0(x.a.s):'—',cls:x=>sbad(x.a.s,x.a.oq)},
   {k:'oq',l:'Заказы, шт',v:x=>x.a.oq,h:x=>f0(x.a.oq)},
   {k:'or',l:'Заказы, ₽',v:x=>x.a.or,h:x=>f0(x.a.or)},
