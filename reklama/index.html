@@ -9574,10 +9574,17 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
    7 последних дней цветным (сегодня — к последнему замеру), серым — те же дни неделей раньше; сверху — сумма недели и разница с прошлой
    к этому же часу. Прошлые дни — trafik.wb_dni (воронка карточки fun_day и реклама rk_day, kab.trd), сегодня — сумма часов. Пока только 🟣 ВБ:
    у Озона итогов трафика по дням в сборе нет (Озон-часть ведёт Маркетолог К). Было — d_trafik.js.bak_20261211_ned ── */
-function trDn(mp,nm){if(nm!=null){if(isOz())return null;return K&&K.trd?{L:[K.trd],nm:String(nm),H:isYm()?{}:trSum([K.trn],nm),ym:isYm()}:null}
+/* 12.12 [М] (то же «Недельные показатели тоже сделай по трафику»): и 🔵 Озон — дни из аналитики Озона и дней кампаний (oz_sbor kab.trd → лист товара,
+   sbor mp.oz_trd → итог), «Все» — ВБ и Озон вместе, показы там не считаем (они только у Озона, воронка «показ → переход» соврала бы). Было — .bak_20261212_trd */
+function trDn(mp,nm){if(nm!=null){if(isOz())return K&&K.trd&&Object.keys(K.trd).length?{L:[K.trd],nm:String(nm),H:trSum([D.mp&&D.mp.oz_trn],nm),oz:1}:null;return K&&K.trd?{L:[K.trd],nm:String(nm),H:isYm()?{}:trSum([K.trn],nm),ym:isYm()}:null}
   if(mp==='ym'){const t=D.mp&&D.mp.ym_trd;return t&&Object.keys(t._||{}).length?{L:[t],nm:null,H:{},ym:1}:null}   // 11.12 Маркет: итог всех товаров по дням
+  const ot=D.mp&&D.mp.oz_trd&&Object.keys(D.mp.oz_trd._||{}).length?D.mp.oz_trd:null;
+  if(mp==='oz')return ot?{L:[ot],nm:null,H:trSum([D.mp.oz_trn]),oz:1}:null;
+  if(mp==='all'){const W=Object.keys(D.kab||{}).map(k=>D.kab[k]).filter(k=>k&&k.trd);if(!ot||!W.length)return null;
+    const H=trSum(W.map(k=>k.trn).concat([D.mp.oz_trn]));for(const d in H)H[d][0]=Array(24).fill(0);return {L:W.map(k=>k.trd).concat([ot]),nm:null,H,np:1}}
   if(mp!=='wb')return null;const k=zK();return k&&k.trd?{L:[k.trd],nm:null,H:trSum([k.trn])}:null}
-function trDnRow(DN,d){if(d===D.today&&!DN.ym){const h=DN.H[d];return h?TRM.concat([0]).map((_,k)=>h[k].reduce((a,b)=>a+(b||0),0)):null}
+function trDnRow(DN,d){const r=trDnRow0(DN,d);if(r&&DN.np)r[0]=0;return r}
+function trDnRow0(DN,d){if(d===D.today&&!DN.ym){const h=DN.H[d];return h?TRM.concat([0]).map((_,k)=>h[k].reduce((a,b)=>a+(b||0),0)):null}
   let r=null;for(const L of DN.L)for(const n of Object.keys(L)){if(DN.nm!=null&&n!==DN.nm)continue;const x=L[n][d];if(!x)continue;r=r||Array(7).fill(0);for(let k=0;k<7;k++)r[k]+=+x[k]||0}return r}
 function trWeek(src,mps,S0,DN,nm){const td=D.today,tra=S0.tra||{},at=tra.at||'',nowH=at?Math.min(23,+at.slice(0,2)):(new Date()).getHours(),fr=at?(+at.slice(3,5))/60:0;
   const dA=[...Array(7).keys()].map(i=>trDay(td,i-6)),dB=dA.map(d=>trDay(d,-7)),RA=dA.map(d=>trDnRow(DN,d)),RB=dB.map(d=>trDnRow(DN,d));
@@ -9608,7 +9615,7 @@ function trWeek(src,mps,S0,DN,nm){const td=D.today,tra=S0.tra||{},at=tra.at||'',
     <div class="trv num">Эта неделя: ${vt(vA)}</div><div class="trv num muted">Неделей раньше: ${vt(vB).replace(/<b>|<\/b>/g,'')}</div>
     <div class="trwr"><div class="trsc"><div class="trrow">${cols}</div></div></div>
     <div class="trrd num">${rd(6)}</div>
-    <div class="hrw trft">${DN.ym?'':seg('trp',[['d','День'],['w','Неделя']],'w','sm')}<span class="muted">Цветной — эта неделя, серый — неделей раньше. ${DN.ym?'Маркет отдаёт трафик только по дням, по часам — нет. Сегодня — к отчёту '+(at||'—')+', Маркет доносит его с задержкой; неделей раньше — тот день целиком.':'Прошлые дни — воронка карточки ВБ за весь день, сегодня — к замеру '+(at||'—')+'.'}</span></div></div>`}
+    <div class="hrw trft">${DN.ym?'':seg('trp',[['d','День'],['w','Неделя']],'w','sm')}<span class="muted">Цветной — эта неделя, серый — неделей раньше. ${DN.ym?'Маркет отдаёт трафик только по дням, по часам — нет. Сегодня — к отчёту '+(at||'—')+', Маркет доносит его с задержкой; неделей раньше — тот день целиком.':(DN.oz?'Прошлые дни — аналитика Озона и дни кампаний за весь день':DN.np?'Прошлые дни — воронка ВБ и аналитика Озона за весь день, показы не считаем (они только у Озона)':'Прошлые дни — воронка карточки ВБ за весь день')+', сегодня — к замеру '+(at||'—')+'.'}</span></div></div>`}
 
 /* ───────── 09.12 Андрей («К», кадр верха «Товаров», обвёл): «Бондареву по его ключу оставь из рекламы только дашборд этот, остальное чтобы не видел».
    Открыли общим паролем сервисов — грузится только dash.enc.json (deploy.make_dash: без кампаний, ставок, фраз, истории, акций и цен), и экран один:
