@@ -4846,7 +4846,7 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
   return `<div class="hrw" style="margin-top:10px"><h3>Что едет и где лежит</h3><span class="muted num" style="font-size:12.5px">все площадки · на ${esc((e.at||'').slice(11))}</span></div>${r.join('')}`}
 /* 18.11 Андрей (кадр листа товара, обвёл «Продажи по дням» и «По дням: ДРР и заказы»): «пусть свёрнуты и будут каждый с раскрытием» — каждый график открывается своей строкой;
    открыто / закрыто помним до перезагрузки страницы (при смене периода и товара не схлопывается) */
-let PGF={};
+let PGF={drr:true};   // 12.12 Андрей (кадр листа 22х8, «По дням» с «Расход»): «По умолчанию откр» — «По дням: ДРР и заказы» открыт сразу; закрыл — закрыт до обновления страницы
 document.addEventListener('toggle',e=>{const x=e.target;if(x&&x.classList&&x.classList.contains('gfd'))PGF[x.dataset.gf]=x.open},true);
 const gfBlk=(k,ttl,hint,oo,body)=>`<details class="gfd" data-gf="${k}"${PGF[k]?' open':''}><summary class="hrw"><h3>${ttl}</h3>${oo?`<span class="muted gfo">${oo}</span>`:''}<span class="muted num gfc">${hint}</span><i class="gfa" aria-hidden="true">›</i></summary>${body}</details>`;
 /* 01.12 Андрей «давай да делай как-то аккуратно, чтобы вписался, и при нажатии показывал тогда эти товары»: заказы ДРУГИХ наших товаров после клика по рекламе.
@@ -9536,7 +9536,8 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   const cmpH=avg?TRM.concat([0]).map((_,k)=>Z24.map((__,i)=>prev.reduce((s,d)=>s+H[d][k][i],0)/prev.length)):hH(yd);
   const rd=i=>{if(i>nowH)return `<b>${i}:00–${i+1}:00</b> · ещё не наступил`;if(T&&i<stH&&!isAd(m))return `<b>${i}:00–${i+1}:00</b> · замеров ещё не было, копим с ${Math.floor(st/60)}:${String(st%60).padStart(2,'0')}`;
     const t=T||hH(td),c=cmpH,one=k=>`${TRM.find(x=>x[0]===k)[1].toLowerCase()} <b>${isAd(k)&&i>=raH||!isAd(k)&&T&&i<stH?'—':ve(t[TRI[k]][i])+(k==='rs'?' ₽':'')}</b> <span class="muted">(${ve(c[TRI[k]][i])})</span>`;
-    const ks=ms.map(x=>x[0]);return `<b>${i}:00–${i+1}:00</b> · ${ks.map(one).join(' · ')}<br>переход → корзина <b>${trPc(t[2][i],t[1][i])}</b> · корзина → заказ <b>${trPc(t[3][i],t[2][i])}</b> <span class="muted">· в скобках ${cmpN}</span>`};
+    /* 12.12 Андрей (кадр «Трафик»): «Очень много написано не понимаю как смотреть» — в строке часа только выбранный показатель: сегодня и для сравнения */
+    const v1=isAd(m)&&i>=raH||!isAd(m)&&T&&i<stH?'—':ve(t[mi][i])+u;return `<b>${i}:00–${i+1}:00</b> · ${TRM.find(x=>x[0]===m)[1].toLowerCase()} <b>${v1}</b> · <span class="muted">${cmpN} ${ve(c[mi][i])}${u}</span>`};
   let cols='';for(let i=0;i<24;i++){const fut=i>nowH,a=A[i],b=B[i],no=T&&i<stH&&!isAd(m),col=a>=b?'var(--good)':'var(--bad)';
     const adNo=isAd(m)&&i>=raH;
     cols+=`<button type="button" class="trc${i===nowH?' sel':''}" data-i="${i}" data-r="${esc(rd(i))}"><div class="trb${no?' trno':''}">${fut||no||adNo||!a?'':`<i style="height:${ht(a)}%;background:${col}"></i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${i}</span></button>`}
@@ -9548,11 +9549,11 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   setTimeout(()=>document.querySelectorAll('.trf .trsc[data-h]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;const c=el.querySelector('.trc[data-i="'+el.dataset.h+'"]');if(c)el.scrollLeft=Math.max(0,c.offsetLeft+c.offsetWidth-el.clientWidth+8)}),0);
   return `<div class="card trf" data-trsrc="${esc(src)}">${hdr}
     <div class="trms">${seg('trm',ms,m,'sm')}</div>
-    <div class="trbig"><b class="num">${ve(a0)}${u}</b>${pill}<span class="muted">${nmT.toLowerCase()} сегодня к ${isAd(m)?(tra.ra||'—'):(at||'—')} · ${cmpN} к этому часу ${ve(b0)}${u}</span></div>
-    ${vT?`<div class="trv num">Сегодня до ${nowH}:00: ${trVorTxt(vT,ms.some(x=>x[0]==='pok'))}</div><div class="trv num muted">${avg?'Обычно':'Вчера'} до ${nowH}:00: ${trVorTxt(vC,ms.some(x=>x[0]==='pok')).replace(/<b>|<\/b>/g,'')}</div>`:''}
+    <div class="trbig"><b class="num">${ve(a0)}${u}</b>${pill}<span class="muted">сегодня к ${isAd(m)?(tra.ra||'—'):(at||'—')} · ${cmpN} к этому часу ${ve(b0)}${u}</span></div>
+    ${vT&&(vT.op>=100||vT.o>=5)?`<div class="trv num">Из перехода в корзину <b>${trPc(vT.cart,vT.op)}</b> <span class="muted">(${cmpN} ${trPc(vC.cart,vC.op)})</span> · из корзины в заказ <b>${trPc(vT.o,vT.cart)}</b> <span class="muted">(${cmpN} ${trPc(vC.o,vC.cart)})</span></div>`:''}
     <div class="trwr"><div class="trsc" data-h="${nowH}"><div class="trrow">${cols}</div></div></div>
     <div class="trrd num">${rd(nowH)}</div>${note}
-    <div class="hrw trft">${cmpSeg}<span class="muted">Цветной — сегодня, серый — ${cmpN.replace(/\.$/,'')}.${warnWb}${isAd(m)?' Реклама Озона — замер раз в час.':''} Замер ${at||'—'}</span></div></div>`}
+    <div class="hrw trft">${cmpSeg}<span class="muted">Зелёный — больше, чем ${cmpN.replace(/\.$/,'')}, красный — меньше, серый — ${cmpN.replace(/\.$/,'')}. Нажми на столбик — цифры часа. Замер ${at||'—'}</span></div></div>`}
 function trMain(mps){return trBlock('z',mps)}
 /* 09.12 Андрей (Маркетолог К, кадр листа 40мм Озона): «по часам дня отчёт свернуть» — в листе товара блок свёрнутой строкой, как «По дням: ДРР и заказы»;
    в строке — переходы и заказы сегодня к последнему замеру. Открыто / закрыто помнит PGF (как у «По дням») */
