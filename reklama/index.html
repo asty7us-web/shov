@@ -5643,9 +5643,9 @@ function chasBlock(r,nm){const e=(r.nm||{})[nm]||{},z=e.ch,T='Когда раб�
   const cp=e.chq&&K.chp?K.chp[e.chq+'|'+nm]:null,pd=cp?ds.filter(d=>cp[d]):[],PS=Array(24).fill(0),PN=Array(24).fill(0);
   pd.forEach(d=>{const[av,cn]=cp[d];for(let h=0;h<24;h++)if(av[h]!=null&&cn[h]){PS[h]+=av[h]*cn[h];PN[h]+=cn[h]}});
   const PM=H.map(h=>PN[h]?PS[h]/PN[h]:null),hasP=PM.some(v=>v!=null);
-  const dp=z.dp?dm(z.dp):'—',miss=!isT&&ds.length>1&&n<ds.length&&ds[0]<(z.dp||'');
+  const dp=z.dp?dm(z.dp):'—',miss=!isT&&ds.length>1&&n<ds.length;  /* 12.12: дней с замерами меньше периода — пишем всегда, не только когда период раньше начала замеров */
   const per=isT?`Сегодня${z.tp?', копим не с полуночи':''}, день ещё идёт.`:ds.length===1?`${perD1()[0].toUpperCase()+perD1().slice(1)}, ${dm(ds[0])}.`
-    :`${perZa()[0].toUpperCase()+perZa().slice(1)}${miss?` По часам копим с ${dp}: есть ${n} ${dn(n)} из ${ds.length}.`:''}`;
+    :`${perZa()[0].toUpperCase()+perZa().slice(1)}${miss?(ds[0]<(z.dp||'')?` По часам копим с ${dp}: есть ${n} ${dn(n)} из ${ds.length}.`:` По часам есть ${n} ${dn(n)} из ${ds.length}.`):''}`;
   if(all.s<1)return head+`<div class="muted tnote">${per} ${!isT&&!n&&ds[ds.length-1]<(z.dp||'')?`По часам копим с ${dp}, за этот период замеров нет.`:'Трат за это время нет.'}</div>`;
   const R=CHCAST.map(([a,b,l])=>{const s=sum('s',a,b),k=sum('a',a,b),o=sum('o',a,b);return {a,b,l,s,k,o,d:drrOf(s,o),p:k>=.5?s/k:null,ok:k>=3}});
   /* вывод — только по частям дня, где набралось хотя бы 3 корзины: на меньшем числе цена корзины случайна */
