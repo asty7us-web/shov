@@ -9519,7 +9519,9 @@ Object.assign(window.REK,{zBlg,zZ,zMp,zKk,zDrv,zVk});   // 10.12 zDrv/zVk — Д
    «Трафик» — третья кнопка в «Заказы | Выкупы | Трафик» (все площадки, ВБ, Озон) и блок «Трафик по часам» в листе товара.
    По часам: показы (Озон), переходы в карточку, корзины, заказы, клики и траты рекламы; сегодня цветным, вчера или среднее 7 дней — серым;
    под графиком — воронка в процентах сегодня и в сравнении. Данные — trafik.py (замеры «с начала дня» раз в 30 мин, за час — разница). Только показывает. ── */
-const TRM=[['pok','Показы'],['op','Переходы'],['cart','Корзины'],['o','Заказы'],['rc','Клики рекламы'],['rs','Траты рекламы']],TRI={pok:0,op:1,cart:2,o:3,rv:4,rc:5,rs:6};
+const TRM=[['pok','Показы'],['rv','Показы рекламы'],['op','Переходы'],['cart','Корзины'],['o','Заказы'],['rc','Клики рекламы'],['rs','Траты рекламы']],TRI={pok:0,op:1,cart:2,o:3,rv:4,rc:5,rs:6};
+/* 12.12 Андрей («ПультК», «ВБ тоже надо трафик»): показов карточки ВБ в воронке нет (проверено), у ВБ — «Показы рекламы»; Озон и Маркет — как были */
+const trOk=(k,oz)=>k!=='rv'||oz===0;
 const trDay=(d,k)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+k);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 /* сложить товары: [{nm:{день:[7×(24|0)]}}] → {день:[7×24]} */
 function trSum(list,only){const H={};for(const trn of list){if(!trn)continue;for(const nm of Object.keys(trn)){if(only!=null&&nm!==String(only))continue;const e=trn[nm];
@@ -9543,7 +9545,7 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   const T=H[td],full=d=>(tra.s||{})[d]===0,prev=[...Array(7).keys()].map(i=>trDay(td,-1-i)).filter(d=>H[d]&&full(d));
   const at=tra.at||'',nowH=at?Math.min(23,+at.slice(0,2)):(new Date()).getHours(),fr=at?(+at.slice(3,5))/60:0;
   /* показы Озона копим с 09.12 18:30: кнопка — только когда день целый (с полуночи) */
-  const ms=TRM.filter(([k])=>(k!=='pok'||(tra.sp||{})[td]===0)&&[td,yd].some(d=>H[d]&&H[d][TRI[k]].some(v=>v>0)));
+  const ms=TRM.filter(([k])=>trOk(k,S0.oz)&&(k!=='pok'||(tra.sp||{})[td]===0)&&[td,yd].some(d=>H[d]&&H[d][TRI[k]].some(v=>v>0)));
   const raH=tra.ra?Math.min(24,+tra.ra.slice(0,2)+(+tra.ra.slice(3,5)>0?1:0)):nowH+1,isAd=k=>k==='rc'||k==='rs'||k==='rv';   // реклама Озона снимается раз в час: позже последнего замера часы неизвестны
   const hdr=nm?'':`<div class="hrw zhd trhd">${seg('zcm',[['o','Заказы'],['v','Выкупы'],['t','Трафик']],'t','sm')}${mps}</div>`;
   if(!T&&!ms.length)return `<div class="card trf" data-trsrc="${esc(src)}">${hdr}<div class="muted tnote">${nm?'По этому товару':'По площадке'} трафика по часам пока нет. ${mp==='ym'?'Маркет по часам трафик не отдаёт — только заказы.':'Копим замеры раз в 30 минут — первая картинка появится после следующего сбора.'}</div></div>`;
@@ -9616,8 +9618,8 @@ function trWeek(src,mps,S0,DN,nm){const td=D.today,tra=S0.tra||{},at=tra.at||'',
   /* неделей раньше «сегодняшний» день — к этому же часу, если есть часы (trn хранит 8 дней) */
   const b7=DN.H[dB[6]];
   const raH=tra.ra?Math.min(24,+tra.ra.slice(0,2)+(+tra.ra.slice(3,5)>0?1:0)):nowH+1;
-  const toNow=(h,k)=>{const a=h[k],ad=k>=5,lim=ad?raH:nowH;let s=0;for(let i=0;i<lim&&i<24;i++)s+=a[i]||0;return ad?s:s+(a[nowH]||0)*fr};
-  const ms=TRM.filter(([k])=>RA.concat(RB).some(r=>r&&r[TRI[k]]>0));if(!ms.length)ms.push(['op','Переходы']);
+  const toNow=(h,k)=>{const a=h[k],ad=k>=4,lim=ad?raH:nowH;let s=0;for(let i=0;i<lim&&i<24;i++)s+=a[i]||0;return ad?s:s+(a[nowH]||0)*fr};
+  const ms=TRM.filter(([k])=>trOk(k,DN.ym?1:S0.oz)&&RA.concat(RB).some(r=>r&&r[TRI[k]]>0));if(!ms.length)ms.push(['op','Переходы']);
   if(!S.trm)S.trm=RS.get('trm','op');const m=ms.some(x=>x[0]===S.trm)?S.trm:ms[0][0],mi=TRI[m],u=m==='rs'?' ₽':'';
   const A=RA.map(r=>r?r[mi]:0),B=RB.map(r=>r?r[mi]:0);
   const ve=v=>v>=10||v===0?f0(v):String(Math.round(v*10)/10).replace('.',',');
