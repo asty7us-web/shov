@@ -1127,6 +1127,7 @@ window.svcBack=o=>{
     for(k++;k<=N;k++)ps({svg:k},'',location.href);last=n();gu=location.href}catch(e){}};
   ['click','touchend','keydown'].forEach(k=>document.addEventListener(k,fill,{capture:true,passive:true}));
   const step=()=>{
+    if(window.svcZoomClose&&window.svcZoomClose())return;                     // фото во весь экран (12.12 Андрей «назад — просто закрываться»)
     for(const f of o.pop||[])if(f())return;                                   // всплывающее страницы: фишки, листы, окна
     if(m.classList.contains('on')){open(false);return}                       // выбор сервиса
     const t=q('.svt-btn[aria-expanded="true"]');if(t){t.click();return}       // выбор темы
@@ -1202,6 +1203,28 @@ const end=e=>{if(!z||e.pointerId!==z.id)return;const q=z;z=null;const el=q.el,si
     el.classList.remove('on');setTimeout(()=>clr(el),340)}
   else{el.style.transition='translate .2s ease-out,opacity .2s ease-out';el.style.translate='';el.style.opacity='';setTimeout(()=>clr(el),220)}};
 document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true)})();
+/* 12.12 Андрей (фото товара во весь экран в «Рекламе»): «когда назад нажимаешь — должно закрываться просто, и по движению вниз как в тг».
+   Фото во весь экран во всех сервисах (.zmbx — «Реклама», #srzoom — «Конкуренты», #zoom — «Закупки») закрывает «назад» телефона (svcBack, первым шагом)
+   и смахивание: фото едет за пальцем вверх/вниз, фон светлеет; отпустил дальше 90 px или резко — улетает и закрывается, иначе возвращается */
+(()=>{const SEL='.zmbx,#srzoom,#zoom.on';
+const cur=()=>{const a=document.querySelectorAll(SEL);return a.length?a[a.length-1]:null};
+const rst=o=>{o.style.background='';o.style.transition='';const el=o.firstElementChild;if(el){el.style.transform='';el.style.transition=''}};
+const shut=o=>{if(!o)return false;if(o.id==='zoom'){o.classList.remove('on');setTimeout(()=>rst(o),300)}else o.remove();return true};
+window.svcZoomClose=()=>shut(cur());
+let z=null;
+document.addEventListener('touchstart',e=>{z=null;const o=e.target.closest&&e.target.closest(SEL);if(!o||e.touches.length!==1||e.target.closest('a,button'))return;
+  const el=o.firstElementChild;if(!el)return;const m=(getComputedStyle(o).backgroundColor.match(/[\d.]+/g)||[0,0,0,.88]).map(Number);
+  const p=e.touches[0];z={o,el,x:p.clientX,y:p.clientY,t:Date.now(),dy:0,on:false,c:m.slice(0,3).join(','),a:m.length>3?m[3]:1}},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{if(!z)return;const p=e.touches[0];if(!p||e.touches.length!==1){z=null;return}const dx=p.clientX-z.x,dy=p.clientY-z.y;
+  if(!z.on){if(Math.abs(dy)<6&&Math.abs(dx)<6)return;if(Math.abs(dx)>Math.abs(dy)){z=null;return}z.on=true;z.el.style.transition='none';z.o.style.transition='none'}
+  if(e.cancelable)e.preventDefault();e.stopPropagation();z.dy=dy;z.el.style.transform=`translate3d(0,${dy}px,0)`;
+  z.o.style.background=`rgba(${z.c},${(z.a*Math.max(0,1-Math.abs(dy)/400)).toFixed(3)})`},{passive:false,capture:true});
+const end=e=>{const q=z;z=null;if(!q||!q.on)return;if(e.cancelable)e.preventDefault();const v=Math.abs(q.dy)/Math.max(1,Date.now()-q.t);
+  const tr='transform .22s ease-out',bg='background .22s ease-out';
+  if(e.type==='touchend'&&(Math.abs(q.dy)>90||v>.5)){q.el.style.transition=tr;q.o.style.transition=bg;q.el.style.transform=`translate3d(0,${q.dy>0?'':'-'}110vh,0)`;
+    q.o.style.background=`rgba(${q.c},0)`;setTimeout(()=>{shut(q.o);if(q.o.id!=='zoom')rst(q.o)},220)}
+  else{q.el.style.transition=tr;q.o.style.transition=bg;q.el.style.transform='';q.o.style.background='';setTimeout(()=>rst(q.o),240)}};
+document.addEventListener('touchend',end,{passive:false,capture:true});document.addEventListener('touchcancel',end,{passive:false,capture:true})})();
 /*/SVC:JS*/</script>
 <div class="topsp" id="topsp"></div>
 <div id="spWrap"></div>
