@@ -1403,6 +1403,7 @@ html,body{overscroll-behavior-y:contain}
 
 /* 11.12 строка «Блогеры» под Озоном (d_mpv.js mpBlgTxt) */
 .mpv .mpblg{display:block;width:auto;height:auto;font-size:11px;line-height:15px;padding:0 6px 7px;text-align:left;white-space:normal}
+.mpv .mpd small.mpbz{opacity:.6}
 
 /* ───────── «Реклама»: добавочные стили помощника «Н» — листы товара и кампании, «Кампании», заметки, «Обновление» (14.11, по замечаниям Андрея).
    Подключается после стилей a_head.html (make.py) и перекрывает их. Цвета — переменными темы ───────── */
@@ -2897,6 +2898,7 @@ window.svcBack=o=>{
     for(k++;k<=N;k++)ps({svg:k},'',location.href);last=n();gu=location.href}catch(e){}};
   ['click','touchend','keydown'].forEach(k=>document.addEventListener(k,fill,{capture:true,passive:true}));
   const step=()=>{
+    if(window.svcZoomClose&&window.svcZoomClose())return;                     // фото во весь экран (12.12 Андрей «назад — просто закрываться»)
     for(const f of o.pop||[])if(f())return;                                   // всплывающее страницы: фишки, листы, окна
     if(m.classList.contains('on')){open(false);return}                       // выбор сервиса
     const t=q('.svt-btn[aria-expanded="true"]');if(t){t.click();return}       // выбор темы
@@ -2972,6 +2974,28 @@ const end=e=>{if(!z||e.pointerId!==z.id)return;const q=z;z=null;const el=q.el,si
     el.classList.remove('on');setTimeout(()=>clr(el),340)}
   else{el.style.transition='translate .2s ease-out,opacity .2s ease-out';el.style.translate='';el.style.opacity='';setTimeout(()=>clr(el),220)}};
 document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true)})();
+/* 12.12 Андрей (фото товара во весь экран в «Рекламе»): «когда назад нажимаешь — должно закрываться просто, и по движению вниз как в тг».
+   Фото во весь экран во всех сервисах (.zmbx — «Реклама», #srzoom — «Конкуренты», #zoom — «Закупки») закрывает «назад» телефона (svcBack, первым шагом)
+   и смахивание: фото едет за пальцем вверх/вниз, фон светлеет; отпустил дальше 90 px или резко — улетает и закрывается, иначе возвращается */
+(()=>{const SEL='.zmbx,#srzoom,#zoom.on';
+const cur=()=>{const a=document.querySelectorAll(SEL);return a.length?a[a.length-1]:null};
+const rst=o=>{o.style.background='';o.style.transition='';const el=o.firstElementChild;if(el){el.style.transform='';el.style.transition=''}};
+const shut=o=>{if(!o)return false;if(o.id==='zoom'){o.classList.remove('on');setTimeout(()=>rst(o),300)}else o.remove();return true};
+window.svcZoomClose=()=>shut(cur());
+let z=null;
+document.addEventListener('touchstart',e=>{z=null;const o=e.target.closest&&e.target.closest(SEL);if(!o||e.touches.length!==1||e.target.closest('a,button'))return;
+  const el=o.firstElementChild;if(!el)return;const m=(getComputedStyle(o).backgroundColor.match(/[\d.]+/g)||[0,0,0,.88]).map(Number);
+  const p=e.touches[0];z={o,el,x:p.clientX,y:p.clientY,t:Date.now(),dy:0,on:false,c:m.slice(0,3).join(','),a:m.length>3?m[3]:1}},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{if(!z)return;const p=e.touches[0];if(!p||e.touches.length!==1){z=null;return}const dx=p.clientX-z.x,dy=p.clientY-z.y;
+  if(!z.on){if(Math.abs(dy)<6&&Math.abs(dx)<6)return;if(Math.abs(dx)>Math.abs(dy)){z=null;return}z.on=true;z.el.style.transition='none';z.o.style.transition='none'}
+  if(e.cancelable)e.preventDefault();e.stopPropagation();z.dy=dy;z.el.style.transform=`translate3d(0,${dy}px,0)`;
+  z.o.style.background=`rgba(${z.c},${(z.a*Math.max(0,1-Math.abs(dy)/400)).toFixed(3)})`},{passive:false,capture:true});
+const end=e=>{const q=z;z=null;if(!q||!q.on)return;if(e.cancelable)e.preventDefault();const v=Math.abs(q.dy)/Math.max(1,Date.now()-q.t);
+  const tr='transform .22s ease-out',bg='background .22s ease-out';
+  if(e.type==='touchend'&&(Math.abs(q.dy)>90||v>.5)){q.el.style.transition=tr;q.o.style.transition=bg;q.el.style.transform=`translate3d(0,${q.dy>0?'':'-'}110vh,0)`;
+    q.o.style.background=`rgba(${q.c},0)`;setTimeout(()=>{shut(q.o);if(q.o.id!=='zoom')rst(q.o)},220)}
+  else{q.el.style.transition=tr;q.o.style.transition=bg;q.el.style.transform='';q.o.style.background='';setTimeout(()=>rst(q.o),240)}};
+document.addEventListener('touchend',end,{passive:false,capture:true});document.addEventListener('touchcancel',end,{passive:false,capture:true})})();
 /*/SVC:JS*/
 </script>
 <script>
@@ -5861,7 +5885,8 @@ function zDvNote(){const mp=zMp(),ks=mp==='all'?[...Object.keys(D.kab),'oz','ym'
 function zDrv(i,d0){const x=new Date(d0);x.setDate(d0.getDate()+i);
   const ds=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),ix=D.days.indexOf(ds);if(ix<0)return null;
   const mp=zMp(),ks=mp==='all'?[...Object.keys(D.kab),'oz','ym']:[mp==='wb'?zKk():mp];let s=0,r=0,e=0,n=0;
-  for(const k of ks){const a=k==='oz'||k==='ym'?mpOt(k,[ix]):mpWb(k,[ix]),vk=zVk(k);if(!a||vk==null)continue;s+=a.s;r+=a.r;e+=a.r*vk;n++}
+  for(const k of ks){const a=k==='oz'||k==='ym'?mpOt(k,[ix]):mpWb(k,[ix]),vk=zVk(k);if(!a||vk==null)continue;s+=a.s;r+=a.r;e+=a.r*vk;n++;
+    if(k==='oz'&&typeof mpBlg==='function'){const bl=mpBlg([ix]);if(bl)s+=bl.est}}   // 12.12 Андрей «дрр считался с расчётными затратами на блогеров везде» — Озон с блогерами, как в «Все площадки»
   return n?{s,r,e,d:e>0?100*s/e:(s?Infinity:null)}:null}
 let ZKAB=null;   // 30.11: сменили площадку вверху — блок показывает её же (Озон → Озон, Каб 1/2 → ВБ); «Все» и «Маркет» внутри — по нажатию
 /* 09.12 Андрей (кадр приложения ВБ, обвёл «Ещё»): «добавь ещё и далее также» — кнопка «Ещё» в шапке блока открывает «Отчёт по продажам» (d_prod.js) */
@@ -5988,6 +6013,9 @@ function mpOt(m,ix){const M=D.mp&&D.mp[m];if(!M)return null;let s=0,r=0,q=0,n=0;
    REF_VK/REF_BLOGGER), а заказы с блогеров видны сразу (D.blg / D.blgr из blogery.py). Доля по факту = удержано / выкупы с блогеров ₽ за 31 день;
    расчётные траты срока = заказы с блогеров ₽ × эта доля — они входят в «Реклама» и ДРР Озона. Выкупов ещё нет — в рекламе только удержанное.
    Условие Андрея: блогеры дороже 10% от продаж не подходят — доля выше 10% красным. Было — d_mpv.js.bak_20261211_blg */
+/* 12.12 Андрей («ПультК», кадр «Все площадки», обвёл строку блогеров, подпись снизу и ДРР Озона): «Писанина тут не нужна. Нужно чтобы дрр
+   считался с расчётными затратами на блогеров везде. И указано какой проц без» — строку «Блогеры: …» и подпись под таблицей убрал;
+   ДРР Озона и Итого — с расчётными тратами на блогеров, под ним мелко «без бл. X%». mpBlgTxt больше не вызывается. Было — d_mpv.js.bak_20261212_bezbl */
 function mpBlg(ix){const B=D.blg||{},R=(D.blgr||{}).oz||{},RV=(D.blgr||{}).ozv||{},F=(D.mp||{}).oz_blg||{};
   let q=0,r=0,f=0,fa=0,rv=0,qv=0;for(const i of ix){const d=D.days[i];q+=+((B[d]||{}).oz)||0;r+=+R[d]||0;f+=+F[d]||0}
   for(const d of D.days){fa+=+F[d]||0;rv+=+RV[d]||0;qv+=+((B[d]||{}).ozv)||0}
@@ -5998,21 +6026,20 @@ function mpvBlock(){const ix=PI(),pp=PP(),mp=D.mp||{};
   const rows=[];for(const k of Object.keys(D.kab))rows.push({key:'wb',kab:k,l:WBL+esc(D.kab[k].name),a:mpWb(k,ix),b:pp?mpWb(k,pp):null});
   const oza=mpOt('oz',ix),ozb=pp?mpOt('oz',pp):null,bl=oza?mpBlg(ix):null,blb=ozb?mpBlg(pp):null;
   if(bl)oza.s+=bl.est;if(blb)ozb.s+=blb.est;
-  rows.push({key:'oz',l:OZL+'Озон',a:oza,b:ozb,at:mp.oz_at,bl});
+  rows.push({key:'oz',l:OZL+'Озон',a:oza,b:ozb,at:mp.oz_at,bl,bs:bl?bl.est:null});
   rows.push({key:'ym',l:YML+'Маркет',a:mpOt('ym',ix),b:pp?mpOt('ym',pp):null,at:mp.ym_at,oc:1});
   const tot={s:0,r:0,q:0},tb={s:0,r:0};let tbOk=!!pp;
   for(const x of rows){if(x.a){tot.s+=x.a.s;tot.r+=x.a.r;tot.q+=x.a.q}if(x.b){tb.s+=x.b.s;tb.r+=x.b.r}else tbOk=false}
   const dr=a=>a&&a.r?100*a.s/a.r:null,cell=(x,wb)=>{const d=dr(x.a),db=dr(x.b);
-    return `<span class="num mpr">${x.a?f0(x.a.r)+' ₽':'—'}<small>${x.a?f0(x.a.q)+' шт':''}</small></span><span class="num mps">${x.a?f0(x.a.s)+' ₽':'—'}</span><span class="num mpd ${wb?dcls(d):''}">${x.a?(d==null?(x.a.s?'нет зак.':'—'):pc(d)):'—'}<small>${x.b?delta(d,db,1):''}</small></span>`};
+    return `<span class="num mpr">${x.a?f0(x.a.r)+' ₽':'—'}<small>${x.a?f0(x.a.q)+' шт':''}</small></span><span class="num mps">${x.a?f0(x.a.s)+' ₽':'—'}</span><span class="num mpd ${wb?dcls(d):''}">${x.a?(d==null?(x.a.s?'нет зак.':'—'):pc(d)):'—'}<small>${x.b?delta(d,db,1):''}</small>${x.a&&x.bs!=null&&x.a.r?`<small class="mpbz">без бл. ${pc(100*(x.a.s-x.bs)/x.a.r)}</small>`:''}</span>`};
   let h=`<div class="card mpv"><div class="hrw" style="margin:0 0 6px"><h3>Все площадки</h3><span class="muted mpp">${esc(perLab())}</span></div>
     <div class="mpg mph muted"><span></span><span>Заказы</span><span>Реклама</span><span>ДРР</span></div>`;
   for(const x of rows){const wb=x.key==='wb',on=wb?x.kab===S.kab:(x.key==='oz'&&ozOn())||(x.key==='ym'&&isYm()),miss=!x.a?(x.key==='wb'?'':'нет данных'):!x.a.full?'не все дни':'';
     const bt=wb?`button type="button" data-kab="${x.kab}"`:x.key==='oz'?'button type="button" data-kab="oz"':x.key==='ym'?'button type="button" data-kab="ym"':'div',tg=bt==='div'?'div':'button';   // 28.11 строка Озона открывает Озон (d_oz.js)
-    h+=`<${bt} class="mpg mprow${on?' on':''}"><span class="mpl"><span class="mpl1">${x.l}${x.oc?'<sup class="muted">≈</sup>':''}</span>${miss?`<small class="muted">${miss}</small>`:''}</span>${cell(x,wb)}</${tg}>`+(x.bl?mpBlgTxt(x.bl,x.a):'')}
-  const xt={a:tot,b:tbOk?tb:null};
+    h+=`<${bt} class="mpg mprow${on?' on':''}"><span class="mpl"><span class="mpl1">${x.l}${x.oc?'<sup class="muted">≈</sup>':''}</span>${miss?`<small class="muted">${miss}</small>`:''}</span>${cell(x,wb)}</${tg}>`}
+  const xt={a:tot,b:tbOk?tb:null,bs:bl?bl.est:null};
   h+=`<div class="mpg mprow mpt"><span class="mpl">Итого</span>${cell(xt,false)}</div>`;
-  const oz=mp.oz_at?mp.oz_at.slice(11,16):'',ym=mp.ym_at?mp.ym_at.slice(11,16):'';
-  h+=`<div class="muted mpn">ДРР — реклама к заказам ₽. ≈ Маркет: реклама по ставке буста, минус бонусы как в панели и +1% запаса, без отмен — как в отчёте. Озон — с блогерами: их заказы × доля, которую Озон по факту удержал с их выкупов.${oz||ym?` Озон и Маркет обновлены в ${oz||ym}${oz&&ym&&oz!==ym?' и '+ym:''}.`:''}</div></div>`;
+    h+=`</div>`;
   return h}
 
 /* «Космос» как в Склейках и Юнитке (14.11 Андрей в «К»: «ниче не движется, аффирмаций нет, надо как везде»).
@@ -7674,7 +7701,7 @@ async function ptrDo(){const rb=$('#refBtn');if(rb)rb.classList.add('spin');
   let tl=null;const unT=()=>{if(tl){tl.removeEventListener('touchmove',onMv,{passive:false});tl.removeEventListener('touchend',end);tl.removeEventListener('touchcancel',end);tl=null}};
   document.addEventListener('touchstart',e=>{const g0=g;g=null;unT();if(!PTRB&&(g0&&g0.on||ind.classList.contains('rdy')||ind.style.opacity&&ind.style.opacity!=='0'))hide();
     if(PTRB||!D||e.touches.length!==1)return;const t=e.target;
-    if(!t||!t.closest||t.closest('input,textarea,select,[contenteditable],.tabs,.lock,.runres,#runp,#toast,.gst.ed,.dh'))return;
+    if(!t||!t.closest||t.closest('input,textarea,select,[contenteditable],.tabs,.lock,.runres,#runp,#toast,.gst.ed,.dh,.zmbx'))return;   // .zmbx — фото во весь экран смахивается само (svc.py, 12.12)
     let sc,top;
     if(shOn()){const u=SHS[SHS.length-1],sb=$('#sbody');if(!u.adr||!sb.contains(t)||sb.scrollTop>0||inner(t,sb))return;sc=sb;top=sb.getBoundingClientRect().top;
       const ps=sb.querySelector('.pseg'),pb=ps?ps.getBoundingClientRect().bottom:0;if(pb>top&&pb<top+100)top=pb}   // стрелка — из-под прилипшего периода, а не поверх него
