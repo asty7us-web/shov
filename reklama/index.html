@@ -1398,6 +1398,8 @@ html,body{overscroll-behavior-y:contain}
 .kcc b{margin-top:5px;font-size:clamp(11px,3.3vw,14px);white-space:nowrap;letter-spacing:-.2px}
 .kcc i{font-style:normal;font-size:11px;margin-top:1px;white-space:nowrap}
 .kcf{margin:6px 2px 0;font-size:11.5px}
+/* 13.12 срок доставки под % (kcDv) */
+.kcc s.kcdv{text-decoration:none;font-size:10.5px;margin-top:2px;white-space:nowrap;letter-spacing:-.2px}
 @keyframes kcIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.kcc{animation:none;opacity:1}}
 
@@ -5177,12 +5179,15 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
       (nzo?`<div class="note b nzq nzo" style="margin:0 0 8px">Заказов за период не было — столбики показывают траты <span class="num">· ${cx.length} дн.</span></div>`:'')
       /* 01.12 Андрей «В товаре тоже такой блок надо без рк»: у ВБ — как в кампании (dmChart, d_views.js), переключатель над графиком внутри раскрытия; Озон-ветку не трогаю (ведёт Маркетолог К) */
       +(()=>{const W=isOz()?ozWkTov(t):null,m=dmChart(cx,gm,W?{dot:i=>cd.has(i)||!!W.A[i],dotc:i=>W.A[i]&&!cd.has(i)?'av':'',mk:i=>W.L[i]?'<i class="chw"></i>':'',mkc:i=>!!W.L[i],fut:W.F,mkh:ozFutLine(W.F),
-        mkt:i=>(W.L[i]?' · <span style="color:#f5a524">последний день недели: '+W.L[i].join(', ')+'</span>':'')+(W.A[i]?' · <span style="color:#f5a524">сам: '+W.A[i].join('; ')+'</span>':''),
+        mkt:i=>(W.L[i]?' · <span style="color:#f5a524">последний день недели: '+W.L[i].join(', ')+'</span>':'')+(W.A[i]?' · <span style="color:#f5a524">сам: '+W.A[i].join('; ')+'</span>':'')+ozPsDay(t,i),
         mkn:' Оранжевым — ближайший последний день недели бюджета (у каждой кампании своя неделя): сегодня — полосой, впереди — пунктиром справа; оранжевая точка — в этот день сам урезал бюджет, вернул его или выключал/включал.'}:{dot:i=>cd.has(i)});return `<div class="hrw" style="justify-content:flex-end;margin-top:2px">${m.tabs}</div>`+m.body})());   /* 02.12 Маркетолог К (очередь Озона п.19): и на Озоне тот же блок — «ДРР общий | Расход», без «ДРР РК» */
+  /* 13.12 Андрей (кадр листа «Уплотнитель 22х8» Озона, стрелка от строки дня «Поиска Озона» к графику «По дням»): «Добавь туда перемести раздел» —
+     «Поиск Озона» стоит сразу под графиком «По дням» (был ниже «Трафика»), а нажатый день в «По дням» пишет и поиск: показы, позиция, открыли, в корзину (ozPsDay, d_oz.js) */
+  if(isOz())h+=ozPoisk(t,cx);
   if(typeof trProd==='function')h+=trProd(nm);   // 09.12 Андрей «по часам трафик + трафик + заказы» (d_trafik.js), свёрнут
   /* 13.12 Андрей (кадр листа «Теплолента 50мм» Озона, обвёл «Что влияет на место» — таблицу против топ-3 и запросы): «Не нужно убери» — в листе товара блока нет.
      То же сравнение по запросу (круглая «›» в запросах кампании, Андрей 09.12 «функционал не режь») осталось; функция ozVl в d_ozkw.js без вызова */
-  if(isOz())h+=ozPoisk(t,cx);   // 07.12 Маркетолог К: «Что влияет на место» (d_ozkw.js ozVl)   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
+  // 13.12: ozPoisk перенесён выше, под «По дням»   // 07.12 Маркетолог К: «Что влияет на место» (d_ozkw.js ozVl)   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
   /* 14.11 Андрей 08:10: «пусть рк будет выше в товаре и заметнее» — кампании товара сразу под главными цифрами (раньше стояли после гистограмм,
      таблицы по дням и «Что меняли»), заголовок крупный, с числом; кампании на паузе — свёрнутой строкой «На паузе · N ›» под работающими */
   h+=prodRk(t,nm,ix,pp,a,W,P,rctx);
@@ -5370,10 +5375,13 @@ const kcPc=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d=
    5 карточек в ряд — фото, под ним цена у покупателя, под ценой их цена к нашей (−40% — дешевле нас, красным). Топ — по заказам за 28 дней из «Конкурентов»,
    заказов не знаем — по месту там (sbor.konk_ceny). Нажал — карточка конкурента. ВБ, Озон и Маркет одинаково */
 const kcPs=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d===0?'<i class="muted">как мы</i>':d>0?`<i class="good">+${d}%</i>`:`<i class="bad">−${-d}%</i>`};
-function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v,L=k.L.slice(0,5),x0=k.d&&k.at&&k.d[k.at];
+function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v,L=k.L.slice(0,5),x0=k.d&&k.at&&k.d[k.at],hd=L.some(x=>x[8])||k.dm;
   return `<div class="kct"><div class="kcth"><b>Топ-${L.length} конкурентов</b><span class="muted num">${o?(oo.b?'мы ':'наша цена ')+'<b>'+rub(o)+'</b>':''}${x0&&x0[1]?' · медиана '+rub(x0[1]):''}</span></div>`
-    +`<div class="kcg">`+L.map((x,i)=>`<a class="kcc" style="--d:${i*70}ms" href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${esc((x[1]?x[1]+' · ':'')+(x[2]||''))}"><span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}</a>`).join('')+`</div>`
-    +`<div class="kcf muted">% — их цена к нашей${k.at?' · на '+dm(k.at):''}</div></div>`}
+    +`<div class="kcg">`+L.map((x,i)=>`<a class="kcc" style="--d:${i*70}ms" href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${esc((x[1]?x[1]+' · ':'')+(x[2]||''))}"><span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}${hd?kcDv(x[8],k.dm):''}</a>`).join('')+`</div>`
+    +`<div class="kcf muted">% — их цена к нашей${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}</div></div>`}
+/* 13.12 Андрей (кадр топ-5 Стика Озона) «+со время доставки добавь вставь»: под % — срок доставки конкурента (sbor.konk_ceny x[8] = [текст, дней]);
+   быстрее нас — красным, дольше — зелёным, как у нас — серым; нашего срока нет — просто серым. ВБ и Озон — в Москву, Маркет — как видит браузер */
+function kcDv(v,m){if(!v)return '<s class="kcdv muted">🚚 —</s>';const c=m&&m[1]!=null&&v[1]!=null?(v[1]<m[1]?'bad':v[1]>m[1]?'good':'muted'):'muted';return `<s class="kcdv ${c}">🚚 ${esc(v[0])}</s>`}
 /* 08.12 VEDU п.5а: «Озон доплатил» за 4 недели и последнюю неделю (t.dop из начислений Озона, oz_sbor.DOP_OZ) — от выбранного периода не зависит,
    поэтому стоит и без «Цены по дням» (короткий период) */
 function ozDopTx(t){const dp=t&&t.dop,pc_=v=>String(v).replace('.',',');if(!isOz()||!dp||!dp[2])return '';
@@ -8306,6 +8314,9 @@ function ozPoisk(t,cx,r){const f=t&&t.f;if(!f||!f.vs)return '';
     +'<div class="muted tnote">Высота — показы карточки в поиске за день, сверху — средняя позиция в поиске и каталоге (меньше — выше). Данные аналитики Озона, по всему товару.</div></div>';
   else h+='<div class="note" style="margin-top:8px">Показов в поиске за эти дни Озон не отдал.</div>';
   return h}
+/* 13.12 Андрей «Добавь туда»: нажатый день в «По дням» листа товара — ещё и поиск Озона за этот день (те же данные, что в «Поиске Озона») */
+function ozPsDay(t,i){const f=t&&t.f;if(!isOz()||!f||!f.vs||!((f.vs[i]||0)>0))return '';
+  return ` · поиск: показы <b>${f0(f.vs[i])}</b> · позиция <b>${f.pos&&f.pos[i]!=null?f1(f.pos[i]):'—'}</b> · открыли ${f0((f.op&&f.op[i])||0)} · в корзину ${f0((f.cart&&f.cart[i])||0)}`}
 
 /* ───────── управление кампанией (лист кампании, строка «Управление») — как у ВБ: состояние и кнопка запуска / остановки, плитки.
    Своё у Озона: бюджет недели (день начала недели, потрачено с него), стратегия, ставка конкурентов. Лимита дня, графика по часам, биддера, автопополнения у Озона нет ───────── */
