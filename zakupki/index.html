@@ -1317,7 +1317,7 @@ function topBlock(n){
 const pendLocal=()=>ZS.get('pend',[]).filter(p=>!CK.checks.some(c=>c.id===p.id)&&Date.now()-p.t<30*60e3);
 function relaySend(o){
   if(!D.relay||!D.relay.topic)return Promise.reject(new Error('нет адреса'));
-  return fetch('https://ntfy.sh/'+D.relay.topic,{method:'POST',body:JSON.stringify(o)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status)});
+  return fetch('https://ntfy.sh/'+D.relay.topic,{method:'POST',body:JSON.stringify(o),keepalive:true}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status)});
 }
 async function startCheck(url,tid,label,quiet){
   url=(url||'').trim();if(!url)return;
@@ -1486,19 +1486,30 @@ function ynBtns(id,m,x){const q=((QD[id]||{})[m]||{})[x.sku],st=q||(x.st==='yes'
   return `<div class="yn"><button class="y${st==='y'?' on':''}" data-yn="y" data-id="${esc(id)}" data-m="${m}" data-s="${esc(x.sku)}">Взять</button><button class="n${st==='n'?' on':''}" data-yn="n" data-id="${esc(id)}" data-m="${m}" data-s="${esc(x.sku)}">Убрать</button></div>`}
 function pickSheet(c,m){
   const p=c.mp[m],cs=(p.cands||[]).filter(x=>x.st!=='no');
-  openSheet(`<h3>Конкуренты на ${MPN[m]}</h3><div class="mut" style="font-size:13.5px;margin-top:2px">Отметьте, кто такой же товар. «Применить» — топ пересоберётся за минуту-две.</div>
+  openSheet(`<h3>Конкуренты на ${MPN[m]}</h3><div class="mut" style="font-size:13.5px;margin-top:2px">Отметьте, кто такой же товар. Отмеченное уходит само через несколько секунд, топ пересоберётся за минуту-две.</div>
    ${cs.map(x=>`<div class="cmrow">${img(x.photo)}<div style="min-width:0"><b>${esc(x.name)}</b><div class="s">${fr(x.price)} · ${m==='oz'?fi(x.sales)+' шт за 28 дн':m==='ym'?(x.sales?'купили '+fi(x.sales):'—'):fi(x.reviews)+' отзывов'}</div>${x.v?`<div class="w">${x.v==='same'?'тот же':x.v==='almost'?'почти':'другой'}${x.v==='other'?(x.diff||x.why?' — '+esc(x.diff||x.why):''):(x.why?' — '+esc(x.why):'')}</div>`:''}${ynBtns(c.id,m,x)}</div></div>`).join('')}`,'pick');
 }
+/* 13.12 Андрей (в «Конкурентах»: «думаешь, крестиком скрыть, а оно возвращает решения»): отдельного «Применить» больше нет —
+   отмеченное уходит само через 7 с после последнего нажатия, при уходе со страницы — сразу. Плашка видна, только если не ушло
+   (нет связи): «Отправить» и словом «Сбросить». */
+let QT=0,QFAIL=0,QBUSY=false;
+function qAuto(ms){clearTimeout(QT);QT=setTimeout(()=>{QT=0;qSend(true)},ms==null?7000:ms)}
+const qN=()=>{let n=0;for(const i in QD)for(const k in QD[i])n+=Object.keys(QD[i][k]).length;return n};
 function qbar(){
-  let n=0;for(const i in QD)for(const k in QD[i])n+=Object.keys(QD[i][k]).length;
-  const b=$('#qbar');if(!n){b.hidden=true;return}
-  b.hidden=false;b.innerHTML=`<span>Решений: ${n}</span><button class="btn press" id="qgo">Применить</button><button class="ico press" id="qclr" aria-label="Сбросить">✕</button>`;
+  const n=qN(),b=$('#qbar');if(!n||!(QFAIL||(!QT&&!QBUSY))){b.hidden=true;return}
+  b.hidden=false;b.innerHTML=`<span>Не ушло: ${n}</span><button class="btn press" id="qgo">Отправить</button><button class="lnk press" id="qclr" style="color:inherit;opacity:.75;white-space:nowrap">Сбросить</button>`;
 }
-async function qSend(){
-  for(const id in QD)for(const m in QD[id]){const q=QD[id][m],yes=Object.keys(q).filter(s=>q[s]==='y'),no=Object.keys(q).filter(s=>q[s]==='n');
-    if(!yes.length&&!no.length)continue;try{await relaySend({k:'decide',id,mp:m,yes,no});delete QD[id][m]}catch(e){toast('Не отправилось');return}}
-  qbar();closeSheet();toast('Отправлено — топ пересоберётся за минуту-две');poll(true);
+async function qSend(auto){
+  clearTimeout(QT);QT=0;if(!qN()){qbar();return}if(QBUSY){qAuto(2000);return}QBUSY=true;let ok=true;
+  try{for(const id in QD)for(const m in QD[id]){const q=QD[id][m],yes=Object.keys(q).filter(s=>q[s]==='y'),no=Object.keys(q).filter(s=>q[s]==='n');
+    if(!yes.length&&!no.length)continue;
+    try{await relaySend({k:'decide',id,mp:m,yes,no});yes.forEach(s=>{if(q[s]==='y')delete q[s]});no.forEach(s=>{if(q[s]==='n')delete q[s]})}catch(e){ok=false;break}}}finally{QBUSY=false}
+  if(!ok){QFAIL=1;QT=setTimeout(()=>{QT=0;qSend(true)},60000);qbar();toast('Не отправилось: нет связи. Попробую сам через минуту');return}
+  QFAIL=0;if(qN())qAuto();qbar();if(!auto)closeSheet();toast('Отправлено — топ пересоберётся за минуту-две');poll(true);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&qN())qSend(true)});
+window.addEventListener('pagehide',()=>{if(qN())qSend(true)});
+window.addEventListener('online',()=>{if(QFAIL)qSend(true)});
 
 /* ---------- опрос проверок ---------- */
 let PT=0;
@@ -1664,9 +1675,9 @@ document.addEventListener('click',e=>{
   const pa=t.closest('[data-pickall]');if(pa&&S.ck){const c=CK.checks.find(x=>x.id===S.ck);if(c)pickSheet(c,pa.dataset.pickall);return}
   const rf=t.closest('[data-reform]');if(rf&&S.ck){relaySend({k:'reform',id:S.ck,mp:rf.dataset.reform}).then(()=>{toast('Переформирую — новые кандидаты через 2–3 минуты');poll(true)}).catch(()=>toast('Не отправилось'));return}
   const yn=t.closest('[data-yn]');if(yn){const q=((QD[yn.dataset.id]=QD[yn.dataset.id]||{})[yn.dataset.m]=QD[yn.dataset.id][yn.dataset.m]||{}),s=yn.dataset.s;
-    if(q[s]===yn.dataset.yn)delete q[s];else q[s]=yn.dataset.yn;yn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',q[s]===b.dataset.yn));qbar();return}
+    if(q[s]===yn.dataset.yn)delete q[s];else q[s]=yn.dataset.yn;yn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',q[s]===b.dataset.yn));qAuto();qbar();return}
   if(t.closest('#qgo')){qSend();return}
-  if(t.closest('#qclr')){for(const k in QD)delete QD[k];qbar();$$('.yn button.on').forEach(b=>b.classList.remove('on'));return}
+  if(t.closest('#qclr')){clearTimeout(QT);QT=0;QFAIL=0;for(const k in QD)delete QD[k];qbar();$$('.yn button.on').forEach(b=>b.classList.remove('on'));toast('Сброшено');return}
   const ad=t.closest('.ad');if(ad&&ad.tagName==='BUTTON')ad.classList.toggle('open');
 });
 
