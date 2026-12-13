@@ -326,35 +326,156 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
   .note{font-size:12.5px;margin:10px 4px 0}
   .dn{height:120px}.kn{padding:8px 0}.kn .l b,.rk .t{font-size:14.5px}.kn .r b,.rk .r b{font-size:19px}
 }
-/* 13.12 Андрей «эту аналитику надо добавить в лимиты», «при нажатии на каждый более подробная статистика»; 14.12 «не читабельно,
-   некрасиво, нет гистограмм, внизу список борода — листай»: сверху гистограмма по дням (кто тратил, цветом), ниже короткий
-   список «кто сколько» — раскрывается по одному, внутри свой график по дням и 5 главных тем, остальное по кнопке. */
-.rs-st{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:12px}
-.rs-st .c{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch}
-.rs-st .c .s{display:flex;flex-direction:column-reverse;border-radius:6px 6px 0 0;overflow:hidden}
-.rs-st .c .s i{display:block}
-.rs-st .c .vl{font:700 14px/1 var(--fd);text-align:center;margin-bottom:4px}
-.rs-st .c .dt{font-size:13px;color:var(--ink2);text-align:center;margin-top:5px}
-.rs-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:13.5px;color:var(--ink2)}
-.rs-lg span{display:inline-flex;align-items:center;gap:5px}.rs-lg i{width:11px;height:11px;border-radius:3px;display:inline-block}
-.rs-r{border-top:.5px solid var(--line2)}.rs-r:first-child{border-top:0}
-.rs-h{display:grid;grid-template-columns:10px 1fr auto 14px;gap:9px;align-items:center;padding:10px 0 4px;cursor:pointer;user-select:none}
-.rs-h .d{width:10px;height:10px;border-radius:3px}.rs-h .n{font-size:14.5px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rs-h b{font:800 16px/1 var(--fd)}.rs-h svg{width:14px;height:14px;color:var(--ink3);transition:transform .2s var(--ease)}.rs-r.op .rs-h svg{transform:rotate(180deg)}
-.rs-r>.bar{height:5px;margin:0 0 9px 19px}
-.rs-in{display:none;padding:2px 0 12px 19px}.rs-r.op .rs-in{display:block}
-.rs-mn{display:flex;align-items:flex-end;gap:5px;height:64px;margin:4px 0 2px}
-.rs-mn .c{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
-.rs-mn .c i{display:block;border-radius:3px 3px 0 0;min-height:1px}.rs-mn .c em{font-style:normal;font-size:12.5px;font-weight:700;text-align:center;color:var(--ink2);margin-bottom:2px}
-.rs-mx{display:flex;gap:5px;font-size:12.5px;color:var(--ink2);margin-bottom:8px}.rs-mx span{flex:1;text-align:center}
-.rs-t{padding:6px 0;border-top:.5px solid var(--line2)}
-.rs-t .a{display:flex;gap:8px;align-items:baseline}.rs-t .a span{flex:1;min-width:0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rs-t .a b{font-size:14.5px;font-weight:700}
-.rs-t .m{padding:0;font-size:13px;line-height:1.35;margin-top:3px;color:var(--ink2)}.rs-t.kr .m{color:var(--bad)}.rs-t .m em{font-style:normal;font-weight:700;color:#a970ff}
-.rs-t.ex{display:none}.rs-in.all .rs-t.ex{display:block}
-.rs-more{margin-top:6px;border:0;background:var(--fill);color:var(--ink2);font:600 13.5px var(--f);padding:7px 12px;border-radius:10px;cursor:pointer}
-.rs-r.ex{display:none}.card.all .rs-r.ex{display:block}
-.rs-why{font-size:13px;color:var(--ink2);margin-top:8px;line-height:1.4}
+/* 14.12 Андрей «сделай для моб устройств удобно и тактильно… нужен дашборд удобный понятный с телефона, при нажатии уже
+   детальнее, сроки можно и прочее менять. Задачи понятнее, когда чаты понятнее»: вкладка «Расход» (классы .rd-*, общие
+   .card/.mini/.note не трогаем). Сверху неделя за 3 секунды, ниже период крупными кнопками, по дням (нажатие на столбик —
+   только этот день), «кто тратил» — раскрывается плавно: дни, темы с временем и шагами, ответы по нажатию.
+   Цвета рядов — проверенная палитра (различимы и при дальтонизме), свои шаги для тёмной темы; текст — только цветами текста. */
+.rd{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s0:#b9b9c1;
+  --rd-bad:#c11f2c;--rd-fb:#7a2fc4;--rd-fb-soft:rgba(138,63,209,.12);--rd-tm:#0b0b0f}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .rd{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s0:#5c5c63;
+  --rd-bad:#ff6b70;--rd-fb:#c9a3ff;--rd-fb-soft:rgba(170,120,255,.2);--rd-tm:#f5f5f7}}
+:root[data-theme="dark"] .rd,:root[data-theme="space"] .rd{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s0:#5c5c63;
+  --rd-bad:#ff6b70;--rd-fb:#c9a3ff;--rd-fb-soft:rgba(170,120,255,.2);--rd-tm:#f5f5f7}
+.rd button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.rd button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rd-dot{display:block;width:12px;height:12px;border-radius:4px;flex:none}
+.rd-chev{width:18px;height:18px;color:var(--ink2);flex:none;transition:transform .3s var(--out)}
+/* неделя */
+.rd-hero{margin-top:12px;background:var(--card);border-radius:22px;box-shadow:var(--sh1);padding:16px 16px 8px}
+.rd-hh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rd-cap{font:650 15px/1.2 var(--f);color:var(--ink2)}
+.rd-st{font:700 13px/1 var(--f);padding:7px 11px;border-radius:99px;white-space:nowrap}
+.rd-st.ok{background:var(--good-soft);color:var(--good)}.rd-st.w{background:var(--warn-soft);color:var(--warn)}.rd-st.b{background:var(--bad-soft);color:var(--rd-bad)}
+.rd-main{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px}
+.rd-big b{display:block;font:800 52px/.95 var(--fd);letter-spacing:-.03em}
+.rd-big span{display:block;font-size:14px;color:var(--ink2);margin-top:6px}
+.rd-sb{text-align:right;min-width:0}
+.rd-sb span{display:block;font-size:13.5px;color:var(--ink2);line-height:1.3}
+.rd-sb b{display:block;font:750 21px/1.2 var(--fd);margin:1px 0}
+.rd-meter{position:relative;height:12px;border-radius:6px;background:var(--fill);margin:16px 0 8px}
+.rd-meter i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--good)}
+.rd-meter i.w{background:var(--warn)}.rd-meter i.b{background:var(--bad)}
+.rd-meter u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.rd-mcap{font-size:14px;color:var(--ink2);line-height:1.4}
+.rd-mcap b{color:var(--ink);font-weight:650}
+.rd-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.rd-tiles>div{background:var(--fill2);border-radius:16px;padding:11px 11px 10px;min-width:0}
+.rd-tiles span{display:block;font-size:13px;line-height:1.25;color:var(--ink2)}
+.rd-tiles b{display:block;font:800 23px/1.15 var(--fd);margin:5px 0 3px;white-space:nowrap}
+.rd-tiles em{display:block;font-style:normal;font-size:13px;line-height:1.25;color:var(--ink2)}
+.rd-topt{font-size:14px;font-weight:650;color:var(--ink2);margin:18px 0 4px}
+.rd-tp{display:grid;grid-template-columns:12px minmax(0,1fr) auto 18px;gap:10px;align-items:center;width:100%;min-height:52px;padding:6px 6px;margin:0 -6px;
+  box-sizing:content-box;border:0;background:none;text-align:left;border-radius:12px;cursor:pointer;transition:background .15s,transform .15s var(--ease)}
+.rd-tp:active{background:var(--fill);transform:scale(.985)}
+.rd-tp .n{min-width:0}.rd-tp .n b{display:block;font:650 15.5px/1.25 var(--f)}.rd-tp .n em{display:block;font-style:normal;font-size:13px;color:var(--ink2);margin-top:2px}
+.rd-tp .v{font:750 18px/1 var(--fd);white-space:nowrap}
+/* период */
+.rd-sec{font:650 15px/1.3 var(--f);color:var(--ink2);margin:22px 4px 10px}
+.rd-per{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rd-per button{min-height:50px;padding:4px 2px;border:0;border-radius:15px;background:var(--card);box-shadow:var(--sh1);font-weight:650;font-size:15.5px;line-height:1.1;color:var(--ink);cursor:pointer;
+  transition:background .2s,color .2s,transform .15s var(--ease),box-shadow .2s}
+.rd-per button:active{transform:scale(.94)}
+.rd-per button.on{background:var(--acc);color:var(--on-acc);box-shadow:0 4px 14px -6px var(--acc)}
+.rd-per button:disabled{opacity:.38;cursor:default;transform:none}
+.rd-card{margin-top:12px;background:var(--card);border-radius:22px;box-shadow:var(--sh1);padding:16px}
+.rd-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.rd-ch>div{min-width:0}
+.rd-ch b{display:block;font:700 18px/1.25 var(--fd)}
+.rd-ch span{display:block;font-size:14px;color:var(--ink2);margin-top:3px;line-height:1.35}
+.rd-ch .tot{text-align:right;flex:none}.rd-ch .tot b{font:800 28px/1 var(--fd)}.rd-ch .tot span{font-size:13px}
+/* по дням: столбик = день, куски — кто тратил; нажатие — только этот день */
+.rd-hist{position:relative;display:flex;align-items:flex-end;height:206px;margin:14px -4px 0}
+.rd-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0;border:0;background:none;cursor:pointer;
+  border-radius:12px;transition:background .15s,transform .15s var(--ease)}
+.rd-col:active{background:var(--fill2);transform:scale(.96)}
+.rd-col .v{position:relative;z-index:2;font:700 13px/16px var(--fd);margin-bottom:5px;padding:0 4px;border-radius:5px;background:var(--card);white-space:nowrap;color:var(--ink)}
+.rd-col .st{width:min(28px,64%);display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden;transition:opacity .2s}
+.rd-col .st i{display:block;min-height:0}
+.rd-col .bl{align-self:stretch;height:1px;background:var(--line);flex:none}
+.rd-col .d{height:34px;margin-top:6px;font-size:13px;line-height:17px;color:var(--ink2);text-align:center;white-space:nowrap;flex:none}
+.rd-col .d b{display:block;font-weight:650;color:var(--ink)}
+.rd-col.td .d b{color:var(--acc)}
+.rd-col.off .st{opacity:.28}.rd-col.off .v{color:var(--ink2);font-weight:600}
+.rd-col.sel .d{color:var(--ink);background:var(--acc-soft);border-radius:10px;padding:0 7px}
+.rd-ref{position:absolute;z-index:1;left:4px;right:4px;height:0;border-top:1.5px dashed var(--ink2);opacity:.75;pointer-events:none}
+.rd-leg{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:14px;font-size:13.5px;line-height:1.3;color:var(--ink2)}
+.rd-leg span{display:inline-flex;align-items:center;gap:6px}
+.rd-leg i{width:12px;height:12px;border-radius:3px;flex:none}
+.rd-leg i.ref{width:18px;height:0;border-radius:0;border-top:1.5px dashed var(--ink2)}
+.rd-hint{font-size:13.5px;color:var(--ink2);margin:12px 0 0;line-height:1.4}
+/* кто тратил */
+.rd-list .rd-ch{margin-bottom:4px}
+.rd-g{border-top:.5px solid var(--line);scroll-margin-top:118px}
+.rd-list .rd-ch+.rd-g{border-top:0}
+.rd-list:not(.all)>.rd-g.ex{display:none}
+.rd-gh{display:grid;grid-template-columns:12px minmax(0,1fr) auto 18px;gap:10px;align-items:center;width:100%;min-height:64px;padding:10px 6px 6px;margin:0 -6px;box-sizing:content-box;
+  border:0;background:none;text-align:left;cursor:pointer;border-radius:14px;transition:background .15s,transform .15s var(--ease)}
+.rd-gh:active{background:var(--fill2);transform:scale(.99)}
+.rd-gn{min-width:0}
+.rd-gn b{display:block;font:650 16px/1.25 var(--f);overflow-wrap:anywhere}
+.rd-gn em{display:block;font-style:normal;font-size:13.5px;line-height:1.3;color:var(--ink2);margin-top:2px}
+.rd-gv{text-align:right}
+.rd-gv b{display:block;font:750 19px/1.1 var(--fd);white-space:nowrap}
+.rd-gv em{display:block;font-style:normal;font-size:13px;color:var(--ink2);margin-top:3px;white-space:nowrap}
+.rd-g.op .rd-gh .rd-chev{transform:rotate(180deg)}
+.rd-gbar{height:5px;border-radius:3px;background:var(--fill);margin:2px 28px 12px 22px;overflow:hidden}
+.rd-gbar i{display:block;height:100%;border-radius:3px}
+.rd-gx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s var(--out)}
+.rd-g.op>.rd-gx{grid-template-rows:1fr}
+.rd-gxi{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s linear .34s}
+.rd-g.op>.rd-gx>.rd-gxi{visibility:visible;transition-delay:0s}
+.rd-in{padding:2px 0 16px}
+.rd-mini{display:flex;align-items:flex-end;height:104px;margin:0 -2px}
+.rd-mini .c{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.rd-mini .v{font:700 13px/16px var(--fd);margin-bottom:4px;white-space:nowrap}
+.rd-mini .b{display:block;width:min(24px,60%);border-radius:4px 4px 0 0;min-height:0}
+.rd-mini .bl{align-self:stretch;height:1px;background:var(--line);flex:none}
+.rd-mini .d{font-size:13px;line-height:17px;color:var(--ink2);margin-top:5px;white-space:nowrap}
+.rd-mini .off .b{opacity:.28}.rd-mini .off .v{color:var(--ink2);font-weight:600}
+.rd-facts{margin:14px 0 4px;display:grid;gap:8px}
+.rd-facts p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink)}
+.rd-facts p b{font-weight:700}
+.rd-facts p .rd-pill{margin-right:4px;vertical-align:1px}
+.rd-tlh{font-size:14px;font-weight:650;color:var(--ink2);margin:16px 0 2px}
+.rd-tl:not(.all)>.rd-t.ex{display:none}
+.rd-t{margin-top:8px;border-radius:16px;background:var(--fill2);overflow:hidden}
+.rd-th{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start;width:100%;padding:13px 13px 12px;border:0;background:none;text-align:left;min-height:48px}
+button.rd-th{cursor:pointer;transition:background .15s}
+button.rd-th:active{background:var(--fill)}
+.rd-tt{font:600 15px/1.38 var(--f);overflow-wrap:anywhere;color:var(--ink)}
+.rd-tv{font:750 16px/1.38 var(--fd);text-align:right;white-space:nowrap}
+.rd-tq,.rd-tm,.rd-tg,.rd-tx{grid-column:1/-1}
+.rd-tq{display:block;font-size:13.5px;line-height:1.4;color:var(--ink2);overflow-wrap:anywhere}
+.rd-tm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.rd-tm .tm{font-weight:650;color:var(--rd-tm);font-size:15px}
+.rd-tm .sep{color:var(--ink3)}
+.rd-tg{display:block;font-size:13.5px;line-height:24px;color:var(--ink2)}
+.rd-tg .rd-pill{vertical-align:1px;margin-right:6px}
+.rd-pill{display:inline-flex;align-items:center;font:700 13px/1 var(--f);padding:5px 9px;border-radius:99px;white-space:nowrap}
+.rd-pill.kr{background:var(--bad-soft);color:var(--rd-bad)}
+.rd-pill.fb{background:var(--rd-fb-soft);color:var(--rd-fb)}
+.rd-tx{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:650;color:var(--acc);margin-top:2px}
+.rd-tx .rd-chev{color:var(--acc);width:16px;height:16px}
+.rd-t.op .rd-tx .rd-chev{transform:rotate(180deg)}
+.rd-ax{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--out)}
+.rd-t.op>.rd-ax{grid-template-rows:1fr}
+.rd-axi{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s linear .3s}
+.rd-t.op>.rd-ax>.rd-axi{visibility:visible;transition-delay:0s}
+.rd-al:not(.all)>.rd-a.ex{display:none}
+.rd-a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:11px 13px;border-top:.5px solid var(--line)}
+.rd-a .tm{font:650 15px/1.3 var(--f);color:var(--rd-tm)}
+.rd-a>b{font:700 15px/1.3 var(--fd);text-align:right;white-space:nowrap}
+.rd-a .mt{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px;color:var(--ink2)}
+.rd-a .q{grid-column:1/-1;font-size:13.5px;line-height:1.4;color:var(--ink2);overflow-wrap:anywhere}
+.rd-axi .rd-more{margin:4px 13px 13px;width:calc(100% - 26px)}
+.rd-more{display:block;width:100%;min-height:48px;margin-top:12px;padding:10px 14px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-weight:650;font-size:15px;line-height:1.25;
+  cursor:pointer;transition:transform .15s var(--ease),background .15s}
+.rd-more:active{transform:scale(.98);background:var(--fill2)}
+.rd-empty{font-size:14.5px;color:var(--ink2);margin:12px 0 2px;line-height:1.45}
+.rd-how{margin:14px 2px 0;padding:14px 16px;border-radius:18px;background:var(--fill2);font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.rd-how b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}
+.rd-how p{margin:6px 0 0}.rd-how .rd-pill{vertical-align:1px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -569,7 +690,7 @@ document.addEventListener('touchend',end,{passive:false,capture:true});document.
 <script>
 (()=>{
 'use strict';
-const VER='d5e48cd733';
+const VER='85af71579b';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -710,56 +831,257 @@ function tRey(A){
   h+=A.prov.map(p=>`<div class="it"><div class="t"><span>${esc(p.nm)}</span><b class="num ${p.c}">${p.d}% <em>· ${p.pr} из ${p.n}</em></b></div><div class="bar"><i class="${p.c}" style="width:${p.d}%"></i></div></div>`).join('');
   h+=`<p class="note" style="margin:10px 0 0">Сколько ответов помощников сверил Claude из отданных заданий, по чатам.</p></div>`;
   return h}
-/* 13.12 вкладка «Расход» = картинка «Что внутри у главных» (limity_sayt\vnutri.py). 14.12 переделана под телефон:
-   гистограмма по дням сверху, список «кто сколько» короткий, раскрыт один, раскрытие — классом на месте (ничего не прыгает).
-   14.12 Андрей «всё мелкое не читабельно, сроки ставить надо»: шрифты крупнее и светлее, у разговоров время с–по, сброс и начало недели с часом. */
-let ROPEN=PS.get('ropen',null);
+/* 13.12 вкладка «Расход» = картинка «Что внутри у главных» (limity_sayt\vnutri.py).
+   14.12 Андрей «сделай для моб устройств удобно и тактильно… нужен дашборд удобный понятный с телефона, при нажатии уже
+   детальнее, сроки можно и прочее менять. Задачи понятнее, когда чаты понятнее. Финально должно быть безупречно»:
+   сверху неделя (сколько потрачено, до сброса, сегодня и обычно, кто больше всех), ниже период крупными кнопками — всё под
+   ним пересчитывается на месте (dv/d у тем и ответов из vnutri.py); нажатие на столбик дня — только этот день; группа
+   раскрывается плавно: её дни, темы целиком с временем и шагами, «дорого» словами; ответы темы — по нажатию.
+   Имя и подпись каждого чата — в одном месте, RN. */
+const RN={
+  'Чаты в приложении':['Чаты в приложении','твои разговоры в приложении Claude'],
+  'К':['К','личный помощник в Telegram'],
+  'К1':['К1','чат для разовых задач'],
+  'ПультК':['ПультК','Пульт: следит за задачами, чинит сбои'],
+  'Куратор → ПультК':['Куратор','проверяет задачи каждые 10 минут, пишет в «ПультК»'],
+  'Расписание (без чата)':['Задачи по расписанию','запускаются сами на сервере, без своего чата'],
+  'ФФ отгрузки и склады':['ФФ отгрузки и склады','отгрузки, поставки, остатки, чаты складов'],
+  'Маркетолог К Озон':['Маркетолог К Озон','реклама, цены и акции Озона'],
+  'Маркетолог К Озон (по расписанию)':['Маркетолог Озон по расписанию','сам заходит в рекламу Озона днём'],
+  'ВБ Маркетолог К':['ВБ Маркетолог К','реклама, цены и карточки ВБ'],
+  'Обучение Шопс':['Обучение Шопс СММ','СММ-директор: соцсети, сообщества, посты'],
+  'СММ':['СММ по расписанию','посты и ответы в сообществах ВК'],
+  'Обучение Озон':['Обучение Озон','учёба маркетолога Озона'],
+  'Учёба':['Учёба маркетолога','разборы и стратегии рекламы'],
+  'Конкуренты Озон':['Конкуренты Озон','сервис «Конкуренты»: сверка фото и советы'],
+  'Склейки':['Склейки','сервис «Склейки»'],
+  'Отчеты К':['Отчеты К','отчёты, цены, реклама, карточки'],
+  'Не отгрузки ФБС':['Не отгрузки ФБС','заказы ФБС, которые не уехали вовремя'],
+  'Отзывы ВБ АА К':['Отзывы ВБ АА К','плохие отзывы ВБ: таблица и перекрытие'],
+  'ВБ Отзывы К':['ВБ Отзывы К','ответы покупателям на плохие отзывы ВБ'],
+  'ВБ воровство дизайна':['ВБ воровство дизайна','копии наших карточек и жалобы'],
+  'Озон воровство дизайна':['Озон воровство дизайна','копии наших карточек и жалобы'],
+  'Ям воровство дизайна':['Ям воровство дизайна','копии наших карточек и жалобы'],
+  'Новости ВБ Озон':['Новости ВБ Озон','новости и правила площадок'],
+  'Финансы К':['Финансы К','финансы и учёт'],
+  'Половинка':['Все для моей Половинки','личный помощник для двоих'],
+  'Лк':['Лк','личный помощник'],
+  'Проверка Марина':['Проверка Марина','проверка слайдов дизайнера'],
+  'ОЗОН акции':['ОЗОН акции','акции Озона'],
+  'ВБ Цены К':['ВБ Цены К','цены ВБ'],
+  'Банкс':['Банкс','консультант по банкротству'],
+  'Передача К Гроку':['Передача К Гроку','задания Гроку'],
+  'Разбор сообщений':['Разбор сообщений','раскладывает новые сообщения по задачам'],
+  'прочее':['Другие чаты бота','«Кредитки», «Компостер» и другие']};
+const rnm=k=>(RN[k]||[k])[0],rsub=k=>(RN[k]||[])[1]||'';
 const fp=v=>v==null?'—':v<0.01?'<0,01':v<0.1?String(Math.round(v*100)/100).replace('.',','):f1(v);
-const RCV=['#e0a21a','#3b82f6','#e5484d','#12a594','#8e4ec6','#f76b15'];
-function tRas(){
+const fpt=v=>v==null?'—':v<0.01?'<0,01':v<1?v.toFixed(2).replace('.',','):f1(v);  // темы и ответы — до сотых
+const pl=(n,f)=>{const a=Math.abs(n)%100,b=a%10;return a>10&&a<20?f[2]:b>1&&b<5?f[1]:b===1?f[0]:f[2]};
+const SH=['шаг','шага','шагов'],OTV=['ответ','ответа','ответов'],RAZ=['разговор','разговора','разговоров'],TEM=['тема','темы','тем'],DNI=['день','дня','дней'];
+const WD=['вс','пн','вт','ср','чт','пт','сб'];
+const CHEV='<svg class="rd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const CHEVR='<svg class="rd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const RPER=[['d0','Сегодня'],['d1','Вчера'],['3','3 дня'],['w','Неделя']];
+let RP=PS.get('rper','w'),RV=null;
+const ROP=new Set(PS.get('rop',[])),RTO=new Set(),RMR=new Set();
+function ddate(lb){const [d,m]=String(lb).split('.').map(Number),n=new Date();let y=n.getFullYear();if(m-1>n.getMonth()+6)y--;else if(m-1<n.getMonth()-6)y++;return new Date(y,m-1,d)}
+function mskTs(s){const m=/(\d\d)\.(\d\d) (\d\d):(\d\d)/.exec(s||'');if(!m)return null;return Date.UTC(ddate(m[1]+'.'+m[2]).getFullYear(),+m[2]-1,+m[1],+m[3]-3,+m[4])}
+function dlit(ms){const mi=Math.max(0,Math.round(ms/60000)),d=Math.floor(mi/1440),h=Math.floor(mi%1440/60),m=mi%60;
+  return d?d+' '+pl(d,DNI)+(h?' '+h+' ч':''):h?h+' ч'+(m?' '+m+' мин':''):m+' мин'}
+const lbl=dt=>String(dt.getDate()).padStart(2,'0')+'.'+String(dt.getMonth()+1).padStart(2,'0');
+function dw(lb){const t=(RV.V.at||'').slice(0,5);if(lb===t)return 'сегодня';const y=ddate(t);y.setDate(y.getDate()-1);if(lb===lbl(y))return 'вчера';return WD[ddate(lb).getDay()]+' '+lb}
+function kogda(a,b){if(!a)return '';const da=a.slice(0,5),ta=a.slice(6);if(!b||b===a)return dw(da)+', '+ta;const db=b.slice(0,5),tb=b.slice(6);
+  return da===db?dw(da)+', '+ta+'–'+tb:dw(da)+' '+ta+' → '+dw(db)+' '+tb}
+const cmpA=(x,y)=>(x.slice(3,5)+x.slice(0,2)+x.slice(6)).localeCompare(y.slice(3,5)+y.slice(0,2)+y.slice(6));
+/* старый кэш без новых полей: время и шаги — из строки пояснения */
+const pA=o=>o.a||(/(\d\d\.\d\d \d\d:\d\d)/.exec(o.p||'')||[])[1]||'';
+const pSh=o=>o.sh!=null?o.sh:(/(\d+) шагов/.exec(o.p||'')||[])[1]!=null?+(/(\d+) шагов/.exec(o.p||'')[1]):null;
+/* период: номера дней недели */
+function rIdx(V){const n=V.dni.length,all=V.dni.map((_,i)=>i);
+  if(RP==='d0')return [n-1];if(RP==='d1')return n>1?[n-2]:all;if(RP==='3')return all.slice(Math.max(0,n-3));
+  if(RP.startsWith('x:')){const i=V.dni.indexOf(RP.slice(2));if(i>=0)return [i]}return all}
+function rNorm(V){const n=V.dni.length;
+  if(RP.startsWith('x:')){const i=V.dni.indexOf(RP.slice(2));RP=i<0?'w':i===n-1?'d0':i===n-2?'d1':RP}
+  else if(!['d0','d1','3','w'].includes(RP))RP='w';
+  if(RP==='d1'&&n<2)RP='w'}
+function rPerName(V,P){
+  if(P.length===V.dni.length)return 'вся неделя, с '+V.ot;
+  if(P.length===1){const lb=V.dni[P[0]],w=dw(lb),wd=WD[ddate(lb).getDay()];
+    return (w==='сегодня'||w==='вчера'?w+', '+wd+' '+lb:w)+(P[0]===0&&V.ot.slice(6)!=='00:00'?', с '+V.ot.slice(6):'')}
+  return V.dni[P[0]]+' – '+V.dni[P[P.length-1]]}
+const gPer=(g,P)=>P.reduce((s,i)=>s+(g.dni[i]||0),0);
+function tPer(p,P,wk){let v;
+  if(p.dv)v=P.reduce((s,i)=>s+(p.dv[i]||0),0);
+  else if(wk)v=p.v;else{const m=/^(\d\d\.\d\d)/.exec(p.p||'');v=m&&P.includes(RV.V.dni.indexOf(m[1]))?p.v:0}
+  const ans=(p.otv||[]).filter(o=>o.d==null?(wk||P.includes(RV.V.dni.indexOf(pA(o).slice(0,5)))):P.includes(o.d));
+  return {v,ans}}
+const pctOf=(s,t)=>t>0?(s/t*100<1?'меньше 1%':Math.round(s/t*100)+'%'):'—';
+
+function tRas(A){
   const V=D.vn;
   if(!V||V.err||!V.gr)return `<div class="card" style="margin-top:12px">Расход ещё считается${V&&V.err?': '+esc(V.err):''}. Загляните через пару минут.</div>`;
-  const G=V.gr,TOP=G.slice(0,6),cv=i=>i<6?RCV[i]:'#9a9aa3';
-  let h=`<div class="mini"><div><span>неделя Claude</span><b class="num">${f1(V.ned)}%</b><span>сброс ${esc(V.do)}</span></div>
-    <div><span>1% недели</span><b class="num">≈ $${f1(V.usd1)}</b><span>по расчёту</span></div>
-    <div><span>Фейбл, свой запас</span><b class="num">${V.fz!=null?V.fz+'%':'—'}</b><span>занят</span></div></div>`;
-  /* гистограмма по дням: у каждого дня столбик из цветных кусков — шесть главных и серым остальные */
-  const tot=V.dni.map((_,d)=>G.reduce((a,g)=>a+(g.dni[d]||0),0)),mx=Math.max(...tot,1e-6);
-  h+=`<div class="card"><div class="ch"><b>Расход по дням</b><span class="pill ok">с ${esc(V.ot)}</span></div>
-    <div class="muted small">% лимита на неделю, кто тратил — цветом</div><div class="rs-st">${V.dni.map((d,di)=>{
-      const parts=TOP.map((g,i)=>[g.dni[di]||0,cv(i),g.k]),ost=Math.max(tot[di]-parts.reduce((a,x)=>a+x[0],0),0);parts.push([ost,'#9a9aa3','остальные']);
-      const tp=parts.filter(x=>x[0]>=0.05).map(x=>x[2]+' '+fp(x[0])+'%').join(', ');
-      return `<div class="c" data-tip="${esc(d)}: ${fp(tot[di])}% — ${esc(tp)}"><span class="vl num">${tot[di]>=0.05?fp(tot[di]):''}</span>
-        <div class="s" style="height:${tot[di]/mx*100}%">${parts.filter(x=>x[0]>0).map(x=>`<i style="flex:${x[0]};background:${x[1]}"></i>`).join('')}</div><span class="dt">${esc(d)}</span></div>`}).join('')}</div>
-    <div class="rs-lg">${TOP.map((g,i)=>`<span><i style="background:${cv(i)}"></i>${esc(g.k)}</span>`).join('')}<span><i style="background:#9a9aa3"></i>остальные</span></div></div>`;
-  /* кто сколько: строка на каждого, нажатие — его дни и главные темы */
-  const gm=Math.max(...G.map(g=>g.v),1e-6);
-  h+=`<h3>Кто сколько · нажмите для подробностей</h3><div class="card">`;
-  G.forEach((g,gi)=>{
-    const op=ROPEN===g.k,c=cv(gi),dm=Math.max(...g.dni,1e-6);
-    h+=`<div class="rs-r${op?' op':''}${gi>=8&&!op?' ex':''}" data-rs="${esc(g.k)}"><div class="rs-h"><span class="d" style="background:${c}"></span><span class="n">${esc(g.k)}</span><b class="num">${fp(g.v)}%</b>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></div>
-      <div class="bar"><i style="width:${Math.max(g.v/gm*100,1)}%;background:${c}"></i></div><div class="rs-in">
-      <div class="rs-mn">${g.dni.map(v=>`<div class="c"><em>${v>=0.05?fp(v):''}</em><i style="height:${v/dm*100}%;background:${c}"></i></div>`).join('')}</div>
-      <div class="rs-mx">${V.dni.map(d=>`<span>${esc(d)}</span>`).join('')}</div>
-      ${g.poz.map((p,i)=>`<div class="rs-t${i>=5?' ex':''}${p.kr?' kr':''}"><div class="a"><span>${esc(p.n)}</span><b class="num">${fp(p.v)}%</b></div><div class="m">${p.f?'<em>Фейбл · </em>':''}${esc(p.p)}</div></div>`).join('')}
-      ${g.poz.length>5?`<button type="button" class="rs-more">Ещё ${g.poz.length-5}</button>`:''}
-      ${g.pochemu?`<div class="rs-why">${esc(g.pochemu)}</div>`:''}</div></div>`});
-  if(G.length>8)h+=`<button type="button" class="rs-more rs-all">Ещё ${G.length-8} — мелкие, вместе ${fp(G.slice(8).reduce((a,g)=>a+g.v,0))}%</button>`;
-  h+=`</div><p class="note">Пересчёт раз в 30 минут, последний ${esc(V.at)} МСК. Красным — разговор больше ${V.krasno} тыс. или ответ дольше 40 шагов. Доли — по цене токенов, по расчёту.</p>`;
-  return h}
+  rNorm(V);
+  const G=V.gr,col={};G.forEach((g,i)=>col[g.k]=i<6?'var(--s'+(i+1)+')':'var(--s0)');
+  RV={V,G,col};
+  return `<div class="rd">${rHero(V,G,A||{})}<div id="rdP">${rPer(V,G)}</div>
+    <div class="rd-how"><b>Как читать</b>
+    <p>Все цифры — доля недельного лимита Claude. Шаг — одно действие помощника: прочитал файл, открыл страницу, написал ответ.</p>
+    <p>«Обычно» — в среднем за день по прошлым дням недели, «Можно» — сколько тратить в день, чтобы хватило до сброса.</p>
+    <p><span class="rd-pill kr">дорого</span> — ответ от 40 шагов или разговор, который слишком разросся: в длинном разговоре каждый шаг стоит дороже.</p>
+    <p>Разбор по чатам пересчитывается раз в 30 минут, последний — ${esc(V.at)} МСК.</p></div></div>`}
+
+function rHero(V,G,A){
+  const NW=(A.limity||[]).find(x=>x.nm==='Claude · неделя')||{};
+  const ned=NW.v!=null?NW.v:V.ned,plan=NW.plan,c=NW.c||lvl(ned),sb=NW.sbros||V.do,st=mskTs(sb),left=st!=null?st-Date.now():null;
+  const n=V.dni.length,L=n-1,tot=V.dni.map((_,i)=>G.reduce((s,g)=>s+(g.dni[i]||0),0));
+  const usual=L>0?tot.slice(0,L).reduce((a,b)=>a+b,0)/L:null;
+  const mz=/можно ~?([\d,]+)% в день/.exec(NW.niz||'');
+  const mozhno=mz?'~'+mz[1]+'%':left>0?'~'+Math.round(Math.max(0,100-ned)/Math.max(left/864e5,1))+'%':'—';
+  const STT={ok:'идём ровно',w:'чуть быстрее нормы',b:'быстрее нормы'};
+  const cap=plan!=null?`Ровный темп к этому часу — <b>${Math.round(plan)}%</b>. `+(ned>plan+0.5?`Обгоняем на <b>${f1(ned-plan)}%</b>.`:ned<plan-0.5?`Запас <b>${f1(plan-ned)}%</b>.`:'Идём ровно.'):'';
+  const sbT=sb?WD[ddate(sb.slice(0,5)).getDay()]+' '+sb.slice(0,5)+', '+sb.slice(6):'';
+  const vs=G.reduce((s,g)=>s+g.v,0)||1;
+  return `<div class="rd-hero"><div class="rd-hh"><span class="rd-cap">Неделя Claude</span><span class="rd-st ${c}">${STT[c]||''}</span></div>
+    <div class="rd-main"><div class="rd-big"><b>${f1(ned)}%</b><span>потрачено</span></div>
+      <div class="rd-sb"><span>${left!=null&&left>0?'сброс через':'сброс'}</span><b>${left!=null&&left>0?dlit(left):'скоро'}</b><span>${esc(sbT)}</span></div></div>
+    <div class="rd-meter" role="img" aria-label="Потрачено ${f1(ned)}% недели${plan!=null?', ровный темп '+Math.round(plan)+'%':''}"><i class="${c}" style="width:${Math.max(0,Math.min(100,ned))}%"></i>${plan!=null?`<u style="left:${Math.max(0,Math.min(100,plan))}%"></u>`:''}</div>
+    <div class="rd-mcap">${cap}</div>
+    <div class="rd-tiles"><div><span>Сегодня</span><b>${fp(tot[L])}%</b><em>с ${L===0?esc(V.ot.slice(6)):'00:00'}</em></div>
+      <div><span>Обычно</span><b>${usual!=null?fp(usual)+'%':'—'}</b><em>${usual!=null?'в день':'первый день'}</em></div>
+      <div><span>Можно</span><b>${mozhno}</b><em>в день</em></div></div>
+    <div class="rd-topt">Больше всех за неделю</div>
+    ${G.slice(0,3).map(g=>`<button type="button" class="rd-tp" data-go="${esc(g.k)}"><span class="rd-dot" style="background:${RV.col[g.k]}"></span>
+      <span class="n"><b>${esc(rnm(g.k))}</b><em>${pctOf(g.v,vs)} всего расхода</em></span><span class="v">${fp(g.v)}%</span>${CHEVR}</button>`).join('')}</div>`}
+
+function rPer(V,G){
+  const P=rIdx(V),wk=P.length===V.dni.length,n=V.dni.length;
+  const gv=G.map(g=>({g,v:gPer(g,P)})),tot=gv.reduce((s,x)=>s+x.v,0);
+  let h=`<div class="rd-sec">Подробно за период</div><div class="rd-per" role="group" aria-label="Период">${RPER.map(([k,t])=>
+    `<button type="button" data-rp="${k}" class="${RP===k?'on':''}" aria-pressed="${RP===k}"${k==='d1'&&n<2?' disabled':''}>${t}</button>`).join('')}</div>`;
+  return h+rHist(V,G,P,tot)+rList(V,G,P,gv,tot,wk)}
+
+function rHist(V,G,P,ptot){
+  const C=RV.col,TOP=G.slice(0,6),H=132,REF=100/7;
+  const tot=V.dni.map((_,i)=>G.reduce((s,g)=>s+(g.dni[i]||0),0)),mx=Math.max(...tot,REF)*1.04;
+  const cols=V.dni.map((d,i)=>{
+    const px=tot[i]/mx*H;let ost=0;
+    let parts=TOP.map(g=>[g.dni[i]||0,C[g.k]]).filter(x=>{if(x[0]/mx*H<3){ost+=x[0];return false}return true});
+    ost+=Math.max(tot[i]-TOP.reduce((s,g)=>s+(g.dni[i]||0),0),0);
+    if(ost/mx*H>=1)parts.push([ost,'var(--s0)']);
+    if(px<parts.length*5)parts=[[1,(parts.slice().sort((a,b)=>b[0]-a[0])[0]||[0,'var(--s0)'])[1]]];  // низкий столбик — одним цветом главного
+    const on=P.includes(i),w=dw(d);
+    return `<button type="button" class="rd-col${on?'':' off'}${P.length===1&&on?' sel':''}${w==='сегодня'?' td':''}" data-day="${esc(d)}" aria-label="${esc(w)}: ${fp(tot[i])}% недели">
+      <span class="v">${tot[i]>=0.05?fp(tot[i]):''}</span><span class="st" style="height:${(tot[i]>0?Math.max(px,2):0).toFixed(1)}px">${parts.map(x=>`<i style="flex:${x[0].toFixed(4)} 1 0;background:${x[1]}"></i>`).join('')}</span>
+      <span class="bl"></span><span class="d"><b>${WD[ddate(d).getDay()]}</b>${esc(d)}</span></button>`}).join('');
+  return `<div class="rd-card"><div class="rd-ch"><div><b>По дням</b><span>${esc(rPerName(V,P))}</span></div><div class="tot"><b>${fp(ptot)}%</b><span>за период</span></div></div>
+    <div class="rd-hist">${cols}<i class="rd-ref" style="bottom:${(41+REF/mx*H).toFixed(1)}px"></i></div>
+    <div class="rd-leg">${TOP.map(g=>`<span><i style="background:${C[g.k]}"></i>${esc(rnm(g.k))}</span>`).join('')}${G.length>6?'<span><i style="background:var(--s0)"></i>остальные</span>':''}<span><i class="ref"></i>ровный темп — ${f1(REF)}% в день</span></div>
+    <p class="rd-hint">Нажатие на столбик — только этот день, ещё раз — снова вся неделя.</p></div>`}
+
+function rList(V,G,P,gv,tot,wk){
+  const rows=gv.filter(x=>x.v>=0.005).sort((a,b)=>b.v-a.v),LIM=10,all=RMR.has('list');
+  let h=`<div class="rd-card rd-list${all?' all':''}"><div class="rd-ch"><div><b>Кто тратил</b><span>нажатие на строку — подробности</span></div></div>`;
+  if(!rows.length)return h+`<p class="rd-empty">За этот период расхода нет.</p></div>`;
+  rows.forEach((x,i)=>h+=rGroup(x.g,x.v,tot,rows[0].v,P,wk,i>=LIM));
+  if(rows.length>LIM){const r=rows.slice(LIM),t='Ещё '+r.length+' — мелкие, вместе '+fp(r.reduce((s,x)=>s+x.v,0))+'%';
+    h+=`<button type="button" class="rd-more" data-more="list" data-t="${esc(t)}">${all?'Свернуть':esc(t)}</button>`}
+  const none=G.length-rows.length;if(none>0)h+=`<p class="rd-empty">${none} ${pl(none,['чат','чата','чатов'])} за этот период не тратили.</p>`;
+  return h+'</div>'}
+
+function rGroup(g,v,tot,mxv,P,wk,ex){
+  const C=RV.col[g.k],op=ROP.has(g.k);
+  return `<div class="rd-g${op?' op':''}${ex?' ex':''}" data-g="${esc(g.k)}"><button type="button" class="rd-gh" aria-expanded="${op}"><span class="rd-dot" style="background:${C}"></span>
+    <span class="rd-gn"><b>${esc(rnm(g.k))}</b>${rsub(g.k)?`<em>${esc(rsub(g.k))}</em>`:''}</span><span class="rd-gv"><b>${fp(v)}%</b><em>${pctOf(v,tot)} всего</em></span>${CHEV}</button>
+    <div class="rd-gbar"><i style="width:${Math.max(v/mxv*100,1.5).toFixed(1)}%;background:${C}"></i></div>
+    <div class="rd-gx"><div class="rd-gxi">${op?rDet(g,P,wk):''}</div></div></div>`}
+
+function rDet(g,P,wk){
+  const V=RV.V,C=RV.col[g.k],dm=Math.max(...g.dni,1e-6);
+  let h=`<div class="rd-in"><div class="rd-mini" role="img" aria-label="${esc(rnm(g.k))} по дням">${V.dni.map((d,i)=>{const v=g.dni[i]||0;
+    return `<div class="c${P.includes(i)?'':' off'}"><span class="v">${v>=0.005?fp(v):''}</span><span class="b" style="height:${(v/dm*60).toFixed(1)}px;background:${C}"></span><span class="bl"></span><span class="d">${esc(d)}</span></div>`}).join('')}</div>`;
+  const T0=g.poz.map(p=>({p,...tPer(p,P,wk)}));
+  const T=T0.filter(x=>x.v>=0.0005).sort((a,b)=>b.v-a.v);
+  h+=rFacts(g,T0,T,gPer(g,P));
+  if(!T.length)return h+`<p class="rd-empty">Подробностей по темам за этот период нет.</p></div>`;
+  const LIM=6,all=RMR.has('g:'+g.k),t='Ещё '+(T.length-LIM)+' '+pl(T.length-LIM,TEM);
+  h+=`<div class="rd-tlh">${T.length} ${pl(T.length,TEM)} — сначала самые затратные</div><div class="rd-tl${all?' all':''}">${T.map((x,i)=>rTema(g,x,i>=LIM)).join('')}</div>`;
+  if(T.length>LIM)h+=`<button type="button" class="rd-more" data-more="g:${esc(g.k)}" data-t="${esc(t)}">${all?'Свернуть':esc(t)}</button>`;
+  return h+'</div>'}
+
+function rFacts(g,T0,T,gv){
+  const V=RV.V,f=[];
+  if(g.bot){
+    const A=[];T0.forEach(x=>{if(x.p.otv&&x.p.otv.length)A.push(...x.ans);else if(x.v>0)A.push({v:x.v,kr:x.p.kr,f:x.p.f})});
+    if(A.length)f.push(`<b>${A.length}</b> ${pl(A.length,OTV)}, в среднем <b>${fp(gv/A.length)}%</b> за ответ.`);
+    const L=A.filter(o=>o.kr);
+    if(L.length)f.push(`<span class="rd-pill kr">дорого</span><b>${L.length}</b> ${pl(L.length,['долгий ответ','долгих ответа','долгих ответов'])} (от 40 шагов) — <b>${pctOf(L.reduce((s,o)=>s+o.v,0),gv)}</b> расхода этого чата.`);
+  }else if(T.some(x=>x.p.dl!=null)){
+    const L=T.filter(x=>x.p.kr);
+    f.push(`<b>${T.length}</b> ${pl(T.length,RAZ)} за период.`);
+    if(L.length)f.push(`<span class="rd-pill kr">дорого</span><b>${L.length}</b> ${pl(L.length,['разговор разросся','разговора разрослись','разговоров разрослись'])} — <b>${pctOf(L.reduce((s,x)=>s+x.v,0),gv)}</b> расхода. Чем длиннее разговор, тем дороже каждый шаг: лучше раньше начинать новый чат с передачкой.`);
+  }
+  const F=T.filter(x=>x.p.otv&&x.p.otv.length?x.ans.some(o=>o.f):x.p.f);
+  if(F.length)f.push(`<span class="rd-pill fb">Фейбл</span><b>${F.length}</b> ${pl(F.length,g.bot?TEM:RAZ)} — <b>${fp(F.reduce((s,x)=>s+x.v,0))}%</b>. У Фейбла свой запас на неделю${V.fz!=null?', он занят на '+V.fz+'%':''}.`);
+  return f.length?`<div class="rd-facts">${f.map(x=>`<p>${x}</p>`).join('')}</div>`:''}
+
+function rRaz(p){const r=p.dl/(RV.V.krasno||250);return r>=1.15?`разговор в ${f1(r)} раза длиннее нормы`:'разговор на пределе нормы'}
+function rTema(g,x,ex){
+  const p=x.p,A=p.otv&&p.otv.length?x.ans:null,multi=!!A&&A.length>1,key=g.k+'|'+(p.t||p.n),op=multi&&RTO.has(key);
+  let tm,sh,kr,f,why='';
+  if(A&&A.length){const a=A.map(pA).filter(Boolean).sort(cmpA);tm=a.length?kogda(a[0],a[a.length-1]):'';sh=A.reduce((s,o)=>s+(pSh(o)||0),0);
+    const L=A.filter(o=>o.kr);kr=L.length>0;f=A.some(o=>o.f);
+    if(kr)why=A.length>1?`долгих ответов: ${L.length} из ${A.length} (от 40 шагов)`:'долгий ответ (от 40 шагов)'}
+  else{tm=kogda(pA(p),p.b);sh=pSh(p);kr=p.kr;f=p.f;if(kr)why=p.dl!=null?rRaz(p):'долгий ответ (от 40 шагов)'}
+  let pp='';if(!tm&&p.p){const m=/^(\d+) (проверок|разборов)$/.exec(p.p);pp=m?m[1]+' '+pl(+m[1],m[2]==='проверок'?['проверка','проверки','проверок']:['разбор','разбора','разборов']):p.p}
+  const meta=[tm?`<span class="tm">${esc(tm)}</span>`:'',sh!=null&&!(A&&!A.length)?`<span>${sh} ${pl(sh,SH)}</span>`:'',pp?`<span>${esc(pp)}</span>`:''].filter(Boolean).join('<span class="sep">·</span>');
+  const nm=(p.t||p.n)==='ответ'?'Без темы':(p.t||p.n);
+  const head=`<span class="rd-tt">${esc(nm)}</span><b class="rd-tv">${fpt(x.v)}%</b>${p.q?`<span class="rd-tq">Запрос: ${esc(p.q)}</span>`:''}${meta?`<span class="rd-tm">${meta}</span>`:''}
+    ${kr||f?`<span class="rd-tg">${f?'<span class="rd-pill fb">Фейбл</span>':''}${kr?`<span class="rd-pill kr">дорого</span>${esc(why)}`:''}</span>`:''}
+    ${multi?`<span class="rd-tx">${A.length} ${pl(A.length,OTV)}${CHEV}</span>`:''}`;
+  return `<div class="rd-t${op?' op':''}${ex?' ex':''}" data-t="${esc(key)}">${multi?`<button type="button" class="rd-th" aria-expanded="${op}">${head}</button><div class="rd-ax"><div class="rd-axi">${op?rAns(g,x,key):''}</div></div>`:`<div class="rd-th">${head}</div>`}</div>`}
+
+function rAns(g,x,key){
+  const A=x.ans.slice().sort((a,b)=>b.v-a.v),LIM=12,mk='a:'+key,all=RMR.has(mk),t='Ещё '+(A.length-LIM)+' '+pl(A.length-LIM,OTV);
+  return `<div class="rd-al${all?' all':''}">${A.map((o,i)=>{const sh=pSh(o);return `<div class="rd-a${i>=LIM?' ex':''}"><span class="tm">${esc(kogda(pA(o)))}</span><b>${fpt(o.v)}%</b>
+    <span class="mt">${sh!=null?`<span>${sh} ${pl(sh,SH)}</span>`:''}${o.kr?'<span class="rd-pill kr">дорого</span>':''}${o.f?'<span class="rd-pill fb">Фейбл</span>':''}</span>${o.q?`<span class="q">Запрос: ${esc(o.q)}</span>`:''}</div>`}).join('')}</div>
+    ${A.length>LIM?`<button type="button" class="rd-more" data-more="${esc(mk)}" data-t="${esc(t)}">${all?'Свернуть':esc(t)}</button>`:''}`}
+
+function rPaint(){const b=$('#rdP');if(!b||!RV)return;rNorm(RV.V);b.innerHTML=rPer(RV.V,RV.G)}
+const rFind=(sel,attr,v)=>[...document.querySelectorAll(sel)].find(x=>x.dataset[attr]===v);
 document.addEventListener('click',e=>{
-  const ra=e.target.closest('.rs-all');if(ra){const c=ra.closest('.card'),on=!c.classList.contains('all');c.classList.toggle('all',on);if(on)ra.dataset.t=ra.textContent;ra.textContent=on?'Свернуть':ra.dataset.t;return}
-  const m=e.target.closest('.rs-more');if(m){const w=m.closest('.rs-in');w.classList.toggle('all');m.textContent=w.classList.contains('all')?'Свернуть':'Ещё '+w.querySelectorAll('.rs-t.ex').length;return}
-  const hd=e.target.closest('.rs-h');if(!hd)return;const r=hd.closest('.rs-r'),was=r.classList.contains('op');
-  document.querySelectorAll('.rs-r.op').forEach(x=>x.classList.remove('op'));if(!was)r.classList.add('op');ROPEN=was?null:r.dataset.rs;PS.set('ropen',ROPEN)});
+  if(!RV||!e.target.closest('.rd'))return;
+  const V=RV.V;
+  const rp=e.target.closest('[data-rp]');if(rp){if(rp.disabled)return;RP=rp.dataset.rp;PS.set('rper',RP);rPaint();return}
+  const cd=e.target.closest('.rd-col');if(cd){const i=V.dni.indexOf(cd.dataset.day),P=rIdx(V);
+    RP=P.length===1&&P[0]===i?'w':'x:'+cd.dataset.day;rNorm(V);PS.set('rper',RP);rPaint();return}
+  const mo=e.target.closest('[data-more]');if(mo){const k=mo.dataset.more,on=!RMR.has(k),y0=mo.getBoundingClientRect().top;
+    on?RMR.add(k):RMR.delete(k);
+    const box=k==='list'?mo.closest('.rd-list'):k.startsWith('g:')?mo.closest('.rd-in').querySelector('.rd-tl'):mo.parentElement.querySelector('.rd-al');
+    if(box)box.classList.toggle('all',on);mo.textContent=on?'Свернуть':mo.dataset.t;
+    if(!on)scrollBy(0,mo.getBoundingClientRect().top-y0);  // свернул — кнопка остаётся под пальцем, страница не прыгает
+    return}
+  const go=e.target.closest('.rd-tp');if(go){const k=go.dataset.go,g=RV.G.find(x=>x.k===k);if(!g)return;
+    RP='w';PS.set('rper',RP);  // в шапке — неделя, и список под ней тоже за неделю: цифры те же
+    ROP.add(k);PS.set('rop',[...ROP]);rPaint();
+    const el=rFind('.rd-g','g',k);if(el){if(el.classList.contains('ex')){RMR.add('list');el.closest('.rd-list').classList.add('all')}el.scrollIntoView({behavior:'smooth',block:'start'})}
+    return}
+  const gh=e.target.closest('.rd-gh');if(gh){const el=gh.closest('.rd-g'),k=el.dataset.g,op=!el.classList.contains('op');
+    if(op){const inn=el.querySelector('.rd-gxi');if(!inn.firstElementChild){const g=RV.G.find(x=>x.k===k),P=rIdx(V);inn.innerHTML=rDet(g,P,P.length===V.dni.length)}
+      void inn.offsetHeight;ROP.add(k)}else ROP.delete(k);
+    el.classList.toggle('op',op);gh.setAttribute('aria-expanded',op);PS.set('rop',[...ROP]);return}
+  const th=e.target.closest('button.rd-th');if(th){const el=th.closest('.rd-t'),k=el.dataset.t,op=!el.classList.contains('op');
+    if(op){const inn=el.querySelector('.rd-axi');if(!inn.firstElementChild){const gk=el.closest('.rd-g').dataset.g,g=RV.G.find(x=>x.k===gk),P=rIdx(V),wk=P.length===V.dni.length;
+        const p=g.poz.find(p=>gk+'|'+(p.t||p.n)===k);if(p)inn.innerHTML=rAns(g,{p,...tPer(p,P,wk)},k)}
+      void inn.offsetHeight;RTO.add(k)}else RTO.delete(k);
+    el.classList.toggle('op',op);th.setAttribute('aria-expanded',op);return}
+});
 function render(){
   const A=D.al||{};
   if(!A.limity){$('#app').innerHTML=`<div class="card" style="margin-top:14px">Данные альбома не собрались${A.err?': '+esc(A.err):''}.</div>`;return}
   if(!TABS.some(t=>t[0]===TAB))TAB='lim';
   let h=`<nav class="tabs">${TABS.map(t=>`<button type="button" data-tab="${t[0]}" class="${t[0]===TAB?'on':''}">${t[1]}</button>`).join('')}</nav>`;
-  h+=TAB==='lim'?tLim(A):TAB==='ras'?tRas():TAB==='eko'?tEko(A):tRey(A);
-  h+=`<p class="note">Цифры на ${esc(A.at)} МСК, те же, что в вечернем альбоме. Обновляются сами раз в 15 минут.</p>`;
+  h+=TAB==='lim'?tLim(A):TAB==='ras'?tRas(A):TAB==='eko'?tEko(A):tRey(A);
+  if(TAB!=='ras')h+=`<p class="note">Цифры на ${esc(A.at)} МСК, те же, что в вечернем альбоме. Обновляются сами раз в 15 минут.</p>`;  /* у «Расхода» своя подпись внизу */
   $('#app').innerHTML=h;$('#upd').textContent=D.at||'';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;PS.set('tab',TAB);render();scrollTo(0,0)});
