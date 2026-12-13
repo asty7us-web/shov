@@ -5041,7 +5041,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
       +prcBlock(t,nm,cx)   // 11.12 Озон: в акции цена ниже нынешней — серой строкой
       +`<div class="akl">`
       +aks.sort(akSort).map((x,i,a)=>{const lo=x.plan&&Math.round(P-x.plan)>=1,mm=   /* разница меньше рубля — не «ниже на 0 ₽ (−0%)» (кадр 14.11) */lo?m2(x.plan):null;if(mm!=null)anyM=true;
-        return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
+        return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,P):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
 }
   {const akH=h;h=h0;const nI=aks.filter(x=>x.uch&&x.s<=D.today).length,nF=aks.filter(akFut).length,tx=akTx(nI,aks.length-nF,nF);
    h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+akH+'</div>':''))}
@@ -5078,7 +5078,7 @@ function akNet(){return `<div class="akst b">АКЦИЙ НЕТ</div>`+(K.lk?'':'
 const akTx=(nI,nT,nF)=>(nI?`<span class="akon">участвуем ${nI}</span>`+`<span class="akof"> из ${Math.max(nT,nI)}</span>`:nT?`<span class="akof">не участвуем · идёт ${nT}</span>`:'<span class="akof">акций нет</span>')+(nF?`<span class="akof"> · скоро ${nF}</span>`:'');
 function rkCenaAk(t,nm,cx,e,nohd){if(!t||!t.pr)return '';const aks=(t.ak||[]).filter(akVis),inA=aks.filter(x=>x.uch&&x.s<=D.today),pb=prcBlock(t,nm,cx);
   let h=(nohd?'<div style="margin-top:8px"></div>':`<div class="hrw akh"><h3>Цены и акции ${MPN()}</h3></div>`)+(aks.length?'':akNet())+pb;
-  if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
+  if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,t.pr.f):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
   return h}
 /* 04.12 Андрей «Сортировка по лучшей конверсии и на ВБ тоже везде»: кампании товара — по конверсии клик→заказ за период;
    нет кликов за период — по цифрам кабинета за всё время (Озон, rkVs) или за все дни в данных; мало данных — ниже надёжных */
@@ -8078,7 +8078,12 @@ const ozAkBo=a=>a.uch&&a.boost>0?'+'+ozPc(a.boost)+'% в поиске':!a.uch&&o
 const ozAkSub=a=>jn(akFut(a)?'с '+dm(a.s)+' до '+dm(a.e):'идёт до '+dm(a.e),ozAkBo(a),a.avto?'Озон добавил сам':'',a.uch?'':esc(akWhy(a)));
 /* 04.12 Андрей «и что даёт какой буст»: эластичный — +% в поиске (Озон отдаёт), у остальных бустингов процент Озон не раскрывает — так и пишем */
 const ozBuNo=x=>x.typ!=='ELASTIC_BOOSTING'&&/буст/i.test(x.name||'')?'<i class="muted"> · подъём в поиске Озон не раскрывает</i>':'';
-const ozAkSt=x=>(akFut(x)?'<i>с '+dm(x.s)+' · </i>':'')+(x.uch?'<span class="akok">участвуем'+(x.ap?' по '+rub(x.ap):'')+'</span>'+(x.boost>0?'<i> · +'+ozPc(x.boost)+'% в поиске</i>':ozBuNo(x))+(x.avto?'<i> · Озон добавил сам</i>':''):/блокир/i.test(x.st||'')?'<i class="bad">'+esc(x.st)+'</i>':'<i>не участвуем'+(ozEl(x)?' · +'+ozPc(x.bmin||0)+'…'+ozPc(x.bmax)+'% в поиске':'')+'</i>'+(ozEl(x)?'':ozBuNo(x)));
+/* 13.12 Андрей (кадр 22х8: «есть акции с такой же ценой и выше, а мы не в ней — я не должен такое находить»): Озон держал нас в акции
+   по цене выше нынешнего порога (вошли, когда порог был выше), а в акции с порогом ниже нашей цены не берёт (проба 13.12: «no changes»,
+   «Price should be lower than 1823»). Пишем это прямо: у «участвуем» — порог сейчас ниже, у «не участвуем» — сколько не хватает. P — наша цена */
+const ozPorog=(x,P)=>!(P>0)||!x.plan||ozEl(x)?'':x.uch?(x.ap&&Math.round(x.ap-x.plan)>=1?'<i class="muted"> · порог сейчас '+rub(x.plan)+', Озон оставил нас по цене входа</i>':'')
+  :Math.round(P-x.plan)>=1?'<i class="bad"> · по '+rub(P)+' Озон не берёт, нужно −'+rub(Math.round(P-x.plan))+'</i>':'';
+const ozAkSt=(x,P)=>(akFut(x)?'<i>с '+dm(x.s)+' · </i>':'')+(x.uch?'<span class="akok">участвуем'+(x.ap?' по '+rub(x.ap):'')+'</span>'+(x.boost>0?'<i> · +'+ozPc(x.boost)+'% в поиске</i>':ozBuNo(x))+(x.avto?'<i> · Озон добавил сам</i>':'')+ozPorog(x,P):/блокир/i.test(x.st||'')?'<i class="bad">'+esc(x.st)+'</i>':'<i>не участвуем'+(ozEl(x)?' · +'+ozPc(x.bmin||0)+'…'+ozPc(x.bmax)+'% в поиске':'')+'</i>'+ozPorog(x,P)+(ozEl(x)?'':ozBuNo(x)));
 
 /* ───────── «Поиск Озона» — чего у ВБ в этом виде нет: показы карточки в поиске и средняя позиция по дням (аналитика Озона: hits_view_search,
    position_category). Стоит в листе товара под «Продажами по дням» и в листе кампании вместо фраз и мест ВБ ───────── */
@@ -8431,7 +8436,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
       <button class="btn press" type="button" id="ozakup" style="width:100%;margin-top:10px">⬆ Поднять цену до ${rub(X)} и ${a.uch?'остаться в акции':'войти'}</button></div>`:'';
     return {t:esc(a.name),s:esc(t.art),h:`<div class="card ozak"><div class="kv"><span>Сроки</span><b>${a.s?dm(a.s):'—'}–${a.e?dm(a.e):'—'}${akFut(a)?' · ещё не началась':''}</b>
       <span>Предельная цена акции</span><b class="num">${mx?rub(mx):'—'}</b><span>Наша цена сейчас</span><b class="num">${P?rub(P):'—'}</b>
-      <span>Участие</span><b class="${a.uch?'good':''}">${a.uch?'участвуем'+(a.ap?' по '+rub(a.ap):''):'не участвуем'}</b>${a.avto?'<span>Как попал</span><b>Озон добавил сам</b>':''}
+      <span>Участие</span><b class="${a.uch?'good':''}">${a.uch?'участвуем'+(a.ap?' по '+rub(a.ap):''):'не участвуем'}</b>${a.avto?'<span>Как попал</span><b>Озон добавил сам</b>':''}${ozPorog(a,P)?'<span>Порог</span><b style="white-space:normal">'+ozPorog(a,P).replace(/<[^>]+>/g,'').replace(/^ · /,'')+'</b>':''}
       ${ozAkDaet(a,P).map(([k,v])=>`<span>${k}</span><b class="num" style="white-space:normal">${v}</b>`).join('')}${a.uch&&a.boost>0?`<span>Продвижение сейчас</span><b class="num good">+${ozPc(a.boost)}% в поиске</b>`:''}
       ${ozEl(a)?`<span>При цене ${rub(a.emin)}</span><b class="num">+${ozPc(a.bmin||0)}% в поиске</b><span>При ${rub(a.emax)} и ниже</span><b class="num">+${ozPc(a.bmax)}% в поиске</b>`:''}
       ${oth.length?`<span>Ещё участвуем</span><b class="num">в ${oth.length} ${oth.length===1?'акции':'акциях'}${othMin?' · от '+rub(othMin):''}</b>`:''}
