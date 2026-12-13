@@ -540,7 +540,7 @@ document.addEventListener('touchend',end,{passive:false,capture:true});document.
 <script>
 (()=>{
 'use strict';
-const VER='ff88a7a81d';
+const VER='1dbdb99759';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -606,6 +606,13 @@ function apiStr(){
   const gr=(a.gr||[]).filter(g=>g.ost>0).map(g=>`${f2(g.ost)} $ до ${esc(g.do||'?')}`).join(' · ');
   return `<div class="ls"><div class="t"><span>API-кредиты</span><b class="num ${c}">${f2(a.ost)} $</b></div>
     <div class="bar2 s"><i class="${c}" style="width:${Math.max(Math.min(v,100),1.5)}%"></i></div><div class="z">${gr?'осталось '+gr:'всё потрачено'}</div></div>`}
+/* 13.12 Андрей «сброс лимита появляется иногда… чтобы в лимитах показывало»: подаренный сброс со страницы Claude, проверка раз в 2 ч */
+function sbrStr(){
+  const s=D.sbros_cl;if(!s||!s.at)return '';
+    /* сбой последней проверки — не показываем старое «есть/нет», пишем, когда было удачно */
+  if(s.err)return `<div class="ls"><div class="t"><span>Сброс лимита</span><b class="num w">?</b></div><div class="z">не удалось проверить в ${esc(s.at)}${s.ok_at?', последний раз удачно '+esc(s.ok_at):''}</div></div>`;
+  const z=(s.est&&s.tekst?esc(s.tekst)+' · ':'')+'проверено '+esc(s.at)+', проверяю раз в 2 часа';
+  return `<div class="ls"><div class="t"><span>Сброс лимита</span><b class="num ${s.est?'ok':''}" style="${s.est?'':'color:var(--ink3)'}">${s.est?'есть':'нет'}</b></div><div class="z">${z}</div></div>`}
 function tLim(A){
   /* 12.12 Андрей «сумятится какая-то»: процессор — не лимит, в «Кончается» его не ставим (он в своей карточке «Сервер») */
   const bad=A.limity.filter(x=>x.nm!=='Процессор сервера'&&(x.v>=90||(x.c==='b'&&x.v>=80)));
@@ -631,7 +638,7 @@ function tLim(A){
     <div class="bar2 s">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div><div class="z">${niz}</div>${kt?`<div class="z kt">${kt}</div>`:''}</div>`};
   const cl=A.limity.filter(x=>/Claude|Фейбл/.test(x.nm)),dr=A.limity.filter(x=>!/Claude|Фейбл|Процессор/.test(x.nm)),cpu=A.limity.filter(x=>x.nm==='Процессор сервера');
   const ck=cl.find(x=>x.karta);
-  h+=`<div class="card lg"><div class="gh">${ikon('claude','C')}<b>Claude</b>${ck?`<span class="kt">💳 ••${esc(ck.karta)}${ck.opl?' · '+esc(ck.opl):''}</span>`:''}</div>${cl.map(stroka).join('')}${apiStr()}</div>`;
+  h+=`<div class="card lg"><div class="gh">${ikon('claude','C')}<b>Claude</b>${ck?`<span class="kt">💳 ••${esc(ck.karta)}${ck.opl?' · '+esc(ck.opl):''}</span>`:''}</div>${cl.map(stroka).join('')}${sbrStr()}${apiStr()}</div>`;
   if(dr.length)h+=`<div class="card lg"><div class="gh">${ikon('grok','G')}${ikon('cursor','K')}<b>Грок и Курсор</b></div>${dr.map(stroka).join('')}</div>`;
   if(cpu.length)h+=`<div class="card lg"><div class="gh"><b>Сервер</b></div>${cpu.map(stroka).join('')}</div>`;
   /* 12.12 Андрей «это не оттуда»: задания/верно/сберегли помощников — во вкладках «Экономия» и «Рейтинг», не в лимитах */
