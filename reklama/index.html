@@ -1373,15 +1373,23 @@ html,body{overscroll-behavior-y:contain}
 :root[data-lite="1"] .rkbox::after{animation-duration:24s}
 @media (prefers-reduced-motion:reduce){.rkbox::before,.rkbox::after{animation-duration:30s}}
 
-/* 13.12 цены топ-конкурентов в «Цене по дням» (kcList, d_novoe.js) */
-.kcl{margin:8px 0 4px}
-.kch{font-size:12.5px;margin:2px 2px 6px}
-.kcr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card2);margin-bottom:5px;text-decoration:none;color:inherit}
-.kcn{display:flex;flex-direction:column;min-width:0;font-size:13.5px}
-.kcn small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kcp{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;font-size:13.5px}
-.kcp i{font-style:normal;font-size:11.5px}
-.kcf{margin-top:6px}
+/* 13.12 (второй заход) топ-5 конкурентов карточками над «Ценой по дням» (kcTop, d_novoe.js): фото сверху, цена снизу, под телефон, плавно появляются */
+.kct{margin:8px 0 12px}
+.kcth{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 7px;font-size:13.5px}
+.kcth span{font-size:12px;text-align:right}
+.kcg{display:grid;grid-template-columns:repeat(5,minmax(60px,1fr));gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.kcg::-webkit-scrollbar{display:none}
+.kcc{display:flex;flex-direction:column;align-items:center;min-width:0;padding:4px 4px 6px;border-radius:12px;background:var(--card2);text-decoration:none;color:inherit;scroll-snap-align:start;
+  opacity:0;animation:kcIn .38s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0ms);transition:transform .15s ease}
+.kcc:active{transform:scale(.95)}
+.kci{position:relative;width:100%;aspect-ratio:3/4;border-radius:9px;overflow:hidden;background:#fff}
+.kci img{width:100%;height:100%;object-fit:contain;display:block}
+.kci em{position:absolute;left:3px;top:3px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font:700 10.5px/16px system-ui,sans-serif;text-align:center}
+.kcc b{margin-top:5px;font-size:clamp(11px,3.3vw,14px);white-space:nowrap;letter-spacing:-.2px}
+.kcc i{font-style:normal;font-size:11px;margin-top:1px;white-space:nowrap}
+.kcf{margin:6px 2px 0;font-size:11.5px}
+@keyframes kcIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kcc{animation:none;opacity:1}}
 
 /* 21.11 «Все площадки» на главной (d_mpv.js) */
 .mpv{margin-bottom:10px}
@@ -5089,7 +5097,9 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
         mkt:i=>(W.L[i]?' · <span style="color:#f5a524">последний день недели: '+W.L[i].join(', ')+'</span>':'')+(W.A[i]?' · <span style="color:#f5a524">сам: '+W.A[i].join('; ')+'</span>':''),
         mkn:' Оранжевым — ближайший последний день недели бюджета (у каждой кампании своя неделя): сегодня — полосой, впереди — пунктиром справа; оранжевая точка — в этот день сам урезал бюджет, вернул его или выключал/включал.'}:{dot:i=>cd.has(i)});return `<div class="hrw" style="justify-content:flex-end;margin-top:2px">${m.tabs}</div>`+m.body})());   /* 02.12 Маркетолог К (очередь Озона п.19): и на Озоне тот же блок — «ДРР общий | Расход», без «ДРР РК» */
   if(typeof trProd==='function')h+=trProd(nm);   // 09.12 Андрей «по часам трафик + трафик + заказы» (d_trafik.js), свёрнут
-  if(isOz())h+=ozPoisk(t,cx)+(typeof ozVl==='function'?ozVl(nm):'');   // 07.12 Маркетолог К: «Что влияет на место» (d_ozkw.js ozVl)   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
+  /* 13.12 Андрей (кадр листа «Теплолента 50мм» Озона, обвёл «Что влияет на место» — таблицу против топ-3 и запросы): «Не нужно убери» — в листе товара блока нет.
+     То же сравнение по запросу (круглая «›» в запросах кампании, Андрей 09.12 «функционал не режь») осталось; функция ozVl в d_ozkw.js без вызова */
+  if(isOz())h+=ozPoisk(t,cx);   // 07.12 Маркетолог К: «Что влияет на место» (d_ozkw.js ozVl)   // 29.11 Озон: показы в поиске и позиция по дням (аналитика карточки) — вместо фраз и мест ВБ
   /* 14.11 Андрей 08:10: «пусть рк будет выше в товаре и заметнее» — кампании товара сразу под главными цифрами (раньше стояли после гистограмм,
      таблицы по дням и «Что меняли»), заголовок крупный, с числом; кампании на паузе — свёрнутой строкой «На паузе · N ›» под работающими */
   h+=prodRk(t,nm,ix,pp,a,W,P,rctx);
@@ -5239,7 +5249,7 @@ function dgBlock(t,nm){const g=t&&t.dg;if(isOz()||isYm()||!g||!(g.c||[]).length)
 const PRM=[['f','Наша цена'],['b','У покупателя']];
 /* 12.12 Андрей (кадр «Теплолента 60мм», Озон): «Писанину убери, проц спп добавь» — третья кнопка «СПП %» (скидка площадки у покупателя по дням, t.pd[3]),
    только если у товара она есть; под графиком без текста: «Озон доплатил», легенда и строка про акции убраны */
-const prmOf=t=>((t.pd||[]).some(x=>x[3]!=null)?PRM.concat([['s','СПП %']]):PRM).concat(t&&t.kc&&t.kc.d&&Object.keys(t.kc.d).length?[['k','Конкуренты']]:[]);   // 13.12 Андрей: цены топ-конкурентов (t.kc из «Конкурентов»)
+const prmOf=t=>((t.pd||[]).some(x=>x[3]!=null)?PRM.concat([['s','СПП %']]):PRM);   // 13.12 (второй заход): кнопки «Конкуренты» с графиком медианы больше нет — топ-5 рядом с фото над «Ценой по дням» (kcTop)
 const prCx=()=>{const cx=[];for(let i=Math.max(0,T-DNch()+1);i<=T;i++)cx.push(i);return cx};   // те же дни, что у остальных графиков листа товара
 /* 14.11 (утро, четвёртый заход) Андрей 09:10, кадр листа «Лопата» (Каб 1) без заказов за 14 дней: «Тут вроде просил динамику цены». t.pd есть только
    у дней С ЗАКАЗАМИ — у товара без заказов блок пропадал. Теперь НАША цена есть каждый день (prOur): от нынешней (t.pr.f) назад по журналу «Что меняли» —
@@ -5264,19 +5274,23 @@ function prAkLine(t,nm){return t&&t.pr?`<div class="prak"><span class="pl1">на
 /* 13.12 Андрей (ВБ Маркетолог К, кадр «Цена по дням» Стика): «этот блок раскрываемый внутри цены, и добавь туда блок цены топ конкурентов… в одном формате» —
    «Цена по дням» свёрнутой строкой (раскрыл — помним до перезагрузки, как остальные графики листа), внутри четвёртая кнопка «Конкуренты»: медиана цен
    отобранных в «Конкурентах» товаров по дням и список с ценой сейчас. Цены у них и наша — с витрины одним сбором «Конкурентов», поэтому сравнимы */
-function prcBlock(t,nm,cx){const n=(t.pd||[]).filter(x=>cx.includes(x[0])).length;if(n<2&&!prOur(t,cx)&&!(t.kc&&t.kc.d))return '';
-  return gfBlk('prc','Цена по дням',(isYm()?'наша':'наша · у покупателя')+(t.kc&&t.kc.L?' · конкуренты':''),'',`<div class="prc" data-prc="${nm}">${prcIn(t,cx)}</div>`)}
+function prcBlock(t,nm,cx){const kt=kcTop(t,nm),n=(t.pd||[]).filter(x=>cx.includes(x[0])).length;if(n<2&&!prOur(t,cx))return kt;
+  return kt+gfBlk('prc','Цена по дням',isYm()?'наша':'наша · у покупателя','',`<div class="prc" data-prc="${nm}">${prcIn(t,cx)}</div>`)}
 /* наша цена у покупателя для сравнения с конкурентами: витрина того же сбора «Конкурентов» за день, нет — по заказам дня (t.pd) */
 /* проверка 13.12: у «камеры мини белой» Маркета «Конкуренты» пишут нашу витрину 860 ₽ при цене 2 100 — такую не берём: дальше 40% вниз или 30% вверх от нашей цены — сбой разбора */
 const kcOk=(t,v)=>{const f=t.pr&&+t.pr.f;return v>0&&(!f||(v>=f*0.6&&v<=f*1.3))};
 const kcOur=(t,i)=>{const x=t.kc&&t.kc.d&&t.kc.d[D.days[i]];if(x&&kcOk(t,x[0]))return x[0];const p=(t.pd||[]).find(z=>z[0]===i);return p?p[2]:null};
 const kcOurL=t=>{for(let i=T;i>=0;i--){const v=kcOur(t,i);if(v)return {v,b:1}}return t.pr&&t.pr.f?{v:t.pr.f,b:0}:null};   // нет цены у покупателя (Маркет) — наша цена
 const kcPc=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d===0?'<i class="muted">как мы</i>':d>0?`<i class="good">дороже нас на ${d}%</i>`:`<i class="bad">дешевле нас на ${-d}%</i>`};
-function kcList(t,nm){const k=t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v;
-  const ln=konkLnk(nm);
-  return `<div class="kcl"><div class="muted kch">Топ-конкуренты из «Конкурентов» · цена у покупателя${k.at?' на '+dm(k.at):''}${o?' · наша'+(oo.b?'':' цена')+' <b class="num">'+rub(o)+'</b>':''}</div>`
-    +k.L.map(x=>`<a class="kcr press" href="${esc(x[4]||'#')}" target="_blank" rel="noopener"><span class="kcn">${esc(x[1]||'продавец не указан')}<small class="muted">${esc(x[2]||'')}</small></span><span class="kcp"><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPc(x[3],o)}</span></a>`).join('')
-    +(ln?`<div class="kcf">${ln}</div>`:'')+'</div>'}
+/* 13.12 (второй заход) Андрей, кадр «мешочки льняные» (Каб 1) — график медианы и длинный список перечёркнуты, сверху нарисована табличка: «Не так, а нужно
+   чтобы было не длинное, а быстро посмотреть по топ 5 с картинками сверху, снизу цены, табл красивая для смартфона, плавное». Над «Ценой по дням», всегда открыто:
+   5 карточек в ряд — фото, под ним цена у покупателя, под ценой их цена к нашей (−40% — дешевле нас, красным). Топ — по заказам за 28 дней из «Конкурентов»,
+   заказов не знаем — по месту там (sbor.konk_ceny). Нажал — карточка конкурента. ВБ, Озон и Маркет одинаково */
+const kcPs=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d===0?'<i class="muted">как мы</i>':d>0?`<i class="good">+${d}%</i>`:`<i class="bad">−${-d}%</i>`};
+function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v,L=k.L.slice(0,5),x0=k.d&&k.at&&k.d[k.at];
+  return `<div class="kct"><div class="kcth"><b>Топ-${L.length} конкурентов</b><span class="muted num">${o?(oo.b?'мы ':'наша цена ')+'<b>'+rub(o)+'</b>':''}${x0&&x0[1]?' · медиана '+rub(x0[1]):''}</span></div>`
+    +`<div class="kcg">`+L.map((x,i)=>`<a class="kcc" style="--d:${i*70}ms" href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${esc((x[1]?x[1]+' · ':'')+(x[2]||''))}"><span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}</a>`).join('')+`</div>`
+    +`<div class="kcf muted">% — их цена к нашей${k.at?' · на '+dm(k.at):''}</div></div>`}
 /* 08.12 VEDU п.5а: «Озон доплатил» за 4 недели и последнюю неделю (t.dop из начислений Озона, oz_sbor.DOP_OZ) — от выбранного периода не зависит,
    поэтому стоит и без «Цены по дням» (короткий период) */
 function ozDopTx(t){const dp=t&&t.dop,pc_=v=>String(v).replace('.',',');if(!isOz()||!dp||!dp[2])return '';
@@ -5300,7 +5314,7 @@ function prcIn(t,cx){const kcd=(t.kc&&t.kc.d)||{},kcv=i=>kcd[D.days[i]]||null,PM
   /* 08.12 VEDU п.5а (Андрей 29.11 «отчёт по спп по озону… в панели»): у Озона под ценой по дням — сколько Озон доплатил покупателям из своих за 4 недели
      (лист панели «Данные соинвест»: продажи по нашей цене − что заплатил покупатель, по дню выкупа) */
   const AK=[],inTx='';
-  if(!has.length)return hd(md==='k'?'цен конкурентов за эти дни нет':'нет заказов')+(md==='k'?kcList(t,t.nm):'');
+  if(!has.length)return hd(md==='k'?'цен конкурентов за эти дни нет':'нет заказов');
   const vs=has.map(vOf),mn0=Math.min(...vs),mx=Math.max(...vs),iMx=has.filter(i=>vOf(i)===mx).pop(),iMn=has.filter(i=>vOf(i)===mn0).pop(),HL=md==='f'?AK:[];
   const mn=HL.length?Math.min(mn0,...HL.map(x=>x.plan)):mn0,mxL=HL.length?Math.max(mx,...HL.map(x=>x.plan)):mx;
   let base=0;if(md!=='s'){const R=Math.max(mxL-mn,mxL*0.04,1),p=Math.pow(10,Math.floor(Math.log10(R)));let st=p;for(const k of [1,2,5,10]){st=k*p;if(R/st<=2.5)break}base=Math.max(0,Math.floor((mn-R*1.4)/st)*st)}
@@ -5334,7 +5348,7 @@ function prcIn(t,cx){const kcd=(t.kc&&t.kc.d)||{},kcv=i=>kcd[D.days[i]]||null,PM
   const lg=(md==='s'?'<span><i style="background:var(--good)"></i>подняли</span><span><i style="background:var(--bad)"></i>урезали</span><span><i style="background:var(--warn)"></i>так же</span>':'')
     +'<span><i class="pcd"></i>меняли нашу цену</span>'
     +(md==='f'?(hasO&&O.nu?`<span>до ${O.l0?dm(O.l0):'начала журнала'} — по заказам дня${cx.some(i=>O.unc(i)&&!OZ[i])?', бледные — без заказов':''}</span>`:''):'<span>пусто — не было заказов</span>');
-  return hd((md==='k'?'медиана ':'')+rng)+ch+(md==='k'?'<div class="muted tnote">столбик — медиана цен конкурентов у покупателя; оранжевый — мы дороже её больше чем на 3%, зелёный — дешевле</div>'+kcList(t,t.nm):'')}
+  return hd((md==='k'?'медиана ':'')+rng)+ch}
 /* короткое имя акции для подписи линии: «Чёрная пятница: выгодные предложения» → «ЧП: выгодные…» */
 function akShort(n){n=String(n||'').replace(/\s+/g,' ').trim();if(n.length<=15)return n;const m=n.match(/^([^:]+):\s*(.+)$/);
   if(m){const ab=m[1].split(' ').filter(Boolean).map(w=>w[0].toUpperCase()).join('');return ab+': '+(m[2].length>11?m[2].slice(0,10).trim()+'…':m[2])}return n.slice(0,14).trim()+'…'}
