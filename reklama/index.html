@@ -5368,7 +5368,11 @@ function prcBlock(t,nm,cx){const kt=kcTop(t,nm),n=(t.pd||[]).filter(x=>cx.includ
 /* проверка 13.12: у «камеры мини белой» Маркета «Конкуренты» пишут нашу витрину 860 ₽ при цене 2 100 — такую не берём: дальше 40% вниз или 30% вверх от нашей цены — сбой разбора */
 const kcOk=(t,v)=>{const f=t.pr&&+t.pr.f;return v>0&&(!f||(v>=f*0.6&&v<=f*1.3))};
 const kcOur=(t,i)=>{const x=t.kc&&t.kc.d&&t.kc.d[D.days[i]];if(x&&kcOk(t,x[0]))return x[0];const p=(t.pd||[]).find(z=>z[0]===i);return p?p[2]:null};
-const kcOurL=t=>{for(let i=T;i>=0;i--){const v=kcOur(t,i);if(v)return {v,b:1}}return t.pr&&t.pr.f?{v:t.pr.f,b:0}:null};   // нет цены у покупателя (Маркет) — наша цена
+/* 13.12 Андрей (кадр топ-5 Стика Озона: «я про цену у нас и у них, какая цена где»): их цена — с витрины (у Озона это цена с картой), а наша
+   за сегодня в срезе ещё не снята — бралась цена по заказам дня 3 004 (без карты) против их 2 265 с картой → «−25%» вместо ~−16%.
+   Сначала наша цена из того же среза витрины (последний снятый день, не старше 3 дней), только потом — по заказам */
+const kcOurL=t=>{const kd=(t.kc&&t.kc.d)||{};for(let i=T;i>=Math.max(0,T-3);i--){const x=kd[D.days[i]];if(x&&kcOk(t,x[0]))return {v:x[0],b:1}}
+  for(let i=T;i>=0;i--){const v=kcOur(t,i);if(v)return {v,b:1}}return t.pr&&t.pr.f?{v:t.pr.f,b:0}:null};   // нет цены у покупателя (Маркет) — наша цена
 const kcPc=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d===0?'<i class="muted">как мы</i>':d>0?`<i class="good">дороже нас на ${d}%</i>`:`<i class="bad">дешевле нас на ${-d}%</i>`};
 /* 13.12 (второй заход) Андрей, кадр «мешочки льняные» (Каб 1) — график медианы и длинный список перечёркнуты, сверху нарисована табличка: «Не так, а нужно
    чтобы было не длинное, а быстро посмотреть по топ 5 с картинками сверху, снизу цены, табл красивая для смартфона, плавное». Над «Ценой по дням», всегда открыто:
@@ -5378,7 +5382,7 @@ const kcPs=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d=
 function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v,L=k.L.slice(0,5),x0=k.d&&k.at&&k.d[k.at],hd=L.some(x=>x[8])||k.dm;
   return `<div class="kct"><div class="kcth"><b>Топ-${L.length} конкурентов</b><span class="muted num">${o?(oo.b?'мы ':'наша цена ')+'<b>'+rub(o)+'</b>':''}${x0&&x0[1]?' · медиана '+rub(x0[1]):''}</span></div>`
     +`<div class="kcg">`+L.map((x,i)=>`<a class="kcc" style="--d:${i*70}ms" href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${esc((x[1]?x[1]+' · ':'')+(x[2]||''))}"><span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}${hd?kcDv(x[8],k.dm):''}</a>`).join('')+`</div>`
-    +`<div class="kcf muted">% — их цена к нашей${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}</div></div>`}
+    +`<div class="kcf muted">% — их цена к нашей${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
 /* 13.12 Андрей (кадр топ-5 Стика Озона) «+со время доставки добавь вставь»: под % — срок доставки конкурента (sbor.konk_ceny x[8] = [текст, дней]);
    быстрее нас — красным, дольше — зелёным, как у нас — серым; нашего срока нет — просто серым. ВБ и Озон — в Москву, Маркет — как видит браузер */
 function kcDv(v,m){if(!v)return '<s class="kcdv muted">🚚 —</s>';const c=m&&m[1]!=null&&v[1]!=null?(v[1]<m[1]?'bad':v[1]>m[1]?'good':'muted'):'muted';return `<s class="kcdv ${c}">🚚 ${esc(v[0])}</s>`}
@@ -6078,9 +6082,14 @@ function zchScroll(){document.querySelectorAll('.zch .zsc[data-h]').forEach(el=>
 function zPill(a,b,u){const d=a-b;if(!b&&!d)return '';const up=d>=0;return `<span class="zpl ${up?'up':'dn'} num">${up?'▲':'▼'} ${f0(Math.abs(d))}${u}${b?' · '+Math.round(Math.abs(100*d/b))+'%':''}</span>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.zch .zc');if(!b)return;const w=b.closest('.zch'),row=b.closest('.zrow');
   const again=b.classList.contains('pk');w.querySelectorAll('.zc.sel,.zc.pk').forEach(x=>x.classList.remove('sel','pk'));b.classList.add('sel');
-  const r=w.querySelector('.zrd');if(r)r.innerHTML=b.dataset.r;
+  const r=w.querySelector('.zrd');if(r){r.style.minHeight=Math.max(parseFloat(r.style.minHeight)||0,r.offsetHeight)+'px';r.innerHTML=b.dataset.r}
   const dt=w.querySelector('.zdt'),bg=w.querySelector('.zbig'),cm=w.querySelector('.zcm');if(!dt||!bg)return;
   if(!w.dataset.d0){w.dataset.d0=dt.innerHTML;w.dataset.b0=bg.innerHTML;w.dataset.c0=cm?cm.innerHTML:''}
+  /* 13.12 Андрей (ПультК, два кадра «Неделя»): «не должно при нажатии сменяться, дёргаться» — итог недели в две строки
+     (сумма, ниже штуки), цифры дня в одну: график подпрыгивал на строку. Высоту шапки и подписи под графиком держим
+     по самой высокой из показанных — нажатия ничего не сдвигают. */
+  const zfix=()=>[bg,cm,r].forEach(x=>{if(x)x.style.minHeight=Math.max(parseFloat(x.style.minHeight)||0,x.offsetHeight)+'px'});zfix();
+  setTimeout(zfix,0);
   /* 02.12 Андрей («Маркетолог К», скрин «Неделя», обвёл итог и столбик «Ср»): «Не показывает сег» — нажатие на текущий столбик
      (сегодня в «Неделе», этот час в «Дне») сразу возвращало итог; теперь он, как любой другой, показывает свои цифры, второе нажатие — итог. */
   if(again||b.dataset.fut){row.classList.remove('pick');dt.innerHTML=w.dataset.d0;bg.innerHTML=w.dataset.b0;if(cm)cm.innerHTML=w.dataset.c0;return}
