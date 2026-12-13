@@ -2848,11 +2848,16 @@ body.ptrout #view{opacity:.35;transition:opacity .16s ease}
 
 /* 13.12 история выплат ВБ (d_zch.js zVypSheet) */
 .zbal .zvyb{margin-top:10px;width:100%;padding:10px;border-radius:12px;border:0;background:var(--card2);color:inherit;font:inherit;font-weight:600;cursor:pointer}
-.zvl .zvr0{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.zvh{font-weight:650;font-size:15px;margin:14px 2px 6px}.zvh:first-child{margin-top:2px}
+.zvl{padding-top:4px;padding-bottom:4px}
+.zvl .zvr0{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
 .zvl .zvr0:last-child{border-bottom:0}
-.zvl .zvd{min-width:44px;font-weight:600;opacity:.75;padding-top:2px}
-.zvl .zvm b{font-size:18px}
-.zvl .muted{font-size:13px;margin-top:2px}
+.zvl .zvi{flex:none;width:22px;height:22px;margin-top:2px;color:var(--ink)}.zvl .zvi svg{width:22px;height:22px;display:block}
+.zvl .zvm{flex:1;min-width:0}.zvl .zvm b{font-size:18px}
+.zvl .zvs{font-size:14px;color:var(--ink2);margin-top:2px;line-height:1.3}
+.zvl .zvx{font-size:12.5px;margin-top:2px}
+.zvl .zvn{flex:none;font-size:13.5px;color:var(--ink2);padding-top:5px}
+.zvl .zvw .zvi,.zvl .zvw .zvm b,.zvl .zvw .zvs,.zvl .zvw .zvn{color:#e8893a}
 .zvg{color:var(--good)}.zvo{color:#e8a23a}.zvr{color:var(--bad)}
 
 /* ── 30.11 Андрей («К», скрин шапки на Озоне): «вид странный вообще у этого блока и шапки» — на телефоне был один значок ВБ на оба кабинета
@@ -6257,15 +6262,28 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 /* 13.12 Андрей (скрин «История платежей» приложения ВБ, «Ещё» у баланса): «Тут надо чтобы была ещё история такая же как в приложении ВБ».
    Кнопка под балансом → лист: выплаты по дням, сумма, номер, «пришло» / «ждём до» (срок по оферте — 7 рабочих дней). Данные — K.vyp (sbor ← wb_vyplaty, Каб 1, раз в день). */
 const zDm=x=>x?x.slice(8,10)+'.'+x.slice(5,7):'';
-function zVypSheet(){const K=zK(),L=K.vyp||[],td=new Date(Date.now()+3*3600e3).toISOString().slice(0,10);
-  const rows=L.map(r=>{const p=r.p,late=!p&&r.sr&&td>r.sr,st=p?`<span class="zvg">пришло ${zDm(p)}</span>`+(r.sr&&p>r.sr?` · позже срока на ${Math.round((new Date(p)-new Date(r.sr))/864e5)} дн`:''):late?`<span class="zvr">не пришло, срок был ${zDm(r.sr)}</span>`:`<span class="zvo">ждём до ${zDm(r.sr)}</span>`;
-    return `<div class="zvr0"><div class="zvd">${zDm(p||r.z)}</div><div class="zvm"><b class="num">${f0(Math.round(r.s))} ₽</b><div class="muted">${st}${r.pr?' · была претензия':''}</div><div class="muted">заявка ${zDm(r.z)} · №${esc(r.n.split('/')[1]||r.n)}</div></div></div>`}).join('');
-  return {t:'История выплат',s:esc(K.name),h:`<div class="card zvl">${rows}</div><div class="muted zbft">Из кабинета ВБ раз в день. Срок — 7 рабочих дней от заявки.</div>`}}
+/* 14.12 Андрей (тот же скрин приложения ВБ ещё раз): «Просил сделать такую же картинку и актуальные данные». Вид как в приложении:
+   заголовок дня («Сегодня» у ждущих, у оплаченных — день оплаты), значок часов / галочка, сумма до копеек, статус из ЛК, номер справа;
+   порядок — по номеру заявки, как у ВБ. Данные — живая «История платежей» ЛК раз в час (wb_vyplaty\lk_istoriya.py). Наше — мелкой строкой: срок, опоздание, претензия. */
+const ZMES=['янв','фев','мар','апр','мая','июн','июл','авг','сент','окт','нояб','дек'];
+const zDw=x=>x?x.slice(8,10)+' '+ZMES[+x.slice(5,7)-1]+' '+x.slice(0,4):'';
+const zKop=v=>{const t=(Math.round((+v||0)*100)/100).toFixed(2).split('.');return t[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'.'+t[1]};
+const ZV_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.4 3.2 3.1L17 8.8" fill="none" stroke="var(--card,#16132a)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ZV_WT='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 6.6V12l3.6 2.4" fill="none" stroke="var(--card,#16132a)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function zVypSheet(){const K=zK(),L=K.vyp||[],td=new Date(Date.now()+3*3600e3).toISOString().slice(0,10);let last=null,h='';
+  for(const r of L){const p=r.p,dh=p?(p===td?'Сегодня':zDw(p)):'Сегодня';
+    if(dh!==last){if(last!==null)h+='</div>';h+=`<div class="zvh">${dh}</div><div class="card zvl">`;last=dh}
+    const st=r.st||(p?'Оплата успешно проведена банком':'Ждём оплату'),late=!p&&r.sr&&td>r.sr;
+    const ex=[];if(p&&r.sr&&p>r.sr)ex.push(`позже срока на ${Math.round((new Date(p)-new Date(r.sr))/864e5)} дн`);
+    if(!p&&r.sr)ex.push(late?`<span class="zvr">срок был ${zDm(r.sr)}</span>`:`срок ${zDm(r.sr)}`);if(r.pr)ex.push('была претензия');
+    h+=`<div class="zvr0${p?'':' zvw'}"><span class="zvi">${p?ZV_OK:ZV_WT}</span><div class="zvm"><b class="num">${zKop(r.s)} ₽</b><div class="zvs">${esc(st)}</div>${ex.length?`<div class="muted zvx">заявка ${zDm(r.z)} · ${ex.join(' · ')}</div>`:`<div class="muted zvx">заявка ${zDm(r.z)}</div>`}</div><div class="zvn num">${esc(r.n)}</div></div>`}
+  if(last!==null)h+='</div>';const at=(L[0]&&L[0].at)||'';
+  return {t:'История платежей',s:esc(K.name),h:(h||'<div class="card muted">Пока нет данных</div>')+`<div class="muted zbft">Из кабинета ВБ раз в час${at?', обновлено '+zDm(at.slice(0,10))+' '+esc(at.slice(11,16)):''}. Срок по оферте — 7 рабочих дней от заявки.</div>`}}
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.zbal .zvyb'))sheet(zVypSheet)});
 function zsvBlock(){const K=zK(),B=K.sbal;if(S.zbh===undefined)S.zbh=RS.get('zbh',false);
   const eye='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="o" d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path class="x" d="M4 4l16 16"/></svg>';
   const bal=B&&B.c!=null?`<div class="card zbal${S.zbh?' hid':''}"><div class="zbr"><b class="num zbs"><span class="zbv">${f0(Math.round(B.c))} ₽</span><span class="zbm">••• ₽</span></b><button type="button" class="zeye press" aria-label="Скрыть или показать сумму" aria-pressed="${!!S.zbh}">${eye}</button></div>
-    <div class="muted zbw num"><span class="zbv">${f0(Math.round(B.w||0))} ₽</span><span class="zbm">•••</span> можно вывести</div><div class="muted zbft">Баланс ${esc(K.name)} на ${esc((B.at||'').slice(11,16))}</div>${(K.vyp||[]).length?'<button type="button" class="zvyb press">История выплат</button>':''}</div>`:'';
+    <div class="muted zbw num"><span class="zbv">${f0(Math.round(B.w||0))} ₽</span><span class="zbm">•••</span> можно вывести</div><div class="muted zbft">Баланс ${esc(K.name)} на ${esc((B.at||'').slice(11,16))}</div>${(K.vyp||[]).length?'<button type="button" class="zvyb press">История платежей</button>':''}</div>`:'';
   return `<div class="zsv"><div class="zsvr">${ZSV_T}</div></div>`+bal}
 
 /* 02.12 Андрей «Нажимаю должен попадать на тот товар вб или озон»: переход из ленты заказов в лист товара нужной площадки и кабинета */
