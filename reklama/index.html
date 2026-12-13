@@ -8237,6 +8237,8 @@ function ozShtCh(x){const z=x.z,c=x.cur,d=x.t?dm(String(x.t).slice(0,10)):'',k=x
     num=v=>typeof v==='number'&&isFinite(v),kt=k&&k!=='Озон сам'?' Поменял: '+k+'.':'',r=v=>f0(v)+' ₽',
     t=OZK&&OZK.tov.find(q=>String(q.nm)===String(x.nm))||TOV[String(x.nm)],pr=t&&t.pr?+t.pr.f:null;
   if(x.v==='akin'&&Array.isArray(z)){const an=String(z[0]||''),a=t&&(t.ak||[]).find(q=>(q.name||'').startsWith(an.slice(0,40))),lim=a&&+a.plan;
+    /* 13.12 VEDU (Теплолента 60мм): товар в той же акции, но по другой цене — не «убрал из акции», а цена другая */
+    if(Array.isArray(c)&&c[0]==='in'&&num(c[1])&&num(z[1]))return {s:`Товар в акции «${an}», но по ${r(c[1])}, ставили ${d} по ${r(z[1])}.`+(k?' Поменял: '+k+'.':''),bl:'Вернуть цену '+r(z[1]),kl:'Оставить '+r(c[1])};
     const s=(k==='Озон сам'?'Озон сам убрал товар из акции':'Товар не в акции')+` «${an}». Ставили ${d}${num(z[1])?' по '+r(z[1]):''}.`+kt;
     if(!a)return {s:s+' Этой акции больше нет.',bl:'',kl:'Понятно, убрать'};
     if(num(pr)&&lim&&pr>lim+0.5)return {s,bl:`Вернуть в акцию — цена −${f0(pr-lim)} ₽`,kl:'Не возвращать'};
