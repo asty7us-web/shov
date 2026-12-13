@@ -326,6 +326,30 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
   .note{font-size:11.5px;margin:10px 4px 0}
   .dn{height:120px}.kn{padding:8px 0}.kn .l b,.rk .t{font-size:14.5px}.kn .r b,.rk .r b{font-size:19px}
 }
+/* 13.12 Андрей «эту аналитику надо добавить в лимиты», «при нажатии на каждый более подробная статистика»: вкладка «Расход» */
+.vg{margin-top:10px;padding:12px 14px}
+.vg .vh{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.vg .vh b{flex:1;font:700 16px/1.25 var(--fd)}.vg .vh .pv{font:800 18px/1 var(--fd)}
+.vg .vh .ar{width:18px;height:18px;flex:none;color:var(--ink3);transition:transform .2s var(--ease)}.vg.open .vh .ar{transform:rotate(180deg)}
+.vg .sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.vg .vd{display:none;margin:10px 0 2px}.vg.open .vd{display:block}
+.vg .vdn{display:flex;align-items:flex-end;gap:4px;height:70px}
+.vg .vdn .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.vg .vdn .c i{display:block;border-radius:3px 3px 0 0;min-height:1px}
+.vg .vdn .c span{font-size:10.5px;color:var(--ink2);font-weight:650}
+.vg .vdx{display:flex;gap:4px;font-size:10.5px;color:var(--ink3);margin-top:3px}.vg .vdx span{flex:1;text-align:center}
+.vp{padding:7px 0;border-top:.5px solid var(--line2)}
+.vp .t{display:grid;grid-template-columns:1fr 34% 44px;gap:8px;align-items:center}
+.vp .n{font-size:13.5px;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.vp .p{font-size:11.5px;color:var(--ink3);margin-top:1px}.vp.kr .p{color:var(--bad)}
+.vp .p em{font-style:normal;font-weight:700;color:#8a3fd1}
+.vp .bar{height:8px}.vp .v{text-align:right;font-size:13px;font-weight:700}
+.vp.ex{display:none}.vg.open .vp.ex{display:block}
+.vp.has .n{cursor:pointer}.vp.has .n::after{content:" ▾";color:var(--ink3);font-size:11px}.vp.has.op .n::after{content:" ▴"}
+.vp .ot{display:none;margin:6px 0 0 10px;border-left:2px solid var(--line);padding-left:8px}.vp.op .ot{display:block}
+.vp .ot div{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink2);padding:2px 0}.vp .ot div.kr{color:var(--bad)}
+.vg .more{font-size:12.5px;color:var(--acc);font-weight:650;padding:8px 0 2px;cursor:pointer;border-top:.5px solid var(--line2)}.vg.open .more{display:none}
+.vg .why{font-size:12px;color:var(--bad);margin-top:6px;line-height:1.4}.vg .why.f{color:#8a3fd1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -540,7 +564,7 @@ document.addEventListener('touchend',end,{passive:false,capture:true});document.
 <script>
 (()=>{
 'use strict';
-const VER='1dbdb99759';
+const VER='3db0ab9f24';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -594,7 +618,7 @@ function cols(arr,ttl,max){ // столбики по окнам/дням
 
 /* 05.12 Андрей «хочу видеть по этому вопросу… тут не то, для мобильного телефона в первую очередь»: страница = три листа
    альбома «Лимиты · экономия · рейтинг» (ekonomiya\svodka.py dlya_sayta), под телефон: крупные цифры, без таблиц в строку. */
-const TABS=[['lim','Лимиты'],['eko','Экономия'],['rey','Рейтинг']];
+const TABS=[['lim','Лимиты'],['ras','Расход'],['eko','Экономия'],['rey','Рейтинг']];
 let TAB=PS.get('tab','lim');
 const TT={ok:'по темпу',w:'чуть быстрее',b:'обгоняем',n:''};
 const plit=a=>`<div class="pl">${a.map(p=>`<div class="pc"><span>${esc(p.lb)}</span><b class="num${String(p.big).length>7?' dl':''}">${esc(p.big)}</b><em class="${p.c}">${esc(p.sm)}</em></div>`).join('')}</div>`;
@@ -681,12 +705,46 @@ function tRey(A){
   h+=A.prov.map(p=>`<div class="it"><div class="t"><span>${esc(p.nm)}</span><b class="num ${p.c}">${p.d}% <em>· ${p.pr} из ${p.n}</em></b></div><div class="bar"><i class="${p.c}" style="width:${p.d}%"></i></div></div>`).join('');
   h+=`<p class="note" style="margin:10px 0 0">Сколько ответов помощников сверил Claude из отданных заданий, по чатам.</p></div>`;
   return h}
+/* 13.12 вкладка «Расход» = картинка «Что внутри у главных» (limity_sayt\vnutri.py): все, кто тратил с начала недели Claude.
+   Сверху у каждого — 5 самых дорогих; нажал на карточку — по дням и всё внутри; нажал на строку с несколькими ответами — каждый ответ.
+   Раскрытие — только классом на месте, без перерисовки страницы, чтобы ничего не прыгало. */
+const VOPEN=new Set(PS.get('vopen',[]));
+const fp=v=>v==null?'—':v<0.01?'<0,01':v<0.1?String(Math.round(v*100)/100).replace('.',','):f1(v);
+function vpod(o){const p=esc(o.p);return o.f?'<em>Фейбл · </em>'+p:p}
+function tRas(){
+  const V=D.vn;
+  if(!V||V.err||!V.gr)return `<div class="card" style="margin-top:12px">Расход ещё считается${V&&V.err?': '+esc(V.err):''}. Загляните через пару минут.</div>`;
+  let h=plit([{lb:'неделя Claude',big:f1(V.ned)+'%',sm:'сброс '+V.do,c:''},{lb:'1% недели',big:'≈ $'+f1(V.usd1),sm:'по расчёту',c:''},
+    {lb:'больше всех',big:V.gr[0]?V.gr[0].k:'—',sm:V.gr[0]?fp(V.gr[0].v)+'% недели':'',c:''},{lb:'Фейбл, свой запас',big:V.fz!=null?V.fz+'%':'—',sm:'занят',c:''}]);
+  h+=`<p class="lead">С ${esc(V.ot)} МСК, в % лимита на неделю. Нажмите на карточку — по дням и всё внутри.</p>`;
+  V.gr.forEach((g,gi)=>{
+    const op=VOPEN.has(g.k),mx=Math.max(...g.poz.map(p=>p.v),1e-6),md=Math.max(...g.dni,1e-6);
+    h+=`<div class="card vg${op?' open':''}" data-vg="${esc(g.k)}"><div class="vh"><span class="sw" style="background:${esc(g.cv)}"></span><b>${esc(g.k)}</b><span class="pv num">${fp(g.v)}%</span>
+      <svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="vd"><div class="vdn">${g.dni.map((v,i)=>`<div class="c" data-tip="${esc(V.dni[i])}: ${fp(v)}% недели"><span>${v>=0.05?fp(v):''}</span><i style="height:${Math.max(v/md*100,v>0?2:0)}%;background:${esc(g.cv)}"></i></div>`).join('')}</div>
+      <div class="vdx">${V.dni.map(d=>`<span>${esc(d.slice(0,2))}</span>`).join('')}</div></div>`;
+    g.poz.forEach((p,i)=>{
+      const has=p.otv&&p.otv.length>1;
+      h+=`<div class="vp${i>=5?' ex':''}${p.kr?' kr':''}${has?' has':''}"><div class="t"><div><div class="n">${esc(p.n)}</div><div class="p">${vpod(p)}</div></div>
+        <div class="bar"><i style="width:${Math.max(p.v/mx*100,1.5)}%;background:${esc(g.cv)}"></i></div><div class="v num">${fp(p.v)}%</div></div>
+        ${has?`<div class="ot">${p.otv.map(o=>`<div class="${o.kr?'kr':''}"><span>${vpod(o)}</span><b class="num">${fp(o.v)}%</b></div>`).join('')}</div>`:''}</div>`});
+    if(g.poz.length>5)h+=`<div class="more">ещё ${g.poz.length-5} — нажмите</div>`;
+    if(g.pochemu)h+=`<div class="why">${esc(g.pochemu)}</div>`;
+    if(g.nf)h+=`<div class="why f">фиолетовым — Фейбл: ${g.nf} шт, ${fp(g.fb)}% недели${V.fz!=null?'; у Фейбла свой запас, занят на '+V.fz+'%':''}</div>`;
+    h+='</div>'});
+  h+=`<p class="note">Пересчёт раз в 30 минут, последний ${esc(V.at)} МСК. Красным — разговор больше ${V.krasno} тыс. или ответ дольше 40 шагов. Доли — по цене токенов, по расчёту.</p>`;
+  return h}
+document.addEventListener('click',e=>{
+  const p=e.target.closest('.vp.has .n');if(p){p.closest('.vp').classList.toggle('op');return}
+  const g=e.target.closest('.vg .vh, .vg .more');if(!g)return;
+  const c=g.closest('.vg'),k=c.dataset.vg;c.classList.toggle('open');
+  if(c.classList.contains('open'))VOPEN.add(k);else VOPEN.delete(k);PS.set('vopen',[...VOPEN])});
 function render(){
   const A=D.al||{};
   if(!A.limity){$('#app').innerHTML=`<div class="card" style="margin-top:14px">Данные альбома не собрались${A.err?': '+esc(A.err):''}.</div>`;return}
   if(!TABS.some(t=>t[0]===TAB))TAB='lim';
   let h=`<nav class="tabs">${TABS.map(t=>`<button type="button" data-tab="${t[0]}" class="${t[0]===TAB?'on':''}">${t[1]}</button>`).join('')}</nav>`;
-  h+=TAB==='lim'?tLim(A):TAB==='eko'?tEko(A):tRey(A);
+  h+=TAB==='lim'?tLim(A):TAB==='ras'?tRas():TAB==='eko'?tEko(A):tRey(A);
   h+=`<p class="note">Цифры на ${esc(A.at)} МСК, те же, что в вечернем альбоме. Обновляются сами раз в 15 минут.</p>`;
   $('#app').innerHTML=h;$('#upd').textContent=D.at||'';
 }
