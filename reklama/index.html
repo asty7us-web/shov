@@ -3340,6 +3340,9 @@ const fboR=t=>t?(t.ff??t.fbo):null;   // 27.11 Андрей: ФБО факт —
 const edPill=t=>{const e=t&&t.ed;if(!e)return '';const mp=isOz()?'Озон':'ВБ',sm=(a,i)=>(a||[]).reduce((s,x)=>s+(+x[i]||0),0),q=sm((e.p||[]).filter(p=>p[0]===mp&&!p[6]),3),ff=sm(e.ff,1),z=sm(e.z,0),pl=(e.pl||[]).reduce((s,x)=>s+(+((x.k||{})[mp])||0),0);
   /* 12.12 Андрей (кадр «Уплотнитель 4х7 15м», Озон): «сначала факт, потом что фиктивно, укажи везде мп» — на ФФ · едет · заказ · план, FBS — последней (ostPills) */
   return (ff?`<span class="pill num" title="на наших складах ФФ, ещё не отправлено на площадки">на ФФ ${f0(ff)}</span>`:'')+(q?`<span class="pill num a" title="в поставках на ${mp}, ещё не принято">едет ${f0(q)}</span>`:'')+(z?`<span class="pill num" title="заказано у поставщика, ещё не пришло">заказ ${f0(z)}</span>`:'')+(pl?`<span class="pill num" title="по плану закупки из «Календаря» на ${mp}, примерно">план ${f0(pl)}</span>`:'')};
+/* 12.12 Андрей (кадр листа товара Маркета, обвёл «Заказы, шт»): «Указать во всех МП кол-во фбо и фбс» — заказы со складов площадки (o.wb) и с нашего склада;
+   L — товары, ix — дни; нет разбивки у всех товаров — пусто */
+const fbQ=(L,ix)=>{L=L.filter(t=>t&&t.o);if(!L.length||L.some(t=>!t.o.wb))return '';const q=L.reduce((s,t)=>s+sum(t.o.q,ix),0),w=L.reduce((s,t)=>s+sum(t.o.wb,ix),0);return ` · FBO <b>${f0(w)}</b> · FBS <b>${f0(Math.max(0,q-w))}</b>`};
 const ostPills=t=>{if(!t)return '';const h=(t.ff!=null&&t.ff<(t.fbo||0))?`<span class="pill num${t.ff>0?'':' b'}" title="на складах ВБ / можно заказать">FBO ${f0(t.fbo)}/${f0(t.ff)}</span>`:(isOz()&&t.fk!=null&&t.fbo>0?`<span class="pill num${t.fk<4?' b':''}" title="на складах Озона · регионов с остатком">FBO: ${f0(t.fbo)} шт · ${t.fk} рег.</span>`:ost1('FBO',t.fbo));   /* 04.12 Озон: сколько регионов (кластеров) с остатком — меньше 4 красным (правило Андрея «отключаем до 4 кластеров») */   /* 27.11 Андрей: «через палку FBO 12/2» — склады ВБ / можно заказать; вторая цифра только когда заказать можно меньше, чем в отчёте */return h+edPill(t)+fbsPill(t);};
 /* 12.12 Андрей: FBS — сколько выставлено на площадке, на ФФ может быть меньше («фиктивно») — после фактических, с пометкой */
 const fbsPill=t=>{const v=t.fbs;return `<span class="pill num fbsv${v==null?'':v>0?'':' b'}" title="выставлено на площадке со склада ФФ — не факт, на ФФ может быть меньше">FBS выставлено: ${v==null?'нет данных':f0(v)+' шт'}</span>`};
@@ -4275,7 +4278,7 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
     for(const t of L){const z=t.pan&&t.pan[k];if(!z||!(z[0]>0))continue;s0+=z[0];if(z[1]!=null){dd+=z[0]*z[1];ds+=z[0]}if(z[2]!=null){mm+=z[0]*z[2];ms+=z[0]}if(z[3]>0){qq+=z[0]/z[3];qs+=z[0]}}
     if(s0>0)spn[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null]}
   {const n=D.days.length,dd=new Array(n).fill(null);let e=0;for(const t of L){const A=t.pan&&t.pan.dd;if(!A)continue;for(let i=0;i<n;i++){const z=A[i];if(!z)continue;e=1;const o=dd[i]||(dd[i]=[0,0,0,0]);for(let j=0;j<4;j++)o[j]+=z[j]}}if(e)spn.dd=dd}   // 09.12: панель Озона по дням — суммой товаров склейки
-  let h=perSeg()+panBlock({pan:spn},a)+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:'на '+kr(a.or)+' ₽ · с рекламы <b>'+f0(a.q)+'</b>'});
+  let h=perSeg()+panBlock({pan:spn},a)+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:'на '+kr(a.or)+' ₽ · с рекламы <b>'+f0(a.q)+'</b>'+fbQ(L,ix)});
   /* 17.11 Андрей «товары склейки должны быть вверху сразу после первого блока данных» */
   const rows=tblSort('skl',g.L);
   h+=`<div class="hrw"><h3>Товары склейки · ${g.L.length}</h3>${tblBtn('skl')}</div>`+tblHtml('skl',rows,x=>`data-nm2="${x.t.nm}"`);
@@ -4962,7 +4965,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   h+='AKROW';   /* 24.11 Андрей (кадр листа товара Сетка20х20_10м): «в таких разделах тоже надо работу с акциями блок» — как в листе кампании, свёрнутой строкой «Акции» под «Показателями» (они по-прежнему выше акций); блок «Акции ВБ» снизу переехал сюда */
   /* 14.11 (четвёртый заход): строки «панель неделя / месяц: ДРР · маржа» над главными цифрами больше нет — те же числа в блоке «Показатели» под кампаниями (panBlock) */
   /* 14.11 Андрей: «в товаре плашка „ДРР вчера“ завис, зачем, если период выше — выбор»: плашки «вчера» нет, «Вчера» — кнопкой периода */
-  h+=kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:'на '+kr(a.or)+' ₽ · с рекламы <b>'+f0(a.q)+'</b>',...drKpi('drp',drPo(t.rk,ix),drOt(nm,ix),a.s,a.sp||0)});
+  h+=kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:'на '+kr(a.or)+' ₽ · с рекламы <b>'+f0(a.q)+'</b>'+fbQ([t],ix),...drKpi('drp',drPo(t.rk,ix),drOt(nm,ix),a.s,a.sp||0)});
   h+=`<div class="tdl num">Сегодня: траты <b class="${sbad(td.s,td.oq)}">${rub(td.s)}</b> · заказы <b>${f0(td.oq)} шт</b> на ${kr(td.or)} ₽ · цена заказа с рекламы ${perZa()} <b>${a.cpo==null?'—':isFinite(a.cpo)?rub(a.cpo):'нет заказов'}</b></div>`;
   /* 15.11 Андрей (кадр «СТИК», обвёл кампании и графики, стрелка вверх): «поменяй пожалуйста местами» — продажи и ДРР по дням стоят над кампаниями */
   /* 14.11 Андрей: «гистограмма продаж как в лк вб только в 1 ряд прям такой же дизайн возьми просто не размашисто» — продажи по дням сразу под главными
@@ -5327,7 +5330,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
     h+=`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+rkCenaAk(t,nm,cxa,e,1)+'</div>':'')}
   const zy=T>0?dr([T-1]):null,zy2=T>1?dr([T-2]):null,zp=dr(ix),zpp=dr(pp);
   h+=`<div class="hrw"><h3>Показатели кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
-  h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'Заказы с рекламы / всего',qa:zp.oq,qd:'всего у товара <b>'+f0(zp.oq)+' шт</b>',...drKpi('drk',drPo([id],ix),[],a.s,a.sp||0)});
+  h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'Заказы с рекламы / всего',qa:zp.oq,qd:'всего у товара <b>'+f0(zp.oq)+' шт</b>'+fbQ([t],ix),...drKpi('drk',drPo([id],ix),[],a.s,a.sp||0)});
   /* плитки конверсий вместо строки-воронки (13.11 Андрей: «писанину про воронку убрать, оставить цифры конверсий понятно») */
   /* 01.12 Андрей (кадр листа кампании ВБ, обвёл 6 плиток, кнопка «1. Убрать 6 плиток»): показы, клики, заказ из клика, CPC, CPO, в корзину — на ВБ убраны.
      На Озоне пока остаются (не просил) */
