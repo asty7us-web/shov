@@ -1859,7 +1859,7 @@ function hero(p){
 function cmini(c,i,p){
   const o=p.our||{},d=ok(c.price)&&ok(o.price)&&o.price?c.price/o.price-1:null;
   // добавленный вручную (hand / _add) до подбора — без фото и цифр, подпись говорит, что будет дальше
-  const sub=c._q?(c._add?'добавлен':'взят')+(c._sent?' · отправлено':' · нажмите «Отправить»')
+  const sub=c._q?(c._add?'добавлен':'взят')+(c._sent?' · отправлено':' · в очереди')
    :c.hand&&!c.photo&&!ok(c.price)?'добавлен · ждёт цифр'
    :(sal7(c)||(c.hand?'добавлен вручную':'из выдачи'))+(!OZ&&c.seg==='dump'?' · дешёвый':'')+((c.j||{}).v==='almost'?' · почти такой же':'');
   return `<button class="card cm press${c.status==='pending'?' pend':''} reveal" data-comp="${c.sku}"><div class="ph">${c.photo?img(c.photo):'<span class="np"></span>'}<span class="n">${i+1}</span>${c.status==='yes'?`<span class="st ok">${IC.check}</span>`:c.status==='pending'?`<span class="st wait">${IC.clock}</span>`:''}</div>
@@ -1932,14 +1932,25 @@ const qKey=(o,c)=>o+':'+c;
 const koUrl=(d,our,comp,link)=>OZ?`https://www.ozon.ru/product/${comp}/?ko=${d}-${our}`:(u=>u+(u.includes('?')?'&':'?')+`ko=${d}-${MP}.${encodeURIComponent(our)}.${encodeURIComponent(comp)}`)(link||M.link(comp));
 const koKb=mid=>OZ?[[{text:'✅ Применить',callback_data:'ko:b:'+mid+':'},{text:'✖ Отмена',callback_data:'ko:c:'+mid+':'}]]:[[{text:'⏳ Применится само за 10 минут',callback_data:'ko:x:'+mid+':'}]];
 const qOf=(p,c)=>Q.find(x=>x.our===p.sku&&x.comp===c);
-// 03.12: кого уже отменяли до отправки — чтобы в списке решений было видно «перерешал»; чистится после «Отправить»
+// 03.12: кого уже отменяли до отправки — чтобы в списке решений было видно «перерешал»; чистится после отправки
 const qxMark=(o,c)=>{const z=KS.get('qx',{});z[o+':'+c]=Date.now();KS.set('qx',z)},qxHas=(o,c)=>!!(KS.get('qx',{}))[o+':'+c];
 function qSet(p,c,d){
   const i=Q.findIndex(x=>x.our===p.sku&&x.comp===c.sku);
   if(i>=0&&Q[i].d===d&&!Q[i].sent){Q.splice(i,1);qxMark(p.sku,c.sku)}
   else{const re=i>=0||qxHas(p.sku,c.sku);if(i>=0)Q.splice(i,1);Q.push({d,our:p.sku,comp:c.sku,seller:cnm(c),offer:p.offer_id,link:c.link,t:Date.now(),re:re?1:0})}
-  KS.set('q',Q);qbar();
+  KS.set('q',Q);qAuto();qbar();
 }
+/* 13.12 Андрей: «думаешь, крестиком скрыть, а оно назад возвращает решения» — отдельного «Отправить» больше нет:
+   решение уходит само через 7 с после последнего нажатия (пока внизу «Отменить»), при уходе со страницы — сразу.
+   Плашка видна, только если не ушло (нет связи / осталось с прошлого раза) — там «Отправить» и словом «Сбросить»;
+   после отправки — «Отправлено: N», её крестик только прячет плашку, решения не трогает. */
+let QT=0,QFAIL=0,QBUSY=false;
+function qAuto(ms){clearTimeout(QT);QT=setTimeout(qFlush,ms==null?7000:ms)}
+async function qFlush(){clearTimeout(QT);QT=0;if(!Q.some(x=>!x.sent)){qbar();return}if(QBUSY){qAuto(2000);return}QBUSY=true;let ok=false;try{ok=await qSend(true)}finally{QBUSY=false}
+  if(!ok){QFAIL=1;clearTimeout(QT);QT=setTimeout(qFlush,60000)}else if(Q.some(x=>!x.sent))qAuto();qbar()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&Q.some(x=>!x.sent))qFlush()});
+window.addEventListener('pagehide',()=>{if(Q.some(x=>!x.sent))qFlush()});
+window.addEventListener('online',()=>{if(QFAIL)qFlush()});
 /* 01.11 Андрей: «нажимаешь убрать — внешне ничего не меняется»: решение видно сразу, ещё до «Отправить» — убранный пропадает
    из топа, таблиц и списков, взятый встаёт в топ; внизу «Отменить». Исходный состав — p._c0 / p._pm0 */
 function qView(){D.products.forEach(p=>{
@@ -1992,14 +2003,15 @@ function qListSheet(keep){
         ${c&&c.photo?`<span style="width:34px;height:44px;flex:none;border-radius:6px;overflow:hidden">${img(c.photo)}</span>`:''}
         <div style="flex:1;min-width:0"><b>${dn(x)}</b> ${esc(x.seller||'SKU '+x.comp)}<div class="s" style="opacity:.7;font-size:12.5px">${x.sent?'отправлено '+tm(x.sent):tm(x.t)}${x.re?' · перерешал':''}</div></div>
         ${x.sent?'':`<button class="ico press" data-qdel="${esc(our)}|${esc(x.comp)}" aria-label="Убрать это решение" title="Убрать это решение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:15px;height:15px"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</div>`}).join('')+'</div>'}).join('');
-  openSheet(`<div class="note" style="margin:0 0 10px">${un.length?'Всё, что уйдёт по «Отправить», — сверху последние. «перерешал» — решение по этому конкуренту меняли. Лишнее — крестиком справа.':'Уже отправлено, применится само за 10 минут.'}</div>${rows}`,
+  openSheet(`<div class="note" style="margin:0 0 10px">${un.length?(QFAIL||(!QT&&!QBUSY)?'Не ушли — «Отправить» внизу.':'Уйдут сами через несколько секунд.')+' Сверху последние. «перерешал» — решение по этому конкуренту меняли. Лишнее — крестиком справа.':'Уже отправлено, применится само за 10 минут.'}</div>${rows}`,
     `<b style="font-size:17px">${un.length?L.length+' '+plur(L.length,'решение','решения','решений')+' к отправке':'Отправлено: '+L.length}</b>`);
   sb.dataset.qlist=1;sb.scrollTop=y}
 function qbar(){
-  const n=Q.filter(x=>!x.sent).length,s=Q.filter(x=>x.sent&&!x.hide).length,b=$('#qbar');
-  b.hidden=!n&&!s;
-  b.innerHTML=n?`<button class="lnk press" id="qlist" style="white-space:nowrap;color:inherit" aria-label="Показать все решения"><b>${n} ${plur(n,'решение','решения','решений')}</b> <span style="opacity:.7">›</span></button><button class="btn press" id="qsend">Отправить</button><button class="ico press" id="qclr" aria-label="Сбросить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`
-   :`<button class="lnk press" id="qlist" style="color:inherit;text-align:left">${IC.clock} Отправлено: ${s}. Применится само за 10 минут ›</button><button class="ico press" id="qclr" aria-label="Скрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+  const n=Q.filter(x=>!x.sent).length,s=Q.filter(x=>x.sent&&!x.hide).length,b=$('#qbar'),
+    hold=n&&(QFAIL||(!QT&&!QBUSY));   // уходят сами — плашку не показываем, хватает «Отменить» внизу
+  b.hidden=!hold&&!s;
+  b.innerHTML=hold?`<button class="lnk press" id="qlist" style="white-space:nowrap;color:inherit" aria-label="Показать решения"><b>Не ушло: ${n}</b> <span style="opacity:.7">›</span></button><button class="btn press" id="qsend">Отправить</button><button class="lnk press" id="qclr" style="color:inherit;opacity:.75;white-space:nowrap">Сбросить</button>`
+   :`<button class="lnk press" id="qlist" style="color:inherit;text-align:left">${IC.clock} Отправлено: ${s}. Применится само за 10 минут ›</button><button class="ico press" id="qhide" aria-label="Скрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
   document.body.classList.toggle('hasq',!b.hidden);
 }
 // 11.11 Андрей: «▶ Начать» у предложения — с подтверждением; задачу берёт нужный чат, бот пишет там план и дальше ведём в чате
@@ -2062,8 +2074,8 @@ async function rgPoll(){if(rgBusy)return;rgBusy=true;try{
   rgSet(o);if(ch)rgRedraw()}finally{rgBusy=false}}
 function rgLoop(){if(rgTick)return;let n=0;rgTick=setInterval(()=>{const o=rgGet();if(!Object.keys(o).length){clearInterval(rgTick);rgTick=null;return}
   document.querySelectorAll('[data-rgp]').forEach(e=>{const z=o[e.dataset.rgp];if(z)e.innerHTML=rgInner(z)});if(++n%5===0)rgPoll()},1000);rgPoll()}
-async function qSend(){
-  const T=D.tg||{},items=Q.filter(x=>!x.sent);if(!T.token||!T.chat){toast('Нет связи с ботом');return}if(!items.length)return;
+async function qSend(auto){
+  const T=D.tg||{},items=Q.filter(x=>!x.sent);if(!items.length)return true;if(!T.token||!T.chat){toast('Нет связи с ботом');return false}
   // ссылки …/product/<кандидат>/?ko=<y|n|a>-<наш sku> — по ним Куратор применяет решения (soglas.py watch; y|n — и k_pult → soglas.py batch);
   // a — «+ Добавить конкурента»: watch берёт его и запускает подбор по товару без модели (soglas.py refresh --light)
   const line=x=>`${x.d==='y'?'✅ взять':x.d==='a'?'➕ добавить':'✖ убрать'} <a href="${esc(koUrl(x.d,x.our,x.comp,x.link))}">${esc(x.seller)}</a>`;
@@ -2078,10 +2090,10 @@ async function qSend(){
   const tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
   const R=D.relay||{},NHS=['https://ntfy.sh','https://ntfy.envs.net','https://ntfy.adminforge.de'];
   if(R.topic){
-    toast('Отправляю…');
+    if(!auto)toast('Отправляю…');
     const body=JSON.stringify({items:items.map(x=>[x.d,(OZ?'':MP+':')+String(x.our),String(x.comp)])});
-    const ok=await Promise.any(NHS.map(hh=>fetch(hh+'/'+R.topic,{method:'POST',body,signal:tmo(8000)}).then(r=>{if(!r.ok)throw 0;return 1}))).catch(()=>0);
-    if(ok){qDone();return}
+    const ok=await Promise.any(NHS.map(hh=>fetch(hh+'/'+R.topic,{method:'POST',body,keepalive:true,signal:tmo(8000)}).then(r=>{if(!r.ok)throw 0;return 1}))).catch(()=>0);
+    if(ok){qDone(items,auto);return true}
   }
   try{
     for(const text of msgs){
@@ -2092,14 +2104,14 @@ async function qSend(){
       const mid=j.result.message_id;await fetch('https://api.telegram.org/bot'+T.token+'/editMessageReplyMarkup',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({chat_id:T.chat,message_id:mid,reply_markup:{inline_keyboard:koKb(mid)}})}).catch(()=>{});
     }
-    qDone();
-  }catch(e){toast('Не отправилось: нет связи. Попробуйте ещё раз')}
+    qDone(items,auto);return true;
+  }catch(e){toast('Не отправилось: нет связи. Попробую сам через минуту');return false}
 }
-function qDone(){
-  const items=Q.filter(x=>!x.sent),now=Date.now();items.forEach(x=>x.sent=now);KS.set('q',Q);KS.set('qx',{});qbar();
+function qDone(items,auto){   // 13.12: отмечаем только то, что реально ушло — нажатое во время отправки уйдёт следующим
+  const now=Date.now();items.forEach(x=>x.sent=now);QFAIL=0;if(!Q.some(x=>!x.sent))KS.set('qx',{});KS.set('q',Q);qbar();
   if($('#sbody').dataset.qlist&&shw.classList.contains('on'))qListSheet(true);
   qView();const y=scrollY;render(false);window.scrollTo(0,y);   // подписи «нажмите «Отправить»» → «отправлено»
-  toast('Отправлено — применится само за 10 минут');
+  if(!auto)toast('Отправлено — применится само за 10 минут');
 }
 const qBtns=(p,c)=>{const q=qOf(p,c.sku),on=d=>q&&q.d===d?' on':'',sent=q&&q.sent?' · отправлено':'';
   return c.status==='yes'?`<div class="qa"><button class="qb n press${on('n')}" data-q="n" data-qc="${c.sku}">✖ Убрать из конкурентов${q&&q.d==='n'?sent||' · в очереди':''}</button></div>`
@@ -2113,7 +2125,7 @@ function compSheet(p,sku){
   const isComp=allC(p).some(x=>x.sku===sku);
   const back=SBACK?`<button class="lnk press" data-sback style="display:block;margin:2px 0 10px;font-size:15px">‹ ${SBACK.k==='other'?'Другие из топа':'Ждут решения'}</button>`:'';
   openSheet(`${back}<div class="csh"><a class="cph" href="${esc(c.link||M.link(c.sku))}" target="_blank" rel="noopener">${img(String(c.photo||'').replace(/\/wc\d+\//,'/wc1000/'))}</a><div style="min-width:0"><div style="font:700 20px/1.2 var(--fd)">${esc(cnm(c))}</div><div class="mut" style="font-size:13px;margin-top:3px">${esc((c.name||'').slice(0,110))}</div>
-   <div class="tags" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${!isComp?'<span class="tag">не в конкурентах</span>':c._q?`<span class="tag wait">${IC.clock}${c._add?'добавлен':'взят'} · ${c._sent?'отправлено':'нажмите «Отправить»'}</span>`:c.status==='yes'?`<span class="tag ok">${IC.check}согласован${c.at?' '+ddmm(c.at):''}</span>`:`<span class="tag wait">${IC.clock}ждёт решения</span>`}${c.hand?'<span class="tag">добавлен вручную</span>':''}${c.note?`<span class="tag">${esc(c.note)}</span>`:''}<a class="tag acc" href="${esc(c.link||M.link(c.sku))}" target="_blank" rel="noopener">${M.btn} ${IC.ext}</a></div></div></div>
+   <div class="tags" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${!isComp?'<span class="tag">не в конкурентах</span>':c._q?`<span class="tag wait">${IC.clock}${c._add?'добавлен':'взят'} · ${c._sent?'отправлено':'в очереди'}</span>`:c.status==='yes'?`<span class="tag ok">${IC.check}согласован${c.at?' '+ddmm(c.at):''}</span>`:`<span class="tag wait">${IC.clock}ждёт решения</span>`}${c.hand?'<span class="tag">добавлен вручную</span>':''}${c.note?`<span class="tag">${esc(c.note)}</span>`:''}<a class="tag acc" href="${esc(c.link||M.link(c.sku))}" target="_blank" rel="noopener">${M.btn} ${IC.ext}</a></div></div></div>
    ${qBtns(p,isComp?c:Object.assign({},c,{status:'other'}))}
    ${j.v?`<div class="card pad" style="margin-top:14px;box-shadow:none;background:var(--fill2)"><b>${j.v==='same'?'Тот же товар':j.v==='almost'?'Почти такой же':'Другой товар'}</b> <span class="mut">· проверено по фото и характеристикам</span><div style="margin-top:6px;font-size:14px">${esc(j.why||'')}</div>${j.diff?`<div style="margin-top:6px;font-size:14px" class="mut">Отличие: ${esc(j.diff)}</div>`:''}</div>`:''}
    <div class="pbar" style="margin-top:12px"><span class="mut">${esc(perTxt())}</span></div>
@@ -2139,7 +2151,7 @@ function kqWire(id,list){
 function pendSheet(p,keep){
   const ps=allC(p).filter(c=>c.status==='pending');if(!ps.length)return;
   const [hd,cls]=kqHead('Ждут решения','pq2',ps,keep);
-  openSheet(`<div class="note" style="margin:0 0 10px">Нужно только одно: такой же это товар или нет. Что они в топе по продажам, уже проверено. Отметьте здесь, потом «Отправить» внизу и в «Отчеты К» одно нажатие «Применить».</div>
+  openSheet(`<div class="note" style="margin:0 0 10px">Нужно только одно: такой же это товар или нет. Что они в топе по продажам, уже проверено. Отмеченное уходит само через несколько секунд и применится за 10 минут.</div>
    <button class="btn press" id="qall" style="width:100%;margin-bottom:10px">✅ Взять всех ${ps.length}</button>
    <div class="adv">${ps.map(c=>pick(p,c)).join('')}</div>`,hd,cls);
   $('#sbody').dataset.pend=p.sku;kqWire('pq2',ps);
@@ -2204,7 +2216,7 @@ async function refSend(p){
   }catch(e){toast('Не отправилось: '+e.message)}
 }
 /* «+ Добавить конкурента» (Андрей 01.11: «возможность добавить самому конкурента»): ссылка на товар Озона или SKU → в очередь решений
-   (d:'a', как «Взять») → «Отправить» → Куратор раз в 10 минут берёт его (soglas.py watch, ссылка ko=a-<наш sku>) и подтягивает фото и цифры */
+   (d:'a', как «Взять») → уходит само (13.12) → Куратор раз в 10 минут берёт его (soglas.py watch, ссылка ko=a-<наш sku>) и подтягивает фото и цифры */
 function skuOfMp(v){
   const s=String(v||'').trim(),url=(s.match(/https?:\/\/\S+/i)||[])[0],d=s.replace(/[\s ]/g,'');
   if(!s)return {e:'Вставьте ссылку на товар '+M.na};
@@ -2233,16 +2245,16 @@ function addComp(p,v){   // ошибка текстом или пусто — д
   const r=skuOf(v);if(r.e)return r.e;const s=r.s;
   const own=D.products.find(x=>x.sku===s);if(own)return 'Это наш товар: '+own.offer_id;
   const c=allC(p).find(x=>x.sku===s);
-  if(c&&c.status==='yes')return `Уже в конкурентах: ${cnm(c)}${c._q?' — в очереди, нажмите «Отправить»':''}`;
+  if(c&&c.status==='yes')return `Уже в конкурентах: ${cnm(c)}${c._q?' — уже в очереди':''}`;
   const k=cAny(p,s)||{},i=Q.findIndex(x=>x.our===p.sku&&x.comp===s);if(i>=0)Q.splice(i,1);
-  Q.push({d:'a',our:p.sku,comp:s,seller:k.seller?cnm(k):'SKU '+s,offer:p.offer_id,link:r.u||k.link});KS.set('q',Q);qbar();
+  Q.push({d:'a',our:p.sku,comp:s,seller:k.seller?cnm(k):'SKU '+s,offer:p.offer_id,link:r.u||k.link,t:Date.now()});KS.set('q',Q);qAuto();qbar();
   closeSheet();qView();const y=scrollY;render(false);window.scrollTo(0,y);
-  snack(`➕ Добавлен: <b>${esc(k.seller?cnm(k):'SKU '+s)}</b> · нажмите «Отправить»`,()=>{const j=Q.findIndex(x=>x.our===p.sku&&x.comp===s&&x.d==='a'&&!x.sent);if(j>=0){Q.splice(j,1);KS.set('q',Q);qbar()}qView();const y2=scrollY;render(false);window.scrollTo(0,y2)});
+  snack(`➕ Добавлен: <b>${esc(k.seller?cnm(k):'SKU '+s)}</b> `,()=>{const j=Q.findIndex(x=>x.our===p.sku&&x.comp===s&&x.d==='a'&&!x.sent);if(j>=0){Q.splice(j,1);KS.set('q',Q);qbar()}qView();const y2=scrollY;render(false);window.scrollTo(0,y2)});
   const el=$(`#view .rail2 [data-comp="${s}"]`);if(el){el.classList.add('hl');el.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
   return '';
 }
 function addSheet(p){
-  openSheet(`<div class="note" style="margin:0 0 10px"><b>${esc(p.offer_id)}</b>. Знаете конкурента, которого нет в топе, — вставьте ссылку на его товар ${M.na}${OZ?' или SKU (номер в конце ссылки)':MP==='wb'?' или артикул ВБ':''}. Он сразу встанет в топ. После «Отправить» Куратор за 10 минут возьмёт его, фото и цифры подтянутся за 15–40 минут.</div>
+  openSheet(`<div class="note" style="margin:0 0 10px"><b>${esc(p.offer_id)}</b>. Знаете конкурента, которого нет в топе, — вставьте ссылку на его товар ${M.na}${OZ?' или SKU (номер в конце ссылки)':MP==='wb'?' или артикул ВБ':''}. Он сразу встанет в топ. Через 10 минут Куратор возьмёт его, фото и цифры подтянутся за 15–40 минут.</div>
    <form id="addf" novalidate><div class="sf">${IC.ext}<input id="addin" type="text" inputmode="url" placeholder="${OZ?'ozon.ru/product/… или SKU':MP==='wb'?'wildberries.ru/catalog/… или артикул':'market.yandex.ru/card/…'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Ссылка на товар Озона или SKU" aria-describedby="adderr"></div>
    <div class="adderr" id="adderr" role="alert"></div>
    <button class="btn press" type="submit" style="width:100%;margin-top:10px">Добавить в топ</button></form>`,
@@ -2708,7 +2720,7 @@ const TOUR={
   {sel:'#pendgo',t:'Ждут решения',d:'Новые кандидаты в конкуренты. Отметьте только одно: такой же товар или нет — «Взять» или «Не брать».'},
   {sel:'.ang',t:'Шесть сторон товара',d:'Те же клетки, что в «Сводке», только крупнее. Нажмите на любую — переход туда, где это видно подробно.'},
   {sel:'.rail2',t:'Топ-5 конкурентов',d:'Вся пятёрка плитками на одном экране, листать вбок не нужно. Номер — место по продажам, галочка — согласован, часы — ждёт решения. Нажмите — сравнение один на один и кнопки «Взять / Убрать».'},
-  {sel:'#addc',t:'Добавить конкурента',d:'Знаете конкурента, которого нет в топе, — вставьте ссылку на его товар на Озоне или SKU. Он сразу встанет в топ, после «Отправить» подтянутся фото и цифры.'},
+  {sel:'#addc',t:'Добавить конкурента',d:'Знаете конкурента, которого нет в топе, — вставьте ссылку на его товар на Озоне или SKU. Он сразу встанет в топ, фото и цифры подтянутся за 15–40 минут.'},
   {sel:'#rej',t:'Другие из топа',d:'Остальные топы категории по продажам. Нужен — «Взять», мешает — «✖», уйдёт из списка.'},
   {sel:'#per',t:'Период',d:'Цифры таблицы за 7 или за 28 дней. Рядом — на какую дату данные Озона.'},
   {sel:'#grp',t:'Разделы таблицы',d:'Продажи, цена, воронка, реклама и поиск, наличие. На компьютере вся таблица целиком.'},
@@ -2825,12 +2837,15 @@ document.addEventListener('click',e=>{
   const qb=e.target.closest('[data-q]');if(qb){const s=qb.dataset.qc,c=cAny(P,s);if(c){qSet(P,c,qb.dataset.q);decided(P,c,qb.closest('[data-pk]'),!!$('#sbody').dataset.comp)}return}
   if(e.target.closest('#qall')){const ps=allC(P).filter(c=>c.status==='pending');ps.forEach(c=>{const q=qOf(P,c.sku);if(!q||q.d!=='y')qSet(P,c,'y')});
     qView();render(false);closeSheet();snack(`✅ Взяты все: ${ps.length}`,()=>{ps.forEach(c=>{const i=Q.findIndex(x=>x.our===P.sku&&x.comp===c.sku&&!x.sent);if(i>=0)Q.splice(i,1)});KS.set('q',Q);qbar();qView();render(false)});return}
-  if(e.target.closest('#qsend')){qSend();return}
+  if(e.target.closest('#qsend')){clearTimeout(QT);QT=0;QBUSY=true;qSend().then(ok=>{QBUSY=false;if(!ok){QFAIL=1;QT=setTimeout(qFlush,60000)}else if(Q.some(x=>!x.sent))qAuto();qbar()});return}
   if(e.target.closest('#qlist')){qListSheet();return}
   const qd=e.target.closest('[data-qdel]');if(qd){const [o,c]=qd.dataset.qdel.split('|'),i=Q.findIndex(x=>String(x.our)===o&&String(x.comp)===c&&!x.sent);
     if(i>=0){qxMark(Q[i].our,Q[i].comp);Q.splice(i,1);KS.set('q',Q);qbar();qView();const y=scrollY;render(false);window.scrollTo(0,y)}qListSheet(true);return}
   // крестик: есть неотправленные — сбросить их; только отправленные — спрятать плашку, а убранные так и остаются скрытыми до применения
-  if(e.target.closest('#qclr')){if(Q.some(x=>!x.sent))Q=Q.filter(x=>x.sent);else Q.forEach(x=>x.hide=1);KS.set('q',Q);qbar();qView();const y=scrollY;render(false);window.scrollTo(0,y);if(shw.classList.contains('on'))resheet();return}
+  // 13.12: крестик «Отправлено» — только спрятать плашку; «Сбросить» (словом, видно лишь у не ушедших) — сбросить их, с «Отменить»
+  if(e.target.closest('#qhide')){Q.forEach(x=>{if(x.sent)x.hide=1});KS.set('q',Q);qbar();return}
+  if(e.target.closest('#qclr')){const un=Q.filter(x=>!x.sent);if(!un.length)return;clearTimeout(QT);QT=0;QFAIL=0;Q=Q.filter(x=>x.sent);KS.set('q',Q);qbar();qView();const y=scrollY;render(false);window.scrollTo(0,y);if(shw.classList.contains('on'))resheet();
+    snack(`Сброшено: ${un.length}`,()=>{Q=Q.concat(un);KS.set('q',Q);qbar();qView();const y2=scrollY;render(false);window.scrollTo(0,y2)});return}
   if(e.target.closest('[data-sback]')){sheetBack();return}
   const c=e.target.closest('[data-comp]');if(c){const sb=$('#sbody'),open=shw.classList.contains('on');   // открыли из списка — «назад» вернёт к нему
     SBACK=open&&(sb.dataset.other||sb.dataset.pend)?{k:sb.dataset.other?'other':'pend',y:sb.scrollTop}:null;compSheet(P,c.dataset.comp);return}
@@ -2853,7 +2868,7 @@ function render(anim){
 let WARM=false;function mpWarm(){if(WARM)return;WARM=true;const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;
   // данные других площадок — в память браузера, пока смотрят эту: смена площадки потом не ждёт загрузку (Озон последним — он самый тяжёлый)
   setTimeout(()=>Object.keys(MPL).filter(k=>k!==MP).sort((a,b)=>(a==='oz')-(b==='oz')).reduce((q,k)=>q.then(()=>fetch(MPL[k].f,{cache:'no-cache'}).then(r=>r.ok?r.arrayBuffer():0).catch(()=>0)),Promise.resolve()),2500)}
-function start(d){D=d;PHO=d.pho||{};mpWarm();if(Object.keys(rgGet()).length)setTimeout(rgLoop,300);if(!D.products||!D.products.length){$('#picker').innerHTML=mpSwitch();$('#view').innerHTML='<div class="empty">Данных '+(OZ?'':'по '+M.n+' ')+'пока нет.</div>';return}qClean();qbar();qView();
+function start(d){D=d;PHO=d.pho||{};mpWarm();if(Object.keys(rgGet()).length)setTimeout(rgLoop,300);if(!D.products||!D.products.length){$('#picker').innerHTML=mpSwitch();$('#view').innerHTML='<div class="empty">Данных '+(OZ?'':'по '+M.n+' ')+'пока нет.</div>';return}qClean();if(!QT&&!QBUSY&&Q.some(x=>!x.sent&&Date.now()-(x.t||0)<864e5))qAuto(2500);qbar();qView();
   // ссылка из «К»: #pend — сразу товар с ждущими решения и лист «Ждут решения»; #sku=<sku> — этот товар;
   // из Юнитки (красная «Топ не добавлен», 26.10): #sku=<sku>&pick — этот товар и сразу выбор: «Ждут решения», а если ждущих нет — «Другие из топа»
   try{const c=JSON.parse(sessionStorage.getItem('konk.art')||'null');sessionStorage.removeItem('konk.art');   // сменили площадку — тот же товар по артикулу продавца, если он здесь есть
