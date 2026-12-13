@@ -5367,11 +5367,15 @@ function prcBlock(t,nm,cx){const kt=kcTop(t,nm),n=(t.pd||[]).filter(x=>cx.includ
 /* наша цена у покупателя для сравнения с конкурентами: витрина того же сбора «Конкурентов» за день, нет — по заказам дня (t.pd) */
 /* проверка 13.12: у «камеры мини белой» Маркета «Конкуренты» пишут нашу витрину 860 ₽ при цене 2 100 — такую не берём: дальше 40% вниз или 30% вверх от нашей цены — сбой разбора */
 const kcOk=(t,v)=>{const f=t.pr&&+t.pr.f;return v>0&&(!f||(v>=f*0.6&&v<=f*1.3))};
-const kcOur=(t,i)=>{const x=t.kc&&t.kc.d&&t.kc.d[D.days[i]];if(x&&kcOk(t,x[0]))return x[0];const p=(t.pd||[]).find(z=>z[0]===i);return p?p[2]:null};
+/* 13.12 Андрей «Ну тогда надо сравнивать цену покупателя»: у Озона наша цена у покупателя — с Озон картой, как витрина конкурентов. В срезе «Конкурентов» за сегодня
+   нашей может не быть (Стик 13.12) — тогда свой снимок витрины t.oz.vit (раз в 2 ч, с картой), а не цена по заказам дня (она без карты) */
+const kcVit=t=>{if(!isOz())return null;const V=t&&t.oz&&t.oz.vit;if(!V||!(V[0]>0))return null;const v=V[1]>0&&V[1]<V[0]?V[1]:V[0];
+  return String(V[3]||'').slice(0,10)>=D.days[Math.max(0,T-1)]&&kcOk(t,v)?Math.round(v):null};
+const kcOur=(t,i)=>{const x=t.kc&&t.kc.d&&t.kc.d[D.days[i]];if(x&&kcOk(t,x[0]))return x[0];if(i===T){const w=kcVit(t);if(w)return w}const p=(t.pd||[]).find(z=>z[0]===i);return p?p[2]:null};
 /* 13.12 Андрей (кадр топ-5 Стика Озона: «я про цену у нас и у них, какая цена где»): их цена — с витрины (у Озона это цена с картой), а наша
    за сегодня в срезе ещё не снята — бралась цена по заказам дня 3 004 (без карты) против их 2 265 с картой → «−25%» вместо ~−16%.
    Сначала наша цена из того же среза витрины (последний снятый день, не старше 3 дней), только потом — по заказам */
-const kcOurL=t=>{const kd=(t.kc&&t.kc.d)||{};for(let i=T;i>=Math.max(0,T-3);i--){const x=kd[D.days[i]];if(x&&kcOk(t,x[0]))return {v:x[0],b:1}}
+const kcOurL=t=>{const kd=(t.kc&&t.kc.d)||{};for(let i=T;i>=Math.max(0,T-3);i--){if(i<T){const w=kcVit(t);if(w)return {v:w,b:1}}const x=kd[D.days[i]];if(x&&kcOk(t,x[0]))return {v:x[0],b:1}}
   for(let i=T;i>=0;i--){const v=kcOur(t,i);if(v)return {v,b:1}}return t.pr&&t.pr.f?{v:t.pr.f,b:0}:null};   // нет цены у покупателя (Маркет) — наша цена
 const kcPc=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d===0?'<i class="muted">как мы</i>':d>0?`<i class="good">дороже нас на ${d}%</i>`:`<i class="bad">дешевле нас на ${-d}%</i>`};
 /* 13.12 (второй заход) Андрей, кадр «мешочки льняные» (Каб 1) — график медианы и длинный список перечёркнуты, сверху нарисована табличка: «Не так, а нужно
