@@ -952,6 +952,9 @@ div.chsv.muted{display:block}
 .sheet{--tpbg:var(--shbg)}
 :root:not([data-theme="kosmos"]):not([data-theme="space"]) .card{--tpbg:var(--card)}
 
+/* 13.12 Андрей «помещалось чуть»: ДРР «нет зак.» налезал на «1 корзина» — зазор между столбцами, первый столбец уже */
+.chq.c6{grid-template-columns:minmax(0,1.15fr) repeat(5,minmax(0,1fr));column-gap:5px}.chq.c6>.num{font-size:12px}
+
 /* 13.12 разделы истории «Что меняли и заметки» (chgNtBlock, d_novoe.js): Все · Цена · Акции · Реклама · Склад · Карточка · Заметки */
 .chgk{display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:2px 0 8px;padding-bottom:1px}
 .chgk::-webkit-scrollbar{display:none}
@@ -2888,6 +2891,23 @@ html.dash .ozsvr{cursor:default}
 .shh .rkphw .rkmp b{font-weight:750;font-size:13.5px;color:var(--ink)}
 .shh .rkphw .rkmp small{display:block;font-size:11px;color:var(--ink3);margin-top:1px}
 
+/* 13.12 Андрей (ПультК, кадр шапки товара, обвёл стрелку у остатков): «Когда раскрыто помечай как-то цветом».
+   Везде одинаково: раскрытая кнопка/строка — синяя подложка и синяя стрелка. Файл последний по алфавиту — перекрывает остальные стили. */
+.osbt.on .pill{box-shadow:0 0 0 1.5px var(--acc)}
+.osbt.on .osar{background:var(--acc);color:var(--on-acc,#fff)}
+.ctlt[aria-expanded=true]{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.ctlt[aria-expanded=true] .ar{background:var(--acc);color:var(--on-acc,#fff)}
+.gfd[open]>summary.hrw{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.gfd[open]>summary h3{color:var(--acc)}
+.klhow[open]>summary,.bdhow[open]>summary{background:var(--acc-soft);border-radius:12px}
+.klhow[open],.bdhow[open]{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.edpr[open]>summary{color:var(--acc);font-weight:650}
+.evx.on>.ev{background:var(--acc-soft);border-radius:12px}
+.tdlb.on{color:var(--acc);font-weight:700}
+.fr .qn.klo.on{color:var(--acc)}.fr .qn.klo.on .kla{color:var(--acc)}
+tr.dop>td{background:var(--acc-soft)}tr.dop .dar{color:var(--acc)}
+button[data-act=prallin][aria-expanded=true]{background:var(--acc-soft)}
+
 </style>
 </head>
 <body>
@@ -4351,7 +4371,7 @@ function dayTbl(kind,ix,get,spl){const id='d_'+kind;if(!TBL[id])TBL[id]={sort:['
   if(spl){const ex=S.dtx||(S.dtx=new Set()),ss=L=>{const o={};for(const s of L)if(s)for(const w in s){o[w]=o[w]||{};for(const k in s[w])if(s[w][k]!=null)o[w][k]=(o[w][k]||0)+s[w][k]}return o};
     rows=rows.flatMap(x=>{const s=x.tot?ss(sl.map(spl)):spl(x.i);if(!s||!ZL.some(([w])=>s[w]))return [x];const k=kind+'|'+(x.tot?-1:x.i);x.ex=k;x.op=ex.has(k);
       return x.op?[x].concat(ZL.filter(([w])=>s[w]&&(!spl.real||s[w].v||s[w].s)).map(([w,l])=>Object.assign(dRow(x.i,s[w]),{sub:l,tot:x.tot}))):[x]})}
-  const at=x=>x.sub?'class="dsub"':(x.ex?`data-act="dtx" data-k="${x.ex}" `:'')+(x.tot?'class="dtot'+(x.ex?' dex':'')+'"':'class="dtr'+(x.ex?' dex':'')+(x.out?' dout':'')+'"');
+  const at=x=>x.sub?'class="dsub"':(x.ex?`data-act="dtx" data-k="${x.ex}" `:'')+(x.tot?'class="dtot'+(x.ex?' dex':'')+(x.op?' dop':'')+'"':'class="dtr'+(x.ex?' dex':'')+(x.op?' dop':'')+(x.out?' dout':'')+'"');   /* 13.12 Андрей «когда раскрыто помечай цветом»: раскрытый день — dop */
   /* 04.12 Андрей (кадр «По дням таблицей» на главной): «Свёрнуто по умолчанию раздел» — свёрнута везде (главная, товар, кампания, склейка);
      раскрыл — остаётся раскрытой до обновления страницы (PGF, как графики «По дням») */
   return gfBlk('dt_'+kind,'По дням таблицей',ix.length+' дн.','',`<div class="hrw" style="justify-content:flex-end;margin:0 0 6px">${tblBtn(id)}</div>`+tblHtml(id,rows,at,'dtw')+(spl?'<div class="muted tnote">'+(spl.real?'Нажмите на день — раскроется по зонам показа: поиск, каталог, полки (рекомендации). Цифры ВБ.'+(spl.note||''):'Нажмите на день — раскроется: поиск и полки (рекомендации). Поиск — по статистике запросов, полки — остальное, по расчёту.')+'</div>':''))}
@@ -5566,8 +5586,13 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   let spz=spl;if(r.zn){const Z=r.zn;spz=i=>{const o={};for(const w in Z){const z=Z[w],v=k=>z[k]?z[k][i]||0:0;o[w]={v:v('v'),c:v('c'),a:v('a'),q:v('q'),s:v('s'),sp:v('sp')}}return o};spz.real=1;
     const nn=Object.values(r.nm||{}).filter(x=>x.d&&x.d.s&&x.d.s.some(v=>v>0)).length;if(nn>1)spz.note=' Зоны — по всей кампании, в ней '+nn+' товара с тратами.'}
   /* 17.11 Андрей «расход по часам куда-то сюда» (на «По дням»): траты по часам — сразу под графиком по дням, до таблицы (d_chasy.js) */
-  if(!isOz()&&!isYm()&&typeof chasBlock==='function')h+=chasBlock(r,nm);
-  if(isOz()&&typeof ozChasBlock==='function')h+=ozChasBlock(r);   // 01.12 VEDU п.7: Озон — расход по замерам раз в час + все заказы товара по часам (d_oz2.js)
+  /* 13.12 Андрей («ПультК», кадр «Когда работает реклама» в листе кампании ВБ): «Сделай скрывающимся и по умолчанию скрыт … едино … чтобы скрытие
+     раскрытие было одинаково» — блок свёрнут, как «По дням» (gfBlk, PGF: раскрыл — открыт до обновления страницы); одинаково на ВБ и Озоне.
+     Свои заголовки chasBlock / ozChasBlock снимаем здесь, сами функции не трогаем (Озон-часть ведёт Маркетолог К) */
+  const chW=x=>{const m=/^<div class="hrw"><h3>Когда работает реклама<\/h3>([\s\S]*?)<\/div>/.exec(x||'');if(!m)return x||'';
+    const g=/<b class="good">([^<,]+)/.exec(x);return gfBlk('chas','Когда работает реклама',g?'дешевле: '+g[1].trim():'по часам','',x.slice(m[0].length))};
+  if(!isOz()&&!isYm()&&typeof chasBlock==='function')h+=chW(chasBlock(r,nm));
+  if(isOz()&&typeof ozChasBlock==='function')h+=chW(ozChasBlock(r));   // 01.12 VEDU п.7: Озон — расход по замерам раз в час + все заказы товара по часам (d_oz2.js)
   if(typeof dayTbl==='function')h+=dayTbl('rk',PI30(),g,spz);
   /* 15.11 Андрей «добавь ниже по ценам акциям в рк тоже»: под статистикой по дням — цена по дням и акции ВБ товара, как в листе товара */
   /* 24.11: «Цены и акции ВБ» перенесены наверх, под «Управление» (свёрнутая строка «Акции») */
