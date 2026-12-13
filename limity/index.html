@@ -308,10 +308,10 @@ h3{font:650 12.5px/1.2 var(--f);letter-spacing:.04em;text-transform:uppercase;co
 .lg .gh{display:flex;align-items:center;gap:7px;margin-bottom:2px}.lg .gh b{font:700 15px/1.2 var(--fd)}
 .lg .gh .kt{margin-left:auto;font-size:12px;color:var(--ink3);font-weight:400;white-space:nowrap}.lg .gh .ik{width:20px;height:20px;flex:none}.lg .gh .ik svg{width:100%;height:100%}
 .ls{padding:5px 0 4px;border-top:.5px solid var(--line2)}.lg .gh+.ls{border-top:0}
-.ls .t{display:flex;align-items:baseline;gap:8px}.ls .t span{flex:1;font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ls .t em.kt{font-style:normal;font-size:12px;color:var(--ink3);white-space:nowrap}.kt i.nop{font-style:normal;color:var(--bad);font-weight:600}.ls .t b{font:800 18px/1 var(--fd);color:var(--good)}.ls .t b.w{color:var(--warn)}.ls .t b.b{color:var(--bad)}
+.ls .t{display:flex;align-items:baseline;gap:8px}.ls .t span{flex:1;font-size:14px;font-weight:600;min-width:0;overflow-wrap:anywhere}.ls .z.kt{margin-top:1px}
+.ls .t em.kt{font-style:normal;font-size:12px;color:var(--ink3);text-align:right}.kt i.nop{font-style:normal;color:var(--bad);font-weight:600}.ls .t b{font:800 18px/1 var(--fd);color:var(--good)}.ls .t b.w{color:var(--warn)}.ls .t b.b{color:var(--bad)}
 .bar2.s{height:6px;border-radius:3px;margin:5px 0 3px}.bar2.s i{border-radius:3px}.bar2.s u{top:-3px;bottom:-3px;width:2px}
-.ls .z{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls .z{font-size:11.5px;color:var(--ink3)}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .mini div{background:var(--card);border-radius:14px;box-shadow:var(--sh1);padding:8px 10px;min-width:0}
 .mini b{display:block;font:800 18px/1.2 var(--fd)}.mini b.ok{color:var(--good)}.mini b.w{color:var(--warn)}.mini b.b{color:var(--bad)}
@@ -438,6 +438,7 @@ window.svcBack=o=>{
     for(k++;k<=N;k++)ps({svg:k},'',location.href);last=n();gu=location.href}catch(e){}};
   ['click','touchend','keydown'].forEach(k=>document.addEventListener(k,fill,{capture:true,passive:true}));
   const step=()=>{
+    if(window.svcZoomClose&&window.svcZoomClose())return;                     // фото во весь экран (12.12 Андрей «назад — просто закрываться»)
     for(const f of o.pop||[])if(f())return;                                   // всплывающее страницы: фишки, листы, окна
     if(m.classList.contains('on')){open(false);return}                       // выбор сервиса
     const t=q('.svt-btn[aria-expanded="true"]');if(t){t.click();return}       // выбор темы
@@ -513,11 +514,33 @@ const end=e=>{if(!z||e.pointerId!==z.id)return;const q=z;z=null;const el=q.el,si
     el.classList.remove('on');setTimeout(()=>clr(el),340)}
   else{el.style.transition='translate .2s ease-out,opacity .2s ease-out';el.style.translate='';el.style.opacity='';setTimeout(()=>clr(el),220)}};
 document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true)})();
+/* 12.12 Андрей (фото товара во весь экран в «Рекламе»): «когда назад нажимаешь — должно закрываться просто, и по движению вниз как в тг».
+   Фото во весь экран во всех сервисах (.zmbx — «Реклама», #srzoom — «Конкуренты», #zoom — «Закупки») закрывает «назад» телефона (svcBack, первым шагом)
+   и смахивание: фото едет за пальцем вверх/вниз, фон светлеет; отпустил дальше 90 px или резко — улетает и закрывается, иначе возвращается */
+(()=>{const SEL='.zmbx,#srzoom,#zoom.on';
+const cur=()=>{const a=document.querySelectorAll(SEL);return a.length?a[a.length-1]:null};
+const rst=o=>{o.style.background='';o.style.transition='';const el=o.firstElementChild;if(el){el.style.transform='';el.style.transition=''}};
+const shut=o=>{if(!o)return false;if(o.id==='zoom'){o.classList.remove('on');setTimeout(()=>rst(o),300)}else o.remove();return true};
+window.svcZoomClose=()=>shut(cur());
+let z=null;
+document.addEventListener('touchstart',e=>{z=null;const o=e.target.closest&&e.target.closest(SEL);if(!o||e.touches.length!==1||e.target.closest('a,button'))return;
+  const el=o.firstElementChild;if(!el)return;const m=(getComputedStyle(o).backgroundColor.match(/[\d.]+/g)||[0,0,0,.88]).map(Number);
+  const p=e.touches[0];z={o,el,x:p.clientX,y:p.clientY,t:Date.now(),dy:0,on:false,c:m.slice(0,3).join(','),a:m.length>3?m[3]:1}},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{if(!z)return;const p=e.touches[0];if(!p||e.touches.length!==1){z=null;return}const dx=p.clientX-z.x,dy=p.clientY-z.y;
+  if(!z.on){if(Math.abs(dy)<6&&Math.abs(dx)<6)return;if(Math.abs(dx)>Math.abs(dy)){z=null;return}z.on=true;z.el.style.transition='none';z.o.style.transition='none'}
+  if(e.cancelable)e.preventDefault();e.stopPropagation();z.dy=dy;z.el.style.transform=`translate3d(0,${dy}px,0)`;
+  z.o.style.background=`rgba(${z.c},${(z.a*Math.max(0,1-Math.abs(dy)/400)).toFixed(3)})`},{passive:false,capture:true});
+const end=e=>{const q=z;z=null;if(!q||!q.on)return;if(e.cancelable)e.preventDefault();const v=Math.abs(q.dy)/Math.max(1,Date.now()-q.t);
+  const tr='transform .22s ease-out',bg='background .22s ease-out';
+  if(e.type==='touchend'&&(Math.abs(q.dy)>90||v>.5)){q.el.style.transition=tr;q.o.style.transition=bg;q.el.style.transform=`translate3d(0,${q.dy>0?'':'-'}110vh,0)`;
+    q.o.style.background=`rgba(${q.c},0)`;setTimeout(()=>{shut(q.o);if(q.o.id!=='zoom')rst(q.o)},220)}
+  else{q.el.style.transition=tr;q.o.style.transition=bg;q.el.style.transform='';q.o.style.background='';setTimeout(()=>rst(q.o),240)}};
+document.addEventListener('touchend',end,{passive:false,capture:true});document.addEventListener('touchcancel',end,{passive:false,capture:true})})();
 /*/SVC:JS*/</script>
 <script>
 (()=>{
 'use strict';
-const VER='5d47deff6e';
+const VER='ff88a7a81d';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -594,15 +617,18 @@ function tLim(A){
     'Claude сверх подписки · окно 5 ч':'Сверх подписки','Грок · неделя (сервер)':'Сервер · неделя',
     'Курсор ноутбука · авто, месяц':'Ноутбук · авто, месяц','Курсор ноутбука · названные модели, месяц':'Ноутбук · по имени, месяц',
     'Грок Бот ноутбука · неделя':'Ноутбук · Грок Бот, неделя'};
+  /* 12.12 Андрей «не вижу сброса»: у «Сверх подписки» сброс — вместе с окном 5 часов; длинные имена и подписи переносим, не обрезаем */
+  const okno=A.limity.find(x=>x.nm==='Claude · окно 5 часов');
   const stroka=x=>{
+    if(!x.sbros&&/сверх подписки/.test(x.nm)&&okno&&okno.sbros)x={...x,sbros:okno.sbros,niz:x.pod};
     const w=Math.max(0,Math.min(100,x.v)),mz=(x.niz||'').match(/можно ~?[\d,]+% в день/);
     const fill=x.segs&&x.segs.length?x.segs.map(s=>`<i class="sg ${s.c}" style="width:${Math.min(s.v,100)}%"></i>`).join(''):(w>0?`<i class="${x.c}" style="width:${Math.max(w,1.5)}%"></i>`:'');
     /* 10.12 Андрей «посл номера карт добавь в лимиты»: карта и дата оплаты; у Claude — один раз в шапке группы */
     const kt=!/Claude|Фейбл/.test(x.nm)&&x.karta?'💳 ••'+esc(x.karta)+(x.opl?' · '+(x.opl_ne?'<i class="nop">не оплачено, до '+esc(x.opl)+'</i>':esc(x.opl)):''):'';
-    const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.nm==='Процессор сервера'?esc(x.niz):x.plan==null&&!x.sbros?esc(x.pod):''].filter(Boolean).join(' · ');
-    /* 10.12 Андрей «всплывающее не надо, также справа вверху каждый покажи срок»: без пояснения по нажатию, карта и срок оплаты — справа в строке имени */
-    return `<div class="ls"><div class="t"><span>${esc(KR[x.nm]||x.nm)}</span>${kt?`<em class="kt">${kt}</em>`:''}<b class="num ${x.c}">${f1(x.v)}%</b></div>
-    <div class="bar2 s">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div><div class="z">${niz}</div></div>`};
+    const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.nm==='Процессор сервера'?esc(x.niz):x.plan==null&&(!x.sbros||/сверх подписки/.test(x.nm))?esc(x.pod):''].filter(Boolean).join(' · ');
+    /* 10.12 Андрей «всплывающее не надо, также справа вверху каждый покажи срок»; 12.12 «не поместилось»: карта и срок оплаты — отдельной строкой под сбросом, чтобы имя не переносилось */
+    return `<div class="ls"><div class="t"><span>${esc(KR[x.nm]||x.nm)}</span><b class="num ${x.c}">${f1(x.v)}%</b></div>
+    <div class="bar2 s">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div><div class="z">${niz}</div>${kt?`<div class="z kt">${kt}</div>`:''}</div>`};
   const cl=A.limity.filter(x=>/Claude|Фейбл/.test(x.nm)),dr=A.limity.filter(x=>!/Claude|Фейбл|Процессор/.test(x.nm)),cpu=A.limity.filter(x=>x.nm==='Процессор сервера');
   const ck=cl.find(x=>x.karta);
   h+=`<div class="card lg"><div class="gh">${ikon('claude','C')}<b>Claude</b>${ck?`<span class="kt">💳 ••${esc(ck.karta)}${ck.opl?' · '+esc(ck.opl):''}</span>`:''}</div>${cl.map(stroka).join('')}${apiStr()}</div>`;
