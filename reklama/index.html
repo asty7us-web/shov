@@ -2871,6 +2871,15 @@ body.ptrout #view{opacity:.35;transition:opacity .16s ease}
 .zvl .zvw .zvi,.zvl .zvw .zvm b,.zvl .zvw .zvs,.zvl .zvw .zvn{color:#e8893a}
 .zvg{color:var(--good)}.zvo{color:#e8a23a}.zvr{color:var(--bad)}
 
+/* 14.12 «Все»: столбик делится на доли площадок своим цветом, полоска сверху — больше/меньше прошлого (d_zch.js mpBar, и в «Трафике») */
+.zch .zb i.mpst,.trf .trb i.mpst{display:flex;flex-direction:column-reverse;background:transparent;border-top:3px solid var(--cap);border-radius:3px 3px 0 0;overflow:hidden;position:relative}
+.zb i.mpst>s,.trb i.mpst>s{display:block;width:100%;flex:none;text-decoration:none}
+.zch .zb i.mpst .zbs{background:repeating-linear-gradient(45deg,rgba(255,255,255,.75) 0 2px,transparent 2px 5px)}
+.mpleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;line-height:15px;margin:6px 0 0;align-items:center}
+.mpleg>span{display:inline-flex;align-items:center;gap:4px}
+.mpleg>span>i{display:inline-block;width:9px;height:9px;border-radius:2px}
+.mpleg b.up{color:var(--good)}.mpleg b.dn{color:var(--bad)}
+
 /* ── 30.11 Андрей («К», скрин шапки на Озоне): «вид странный вообще у этого блока и шапки» — на телефоне был один значок ВБ на оба кабинета
    и голый значок Озона. Теперь три одинаковые кнопки, как «данные» рядом: свой значок сверху, подпись снизу (Каб 1 · Каб 2 · Озон) ── */
 @media (max-width:560px){
@@ -6150,7 +6159,18 @@ function zAll(){if(ZALLD===D&&ZALL)return ZALL;const src=[];for(const k of Objec
   if(!src.length)return null;const b=src[0][0],o={};
   for(const key of Object.keys(b.o)){const v=b.o[key];o[key]=Array.isArray(v)?v.map((_,i)=>src.reduce((a,[z])=>a+((z.o[key]||[])[i]||0),0)):src.reduce((a,[z])=>a+(+z.o[key]||0),0)}
   const lt={};for(const t of ['o','c']){const it=[];for(const [z,ic,k] of src)for(const x of ((z.lt||{})[t]||[]))it.push([x[0],x[1],x[2],x[3],x[4],ic,k]);if(it.length)lt[t]=it.sort((p,q)=>String(q[3]).localeCompare(String(p[3]))).slice(0,30)}
-  ZALLD=D;ZALL={o,hm:b.hm,wd:b.wd,w0:b.w0,lt};return ZALL}
+  ZALLD=D;ZALL={o,hm:b.hm,wd:b.wd,w0:b.w0,lt,src};return ZALL}
+/* ── 14.12 Андрей («К», кадр «Трафик»): «хочу там где все на графике разделить столбец по проценту от результата своего цвета часть».
+   На «Все» столбик делится на доли площадок своим цветом (Каб 1, Каб 2 — фиолетовые, Озон — синий, Маркет — жёлтый), снизу вверх;
+   больше или меньше, чем в прошлый раз, — полоска сверху (зелёная / красная). В строке под графиком — доли в процентах.
+   Так в «Заказах» и в «Трафике» (день и неделя). Было — d_zch.js.bak_20261214_mpdol, d_trafik.js.bak_20261214_mpdol ── */
+const MPC={oz:'#2f6bff',ym:'#ffcc00'},MPCW=['#a73afd','#e0b3ff'];
+function mpCol(k){if(MPC[k])return MPC[k];const i=Object.keys(D.kab||{}).indexOf(k);return MPCW[i<0?0:i%2]}
+function mpNm(k){return k==='oz'?'Озон':k==='ym'?'Маркет':((D.kab[k]||{}).name||k)}
+function mpStack(parts,tot){if(!(tot>0))return '';let h='';for(const [k,v] of parts)if(v>0)h+=`<s style="height:${Math.min(100,100*v/tot).toFixed(2)}%;background:${mpCol(k)}"></s>`;return h}
+function mpBar(parts,tot,hgt,col,inner){return `<i class="mpst" style="height:${hgt}%;--cap:${col}">${mpStack(parts,tot)}${inner||''}</i>`}
+function mpShare(parts){const t=parts.reduce((a,x)=>a+(x[1]>0?x[1]:0),0);if(!(t>0))return '';return parts.filter(x=>x[1]>0).map(([k,v])=>`${esc(mpNm(k))} <b>${Math.round(100*v/t)}%</b>`).join(' · ')}
+function mpLeg(keys){return `<div class="mpleg">${keys.map(k=>`<span><i style="background:${mpCol(k)}"></i>${esc(mpNm(k))}</span>`).join('')}<span class="muted">полоска сверху: <b class="up">▬</b> больше, <b class="dn">▬</b> меньше</span></div>`}
 /* 22.11 Андрей «да»: выкупы Маркета по часам (время выкупа примерно), Озона — по дням (dn: часа выкупа Озон не отдаёт) → у Озона выкупы только «Неделя» */
 function zPe(){const Z=zZ(),m=S.zcm==='v'&&Z&&Z.v?'v':'o';return (Z&&Z[m]&&Z[m].dn)||S.zcp==='w'?'w':'d'}
 /* 30.11 Андрей («К», скрин Озона): «дашборд уходит» при переключении на Озон — блок остаётся на всех площадках; ВБ в нём на Озоне — последний открытый кабинет ВБ */
@@ -6218,7 +6238,8 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   const mx=Math.max(1,...A,...B),st=mx>=3e5?1e5:mx>=12e4?5e4:mx>=6e4?2e4:mx>=24e3?1e4:mx>=12e3?5e3:mx>=6e3?2e3:1e3,top=Math.ceil(mx/st/2)*st*2;
   const ht=v=>v>0?Math.max(2,100*v/top).toFixed(1):0,per=i=>dd?i+':00–'+(i+1)+':00':wl(i);
   const dvOn=!dd&&m==='v',DVC={},DV=i=>{if(!dvOn||i>nowI)return null;if(!(i in DVC))DVC[i]=zDrv(i,d0);return DVC[i]};
-  const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&i<=nowI&&zBlg(i,d0,m==='v')>0?' · с блогеров '+f0(zBlg(i,d0,m==='v'))+' шт':''}${DV(i)?' · реклама '+rub(DV(i).s)+' · ДРР от выкупа <b>'+pc(DV(i).d)+'</b>':''}`;
+  const ST=mp==='all'&&Z.src&&Z.src.length>1,PT=i=>ST?Z.src.map(([zz,,k])=>[k,+(((zz[m]||{})[dd?'t':'w']||[])[i])||0]):null;
+  const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&i<=nowI&&zBlg(i,d0,m==='v')>0?' · с блогеров '+f0(zBlg(i,d0,m==='v'))+' шт':''}${DV(i)?' · реклама '+rub(DV(i).s)+' · ДРР от выкупа <b>'+pc(DV(i).d)+'</b>':''}${ST&&i<=nowI&&mpShare(PT(i))?'<br>'+mpShare(PT(i)):''}`;
   const dlT=i=>{if(dd)return `${td.getDate()} ${ZMS[td.getMonth()]}, ${i}:00–${i+1}:00`;const x=new Date(d0);x.setDate(d0.getDate()+i);return `${ZWD[((Z.w0==null?0:Z.w0)+i)%7]}, ${x.getDate()} ${ZMS[x.getMonth()]}`};
   const bgOn=!dd,BG=i=>bgOn&&i<=nowI?zBlg(i,d0,m==='v'):null,bgAny=bgOn&&[...Array(n).keys()].some(i=>BG(i)>0);
   const dvAny=dvOn&&[...Array(n).keys()].some(i=>DV(i)&&DV(i).d!=null);
@@ -6226,7 +6247,7 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   /* итог в скобках: неделя — сумма дней, день — сегодня */
   let gq=null,gr=null,grOk=true;{const ii=dd?[Z.wd]:[...Array(nowI+1).keys()];for(const i of ii){const q=zBlg(i,d0,m==='v');if(q==null)continue;gq=(gq||0)+q;const r=zBlgR(i,d0,m==='v');if(r==null)grOk=false;else gr=(gr||0)+r}if(!grOk)gr=null}
   let cols='';for(let i=0;i<n;i++){const fut=i>nowI,a=A[i],b=B[i],col=a>=b?'var(--good)':'var(--bad)';const bg=BG(i);
-    cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${bg!=null?` data-gq="${bg}"${GR(i)!=null?` data-gr="${GR(i)}"`:''}`:''}${fut?' data-fut="1"':''}>${dvOn?`<em class="zdr" title="ДРР от выкупа: реклама дня к заказам дня × % выкупа">${DV(i)&&DV(i).d!=null?pc(DV(i).d):''}</em>`:''}${bgOn?`<em class="zbl${bg?' on':''}" title="${m==='v'?'выкупы':'заказы'} с блогеров">${!bg?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':`<i style="height:${ht(a)}%;background:${col}">${bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:''}</i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
+    cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${bg!=null?` data-gq="${bg}"${GR(i)!=null?` data-gr="${GR(i)}"`:''}`:''}${fut?' data-fut="1"':''}>${dvOn?`<em class="zdr" title="ДРР от выкупа: реклама дня к заказам дня × % выкупа">${DV(i)&&DV(i).d!=null?pc(DV(i).d):''}</em>`:''}${bgOn?`<em class="zbl${bg?' on':''}" title="${m==='v'?'выкупы':'заказы'} с блогеров">${!bg?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':(z=>ST?mpBar(PT(i),a,ht(a),col,z):`<i style="height:${ht(a)}%;background:${col}">${z}</i>`)(bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:'')}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
   const ax=[top,top/2,0].map(v=>`<div class="zy" style="bottom:${(100*v/top).toFixed(1)}%"><span class="num">${v>=1e6?String(+(v/1e6).toFixed(1)).replace('.',',')+' млн':v?f0(v):'0'}</span></div>`).join('');
   setTimeout(zchScroll,0);
   return `<div class="card zch${Z.v?'':' zmpn'}"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',ZCM,m,'sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div>
@@ -6235,7 +6256,7 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
     <div class="muted zcm">${ps||pn?'Разница '+cmpT:''}</div>
     <div class="zwr zbg${m==='v'?' zdv':''}${dd?' zpd':''}"><div class="zsc"${dd?` data-h="${nowI}"`:''}><div class="zrow${dd?'':' wk'}" data-now="${nowI}">${cols}</div></div><div class="zax">${ax}</div></div>
     <div class="zrd num${m==='v'?' z3':''}">${rdT(nowI)}</div>
-    <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm')}<span class="muted">Данные на сегодня, ${zAt()}</span></div><div class="muted zno${m==='v'?' z3':''}">${[dvAny?zDvNote():'',!dd&&bgAny?'Сверху — '+(m==='v'?'выкупы':'заказы')+' с блогеров':'',z.dn?'Выкупы Озона — только по дням':''].filter(Boolean).join(' · ')}</div></div>`+(mp==='wb'||mp==='all'?zsvBlock():'')+zltBlock()}
+    <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm')}<span class="muted">Данные на сегодня, ${zAt()}</span></div><div class="muted zno${m==='v'?' z3':''}">${ST?mpLeg(Z.src.map(x=>x[2])):''}${[dvAny?zDvNote():'',!dd&&bgAny?(ST?'Штриховка сверху':'Сверху')+' — '+(m==='v'?'выкупы':'заказы')+' с блогеров':'',z.dn?'Выкупы Озона — только по дням':''].filter(Boolean).join(' · ')}</div></div>`+(mp==='wb'||mp==='all'?zsvBlock():'')+zltBlock()}
 /* 18.11 Андрей (скрин приложения ВБ «Лента заказов», «там 3 ряда ленты»): последние заказы / выкупы / отказы / возвраты —
    по 3 в столбике, следующий столбик видно справа, листается вбок; «Ещё» — весь список (до 30). Данные — sbor.zak_chas → K.zch.lt. */
 const ZMK=['янв','февр','марта','апр','мая','июня','июля','авг','сент','окт','нояб','дек'];
@@ -10057,14 +10078,20 @@ const trDay=(d,k)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+k);ret
 /* сложить товары: [{nm:{день:[7×(24|0)]}}] → {день:[7×24]} */
 function trSum(list,only){const H={};for(const trn of list){if(!trn)continue;for(const nm of Object.keys(trn)){if(only!=null&&nm!==String(only))continue;const e=trn[nm];
   for(const d of Object.keys(e)){const r=e[d],h=H[d]||(H[d]=TRM.concat([0]).map(()=>Array(24).fill(0)));for(let k=0;k<7;k++){const a=r[k];if(a)for(let i=0;i<24;i++)h[k][i]+=a[i]||0}}}}return H}
+/* 14.12 Андрей («К», кадр «Трафик» Маркета): «почему день и неделю ям трафик нельзя выбирать» — Маркет по часам не отдаёт; с 14.12 часы
+   считаем из замеров итога дня раз в час (ym_sbor.trafik_chasy → mp.ym_trn), «День | Неделя» есть и у Маркета. Было — d_trafik.js.bak_20261214_mpdol */
+const trYmH=()=>D.mp&&D.mp.ym_trn&&Object.keys(D.mp.ym_trn._||{}).length?D.mp.ym_trn:null;
+/* доли площадок для столбика «Все» (mpBar в d_zch.js): [[ключ, часы {день:[7×24]}]] */
+function trParts(){const P=Object.keys(D.kab||{}).filter(k=>D.kab[k].trn).map(k=>[k,trSum([D.kab[k].trn])]);if(D.mp&&D.mp.oz_trn)P.push(['oz',trSum([D.mp.oz_trn])]);const y=trYmH();if(y)P.push(['ym',trSum([y])]);return P}
 function trSrc(mp,nm){const W=Object.keys(D.kab||{}).map(k=>[D.kab[k].trn,D.kab[k].tra]),O=D.mp?[D.mp.oz_trn,D.mp.oz_tra]:[null,null];
   if(nm!=null)return isOz()?{H:trSum([O[0]],nm),tra:O[1],oz:1}:{H:trSum([K.trn],nm),tra:K.tra,oz:0};
   if(mp==='oz')return {H:trSum([O[0]]),tra:O[1],oz:1};
   if(mp==='wb'){const k=zK();return {H:trSum([k.trn]),tra:k.tra,oz:0}}
+  if(mp==='ym'){const y=trYmH();return y?{H:trSum([y]),tra:D.mp.ym_tra||{},oz:1,ym:1}:{H:{},tra:null,oz:0}}
   if(mp==='all'){const ts=W.map(x=>x[1]).concat([O[1]]).filter(Boolean),tra=ts[0]?{at:ts.map(t=>t.at).filter(Boolean).sort()[0]||null,s:{}}:null;
-    if(tra){for(const t of ts)for(const d of Object.keys(t.s||{}))tra.s[d]=Math.max(tra.s[d]||0,t.s[d]);tra.sp=(O[1]||{}).sp||{};tra.ra=ts.map(t=>t.ra).filter(Boolean).sort()[0]||null}return {H:trSum(W.map(x=>x[0]).concat([O[0]])),tra,oz:2}}
+    if(tra){for(const t of ts)for(const d of Object.keys(t.s||{}))tra.s[d]=Math.max(tra.s[d]||0,t.s[d]);tra.sp=(O[1]||{}).sp||{};tra.ra=ts.map(t=>t.ra).filter(Boolean).sort()[0]||null}return {H:trSum(W.map(x=>x[0]).concat([O[0],trYmH()])),tra,oz:2,parts:1}}
   return {H:{},tra:null,oz:0}}
-function trHas(mp){if(mp==='ym')return !!trDn('ym',null);   // 11.12 Маркет — трафик только по дням (ym_sbor.trafik_dni)
+function trHas(mp){if(mp==='ym')return !!trDn('ym',null)||!!trYmH();   // 11.12 Маркет — трафик только по дням (ym_sbor.trafik_dni)
   const s=trSrc(mp);return !!(s.tra&&Object.keys(s.H).length)}
 const trPc=(a,b)=>b>0?(100*a/b).toFixed(a/b<.1?1:0).replace('.',',')+'%':'—';
 function trVor(h,lim,frac){const v=k=>{let s=0;for(let i=0;i<lim;i++)s+=h[TRI[k]][i]||0;if(lim<24&&frac)s+=(h[TRI[k]][lim]||0)*frac;return s};return {pok:v('pok'),op:v('op'),cart:v('cart'),o:v('o'),rc:v('rc'),rs:v('rs')}}
@@ -10077,7 +10104,7 @@ const trSel=()=>{const td=D.today;return S.per===1&&(S.off||0)>=0?trDay(td,-1-(S
 const trMode=()=>S.trpK===perKey()&&S.trp?S.trp:(S.per>1?'w':'d');
 /* блок: src — «z» (главная) или «p:nm» (лист товара) */
 function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?null:zMp(),S0=trSrc(mp,nm),H=S0.H,tra=S0.tra||{},td=trSel(),yd=trDay(td,-1),past=td!==D.today,dl=past?perD1():'сегодня';
-  const DN=trDn(mp,nm);if(DN&&DN.ym)return trWeek(src,mps,{tra:(nm!=null?K.tra:D.mp.ym_tra)||{},oz:0},DN,nm);if(trMode()==='w'&&DN)return trWeek(src,mps,S0,DN,nm);
+  const DN=trDn(mp,nm);if(DN&&DN.ym&&(nm!=null||!Object.keys(H).length||trMode()==='w'))return trWeek(src,mps,{tra:(nm!=null?K.tra:D.mp.ym_tra)||{},oz:0},DN,nm);if(trMode()==='w'&&DN)return trWeek(src,mps,S0,DN,nm);
   const T=H[td],full=d=>(tra.s||{})[d]===0,prev=[...Array(7).keys()].map(i=>trDay(td,-1-i)).filter(d=>H[d]&&full(d));
   const at=tra.at||'',nowH=past?23:at?Math.min(23,+at.slice(0,2)):(new Date()).getHours(),fr=past?1:at?(+at.slice(3,5))/60:0;
   /* показы Озона копим с 09.12 18:30: кнопка — только когда день целый (с полуночи) */
@@ -10101,9 +10128,10 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
     const t=T||hH(td),c=cmpH,one=k=>`${TRM.find(x=>x[0]===k)[1].toLowerCase()} <b>${isAd(k)&&i>=raH||!isAd(k)&&T&&i<stH?'—':ve(t[TRI[k]][i])+(k==='rs'?' ₽':'')}</b> <span class="muted">(${ve(c[TRI[k]][i])})</span>`;
     /* 12.12 Андрей (кадр «Трафик»): «Очень много написано не понимаю как смотреть» — в строке часа только выбранный показатель: сегодня и для сравнения */
     const v1=isAd(m)&&i>=raH||!isAd(m)&&T&&i<stH?'—':ve(A[i])+u;return `<b>${i}:00–${i+1}:00</b> · ${P?trLbl(m):trLbl(m).toLowerCase()} <b>${v1}</b> · <span class="muted">${cmpN} ${ve(B[i])}${u}</span>`};
+  const PS=S0.parts&&!P?trParts():null,PH=PS&&PS.length>1?i=>PS.map(([k,h])=>[k,h[td]?h[td][mi][i]||0:0]):null;
   let cols='';for(let i=0;i<24;i++){const fut=i>nowH,a=A[i],b=B[i],no=T&&i<stH&&!isAd(m),col=a>=b?'var(--good)':'var(--bad)';
     const adNo=isAd(m)&&i>=raH;
-    cols+=`<button type="button" class="trc${i===nowH?' sel':''}" data-i="${i}" data-r="${esc(rd(i))}"><div class="trb${no?' trno':''}">${fut||no||adNo||!a?'':`<i style="height:${ht(a)}%;background:${col}"></i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${i}</span></button>`}
+    cols+=`<button type="button" class="trc${i===nowH?' sel':''}" data-i="${i}" data-r="${esc(rd(i)+(PH&&!fut&&mpShare(PH(i))?'<br>'+mpShare(PH(i)):''))}"><div class="trb${no?' trno':''}">${fut||no||adNo||!a?'':PH?mpBar(PH(i),a,ht(a),col):`<i style="height:${ht(a)}%;background:${col}"></i>`}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${i}</span></button>`}
   const vT=T?trVor(T,nowH,0):null,vC=trVor(cmpH,nowH,0);
   const nmT=trLbl(m);
   const cmpSeg=(DN?seg('trp',[['d','День'],['w','Неделя']],'d','sm'):'')+(prev.length>=2?seg('trc',[['y',past?'Днём раньше':'Вчера'],['a','Среднее '+prev.length+' дн.']],avg?'a':'y','sm'):'');
@@ -10116,7 +10144,7 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
     <div class="trbig"><b class="num">${ve(a0)}${u}</b>${pill}<span class="muted">${past?dl+' за весь день · '+cmpN+' '+ve(b0)+u:`сегодня к ${isAd(m)?(tra.ra||'—'):(at||'—')} · ${cmpN} к этому часу ${ve(b0)}${u}`}</span></div>
     <div class="trvz">${vT&&(vT.op>=100||vT.o>=5)?`<div class="trv num">${dl[0].toUpperCase()+dl.slice(1)}: CR <b>${trPc(vT.cart,vT.op)}</b> · CR2 <b>${trPc(vT.o,vT.cart)}</b></div><div class="trv num muted">${cmpN[0].toUpperCase()+cmpN.slice(1)}: CR ${trPc(vC.cart,vC.op)} · CR2 ${trPc(vC.o,vC.cart)}</div>`:''}</div>
     <div class="trwr"><div class="trsc" data-h="${nowH}"><div class="trrow">${cols}</div></div></div>
-    <div class="trrd num">${rd(nowH)}</div>${note||'<div class="muted trnt"></div>'}
+    ${PH?mpLeg(PS.map(x=>x[0])):''}<div class="trrd num">${rd(nowH)+(PH&&mpShare(PH(nowH))?'<br>'+mpShare(PH(nowH)):'')}</div>${note||'<div class="muted trnt"></div>'}
     ${cmpSeg?`<div class="hrw trft">${cmpSeg}</div>`:''}</div>`}
 function trMain(mps){return trBlock('z',mps)}
 /* 09.12 Андрей (Маркетолог К, кадр листа 40мм Озона): «по часам дня отчёт свернуть» — в листе товара блок свёрнутой строкой, как «По дням: ДРР и заказы»;
@@ -10145,13 +10173,16 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 /* 12.12 [М] (то же «Недельные показатели тоже сделай по трафику»): и 🔵 Озон — дни из аналитики Озона и дней кампаний (oz_sbor kab.trd → лист товара,
    sbor mp.oz_trd → итог), «Все» — ВБ и Озон вместе, показы там не считаем (они только у Озона, воронка «показ → переход» соврала бы). Было — .bak_20261212_trd */
 function trDn(mp,nm){if(nm!=null){if(isOz())return K&&K.trd&&Object.keys(K.trd).length?{L:[K.trd],nm:String(nm),H:trSum([D.mp&&D.mp.oz_trn],nm),oz:1}:null;return K&&K.trd?{L:[K.trd],nm:String(nm),H:isYm()?{}:trSum([K.trn],nm),ym:isYm()}:null}
-  if(mp==='ym'){const t=D.mp&&D.mp.ym_trd;return t&&Object.keys(t._||{}).length?{L:[t],nm:null,H:{},ym:1}:null}   // 11.12 Маркет: итог всех товаров по дням
+  if(mp==='ym'){const t=D.mp&&D.mp.ym_trd;return t&&Object.keys(t._||{}).length?{L:[t],nm:null,H:{},ym:1,yh:!!trYmH()}:null}   // 11.12 Маркет: итог всех товаров по дням
   const ot=D.mp&&D.mp.oz_trd&&Object.keys(D.mp.oz_trd._||{}).length?D.mp.oz_trd:null;
   if(mp==='oz')return ot?{L:[ot],nm:null,H:trSum([D.mp.oz_trn]),oz:1}:null;
   if(mp==='all'){const W=Object.keys(D.kab||{}).map(k=>D.kab[k]).filter(k=>k&&k.trd);if(!ot||!W.length)return null;
-    const H=trSum(W.map(k=>k.trn).concat([D.mp.oz_trn]));for(const d in H)H[d][0]=Array(24).fill(0);const yt=D.mp&&D.mp.ym_trd&&Object.keys(D.mp.ym_trd._||{}).length?D.mp.ym_trd:null;return {L:W.map(k=>k.trd).concat([ot]).concat(yt?[yt]:[]),nm:null,H,np:1,yt:!!yt}}
+    const yH=trYmH(),H=trSum(W.map(k=>k.trn).concat([D.mp.oz_trn,yH]));for(const d in H)H[d][0]=Array(24).fill(0);const yt=D.mp&&D.mp.ym_trd&&Object.keys(D.mp.ym_trd._||{}).length?D.mp.ym_trd:null;
+    /* 14.12 доли площадок в столбике недели: у каждой — свой расчёт дня, как у неё самой */
+    const parts=Object.keys(D.kab||{}).filter(k=>D.kab[k]&&D.kab[k].trd).map(k=>[k,{L:[D.kab[k].trd],nm:null,H:trSum([D.kab[k].trn])}]).concat([['oz',{L:[ot],nm:null,H:trSum([D.mp.oz_trn])}]]).concat(yt?[['ym',{L:[yt],nm:null,H:{},ym:1}]]:[]);
+    return {L:W.map(k=>k.trd).concat([ot]).concat(yt?[yt]:[]),nm:null,H,np:1,yt:!!yt,ytO:yt,ytH:!!(yt&&yH),parts}}
   if(mp!=='wb')return null;const k=zK();return k&&k.trd?{L:[k.trd],nm:null,H:trSum([k.trn])}:null}
-function trDnRow(DN,d){const r=trDnRow0(DN,d);if(r&&DN.np)r[0]=0;return r}
+function trDnRow(DN,d){const r=trDnRow0(DN,d);if(r&&DN.np){r[0]=0;const y=DN.ytO&&DN.ytO._[d];if(d===D.today&&y&&!DN.ytH)for(let k=1;k<7;k++)r[k]+=+y[k]||0}return r}   // 14.12 «Все» сегодня: Маркет — из его итога дня (в часах «Все» его может не быть)
 function trDnRow0(DN,d){if(d===D.today&&!DN.ym){const h=DN.H[d];return h?TRM.concat([0]).map((_,k)=>h[k].reduce((a,b)=>a+(b||0),0)):null}
   let r=null;for(const L of DN.L)for(const n of Object.keys(L)){if(DN.nm!=null&&n!==DN.nm)continue;const x=L[n][d];if(!x)continue;r=r||Array(7).fill(0);for(let k=0;k<7;k++)r[k]+=+x[k]||0}return r}
 function trWeek(src,mps,S0,DN,nm){const td=D.today,tra=S0.tra||{},at=tra.at||'',nowH=at?Math.min(23,+at.slice(0,2)):(new Date()).getHours(),fr=at?(+at.slice(3,5))/60:0;
@@ -10179,8 +10210,9 @@ function trWeek(src,mps,S0,DN,nm){const td=D.today,tra=S0.tra||{},at=tra.at||'',
   /* 12.12 Андрей (кадр «Трафик» Маркета, обвёл строку дня и пояснения): «На всех МП по трафику говорил сделать неделю данные», «А писанину убери» —
      под графиком итог недели по всем показателям (в скобках — неделей раньше), день — по нажатию на столбик; пояснения убраны */
   const lB7=[0,1,2,3,4,5,6].map(bNow),rdW=`<b>Неделя</b> · ${msD.map(([k,l])=>`${l.toLowerCase()} <b>${ve(sumK(RA,TRI[k]))}${k==='rs'?' ₽':''}</b> <span class="muted">(${ve(sumK(RB,TRI[k],lB7))})</span>`).join(' · ')}`;
+  const PW=DN.parts&&DN.parts.length>1&&!P?i=>DN.parts.map(([k,X])=>{const r=trDnRow0(X,dA[i]);return [k,r?+r[mi]||0:0]}):null;
   let cols='';for(let i=0;i<7;i++){const a=A[i],b=i===6?B6now:B[i],col=a>=b?'var(--good)':'var(--bad)';
-    cols+=`<button type="button" class="trc trw" data-i="${i}" data-r="${esc(rd(i))}"><div class="trb">${a?`<i style="height:${ht(a)}%;background:${col}"></i>`:''}${B[i]?`<i class="g" style="height:${ht(B[i])}%"></i>`:''}</div><span>${wdL(dA[i])}</span></button>`}
+    cols+=`<button type="button" class="trc trw" data-i="${i}" data-r="${esc(rd(i)+(PW&&mpShare(PW(i))?'<br>'+mpShare(PW(i)):''))}"><div class="trb">${a?(PW?mpBar(PW(i),a,ht(a),col):`<i style="height:${ht(a)}%;background:${col}"></i>`):''}${B[i]?`<i class="g" style="height:${ht(B[i])}%"></i>`:''}</div><span>${wdL(dA[i])}</span></button>`}
   const hdr=nm?'':`<div class="hrw zhd trhd">${seg('zcm',[['o','Заказы'],['v','Выкупы'],['t','Трафик']],'t','sm')}${mps}</div>`,nmT=trLbl(m),nmL=P?nmT:nmT.toLowerCase();
   return `<div class="card trf" data-trsrc="${esc(src)}">${hdr}
     <div class="trms">${seg('trm',ms,m,'sm')}</div>
@@ -10188,8 +10220,8 @@ function trWeek(src,mps,S0,DN,nm){const td=D.today,tra=S0.tra||{},at=tra.at||'',
     <div class="trbig"><b class="num">${ve(a0)}${u}</b>${pill}<span class="muted">${DN.ym?`6 полных дн.: ${ve(a6)}${u} против ${ve(b6)}${u}`:`неделей раньше ${ve(b0)}${u}`}</span></div>
     <div class="trvz"><div class="trv num">Эта неделя: ${vt(vA)}</div><div class="trv num muted">Неделей раньше: ${vt(vB).replace(/<b>|<\/b>/g,'')}</div></div>
     <div class="trwr"><div class="trsc"><div class="trrow">${cols}</div></div></div>
-    <div class="trrd trrw num" data-w0="${esc(rdW)}">${rdW}</div><div class="muted trnt"></div>
-    ${DN.ym?'':`<div class="hrw trft">${seg('trp',[['d','День'],['w','Неделя']],'w','sm')}</div>`}</div>`}
+    ${PW?mpLeg(DN.parts.map(x=>x[0])):''}<div class="trrd trrw num" data-w0="${esc(rdW)}">${rdW}</div><div class="muted trnt"></div>
+    ${DN.ym&&!DN.yh?'':`<div class="hrw trft">${seg('trp',[['d','День'],['w','Неделя']],'w','sm')}</div>`}</div>`}
 
 /* ───────── 09.12 Андрей («К», кадр верха «Товаров», обвёл): «Бондареву по его ключу оставь из рекламы только дашборд этот, остальное чтобы не видел».
    Открыли общим паролем сервисов — грузится только dash.enc.json (deploy.make_dash: без кампаний, ставок, фраз, истории, акций и цен), и экран один:
