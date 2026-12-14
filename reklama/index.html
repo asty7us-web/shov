@@ -1403,6 +1403,10 @@ html,body{overscroll-behavior-y:contain}
 .kcc s.kcdv{text-decoration:none;font-size:10.5px;margin-top:2px;white-space:nowrap;letter-spacing:-.2px}
 @keyframes kcIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.kcc{animation:none;opacity:1}}
+/* 14.12 карточки — кнопки (нажал — фото и слайды), наша первой с рамкой */
+button.kcc{border:0;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
+.kcc.kcmy{box-shadow:inset 0 0 0 2px var(--acc,#8b7cff)}
+.kcc.kcmy .kci em{background:var(--acc,#8b7cff)}
 
 /* 21.11 «Все площадки» на главной (d_mpv.js) */
 .mpv{margin-bottom:10px}
@@ -1989,6 +1993,10 @@ button.rkpr i,.prbtn i{font-style:normal;font-size:.7em;opacity:.55}
 .zmg .zmx{border:0;padding:0;cursor:pointer;z-index:2}
 .zmg.odno .zmth,.zmg.odno .zmn{display:none}
 .zmg.odno .zmsl img{cursor:zoom-out}
+/* 14.12 кнопка «Открыть на ВБ ↗» под фото в увеличении (zmOtkr, c_core.js) */
+.zmg .zmft{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;padding:10px 12px 0;box-sizing:border-box}
+.zmg .zmcp{color:#fff;opacity:.8;font-size:13px;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zmg .zmlk{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 22px;border-radius:20px;background:#fff;color:#111;font:600 15px/1 system-ui,sans-serif;text-decoration:none}
 
 /* 28.11 Озон в «Рекламе» (d_oz.js); 29.11 (Андрей «как на ВБ»): на Озоне внизу Товары, Кампании, Цены, Акции, Ещё — склеек, баллов и А/Б у Озона нет; значок Озона в переключателе виден и на телефоне */
 html[data-mp="oz"] #tabs [data-tab="ceny"],html[data-mp="oz"] #tabs [data-tab="ak"],html[data-mp="oz"] #tabs [data-tab="bl"]{display:none}
@@ -3476,9 +3484,13 @@ const fotoBig=t=>{const u=t?(t.foto||fotoNm(t.nm)):'';return u.replace(/\/images
 const zmMal=u=>String(u||'').replace(/\/images\/(big|c\d+x\d+)\//,'/images/c246x328/').replace(/(ir\.ozone\.ru\/s3\/[^/]+\/)(?!wc\d)/,'$1wc250/');
 const zmPodbor=base=>Promise.all(Array.from({length:30},(_,k)=>new Promise(r=>{const im=new Image();im.onload=()=>r(1);im.onerror=()=>r(0);im.src=`${base}images/c246x328/${k+1}.webp`})))
   .then(a=>{const i=a.indexOf(0);return i<0?30:i});
-function zmOtkr(big,sm,spis){
+/* 14.12 Андрей (кадр листа «Утеплитель 2020 6м», обвёл фото и ряд конкурентов): «на картинку увеличить картинку и слайды листать, а ниже … ссылка на ВБ» —
+   под полоской маленьких фото кнопка «Открыть на ВБ ↗» (Озон/Маркет так же), над ней подпись (чей товар, цена). Ссылки нет — кнопки нет */
+function zmOtkr(big,sm,spis,lnk,cap){
   const o=document.createElement('div');o.className='zmbx zmg odno';o.setAttribute('role','dialog');o.setAttribute('aria-label','Фото товара');
-  o.innerHTML=`<div class="zmst"></div><span class="zmn" aria-live="polite"></span><button type="button" class="zmar zmpv" aria-label="Предыдущее фото">‹</button><button type="button" class="zmar zmnx" aria-label="Следующее фото">›</button><div class="zmth"></div><button type="button" class="zmx" aria-label="Закрыть">✕</button>`;
+  o.innerHTML=`<div class="zmst"></div><span class="zmn" aria-live="polite"></span><button type="button" class="zmar zmpv" aria-label="Предыдущее фото">‹</button><button type="button" class="zmar zmnx" aria-label="Следующее фото">›</button><div class="zmth"></div>`
+    +(lnk?`<div class="zmft">${cap?`<span class="zmcp">${esc(cap)}</span>`:''}<a class="zmlk press" href="${esc(lnk)}" target="_blank" rel="noopener">Открыть на ${MPN()==='ВБ'?'ВБ':MPN()==='Озон'?'Озоне':'Маркете'} ↗</a></div>`:'')
+    +`<button type="button" class="zmx" aria-label="Закрыть">✕</button>`;
   const st=o.querySelector('.zmst'),th=o.querySelector('.zmth'),nn=o.querySelector('.zmn');let L=[],ia=-1,rf=0;
   const idx=()=>st.clientWidth?Math.max(0,Math.min(L.length-1,Math.round(st.scrollLeft/st.clientWidth))):0;
   const krup=i=>{const im=st.querySelectorAll('.zmsl img')[i];if(!im||im.dataset.ok)return;im.dataset.ok=1;const b=im.dataset.b;if(!b||im.src===b)return;const x=new Image();x.onload=()=>{im.src=b};x.src=b};
@@ -3495,7 +3507,7 @@ function zmOtkr(big,sm,spis){
   const kd=e=>{if(!o.isConnected){document.removeEventListener('keydown',kd);return}if(e.key==='ArrowLeft'){e.preventDefault();go(idx()-1)}else if(e.key==='ArrowRight'){e.preventDefault();go(idx()+1)}};
   const zak=()=>{o.remove();document.removeEventListener('keydown',kd)};
   st.addEventListener('scroll',()=>{if(!rf)rf=requestAnimationFrame(()=>{rf=0;akt()})},{passive:true});
-  o.addEventListener('click',e=>{e.stopPropagation();const t=e.target;if(t.closest('.zmx'))return zak();const tb=t.closest('.zmt');if(tb)return go(+tb.dataset.i);
+  o.addEventListener('click',e=>{e.stopPropagation();const t=e.target;if(t.closest('.zmx'))return zak();if(t.closest('.zmlk'))return;if(t.closest('.zmft'))return;const tb=t.closest('.zmt');if(tb)return go(+tb.dataset.i);
     if(t.closest('.zmpv'))return go(idx()-1);if(t.closest('.zmnx'))return go(idx()+1);if(t.closest('.zmth'))return;if(t.closest('.zmsl img')&&L.length>1)return;zak()});
   document.addEventListener('keydown',kd);document.body.appendChild(o);
   put([{b:big,s:sm||big}]);
@@ -3505,7 +3517,7 @@ function zmOtkr(big,sm,spis){
     fetch(base+'info/ru/card.json').then(r=>r.ok?r.json():null).then(j=>{const c=+(j&&j.media&&j.media.photo_count)||0;return c>0?c:zmPodbor(base)}).catch(()=>zmPodbor(base))
       .then(c=>ok(Array.from({length:Math.min(c||0,30)},(_,k)=>({b:`${base}images/big/${k+1}.webp`,s:`${base}images/c246x328/${k+1}.webp`}))))}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-zm]');if(!b)return;ev.preventDefault();ev.stopPropagation();
-  let sp=[];try{sp=JSON.parse(b.dataset.zl||'[]')}catch(e){}zmOtkr(b.dataset.zm,b.dataset.zms||'',sp)},true);
+  let sp=[];try{sp=JSON.parse(b.dataset.zl||'[]')}catch(e){}zmOtkr(b.dataset.zm,b.dataset.zms||'',sp,b.dataset.zu||'',b.dataset.zc||'')},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.zmbx').forEach(x=>x.remove())});
 /* остатки — везде одним видом (13.11 Андрей: «где-то показаны остатки, где-то не указано, и если 0, то указывай»): ноль пишем явно и красным,
    «нет данных» — только если отчёт ВБ не прочитался */
@@ -5241,7 +5253,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
      ${K.bally?`<button class="ab press${UPR||t.bl?'':' nolk'}" type="button" data-act="bally" data-nm="${nm}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1L4.5 10l5.2-.8z"/></svg><b>Баллы за отзывы</b><span>${t.bl?'идёт: '+(t.bl.got||0)+' из '+t.bl.cnt+' отзывов':'баллы покупателю за отзыв'}</span></button>`:''}</div>`;
   /* 03.12 «2 таких раздела 1 лишний»: нижней «Истории изменений» больше нет — всё в «Что меняли и заметки» выше */
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — обёртка span.rkphw, фото span.shph без data-nm2 (мы уже в товаре), под ним кнопка цены и «у покуп.» как в шапке кампании. В подсказке кнопки цены — до скидки и наша скидка */
-  const ph=`<span class="rkphw">${(t.foto||fotoNm(t.nm))?`<button type="button" class="shph press" data-zm="${esc(fotoBig(t))}" data-zms="${esc(t.foto||fotoNm(t.nm))}"${t.fotos&&t.fotos.length>1?` data-zl="${esc(JSON.stringify(t.fotos))}"`:''} aria-label="Увеличить фото" title="Увеличить фото"><span class="ph"${foto(t)}></span></button>`:`<span class="shph"><span class="ph"${foto(t)}></span></span>`}${t.pr&&t.pr.f?(isOz()?ozPrice(t):isYm()?ymPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:''})()}${otzHead(t)}</span>`;
+  const ph=`<span class="rkphw">${(t.foto||fotoNm(t.nm))?`<button type="button" class="shph press" data-zm="${esc(fotoBig(t))}" data-zms="${esc(t.foto||fotoNm(t.nm))}"${t.fotos&&t.fotos.length>1?` data-zl="${esc(JSON.stringify(t.fotos))}"`:''} data-zu="${esc(tovUrl(t,nm))}" aria-label="Увеличить фото" title="Увеличить фото"><span class="ph"${foto(t)}></span></button>`:`<span class="shph"><span class="ph"${foto(t)}></span></span>`}${t.pr&&t.pr.f?(isOz()?ozPrice(t):isYm()?ymPrice(t):`<button class="rkpr num press" type="button" data-act="price" data-nm="${nm}" title="Изменить цену · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`):''}${(()=>{const by=buyer(t);return by?`<span class="rkby num" title="Цена у покупателя${by.calc?', по расчёту':''}${by.vit&&by.at?', витрина '+dm(by.at.slice(0,10))+' '+by.at.slice(11,16):''}, скидка ${MPN()} ${f0(by.spp)}%">у покуп. ${by.calc?'≈ ':''}<b>${f0(Math.round(by.v))}&nbsp;₽</b>${by.k?`<span class="rkbyk">с картой ${f0(Math.round(by.k))}&nbsp;₽</span>`:''}</span>`:''})()}${otzHead(t)}</span>`;
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — под названием span.rkchips: остатки с кнопкой osbt rkos, артикул, номер, «Товар ↗». Подзаголовок «N из M · листайте вбок · предмет · № · кабинет» убран. Кнопок кампании (Название, ✎, ⟳, РК ↗) нет */
   const prodHead=`<span class="rkchips">${(t.oh||t.fkl||t.ed||(t.ym&&t.ym.sk&&Object.keys(t.ym.sk).length))?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)}${isYm()?(t&&t.ym&&t.ym.sku?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${t.ym.sku}" title="Скопировать SKU Маркета">⧉ ${t.ym.sku}</button>`:''):`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>`}${tovLnk(nm)+konkLnk(nm)+sklLnk(nm)}</span>`;
   return {ph,t:esc(t.art)+`<span class="tti"><button type="button" class="tti1 press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул" aria-label="Скопировать артикул"></button></span>`,s:prodHead,h}}   // 24.11: копия артикула — значком сразу после названия, как ✎ ⧉ у кампании   // 14.11 (четвёртый заход): фото и в шапке — «Всегда картинка должна быть»
@@ -5393,10 +5405,21 @@ const kcPc=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d=
    5 карточек в ряд — фото, под ним цена у покупателя, под ценой их цена к нашей (−40% — дешевле нас, красным). Топ — по заказам за 28 дней из «Конкурентов»,
    заказов не знаем — по месту там (sbor.konk_ceny). Нажал — карточка конкурента. ВБ, Озон и Маркет одинаково */
 const kcPs=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d===0?'<i class="muted">как мы</i>':d>0?`<i class="good">+${d}%</i>`:`<i class="bad">−${-d}%</i>`};
+/* 14.12 Андрей (тот же кадр, обвёл ряд): «Тут надо первой нашу, на картинку увеличить картинку и слайды листать, а ниже … ссылка на ВБ».
+   Первой — наша карточка (метка «мы», наша цена, наш срок), за ней топ-5. Нажал любую — фото во весь экран, все слайды листаются (zmOtkr),
+   внизу «Открыть на ВБ ↗» (Озон, Маркет так же). Слайды ВБ — с сервера картинок ВБ; у Озона и Маркета конкурента пока одно фото (списка нет в «Конкурентах»).
+   Фото у конкурента нет — карточка остаётся ссылкой, как было */
+const tovUrl=(t,nm)=>isYm()?(t&&t.ym&&t.ym.mod&&t.ym.sku?`https://market.yandex.ru/product/${encodeURIComponent(t.ym.mod)}?sku=${encodeURIComponent(t.ym.sku)}`:'')
+  :isOz()?`https://www.ozon.ru/product/${nm}/`:`https://www.wildberries.ru/catalog/${nm}/detail.aspx`;
 function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v,L=k.L.slice(0,5),x0=k.d&&k.at&&k.d[k.at],hd=L.some(x=>x[8])||k.dm;
+  const mu=t.foto||fotoNm(t.nm),my=`<button type="button" class="kcc kcmy press" style="--d:0ms"${mu?` data-zm="${esc(fotoBig(t))}" data-zms="${esc(mu)}"`:''}${t.fotos&&t.fotos.length>1?` data-zl="${esc(JSON.stringify(t.fotos))}"`:''} data-zu="${esc(tovUrl(t,nm))}" data-zc="${esc('Мы'+(o?' · '+f0(Math.round(o))+' ₽':''))}" title="Наш товар — фото и слайды"><span class="kci">${mu?`<img src="${esc(mu)}" loading="lazy" decoding="async" alt="">`:''}<em>мы</em></span><b class="num">${o?rub(o):'—'}</b><i class="muted">наша</i>${hd?kcDv(k.dm,k.dm):''}</button>`;
+  const kart=(x,i)=>{const in_=`<span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}${hd?kcDv(x[8],k.dm):''}`,
+      tt=esc((x[1]?x[1]+' · ':'')+(x[2]||'')),st=`style="--d:${(i+1)*70}ms"`;
+    return x[5]?`<button type="button" class="kcc press" ${st} data-zm="${esc(fotoBig({foto:x[5]}))}" data-zms="${esc(x[5])}" data-zu="${esc(x[4]||'')}" data-zc="${esc((i+1)+(x[3]?' · '+f0(x[3])+' ₽':'')+(x[1]?' · '+x[1]:''))}" title="${tt}">${in_}</button>`
+      :`<a class="kcc" ${st} href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${tt}">${in_}</a>`};
   return `<div class="kct"><div class="kcth"><b>Топ-${L.length} конкурентов</b><span class="muted num">${o?(oo.b?'мы ':'наша цена ')+'<b>'+rub(o)+'</b>':''}${x0&&x0[1]?' · медиана '+rub(x0[1]):''}</span></div>`
-    +`<div class="kcg">`+L.map((x,i)=>`<a class="kcc" style="--d:${i*70}ms" href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${esc((x[1]?x[1]+' · ':'')+(x[2]||''))}"><span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}${hd?kcDv(x[8],k.dm):''}</a>`).join('')+`</div>`
-    +`<div class="kcf muted">% — их цена к нашей${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
+    +`<div class="kcg" style="grid-template-columns:repeat(${L.length+1},minmax(58px,1fr))">`+my+L.map(kart).join('')+`</div>`
+    +`<div class="kcf muted">% — их цена к нашей · нажми фото — слайды и ссылка${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
 /* 13.12 Андрей (кадр топ-5 Стика Озона) «+со время доставки добавь вставь»: под % — срок доставки конкурента (sbor.konk_ceny x[8] = [текст, дней]);
    быстрее нас — красным, дольше — зелёным, как у нас — серым; нашего срока нет — просто серым. ВБ и Озон — в Москву, Маркет — как видит браузер */
 function kcDv(v,m){if(!v)return '<s class="kcdv muted">🚚 —</s>';const c=m&&m[1]!=null&&v[1]!=null?(v[1]<m[1]?'bad':v[1]>m[1]?'good':'muted'):'muted';return `<s class="kcdv ${c}">🚚 ${esc(v[0])}</s>`}
