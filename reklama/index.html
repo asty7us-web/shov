@@ -2044,6 +2044,7 @@ tr.ozvlr .ozvlt{margin-top:0}
 .ozpg-r.seg{outline:1px solid rgba(127,127,127,.35)}.ozpg-r.neg{background:rgba(229,72,77,.10)}
 .ozpg-r .d{font-size:14px;line-height:1.2}.ozpg-r .d b{text-transform:capitalize}.ozpg-r small{display:block;font-size:11px;color:var(--ink2);line-height:1.2}
 .ozpg-r .v{font-size:14px}.ozpg-r .l{text-align:right}.ozpg-r .l b{font-size:15.5px;line-height:1.25}.ozpg-r .l small.bad{color:var(--bad)}.ozpg-r .good{color:var(--good)}.ozpg-r .bad{color:var(--bad)}
+.ozpg-big{font-size:16px;font-weight:700;line-height:1.3;margin:2px 2px 4px}.ozpg-big.bad{color:var(--bad)}.ozpg-r .w{grid-column:1/-1;font-size:12px;line-height:1.3;color:var(--bad)}
 .ozpg-how{margin:6px 2px 0}.ozpg-how summary{font-size:12.5px;color:var(--ink2);cursor:pointer}
 
 /* 29.11 [9] Озон: списки кампаний и товаров в листах управления (d_oz2.js) */
@@ -8385,20 +8386,23 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
 function ozProgDay(d){const w=['вс','пн','вт','ср','чт','пт','сб'][new Date(d+'T12:00:00').getDay()];return dm(d)+' '+w}
 /* 06.12 VEDU 0г (Андрей «вывод не каждый день, правила почитай»): 02–04.12 наш лимит был в минусе, а Озон рекламу не остановил (P.mb) —
    пока так, «реклама встанет» не обещаем: пишем «по расчёту лимит в минусе с …», без красного. Остановит хоть раз — mb опустеет, вернётся красное. */
-function ozProgStop(P){if(!P)return '';const mb=(P.mb||[]).length;if(P.stop)return mb?`<span class="muted">по расчёту лимит в минусе с ${dm(P.stop)}</span>`:`<b class="bad">реклама встанет ${dm(P.stop)}</b>`;if(P.slab&&P.slab.stop)return mb?'':`<b class="bad">риск остановки рекламы ${dm(P.slab.stop)}</b>`;return ''}
+function ozProgStop(P){if(!P)return '';const mb=(P.mb||[]).length;if(P.stop)return mb?`<span class="muted">по расчёту минус с ${dm(P.stop)}</span>`:`<b class="bad">реклама встанет ${dm(P.stop)}</b>`;if(P.slab&&P.slab.stop)return mb?'':`<b class="bad">риск остановки рекламы ${dm(P.slab.stop)}</b>`;return ''}
 function ozProgGr(P){const g=P&&P.gr;return !g||g==='EveryWorkingDay'?'по будням — весь остаток прошлого дня, в понедельник уходит всё за выходные, в субботу, воскресенье и праздники выплат нет':'только в ближайшую дату графика'+(P.bl?' ('+dm(P.bl)+')':'')}
-function ozProgTbl(){const L=OZD&&OZD.lim,P=L&&L.prog;if(!P||!P.dni)return '';const sg=v=>(v>0?'+':v<0?'−':'')+f0(Math.abs(v))+' ₽',S=P.slab&&P.slab.dni||[];
-  /* 09.12 Андрей [М] «Сделай более читаемое на телефоне представление»: вместо таблицы в 4 столбца — строка на день (день · выплата · лимит,
-     под лимитом мелко «если слабые»), итог одной строкой сверху, как считаю — свёрнуто */
-  const wd=d=>['вс','пн','вт','ср','чт','пт','сб'][new Date(d+'T12:00:00').getDay()];
+function ozProgTbl(){const L=OZD&&OZD.lim,P=L&&L.prog;if(!P||!P.dni)return '';const rb=v=>f0(Math.abs(v))+' ₽',S=P.slab&&P.slab.dni||[];
+  /* 09.12 Андрей [М] «Сделай более читаемое на телефоне представление»: строка на день (день · выплата · сколько можно), итог сверху, как считаю — свёрнуто.
+     14.12 VEDU (Андрей в «К» 13.12 «Что за лимит… Все равно не понял очень замудрено… надо более читабельно»): без слов «лимит», «слабые», «итого» —
+     сверху крупно «Можно потратить на рекламу сегодня», в днях «можно потратить N ₽», плохой вариант — только где он в минусе, как считаю — одна фраза */
+  const wd=d=>['вс','пн','вт','ср','чт','пт','сб'][new Date(d+'T12:00:00').getDay()],sm=v=>v<0?`<b class="num bad">минус ${rb(v)}</b>`:`<b class="num good">${rb(v)}</b>`;
   const tr=P.dni.map(([d,v,_,l],i)=>{const s=S[i],sg0=d===P.seg,vt=v?f0(v)+' ₽':sg0&&P.bl===d?'ждём':sg0?'пока нет':'нет';
+    const sl=s&&s[3]<0&&l>=0?`<div class="w">если продажи слабые — минус ${rb(s[3])}, Озон может остановить рекламу</div>`:'';
     return `<div class="ozpg-r${sg0?' seg':''}${l<0?' neg':''}"><div class="d"><b>${wd(d)}</b> ${dm(d)}${sg0?'<small>сегодня</small>':''}</div>`
       +`<div class="v"><small>выплата</small><span class="num${v?'':' muted'}">${vt}</span></div>`
-      +`<div class="l"><small>лимит</small><b class="num ${l<0?'bad':'good'}">${sg(l)}</b>${s?`<small class="num ${s[3]<0?'bad':''}">слабые ${sg(s[3])}</small>`:''}</div></div>`}).join('');
+      +`<div class="l"><small>${sg0?'к вечеру можно потратить':'можно потратить'}</small>${sm(l)}</div>${sl}</div>`}).join('');
   const mb=P.mb||[],mbt=mb.length?` Но ${dm(mb[0])}${mb.length>1?'–'+dm(mb[mb.length-1]):''} расчёт тоже был в минусе, а реклама шла.`:'';
-  const st=P.stop?(mb.length?`<b>По расчёту минус с ${dm(P.stop)}</b> (после выплаты).`+mbt:`<b class="bad">${dm(P.stop)} лимит в минусе — Озон остановит рекламу.</b>`):(P.slab&&P.slab.stop?`<b>Лимит в плюсе</b>, но если продажи будут как в слабые дни — минус с ${dm(P.slab.stop)}, реклама встанет.`:'<b class="good">Лимит в плюсе все дни</b>, даже в слабые.');
-  return `<div class="ozpg"><div class="ozpg-h">Прогноз на 5 дней</div><div class="ozpg-s">${st}</div>${tr}
-    <details class="ozpg-how"><summary>Как считаю</summary><div class="muted tnote">«Слабые» — лимит, если продажи будут как в 3 самых слабых дня из 14. Выплата ${ozProgGr(P)}${P.pr&&P.pr[1]?` (так Озон платил ${P.pr[0]} из ${P.pr[1]} будних дней за 2 недели)`:''}. ${P.zk?`Начисления считаю от текущих заказов: заказ доходит до денег примерно через ${P.zk.lag} дн., из 100 ₽ заказов после невыкупа, комиссии и услуг приходит около ${Math.round(P.zk.dolya*100)} ₽ (середина за 7 дн.), минус реклама ~${f0(P.zk.rek)} ₽ в день. Заказы за 7 дней ${f0(P.zk.z7)} ₽, неделей раньше ${f0(P.zk.z7p)} ₽. В среднем начислится ${f0(P.sr)} ₽ в день${P.med7?` (по прошлым дням было бы ${f0(P.med7)} ₽)`:''}`:`В обычный день начисляется ${f0(P.sr)} ₽ (середина за ${P.baza} дн.: продажи минус комиссия, услуги и реклама; разовые списания вроде подписки не тянут вниз)`}${P.slab?`, в слабые дни — ${f0(P.slab.sr)} ₽`:''}. Это расчёт, не данные Озона.</div></details></div>`}
+  const st=P.stop?(mb.length?`По расчёту минус с ${dm(P.stop)} (после выплаты).`+mbt:`<b class="bad">С ${dm(P.stop)} минус — Озон остановит рекламу.</b>`):(P.slab&&P.slab.stop?`<b class="good">Все 5 дней в плюсе</b>, если продажи не просядут.`:'<b class="good">Все 5 дней в плюсе</b>, даже если продажи будут слабые.');
+  const big=L.lim==null?'':L.lim<0?`<div class="ozpg-big bad">Сейчас минус ${rb(L.lim)} — Озон может остановить рекламу</div>`:`<div class="ozpg-big">Можно потратить на рекламу сегодня: <b class="num good">${rb(L.lim)}</b></div>`;
+  return `<div class="ozpg"><div class="ozpg-h">Прогноз на 5 дней</div>${big}<div class="ozpg-s">${st}</div>${tr}
+    <details class="ozpg-how"><summary>Как считаю</summary><div class="muted tnote">Деньги, заработанные на Озоне за 30 дней и не выведенные${L.nesn?`, плюс ${f0(L.nesn)} ₽ неснижаемого остатка`:''} — это расчёт, сам Озон эту цифру не показывает.</div></details></div>`}
 
 /* 01.12 VEDU п.10 (Маркетолог К): лимит на траты в продвижении с 1.12 — расчёт oz_limit.py по ответам поддержки Озона:
    30 дней с сегодня, полная цена доставленных − комиссия − возвраты − услуги − реклама − выплаты (+ неснижаемый остаток). Ушёл в минус — Озон останавливает рекламу */
