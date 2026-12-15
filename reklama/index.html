@@ -987,7 +987,7 @@ div.chsv.muted{display:block}
 .shh .bk{position:relative;width:36px;height:36px;color:var(--ink)}
 .shh .bk::after{content:"";position:absolute;inset:-6px}
 .shh .tt b{overflow-wrap:anywhere}
-.grab{padding:9px 0 3px;cursor:grab}
+.grab{padding:13px 0 7px;cursor:grab}   /* 15.12 Андрей «шторку тяжело тянуть»: полоска выше под палец (было 9/3) */
 @media (min-width:900px){.shh{touch-action:auto}}
 
 /* ── плавность. 14.11 Андрей: «назад плохо, резко срабатывает, надо придать большей плавности интерфейсу».
@@ -8038,11 +8038,19 @@ $('#refBtn').addEventListener('click',()=>DASH?ptrDo():openRef());   // 09.12 в
 if(window.svcPicker)svcPicker({btn:'#thBtn',list:THL,cur:RS.get('theme','auto'),onPick:t=>applyTheme(t,true)});else $('#thBtn').addEventListener('click',themeCycle);
 /* шторка: тянем вниз за полоску или за шапку листа (14.11 — полоска одна была мелкой целью для пальца). Лист идёт за пальцем, затемнение светлеет;
    отпустили — лист плавно возвращается или уезжает (далеко утянули либо коротко смахнули вниз). На широком экране лист сбоку — шторки нет */
-(()=>{let y0=null,yl=0,tl=0,v=0;const sh=$('#sheet'),sc=$('#scrim');
-  const dn=e=>{if(WIDE()||!SHS.length||(e.target.closest&&e.target.closest('button,a,input')))return;y0=yl=e.clientY;tl=e.timeStamp;v=0;try{e.currentTarget.setPointerCapture(e.pointerId)}catch(x){}};
-  const mv=e=>{if(y0==null)return;const d=Math.max(0,e.clientY-y0),dt=e.timeStamp-tl;if(dt>0){v=.6*v+.4*(e.clientY-yl)/dt;yl=e.clientY;tl=e.timeStamp}
+/* 15.12 Андрей «Шторку тяжело, долго надо тянуть»: шапка листа почти вся из кнопок (фото, остатки, артикул, «Обновить», ссылки), а с кнопки лист
+   не тянулся — оставалась полоска в 17 точек. Теперь тянуть можно с любого места шапки, и с кнопки тоже: жест включается, когда палец ушёл вниз
+   на 8 точек (вбок — нет, там листаются кнопки периода); простое нажатие на кнопку работает как раньше, после смахивания нажатие не срабатывает.
+   Закрывает 50 точек вниз или короткий рывок от 15 (было 60 / 20). Полоска выше (a_css_e.css) */
+(()=>{let y0=null,x0=0,go=false,g0=null,yl=0,tl=0,v=0,nc=0;const sh=$('#sheet'),sc=$('#scrim'),SL=8;
+  const dn=e=>{if(WIDE()||!SHS.length||e.button>0||(e.target.closest&&e.target.closest('input,select,textarea')))return;y0=yl=e.clientY;x0=e.clientX;tl=e.timeStamp;v=0;go=false;g0=e.currentTarget};
+  const mv=e=>{if(y0==null)return;const dy=e.clientY-y0;
+    if(!go){const dx=Math.abs(e.clientX-x0);if(dy>SL&&dy>dx){go=true;try{g0.setPointerCapture(e.pointerId)}catch(x){}}else{if(dx>SL||dy<-SL)y0=null;return}}
+    const d=Math.max(0,e.clientY-y0),dt=e.timeStamp-tl;if(dt>0){v=.6*v+.4*(e.clientY-yl)/dt;yl=e.clientY;tl=e.timeStamp}
     sh.style.transition='none';sh.style.transform=`translateY(${d}px)`;sc.style.transition='none';sc.style.opacity=String(Math.max(.3,1-d/(sh.offsetHeight||1)))};
-  const end=e=>{if(y0==null)return;const d=e.clientY-y0;y0=null;if(e.timeStamp-tl>120)v=0;sh.style.transition='';sh.style.transform='';sc.style.transition='';sc.style.opacity='';if(e.type==='pointerup'&&(d>60||(d>20&&v>.3)))back()};   // 10.12 Андрей «надо вести долго, неудобно»: было 110 px или 40 px быстро   // 14.11: шторка, как и «назад», снимает только верхний лист
+  const end=e=>{if(y0==null)return;const d=e.clientY-y0,was=go;y0=null;go=false;if(!was)return;nc=e.timeStamp;if(e.timeStamp-tl>120)v=0;
+    sh.style.transition='';sh.style.transform='';sc.style.transition='';sc.style.opacity='';if(e.type==='pointerup'&&(d>50||(d>15&&v>.3)))back()};   // 14.11: шторка, как и «назад», снимает только верхний лист
+  document.addEventListener('click',e=>{if(nc&&e.timeStamp-nc<400&&e.target.closest&&e.target.closest('#grab,#shh')){e.preventDefault();e.stopPropagation()}},true);   // после смахивания кнопка под пальцем не нажимается
   for(const g of [$('#grab'),$('#shh')]){g.addEventListener('pointerdown',dn);g.addEventListener('pointermove',mv);g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)}})();
 /* ───────── потянуть вниз — обновить ─────────
    14.11 Андрей (08:05, 08:10): «чтобы и в рк и в товаре можно подтянуть вниз и обновилась стр.», «вот надо обновление каждой страницы». Как в приложениях:
@@ -9937,8 +9945,9 @@ function ymActBid(id,nm,v0){const r=RK[id];if(!r)return;nm=String(nm||Object.key
   sheet(()=>{const cur=ymBidR(r,nm),t=TOV[nm],P=t&&t.pr&&t.pr.f,R=(t&&t.ym&&t.ym.rec)||[],v1=v0!=null&&v0!==''?+v0:cur,pan=t&&t.pan&&t.pan.m;
     const mg=pan&&pan[2]!=null&&pan[1]!=null?null:null;
     return {t:'Ставка, % от цены',s:esc(r.name),h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm}${P?' · цена '+rub(P):''}${y.api?' · «Кампания (API)»: ставка только этого товара':' · ставка всей кампании'}</div>
+     <div class="mnl">мин. ставка <b class="num">${ymPcV(0.5)}</b><span>от цены${cur!=null&&cur<=0.5?' · ставка сейчас такая':''}</span></div><!-- 15.12 Андрей «Минимальная должна быть во всех рк всех МП»: ниже 0,5% сервис не ставит (ym_upr.do_ymbid) -->
      <label class="fld"><span>Новая ставка, % · сейчас ${cur==null?'нет':ymPcV(cur)}</span><input class="inp num" id="ymbv" inputmode="decimal" value="${v1==null?'':String(v1).replace('.',',')}"></label>
-     <div class="chips">${[-2,-1,-0.5,0.5,1,2].map(k=>`<button class="chip press" type="button" data-ymbp="${k}">${k>0?'+ ':'− '}${String(Math.abs(k)).replace('.',',')}%</button>`).join('')}${R.map(x=>`<button class="chip press" type="button" data-ymbv="${x[0]/100}"><span style="opacity:.65">${x[1]}% показов</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${ymPct(x[0])}</b></button>`).join('')}${y.api&&cur?'<button class="chip press" type="button" data-ymbv="0"><span style="opacity:.65">убрать из «Кампании (API)»</span></button>':''}</div>
+     <div class="chips">${[-2,-1,-0.5,0.5,1,2].map(k=>`<button class="chip press" type="button" data-ymbp="${k}">${k>0?'+ ':'− '}${String(Math.abs(k)).replace('.',',')}%</button>`).join('')}<button class="chip press mnc" type="button" data-ymbv="0.5"><span style="opacity:.65">мин. ставка</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${ymPcV(0.5)}</b></button>${R.map(x=>`<button class="chip press" type="button" data-ymbv="${x[0]/100}"><span style="opacity:.65">${x[1]}% показов</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${ymPct(x[0])}</b></button>`).join('')}${y.api&&cur?'<button class="chip press" type="button" data-ymbv="0"><span style="opacity:.65">убрать из «Кампании (API)»</span></button>':''}</div>
      <div class="cmp"><div><small>Было</small><b class="num">${cur==null?'—':ymPcV(cur)}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ymbnew">—</b></div></div>
      <div class="muted tnote" id="ymbz" style="margin-top:6px"></div>
      <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Поставить ставку')}${secHist('bid',id)}`,
