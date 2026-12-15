@@ -2442,9 +2442,10 @@ details.ozsvdt .seg{margin:0 0 8px}
 .trf .trms{overflow-x:auto;scrollbar-width:none;margin:0 0 8px}
 .trf .trms::-webkit-scrollbar{display:none}
 .trf .trms .seg{flex-wrap:nowrap;min-width:max-content}
-.trf .trbig{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 6px}
+.trf .trbig{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;column-gap:8px;row-gap:2px;margin:2px 0 6px}   /* 14.12 20:01 Андрей «дёргается при нажатии»: справа место под цифру дня есть всегда — верх не меняет высоту */
+.trf .trbl{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;min-width:0}
 .trf .trbig b{font-size:26px;font-weight:700;line-height:1.1}
-.trf .trbig .muted{flex:1 1 100%;font-size:12px}
+.trf .trbig>.muted{grid-column:1/-1;font-size:12px}
 .trf .zpl{font-size:12px;padding:3px 9px;border-radius:999px;font-weight:600}
 .trf .zpl.dn{color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
 .trf .zpl.up{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}
@@ -2461,7 +2462,8 @@ details.ozsvdt .seg{margin:0 0 8px}
 .trf .trc span{font-size:11px;opacity:.75}
 .trf .trc.sel span{opacity:1;font-weight:700}
 .trf .trc.sel .trb{background-color:color-mix(in srgb,var(--acc) 9%,transparent);border-radius:6px 6px 0 0}
-.trf .trpk{margin-left:auto;min-height:46px;min-width:96px;text-align:right;font-size:12px;line-height:15px;display:flex;flex-direction:column;justify-content:center}   /* 14.12 Андрей: нажатый столбик — цифра справа от итога, строка под графиком убрана (было .trrd, место на 4 строки) */
+.trf .trpk{width:150px;height:52px;overflow:hidden;text-align:right;font-size:12px;line-height:15px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end}   /* 14.12 нажатый столбик — цифра справа от итога; размер постоянный, чтобы ничего не прыгало */
+.trf .trpk>*{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trf .trbig .trpk b{font-size:18px;line-height:20px}
 .trf .trbig .trpk .muted{flex:none;font-size:11px}
 .trf .trnt{font-size:12px;line-height:17px;margin:2px 0;min-height:17px}
@@ -2472,18 +2474,36 @@ details.ozsvdt .seg{margin:0 0 8px}
 /* 11.12 «Трафик» → «Неделя»: 7 столбиков на всю ширину */
 .trf .trc.trw{flex:1 1 0;width:auto;min-width:34px}
 
-/* 14.12 Андрей: нажал день в «Неделе» — под графиком топ-2 товара по заказам, у каждого такой же недельный график */
-.trf .trtop{margin:10px 0 0}.trf .trtop[hidden]{display:none}
-.trf .trtt{font-size:11px;margin:0 0 4px}
-.trf .trtp{margin:6px 0 8px}
-.trf .trtn{display:flex;align-items:center;gap:8px;font-size:12px;margin:0 0 4px;flex-wrap:nowrap}
-.trf .trtn b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trf .trtp .trrow{min-width:0}
-.trf .trc2{flex:1 1 0;min-width:30px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.trf .trc2 .trb{height:64px}
-.trf .trc2 span{font-size:10px;opacity:.7}
-.trf .trc2.sel span{opacity:1;font-weight:700}
-.trf .trc2.sel .trb{background-color:color-mix(in srgb,var(--acc) 9%,transparent);border-radius:6px 6px 0 0}
+/* 14.12 20:01 Андрей: нажал день в «Неделе» — снизу выдвигается шторка: топ-2 товара по заказам, фото, артикул продавца целиком, недельный график (d_trafik.js trSh) */
+.trsh{position:fixed;left:8px;right:8px;margin:0 auto;max-width:560px;bottom:calc(var(--tabh,64px) + env(safe-area-inset-bottom) + 6px);z-index:185;max-height:min(62vh,520px);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--card);color:inherit;border-radius:18px;box-shadow:0 -6px 28px rgba(0,0,0,.35);padding:0 12px 10px;transform:translateY(calc(100% + var(--tabh,64px) + 40px));visibility:hidden;
+  transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s linear .26s}
+.trsh.on{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+:root:is([data-theme="kosmos"],[data-theme="space"]) .trsh{background:#0a0d2c;border:1px solid rgba(255,255,255,.08)}
+:root[data-lite="1"] .trsh{transition:none}
+.trsh .trgrab{display:flex;justify-content:center;padding:7px 0 3px;position:sticky;top:0;background:inherit;z-index:1}.trsh .trgrab i{width:38px;height:4px;border-radius:2px;background:rgba(127,127,127,.45)}
+.trsh .trshh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px;padding-right:30px;position:relative}
+.trsh .trshh b{font-size:15px}.trsh .trshh .muted{font-size:11px}
+.trsh .trshx{position:absolute;right:-4px;top:-6px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(127,127,127,.16);color:inherit;font-size:14px;cursor:pointer}
+.trsh .trtp{padding:8px 0;border-top:1px solid rgba(127,127,127,.18)}
+.trsh .trtn{display:flex;gap:10px;align-items:flex-start;margin:0 0 6px}
+.trsh .trph{flex:none;width:54px;height:72px;border:0;padding:0;border-radius:10px;overflow:hidden;background:rgba(127,127,127,.18);cursor:zoom-in}
+.trsh .trph img{width:100%;height:100%;object-fit:cover;display:block}
+.trsh .trti{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.trsh .trar{font-size:14px;line-height:17px;white-space:normal;overflow-wrap:anywhere}
+.trsh .trtv{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trsh .trtv b{font-size:14px}
+.trsh .trdv{min-height:15px;font-size:12px}.trsh .trdv b{color:var(--txt,inherit)}
+.trsh .zpl{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600}
+.trsh .zpl.dn{color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.trsh .zpl.up{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}
+.trsh .trrow{display:flex;gap:4px}
+.trsh .trc2{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.trsh .trb{height:60px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px dashed rgba(127,127,127,.35)}
+.trsh .trb i{display:block;width:9px;border-radius:3px 3px 0 0}.trsh .trb i.g{background:var(--bar,#555);opacity:.8}
+.trsh .trc2 span{font-size:10px;opacity:.7}
+.trsh .trc2.sel span{opacity:1;font-weight:700}
+.trsh .trc2.sel .trb{background-color:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:6px 6px 0 0}
 
 /* 24.11 ключи в названии и описании карточки (d_txk.js) */
 .txk{font-weight:600}
@@ -10161,7 +10181,7 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   return `<div class="card trf" data-trsrc="${esc(src)}">${hdr}
     <div class="trms">${seg('trm',ms,m,'sm')}</div>
     <div class="muted zdt">${(x=>x.getDate()+' '+ZMS[x.getMonth()])(new Date(td+'T12:00:00'))}</div>
-    <div class="trbig"><b class="num">${ve(a0)}${u}</b>${pill}<div class="trpk">${rd(nowH)}</div><span class="muted">${past?dl+' за весь день · '+cmpN+' '+ve(b0)+u:`сегодня к ${isAd(m)?(tra.ra||'—'):(at||'—')} · ${cmpN} к этому часу ${ve(b0)}${u}`}</span></div>
+    <div class="trbig"><div class="trbl"><b class="num">${ve(a0)}${u}</b>${pill}</div><div class="trpk">${rd(nowH)}</div><span class="muted">${past?dl+' за весь день · '+cmpN+' '+ve(b0)+u:`сегодня к ${isAd(m)?(tra.ra||'—'):(at||'—')} · ${cmpN} к этому часу ${ve(b0)}${u}`}</span></div>
     <div class="trvz">${vT&&(vT.op>=100||vT.o>=5)?`<div class="trv num">${dl[0].toUpperCase()+dl.slice(1)}: CR <b>${trPc(vT.cart,vT.op)}</b> · CR2 <b>${trPc(vT.o,vT.cart)}</b></div><div class="trv num muted">${cmpN[0].toUpperCase()+cmpN.slice(1)}: CR ${trPc(vC.cart,vC.op)} · CR2 ${trPc(vC.o,vC.cart)}</div>`:''}</div>
     <div class="trwr"><div class="trsc" data-h="${nowH}"><div class="trrow">${cols}</div></div></div>
     ${PH?mpLeg(PS.map(x=>x[0])):''}${note||'<div class="muted trnt"></div>'}
@@ -10177,16 +10197,35 @@ function trProd(nm){if(isYm()){const DN=trDn(null,nm),e=DN&&K.trd[String(nm)];if
   return typeof gfBlk==='function'?gfBlk('trf','Трафик по дням',r?`${f0(r[1])} перех. · ${f0(r[3])} зак.`:'сегодня пока нет','',trBlock('p:'+nm,'')):''}
   const s=trSrc(null,nm);if(!s.tra||!Object.keys(s.H).length)return '';const b=trBlock('p:'+nm,'');
   return typeof gfBlk==='function'?gfBlk('trf',trDn(null,nm)?'Трафик: часы и неделя':'По часам: трафик',trHint(s),'',b):`<div class="hrw"><h3>Трафик по часам</h3></div>`+b}
-function trSwap(){document.querySelectorAll('.trf[data-trsrc]').forEach(el=>{const src=el.dataset.trsrc,tp=document.createElement('template');
+function trSwap(){const sh=document.getElementById('trsh');if(sh)sh.classList.remove('on');document.querySelectorAll('.trf[data-trsrc]').forEach(el=>{const src=el.dataset.trsrc,tp=document.createElement('template');
   tp.innerHTML=src==='z'?trMain(zMpSeg()):trBlock(src,'');const nw=tp.content.querySelector('.trf');if(nw)el.replaceWith(nw)})}
 if(typeof SEGCB==='object'){SEGCB.trp=v=>{S.trp=v;S.trpK=perKey();trSwap()};SEGCB.trm=v=>{S.trm=v;RS.set('trm',v);trSwap()};SEGCB.trc=v=>{S.trc=v;RS.set('trc',v);trSwap()}}
 /* 13.12 Андрей («К»): «чтобы не менялось, не дёргалось при переключении недели, дня» — у «Дня» и «Недели» одни строки: дата, итог, две строки CR,
    график, строка под ним (место на 4 строки), пометка. В «Неделе» нажатый день пишется на место итога недели, второе нажатие — снова итог. Было — d_trafik.js.bak_20261213_dergan */
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.trf .trc');if(!b)return;const w=b.closest('.trf'),r=w.querySelector('.trpk');
-  const tp=w.querySelector('.trtop');
-  if(b.classList.contains('trw')&&b.classList.contains('sel')){b.classList.remove('sel');if(r)r.innerHTML='';if(tp)tp.hidden=true;return}
+/* 14.12 20:01 Андрей («К», кадр «Трафик» · Неделя, обвёл топ-2): «Дёргается и меняет развер при нажатии — верхняя часть не должна, просто снизу выдвигается,
+   и там товар: картинка обязательно, и артикул продавца всегда виден». Верх блока при нажатии не меняет высоту (место под цифру дня справа есть всегда),
+   топ-2 — в шторке снизу (над нижним меню): фото (нажал — крупно), артикул продавца целиком, неделя, нажатый день и недельный график товара.
+   Закрыть: ✕, смахнуть вниз, нажать мимо или ещё раз тот же день. Было — d_trafik.js.bak_20261214_shtorka */
+function trSh(){let s=document.getElementById('trsh');if(s)return s;s=document.createElement('div');s.id='trsh';s.className='trsh';s.setAttribute('role','dialog');document.body.appendChild(s);
+  let y0=null,dy=0;s.addEventListener('touchstart',e=>{y0=s.scrollTop<=0?e.touches[0].clientY:null;dy=0},{passive:true});
+  s.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0){s.style.transition='none';s.style.transform=`translateY(${dy}px)`}},{passive:true});
+  s.addEventListener('touchend',()=>{if(y0==null)return;s.style.transition='';s.style.transform='';if(dy>70)trShCl();y0=null});
+  s.addEventListener('click',e=>{if(e.target.closest('.trshx'))return trShCl();const c=e.target.closest('.trc2');if(c&&s._w){const m=s._w.querySelector('.trc.trw[data-i="'+c.dataset.i+'"]');if(m&&!m.classList.contains('sel'))m.click()}});return s}
+function trShCl(){const s=document.getElementById('trsh');if(s)s.classList.remove('on');
+  document.querySelectorAll('.trf .trc.trw.sel').forEach(b=>{b.classList.remove('sel');const r=b.closest('.trf').querySelector('.trpk');if(r)r.innerHTML=''})}
+function trShDay(s,i){s.querySelectorAll('.trc2').forEach(x=>{const on=x.dataset.i===i;x.classList.toggle('sel',on);if(on){const d=x.closest('.trtp').querySelector('.trdv');if(d)d.innerHTML=x.dataset.v}})}
+function trScrl(el){let p=el.parentElement;while(p&&p!==document.body){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight)return p;p=p.parentElement}return document.scrollingElement||document.documentElement}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.trf .trc');
+  if(!b){const s=document.getElementById('trsh');if(s&&s.classList.contains('on')&&!(ev.target.closest&&ev.target.closest('#trsh,.zmbx')))trShCl();return}
+  const w=b.closest('.trf'),r=w.querySelector('.trpk'),tt=w.querySelector('template.trtopT');
+  if(b.classList.contains('trw')&&b.classList.contains('sel')){trShCl();return}
   w.querySelectorAll('.trc.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');if(r)r.innerHTML=b.dataset.r;
-  if(tp){tp.hidden=false;tp.querySelectorAll('.trc2').forEach(x=>x.classList.toggle('sel',x.dataset.i===b.dataset.i))}});
+  if(!tt)return;const s=trSh();s._w=w;if(s.dataset.w!==tt.dataset.k||!s.classList.contains('on')){s.innerHTML=tt.innerHTML;s.dataset.w=tt.dataset.k;s.scrollTop=0}
+  const hd=s.querySelector('.trshd');if(hd)hd.textContent=b.dataset.d||'';trShDay(s,b.dataset.i);
+  if(!s.classList.contains('on')){s.classList.add('on');
+    /* график не должен уйти под шторку: если ушёл — плавно подкрутить страницу */
+    setTimeout(()=>{const g=w.querySelector('.trwr');if(!g)return;const top=s.getBoundingClientRect().top,bt=g.getBoundingClientRect().bottom+30;
+      if(bt>top){const sc=trScrl(w);sc.scrollBy({top:bt-top,behavior:'smooth'})}},60)}});
 
 /* ── 11.12 Андрей («ПультК», кадр «Трафик», 7 дн): «Недельные показатели тоже сделай по трафику» — «День | Неделя», как у «Заказы | Выкупы»:
    7 последних дней цветным (сегодня — к последнему замеру), серым — те же дни неделей раньше; сверху — сумма недели и разница с прошлой
@@ -10217,7 +10256,8 @@ function trTop2(DN,dA){const td=D.today,c=[];for(const x of trTopSrc(DN))for(con
     for(const d of dA){const r=e[d];if(d===td&&!x.ym&&x.trn&&x.trn[nm]&&x.trn[nm][td]){const h=x.trn[nm][td][3];o+=h?h.reduce((a,b)=>a+(b||0),0):0}else if(r)o+=+r[3]||0}
     if(o>0)c.push({x,nm,o})}
   return c.sort((a,b)=>b.o-a.o).slice(0,2).map(({x,nm,o})=>{const t=(x.tov||[]).find(z=>String(z.nm)===nm);
-    return {nm,o,mp:x.mp,art:t&&t.art?t.art:nm,DN:{L:[x.L],nm,H:x.ym?{}:trSum([x.trn],nm),ym:x.ym}}})}
+    const fu=t&&t.foto?t.foto:(x.mp==='oz'||x.mp==='ym'?'':fotoNm(nm)),fb=t&&t.foto?fotoBig(t):fu.replace(/\/images\/c\d+x\d+\//,'/images/big/');
+    return {nm,o,mp:x.mp,art:t&&t.art?t.art:nm,fs:fu?zmMal(fu):'',fb,DN:{L:[x.L],nm,H:x.ym?{}:trSum([x.trn],nm),ym:x.ym}}})}
 function trDnRow(DN,d){const r=trDnRow0(DN,d);if(r&&DN.np){const y=DN.ytO&&DN.ytO._[d];if(d===D.today&&y&&!DN.ytH)for(let k=0;k<7;k++)r[k]+=+y[k]||0}return r}   // 14.12 «Все» сегодня: Маркет — из его итога дня (в часах «Все» его может не быть)
 function trDnRow0(DN,d){if(d===D.today&&!DN.ym){const h=DN.H[d];return h?TRM.concat([0]).map((_,k)=>h[k].reduce((a,b)=>a+(b||0),0)):null}
   let r=null;for(const L of DN.L)for(const n of Object.keys(L)){if(DN.nm!=null&&n!==DN.nm)continue;const x=L[n][d];if(!x)continue;r=r||Array(7).fill(0);for(let k=0;k<7;k++)r[k]+=+x[k]||0}return r}
@@ -10245,22 +10285,22 @@ function trWeek(src,mps,S0,DN,nm){const td=D.today,tra=S0.tra||{},at=tra.at||'',
      под графиком итог недели по всем показателям (в скобках — неделей раньше), день — по нажатию на столбик; пояснения убраны */
   const PW=DN.parts&&DN.parts.length>1&&!P?i=>DN.parts.map(([k,X])=>{const r=trDnRow0(X,dA[i]);return [k,r?+r[mi]||0:0]}):null;
   let cols='';for(let i=0;i<7;i++){const a=A[i],b=i===6?B6now:B[i],col=a>=b?'var(--good)':'var(--bad)';
-    cols+=`<button type="button" class="trc trw" data-i="${i}" data-r="${esc(rd(i))}"><div class="trb">${a?(PW?mpBar(PW(i),a,ht(a),col):`<i style="height:${ht(a)}%;background:${col}"></i>`):''}${B[i]?`<i class="g" style="height:${ht(B[i])}%"></i>`:''}</div><span>${wdL(dA[i])}</span></button>`}
+    cols+=`<button type="button" class="trc trw" data-i="${i}" data-d="${esc(wdL(dA[i])+', '+dmL(dA[i]))}" data-r="${esc(rd(i))}"><div class="trb">${a?(PW?mpBar(PW(i),a,ht(a),col):`<i style="height:${ht(a)}%;background:${col}"></i>`):''}${B[i]?`<i class="g" style="height:${ht(B[i])}%"></i>`:''}</div><span>${wdL(dA[i])}</span></button>`}
   const hdr=nm?'':`<div class="hrw zhd trhd">${seg('zcm',[['o','Заказы'],['v','Выкупы'],['t','Трафик']],'t','sm')}${mps}</div>`,nmT=trLbl(m),nmL=P?nmT:nmT.toLowerCase();
   const sv2=(R,n,lastF)=>P?trRat(sm(R,P[0],n,lastF&&lastF(P[0])),sm(R,P[1],n,lastF&&lastF(P[1]))):sm(R,mi,n,lastF&&lastF(mi));
   const topH=nm!=null?'':trTop2(DN,dA).map(p=>{const Ra=dA.map(d=>trDnRow0(p.DN,d)),Rb=dB.map(d=>trDnRow0(p.DN,d)),hb=p.DN.H[dB[6]],
       bN=k=>hb&&hb[k].some(v=>v>0)?toNow(hb,k):(Rb[6]?Rb[6][k]:0),Ap=Ra.map(vr),Bp=Rb.map(vr);Bp[6]=P?trRat(bN(P[0]),bN(P[1])):bN(mi);
       const a=sv2(Ra,7),b=p.DN.ym?sv2(Rb,7):sv2(Rb,6,bN),mxp=Math.max(1,...Ap,...Bp),hp=v=>v>0?Math.max(2,100*v/mxp).toFixed(1):0;
       let c2='';for(let i=0;i<7;i++){const col=Ap[i]>=Bp[i]?'var(--good)':'var(--bad)';
-        c2+=`<div class="trc2" data-i="${i}" title="${esc(wdL(dA[i])+': '+ve(Ap[i])+u+' · неделей раньше '+ve(Bp[i])+u)}"><div class="trb">${Ap[i]?`<i style="height:${hp(Ap[i])}%;background:${col}"></i>`:''}${Bp[i]?`<i class="g" style="height:${hp(Bp[i])}%"></i>`:''}</div><span>${wdL(dA[i])}</span></div>`}
-      return `<div class="trtp"><div class="trtn"><b>${DN.np?esc(mpNm(p.mp))+' · ':''}${esc(p.art)}</b><span class="num">${ve(a)}${u}</span>${P?trPill(a,b):zPill(a,b,u)}</div><div class="trrow">${c2}</div></div>`}).join('');
+        c2+=`<div class="trc2" data-i="${i}" data-v="${esc(wdL(dA[i])+': <b>'+ve(Ap[i])+u+'</b> · неделей раньше '+ve(Bp[i])+u)}"><div class="trb">${Ap[i]?`<i style="height:${hp(Ap[i])}%;background:${col}"></i>`:''}${Bp[i]?`<i class="g" style="height:${hp(Bp[i])}%"></i>`:''}</div><span>${wdL(dA[i])}</span></div>`}
+      return `<div class="trtp"><div class="trtn"><button type="button" class="trph"${p.fs?` data-zm="${esc(p.fb||p.fs)}" data-zms="${esc(p.fs)}"`:''} title="Фото товара">${p.fs?`<img src="${esc(p.fs)}" loading="lazy" decoding="async" alt="">`:''}</button><div class="trti"><b class="trar">${esc(p.art)}</b>${DN.np?`<span class="muted">${esc(mpNm(p.mp))}</span>`:''}<div class="trtv"><span class="num">за неделю <b>${ve(a)}${u}</b></span>${P?trPill(a,b):zPill(a,b,u)}</div><div class="trdv num muted"></div></div></div><div class="trrow">${c2}</div></div>`}).join('');
   return `<div class="card trf" data-trsrc="${esc(src)}">${hdr}
     <div class="trms">${seg('trm',ms,m,'sm')}</div>
     <div class="muted zdt">${dmL(dA[0])} — ${dmL(dA[6])}</div>
-    <div class="trbig"><b class="num">${ve(a0)}${u}</b>${pill}<div class="trpk"></div><span class="muted">${DN.ym?`6 полных дн.: ${ve(a6)}${u} против ${ve(b6)}${u}`:`неделей раньше ${ve(b0)}${u}`}</span></div>
+    <div class="trbig"><div class="trbl"><b class="num">${ve(a0)}${u}</b>${pill}</div><div class="trpk"></div><span class="muted">${DN.ym?`6 полных дн.: ${ve(a6)}${u} против ${ve(b6)}${u}`:`неделей раньше ${ve(b0)}${u}`}</span></div>
     <div class="trvz"><div class="trv num">Эта неделя: ${vt(vA)}</div><div class="trv num muted">Неделей раньше: ${vt(vB).replace(/<b>|<\/b>/g,'')}</div></div>
     <div class="trwr"><div class="trsc"><div class="trrow">${cols}</div></div></div>
-    ${PW?mpLeg(DN.parts.map(x=>x[0])):''}${topH?`<div class="trtop" hidden><div class="muted trtt">Топ-2 по заказам за неделю · ${esc(nmL)}</div>${topH}</div>`:''}<div class="muted trnt"></div>
+    ${PW?mpLeg(DN.parts.map(x=>x[0])):''}${topH?`<template class="trtopT" data-k="${esc(src+'|'+m+'|'+dA[6])}"><div class="trgrab"><i></i></div><div class="trshh"><b class="trshd"></b><span class="muted">топ-2 по заказам за неделю · ${esc(nmL)}</span><button type="button" class="trshx" aria-label="Закрыть">✕</button></div>${topH}</template>`:''}<div class="muted trnt"></div>
     ${DN.ym&&!DN.yh?'':`<div class="hrw trft">${seg('trp',[['d','День'],['w','Неделя']],'w','sm')}</div>`}</div>`}
 
 /* ───────── 09.12 Андрей («К», кадр верха «Товаров», обвёл): «Бондареву по его ключу оставь из рекламы только дашборд этот, остальное чтобы не видел».
