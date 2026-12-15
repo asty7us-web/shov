@@ -522,7 +522,7 @@ button.rd-th:active{background:var(--fill)}
 .ry-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:9px 0;border-top:.5px solid var(--line2);font-size:14.5px;line-height:1.38}
 .ry-r>span{color:var(--ink);overflow-wrap:anywhere}.ry-r>b{font:700 14.5px/1.38 var(--fd);white-space:nowrap;text-align:right}
 .ry-r>b.ok{color:var(--good)}.ry-r>b.w{color:var(--warn)}.ry-r>b.b{color:var(--rd-bad)}
-.ry-m{font-style:normal;font-size:13px;color:var(--ink3)}
+.ry-m{font-style:normal;font-size:13px;color:var(--ink3)}.rd-gn b .ry-m{display:inline;font-weight:500;margin:0}
 .ry .rd-tlh+.ry-r,.ry .rd-ch+.ry-r{border-top:0}
 .ry .rd-card>.ry-r{padding:11px 0}
 .ry-os{margin-top:8px;padding:11px 13px;border-radius:14px;background:var(--fill2);font-size:14.5px;line-height:1.4}
@@ -747,7 +747,7 @@ document.addEventListener('touchend',end,{passive:false,capture:true});document.
 <script>
 (()=>{
 'use strict';
-const VER='84c0fe0f74';
+const VER='a57315fcc0';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -910,6 +910,7 @@ function p3nm(r){ // имя, как его пишет limity_sayt\proverennye.py
   const s=r.nm.toLowerCase().replace(/\s+/g,'-'),b=(IMN.find(x=>s.includes(x[0]))||[])[1];if(!b)return r.nm;
   const u=((/уровень: ([^·]+)/.exec(r.gde||'')||[])[1]||'').trim();
   return b+(u&&u!=='по умолчанию'?' '+(URV[u]||u):'')}
+const ryLv=r=>{const u=((/уровень: ([^·]+)/.exec(r.gde||'')||[])[1]||'').trim();return u&&u!=='по умолчанию'?u:''};
 const pcc=pc=>pc>=85?'ok':pc>=60?'w':'b';
 const ZAD=['задание','задания','заданий'];
 const ryR=(l,r,rc)=>`<div class="ry-r"><span>${l}</span><b class="${rc||''}">${r}</b></div>`;
@@ -931,7 +932,7 @@ function ryP3(p){ // подробности помощника с 3+ прове�
     <span>${esc(o.gde)}${o.pc!=null?` · верно ${o.pc}% (${o.v} из ${o.iz})`:''}${o.pochemu?' · '+esc(o.pochemu):''}</span></div>`).join(''):'<p class="rd-empty">Ошибок не было.</p>');
   return b}
 function ryKM(nm){const KM=(Array.isArray(D.komp_mesta)?D.komp_mesta:[]).filter(m=>m.nm===nm);
-  return KM.length?ryH('Скорость: ноутбук и сервер')+KM.map(m=>ryR(esc(m.mesto)+` <em class="ry-m">${m.n} ${pl(m.n,ZAD)}</em>`,`~${m.sek} с · ${m.iz?'верно '+m.pc+'%':'не проверяли'}`,m.iz?pcc(m.pc):'')).join(''):''}
+  return KM.length?ryH('Скорость: ноутбук и сервер')+KM.map(m=>ryR(esc(m.mesto),`~${m.sek} с · ${m.iz?'верно '+m.pc+'%':'не проверяли'}`,m.iz?pcc(m.pc):'')).join(''):''}
 function ryPom(A){
   const P3=Array.isArray(D.prov3)?D.prov3:[],used=new Set();
   const rows=A.rey.map((r,i)=>({r,i,p:P3.find(p=>p.nm===p3nm(r))}));
@@ -939,18 +940,18 @@ function ryPom(A){
   const isA=x=>x.r.n>0||x.r.pv!=null||!!x.p,act=rows.filter(isA),rest=rows.filter(x=>!isA(x)),all=RYM.has('pom');
   let h=`<div class="rd-card rd-list${all?' all':''}"><div class="rd-ch"><div><b>Рейтинг · ${esc(A.period)}</b><span>нажатие на строку — подробности</span></div></div>`;
   const one=(x,ex)=>{const r=x.r,p=x.p;let val,vsub,vc,bar,bc;
-    if(r.pv!=null){val=r.pv+'%';vsub=`${r.ok} из ${r.pr} в работе`;vc=r.pc;bar=r.pv;bc=r.pc}
-    else if(p){val=p.pc+'%';vsub=`${p.v} из ${p.iz} проверок`;vc=p.c;bar=p.pc;bc=p.c}
+    if(r.pv!=null){val=r.pv+'%';vsub=`${r.ok} из ${r.pr}`;vc=r.pc;bar=r.pv;bc=r.pc}
+    else if(p){val=p.pc+'%';vsub=`${p.v} из ${p.iz}`;vc=p.c;bar=p.pc;bc=p.c}
     else if(r.proba){val=`${r.proba.v}/${r.proba.iz}`;vsub='проба';vc=r.proba.c;bar=r.proba.v/r.proba.iz*100;bc='n'}
     else{val='—';vsub='';vc='n';bar=null}
     let b=`<div class="rd-facts"><p>${esc(r.gde)}</p>`;
     b+=r.n?`<p>В работе: <b>${r.n}</b> ${pl(r.n,ZAD)}, Claude проверил <b>${r.pr}</b>: верно <b>${r.ok}</b>${r.pop?`, поправил ${r.pop}`:''}${r.ng?`, не годилось ${r.ng}`:''}.</p>`:'<p>В работе пока не брали.</p>';
     if(r.proba)b+=`<p>Проба: верно <b>${r.proba.v} из ${r.proba.iz}</b>${r.proba.sek?`, ~${r.proba.sek} с на задание`:''}.</p>`;
     b+='</div>'+ryUrv(r.urovni)+(/Компостер/.test(r.nm)?ryKM(p3nm(r)):'')+ryP3(p);
-    return ryRow({k:'r:'+r.nm+'|'+r.gde,ic:ryIc(r.ik,r.nm,x.i+1),nm:esc(r.nm),sub:esc(r.st)+' · '+(r.n?r.n+' '+pl(r.n,ZAD):'в работе не брали'),val,vsub,vc,bar,bc,body:b,ex})};
+    return ryRow({k:'r:'+r.nm+'|'+r.gde,ic:ryIc(r.ik,r.nm,x.i+1),nm:esc(r.nm)+(ryLv(r)?` <em class="ry-m">${esc(ryLv(r))}</em>`:''),sub:esc(r.st)+(r.n?' · '+r.n+' '+pl(r.n,ZAD):''),val,vsub,vc,bar,bc,body:b,ex})};
   act.forEach(x=>h+=one(x,false));
   P3.filter(p=>!used.has(p.nm)).forEach(p=>h+=ryRow({k:'p:'+p.nm,ic:ryIc(/Компостер/.test(p.nm)?'cursor':/Дипсик/.test(p.nm)?'deepseek':/Немотрон/.test(p.nm)?'nvidia':'',p.nm,''),
-    nm:esc(p.nm),sub:'проба и работа вместе',val:p.pc+'%',vsub:`${p.v} из ${p.iz} проверок`,vc:p.c,bar:p.pc,bc:p.c,body:ryKM(p.nm)+ryP3(p)}));
+    nm:esc(p.nm),sub:'проба и работа вместе',val:p.pc+'%',vsub:`${p.v} из ${p.iz}`,vc:p.c,bar:p.pc,bc:p.c,body:ryKM(p.nm)+ryP3(p)}));
   if(A.et)h+=ryRow({k:'et',ic:ryIc(A.et.ik,A.et.nm,'★'),nm:esc(A.et.nm),sub:'эталон: так было бы без помощников',val:`${A.et.v}/${A.et.iz}`,vsub:'проба',vc:'n',bar:null,
     body:`<div class="rd-facts"><p>Claude сам решает ту же пробу — с ним сравниваем остальных. В рейтинг не входит: он проверяет помощников.</p></div>`+ryUrv(A.et.urovni)});
   rest.forEach(x=>h+=one(x,true));
@@ -967,7 +968,7 @@ function ryZad(){
       body:v.kto.map(x=>ryR(esc(x.nm),`${x.pc}%${x.sek!=null?' · ~'+x.sek+' с':''}`,pcc(x.pc))).join('')})}).join('');
     h+='</div>'}
   if(KM.length){h+=`<div class="rd-card"><div class="rd-ch"><div><b>Компостер: ноутбук или сервер</b><span>сколько обычно ждём ответа</span></div></div>`;
-    h+=KM.map(m=>ryR(`${esc(m.nm.replace('Компостер ',''))} · ${esc(m.mesto)} <em class="ry-m">${m.n} ${pl(m.n,ZAD)}</em>`,`~${m.sek} с · ${m.iz?'верно '+m.pc+'%':'не проверяли'}`,m.iz?pcc(m.pc):'')).join('');
+    h+=KM.map(m=>ryR(`${esc(m.nm.replace('Компостер ',''))} · ${esc(m.mesto)}`,`~${m.sek} с · ${m.iz?'верно '+m.pc+'%':'не проверяли'}`,m.iz?pcc(m.pc):'')).join('');
     if(KV.length)h+=ryH('Одинаковые задания · ноутбук / сервер')+KV.map(v=>ryR(esc(v.vid)+(v.nm.includes('быстрый')?' <em class="ry-m">быстрый</em>':''),
       `<span class="${v.sn<=v.ss?'okc':''}">~${v.sn} с</span> / ~${v.ss} с`)).join('');
     h+='</div>'}
