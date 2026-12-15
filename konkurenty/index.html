@@ -234,7 +234,7 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 @media (min-width:760px){.pcur{flex:0 1 400px}.psr{flex:1;min-width:0}.psr span{flex:1;font-weight:500;color:var(--ink3)}
   .psr kbd{display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;background:var(--fill);color:var(--ink3);font:600 12px/1 var(--f)}}
 /* поиск в листах и в «Сводке» */
-.shd{padding:0 18px 10px}
+.shd{padding:0 18px 10px;touch-action:pan-x}
 .shd:empty{display:none}
 .shd .sec{padding-right:46px}
 .sf{display:flex;align-items:center;gap:8px;height:44px;padding:0 5px 0 12px;border-radius:13px;background:var(--fill);transition:box-shadow .25s var(--ease)}
@@ -470,7 +470,7 @@ main{max-width:1240px;margin:0 auto;padding:6px 14px calc(96px + env(safe-area-i
 .shw.on .sheet{transform:translateY(0);visibility:visible;transition:transform .55s var(--out),visibility 0s}
 @media (min-width:760px){.sheet{left:50%;width:620px;margin-left:-310px;bottom:auto;top:50%;border-radius:24px;transform:translateY(-46%) scale(.96);opacity:0;transition:transform .5s var(--out),opacity .3s}
   .shw.on .sheet{transform:translateY(-50%) scale(1);opacity:1}}
-.grab{padding:8px 0 4px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.grab{padding:13px 0 7px;display:grid;place-items:center;touch-action:none;cursor:grab}
 .grab i{width:38px;height:5px;border-radius:3px;background:var(--fill)}
 .sbody{overflow-y:auto;padding:4px 18px 22px;-webkit-overflow-scrolling:touch}
 .sx{position:absolute;top:12px;right:12px}
@@ -1547,10 +1547,15 @@ function sheetBack(){
 {let rq=0;$('#sbody').addEventListener('scroll',()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;shSave()})},{passive:true})}
 addEventListener('pagehide',shSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)shSave()});
 $('#scrim').onclick=closeSheet;$('#sx').onclick=closeSheet;addEventListener('keydown',e=>{if(e.key==='Escape'&&shw.classList.contains('on'))sheetBack()});
-(()=>{let y0=null,dy=0,t0=0;const g=$('#grab');
-  g.addEventListener('pointerdown',e=>{if(innerWidth>=760)return;y0=e.clientY;dy=0;t0=Date.now();sheet.style.transition='none';g.setPointerCapture(e.pointerId)});
-  g.addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);sheet.style.transform=`translateY(${dy}px)`});
-  g.addEventListener('pointerup',()=>{if(y0==null)return;sheet.style.transition='';if(dy>60||(dy>20&&dy/(Date.now()-t0)>.3))closeSheet();else sheet.style.transform='';y0=null});})();   // 10.12 Андрей «вести долго»: было 110 px
+(()=>{let y0=null,x0=0,go=false,dy=0,t0=0,nc=0,g0=null;const SL=8;   /* 15.12 Андрей «Шторку тяжело, долго надо тянуть»: тянуть можно и за шапку листа (с кнопок тоже —
+   жест включается, когда палец ушёл вниз на 8 точек, вбок — нет; простое нажатие работает, после смахивания не срабатывает), полоска выше, закрывает 50 точек или рывок от 15 (было 60 / 20) */
+  const dn=e=>{if(innerWidth>=760||e.button>0||(e.target.closest&&e.target.closest('input,select,textarea')))return;y0=e.clientY;x0=e.clientX;dy=0;go=false;t0=Date.now();g0=e.currentTarget};
+  const mv=e=>{if(y0==null)return;const d=e.clientY-y0;
+    if(!go){const dx=Math.abs(e.clientX-x0);if(d>SL&&d>dx){go=true;sheet.style.transition='none';try{g0.setPointerCapture(e.pointerId)}catch(x){}}else{if(dx>SL||d<-SL)y0=null;return}}
+    dy=Math.max(0,d);sheet.style.transform=`translateY(${dy}px)`};
+  const en=e=>{if(y0==null)return;y0=null;const was=go;go=false;if(!was)return;nc=e.timeStamp;sheet.style.transition='';if(e.type==='pointerup'&&(dy>50||(dy>15&&dy/(Date.now()-t0)>.3)))closeSheet();else sheet.style.transform='';dy=0};
+  document.addEventListener('click',e=>{if(nc&&e.timeStamp-nc<400&&e.target.closest&&e.target.closest('#grab,#shd')){e.preventDefault();e.stopPropagation()}},true);
+  for(const g of [...document.querySelectorAll('#grab,#shd')]){g.addEventListener('pointerdown',dn);g.addEventListener('pointermove',mv);g.addEventListener('pointerup',en);g.addEventListener('pointercancel',en)}})();
 
 /* ---------- приложение: установка на рабочий стол / главный экран (Андрей 25.10) ---------- */
 let BIP=null;const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
