@@ -721,7 +721,7 @@ document.addEventListener('touchend',end,{passive:false,capture:true});document.
 <script>
 (()=>{
 'use strict';
-const VER='facb5691f1';
+const VER='663ec1a432';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -879,11 +879,19 @@ function tPod(){
     if(KV.length){h+=`<h3>Одинаковые задания · ноутбук / сервер</h3><div class="card pdb" style="padding:12px 16px">`;
       h+=KV.map(v=>`<div class="gr"><span>${esc(v.vid)}${v.nm.includes('быстрый')?' <em class="muted">быстрый</em>':''}</span><b><span class="${v.sn<=v.ss?'okc':'bc'}">~${v.sn} с</span> / ~${v.ss} с</b></div>`).join('');
       h+=`<p class="note" style="margin:10px 0 0">Сколько обычно ждём ответа на один вид заданий: ноутбук / сервер. Виды, где на каждом месте 5+ заданий; новые появятся сами.</p></div>`}}
+  /* 14.12 Андрей «у всех, кто сравнивается, должно быть деление»: одинаковые задания пробы — все помощники рядом */
+  const VV=Array.isArray(D.vidy_vse)?D.vidy_vse:[];
+  const cc=pc=>pc>=85?'okc':pc>=60?'wc':'bc';
+  if(VV.length){h+=`<h3>Одинаковые задания · все помощники</h3>`;
+    h+=VV.map(v=>`<details class="pd"><summary><b class="nm" style="font-size:16px">${esc(v.vid)}</b><span class="hn">лучший — ${esc(v.kto[0].nm)} · нажми</span></summary><div class="pdb">
+      ${v.kto.map(k=>`<div class="gr"><span>${esc(k.nm)}</span><b><span class="${cc(k.pc)}">${k.pc}%</span>${k.sek!=null?` · ~${k.sek} с`:''}</b></div>`).join('')}</div></details>`).join('');
+    h+=`<p class="note">Проба: всем одни и те же задания, ответ сверяет программа. % — верно, секунды — сколько обычно ждём ответа.</p>`}
   h+=`<h3>Подробно · проверены 3+ раз</h3>`;
   h+=P.map(p=>`<details class="pd"><summary><b class="nm">${esc(p.nm)}</b><b class="pc ${p.c}c">${p.pc}%</b>
     <div class="bar"><i class="${p.c}" style="width:${p.pc}%"></i></div><span class="hn">верно ${p.v} из ${p.iz} · нажми — подробно</span></summary><div class="pdb">
     <h4>Где проверяли</h4>${p.gde.map(g=>`<div class="gr"><span>${esc(g.t)}</span><b>${g.pc}% · ${g.v} из ${g.iz}</b></div>`).join('')}
-    ${p.nadezhen.length?`<h4>Без ошибок в пробе</h4><ul>${p.nadezhen.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${(p.po_vidam||[]).length?`<h4>По видам заданий · проба</h4>${p.po_vidam.map(g=>`<div class="gr"><span>${esc(g.vid)}</span><b style="white-space:nowrap;padding-left:10px"><span class="${g.pc>=85?'okc':g.pc>=60?'wc':'bc'}">${g.pc}%</span>${g.sek!=null?` · ~${g.sek} с`:''}</b></div>`).join('')}`:''}
+    ${p.nadezhen.length&&!(p.po_vidam||[]).length?`<h4>Без ошибок в пробе</h4><ul>${p.nadezhen.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     <h4>Где ошибался</h4>${p.oshibki.length?p.oshibki.map(o=>`<div class="os"><b>${esc(o.chto)}${o.ne_daem?'<i class="nd">не даём</i>':''}</b>
       <span>${esc(o.gde)}${o.pc!=null?` · верно ${o.pc}% (${o.v} из ${o.iz})`:''}${o.pochemu?' · '+esc(o.pochemu):''}</span></div>`).join(''):'<p class="muted">ошибок не было</p>'}
   </div></details>`).join('');
