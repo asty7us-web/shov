@@ -7679,16 +7679,19 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
         all=x?(cpmQ()?[['search','поиск'],['recommendation','полки'],['combined','единая']]:[['search','поиск'],['recommendation','полки']]).filter(z=>x[z[0]]).map(z=>z[1]+' '+f2(x[z[0]]/100)).join(' · ')+' ₽':'',
         own=(t.rk||[]).map(id=>RK[id]).filter(r=>r&&r.pay===pay()&&(r.st===9||r.st===11)&&r.nm[nm]&&r.nm[nm].b&&r.nm[nm].b[plc()]).sort((a,c)=>c.nm[nm].b[plc()]-a.nm[nm].b[plc()])[0],
         ob=own?+own.nm[nm].b[plc()]:0,
-        ch=m?[['минимум',m],['+10%',rnd(m*1.1)],['+1 ₽',m+100]].concat(ob&&ob>m?[['как в своей',ob]]:[]):[],
+        ch=m?[['мин. ставка',m,1],['мин. + 1 ₽',m+100]]:[],   /* 15.12 Андрей (кадр, зачеркнул «+10%», «+1 ₽», «как в своей»): «вместо этого как у всех» — кнопки как в листе «Ставка» (actBid) */
         src=!b?(BMQ?'Узнаю минимум у ВБ…':BMERR?'ВБ не ответил — пусто в поле: ВБ поставит минимальную':'Минимум ВБ неизвестен — пусто в поле: ВБ поставит минимальную')
           :b.kat?'Минимум ВБ по предмету «'+esc(t.subj)+'» на '+(b.d?b.d.slice(8,10)+'.'+b.d.slice(5,7):'—')+(b.ot?' (по другому кабинету)':'')+', обновляется раз в неделю'
           :b.loc?'Минимум ВБ по сбору данных'+(BMQ?' — уточняю у ВБ…':BMERR?' (ВБ сейчас не ответил — мог измениться)':'')
           :'Минимум ВБ на '+esc(b.t)+(b.art?' — по товару того же предмета «'+esc(b.art)+'», у этого может отличаться':'');
       return `<label class="fld"><span>Ставка, ₽ ${u}${m?' · минимум ВБ '+kop(m):''}</span><input class="inp num" id="cb" inputmode="decimal" placeholder="${m?'не ниже '+f2(m/100):'пусто — минимальная ВБ'}" value="${esc(o.bid)}"></label>
-       ${ch.length?`<div class="chips">${ch.map(z=>`<button class="chip press" type="button" data-cbk="${z[1]}">${z[0]} ${f2(z[1]/100)} ₽</button>`).join('')}</div>`:''}
+       ${!cpmQ()?`<div class="chips">${[-200,-100,30,40,50,60,100].map(k=>`<button class="chip press" type="button" data-cbp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:'1 ₽')}</button>`).join('')}</div>`:''}
+       ${ch.length?`<div class="chips">${ch.map(z=>`<button class="chip press mnc" type="button" data-cbk="${z[1]}">${z[2]?`<span style="opacity:.65">${z[0]}</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${kop(z[1])}</b>`:z[0]}</button>`).join('')}</div>`:''}
        <div class="hint">${src}${all?': '+all:''}.${o.typ==='poisk'&&o.pl==='both'?' Ставка — для поиска, на полках останется минимальная ВБ.':''}${own?' Своя «'+esc(own.name)+'» сейчас '+kop(ob)+'.':''}</div>`},
     bindBid=()=>{const i=$('#cb');if(!i)return;i.oninput=()=>{o.bid=i.value;o.bidT=true;if(UPC)UPC()};
-      document.querySelectorAll('#cbw [data-cbk]').forEach(x=>x.onclick=()=>{o.bid=rs(+x.dataset.cbk);o.bidT=true;i.value=o.bid;if(UPC)UPC()})};
+      document.querySelectorAll('#cbw [data-cbk]').forEach(x=>x.onclick=()=>{o.bid=rs(+x.dataset.cbk);o.bidT=true;i.value=o.bid;if(UPC)UPC()});
+      document.querySelectorAll('#cbw [data-cbp]').forEach(x=>x.onclick=()=>{const v=numv('cb'),b0=isFinite(v)&&i.value.trim()?Math.round(v*100):(mn()||0);   // как в «Ставке»: сколько раз нажал — столько прибавилось
+        o.bid=rs(Math.max(1,b0+(+x.dataset.cbp)));o.bidT=true;i.value=o.bid;if(UPC)UPC()})};
   const bk=S.kab+'|'+nm,had=BMIN[bk],goBm=!bmKat()&&!(had&&Date.now()-had.at<30*60e3);BMQ=goBm?1:0;BMERR=0;fillBid();
   sheet(()=>({t:'Новая кампания',s:esc(t.art),h:`${seg('crt',[['sps','СПС'],['poisk','ПОИСК'],['avto','АВТО']],o.typ,'sm')}
      ${o.typ==='avto'?'':`<div class="hint" style="margin-bottom:4px">Где показывать</div>${seg('crpl',[['search','Поиск'],['recommendations','Полки']].concat(o.typ==='poisk'?[['both','Поиск и полки']]:[]),o.pl,'sm')}`}
