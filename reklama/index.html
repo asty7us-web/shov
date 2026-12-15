@@ -5644,6 +5644,9 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   h+=ozV;
   h+=`<div class="hrw"><h3>${ozV&&t?'Показатели · '+esc(t.art):'Показатели кампании'}</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
   h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'<span class="kzw">Заказы с рекламы / всего</span><span class="kzm">С рекл. / всего</span>',qa:zp.oq,qd:fbQ([t],ix),drrd:drKpi('drk',drPo([id],ix),[],a.s,a.sp||0).drrd});
+  /* 15.12 VEDU (Андрей на кадр кабинета Озона «что ещё там есть нам лучше добавить»): как наши цифры называются в кабинете — сверено на плёнке 09–14.12:
+     «ДРР» кабинета 7,7% = наш «ДРР от всего» (2 678 ÷ 34 998 ₽); «ДРР в продвижении» 19,4% ≈ наш «ДРР РК» 21,6% — Озон добавляет заказы похожих вариантов товара */
+  if(isOz()&&r.pay==='cpc')h+='<div class="muted tnote" style="margin:4px 3px 0">В кабинете Озона: «ДРР» — это наш «ДРР от всего», «ДРР в продвижении» — почти наш «ДРР РК» (Озон добавляет заказы похожих вариантов, у него чуть ниже). «Позиция в поиске» — ниже, в «Поиске Озона»; «Конкурентная ставка» — в «Управлении», плитка «Ставка».</div>';
   /* плитки конверсий вместо строки-воронки (13.11 Андрей: «писанину про воронку убрать, оставить цифры конверсий понятно») */
   /* 01.12 Андрей (кадр листа кампании ВБ, обвёл 6 плиток, кнопка «1. Убрать 6 плиток»): показы, клики, заказ из клика, CPC, CPO, в корзину — на ВБ убраны.
      На Озоне пока остаются (не просил) */
@@ -8319,6 +8322,11 @@ const ozWeek=r=>{const o=r&&r.oz;if(!o||!o.wk)return null;return {from:OZWD[o.wk
 const ozBidR=(r,nm)=>{const e=r&&r.nm[nm],v=e&&e.b?Object.values(e.b):[];return v.length?v[0]/100:null};   // ставка за клик, ₽
 const ozMinR=(r,nm)=>{const e=r&&r.nm&&r.nm[nm],m=e&&e.min&&Object.values(e.min)[0];return m?m/100:(r&&r.oz&&r.oz.mn)||null};   // 29.11 Маркетолог К: минимум — метод Озона по месту («Поиск» CPC_TOP = ЛК, проверено 12 ₽), запасной — выученный по отказам   // 28.11 [8]: только минимум, выученный по отказам Озона (rk_strazh_state min<id>); /min/sku — не минимум кампании (показал 7 ₽, Озон 7 не принял)
 const ozCmpR=(r,nm)=>{const e=r&&r.nm[nm];return e&&e.rec&&e.rec.competitiveBid?e.rec.competitiveBid/100:null};
+/* 15.12 VEDU (Андрей на кадр кабинета «Конкурентная ставка 12 ₽ >»: «А это что… у нас такого нет»): называем как в кабинете — «конкурентная ставка».
+   Озон время от времени её не считает (в кабинете «?») — сборщик держит последнюю известную (rec.t), тогда пишем «на дд.мм ЧЧ:ММ» */
+const ozCmpT=(r,nm)=>{const e=r&&r.nm[nm],t=e&&e.rec&&e.rec.t;return t?dm(t.slice(0,10))+' '+t.slice(11,16):''};
+const ozCmpTxt=(r,nm,bid)=>{const cb=ozCmpR(r,nm);if(!cb)return '';const t=ozCmpT(r,nm),d=bid!=null?bid-cb:null;
+  return ' · конкурентная '+rub2(cb)+(t?' на '+t:'')+(d==null||Math.abs(d)<0.005?'':d<0?' <span class="bad">(наша ниже)</span>':'')};
 const ozAt=()=>String(OZD&&OZD.at||'').replace('T',' ');
 function ozFresh(bez){const a=ozAt(),old=a.slice(0,10)!==mskDay(),m=Math.round((Date.now()-new Date(a.replace(' ','T')+':00+03:00').getTime())/60000);
   return `<div class="fresh">Данные Озона на <b>${dm(a.slice(0,10))} ${a.slice(11,16)} МСК</b>${old?'<span class="pill b">не сегодня</span>':m>90?`<span class="pill w">${Math.round(m/60)} ч назад</span>`:''}${bez?'':`<span>${S.per===1&&(S.off||0)<0?'период — сегодня, день ещё идёт':'период '+perLab()+(pSeg()?'':' · сегодня отдельно')}</span>`}</div>`}
@@ -8457,7 +8465,7 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
   if(cpc){const sv=o.str||'';   // 29.11 [9]: у «Целевого расхода» и «Вывода в топ» ставку ставит Озон — вместо неё цель расхода и место (d_oz2.js)
     if(sv==='целевой расход')h+=oz2Til('Цель расхода',e.cir?ozPc(e.cir)+' %':'—','доля расходов от заказов · ставку подбирает Озон','cir',key,lk);
     else if(sv==='вывод в топ')h+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
-    else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:'')+(cb?' · у конкурентов '+rub2(cb):''),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
+    else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:'')+ozCmpTxt(r,nm,bid),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
     h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить')+ozAuTxt(ozAu(r))+((p=>p?' · с '+dm(p.d)+' станет '+f0(p.wb)+' ₽':'')(ozBplWait(r)[0])),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
     const lowB=r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'';
     h+=ozKnTil(r,w,til,lowB)||til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
@@ -8694,7 +8702,7 @@ function ozActBid(id,nm,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;nm=String
   sheet(()=>{const cur=ozBidR(r,nm),mn=ozMinR(r,nm),cb=ozCmpR(r,nm),t=TOV[nm],sv=ozSov(r,nm),v1=v0>0?v0:cur;   // 01.12 п.8: совет и прогноз
     return {t:'Ставка за клик',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm}</div>${ozKnWarn(r,'s')}
      ${mn?`<div class="mnl">мин. ставка <b class="num">${rub2(mn)}</b><span>за клик · ниже Озон не примет</span></div>`:'<div class="note">Минимум ставки Озон заранее не показал: если новая окажется ниже, он откажет, и сервис так и напишет.</div>'}
-     ${cb?`<div class="muted" style="margin:6px 0 2px">У конкурентов в этом месте ставка около <b class="num">${rub2(cb)}</b> — по данным Озона.</div>`:''}
+     ${cb?`<div class="muted" style="margin:6px 0 2px">Конкурентная ставка <b class="num">${rub2(cb)}</b>${ozCmpT(r,nm)?' (Озон сейчас её не показывает, это последняя — на '+ozCmpT(r,nm)+')':''} — как в кабинете Озона: с ней товар показывается наравне с конкурентами, ниже — показов меньше, выше — больше, но клик дороже.</div>`:'<div class="muted" style="margin:6px 0 2px">Конкурентную ставку Озон пока не посчитал (в кабинете «?»): мало статистики по товару.</div>'}
      <label class="fld"><span>Новая ставка, ₽ · сейчас ${cur==null?'—':rub2(cur)}</span><input class="inp num" id="ozbv" inputmode="decimal" value="${v1==null?'':String(v1).replace('.',',')}"></label>
      <div class="chips">${[-2,-1,1,2,5].map(k=>`<button class="chip press" type="button" data-ozbp="${k}">${k>0?'+ ':'− '}${Math.abs(k)} ₽</button>`).join('')}${mn?`<button class="chip press mnc" type="button" data-ozbv="${mn}"><span style="opacity:.65">мин. ставка</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub2(mn)}</b></button>`:''}${cb?`<button class="chip press" type="button" data-ozbv="${cb}"><span style="opacity:.65">как у конкурентов</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub2(cb)}</b></button>`:''}${sv&&sv.nb?`<button class="chip press" type="button" data-ozbv="${sv.nb}"><span style="opacity:.65">совет</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub2(sv.nb)}</b></button>`:''}</div>
      <div class="cmp"><div><small>Было</small><b class="num">${cur==null?'—':rub2(cur)}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ozbnew">${cur==null?'—':rub2(cur)}</b></div></div>${sv?ozSovBlock(sv)+'<div id="ozsvp"></div>':''}
