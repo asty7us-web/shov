@@ -2086,6 +2086,10 @@ tr.ozvlr .ozvlt{margin-top:0}
 .ozgr b{display:block;font-size:14px}.ozgr small{display:block;opacity:.75;font-size:12px;margin-top:2px}
 .ozgck{grid-template-columns:22px 40px 1fr;cursor:pointer}
 .ozgi{font-size:13px;padding:4px 2px;line-height:1.4}
+/* 15.12 «Вся кампания» в листе многотоварной кампании Озона */
+.ozvr{cursor:pointer}.ozvr.cur{background:rgba(127,127,127,.08);border-radius:8px}
+.ozvr .pill{font-size:11px;padding:1px 6px;vertical-align:1px}
+.ozvd summary{cursor:pointer;padding:8px 2px;list-style:none}.ozvd summary::-webkit-details-marker{display:none}
 
 /* 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (d_ozsig.js) */
 .ozsgb{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -5633,7 +5637,9 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
       tx=akTx(nI,A.length-nF,nF),cxa=[];for(let i=Math.max(0,T-DNch()+1);i<=T;i++)cxa.push(i);
     h+=`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+rkCenaAk(t,nm,cxa,e,1)+'</div>':'')}
   const zy=T>0?dr([T-1]):null,zy2=T>1?dr([T-2]):null,zp=dr(ix),zpp=dr(pp);
-  h+=`<div class="hrw"><h3>Показатели кампании</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
+  const ozV=isOz()&&typeof ozRkVse==='function'?ozRkVse(r,nm):'';   // 15.12 Маркетолог К: многотоварная кампания Озона (ЦР) — блок «Вся кампания» со всеми товарами (d_ozgr.js)
+  h+=ozV;
+  h+=`<div class="hrw"><h3>${ozV&&t?'Показатели · '+esc(t.art):'Показатели кампании'}</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
   h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'<span class="kzw">Заказы с рекламы / всего</span><span class="kzm">С рекл. / всего</span>',qa:zp.oq,qd:fbQ([t],ix),drrd:drKpi('drk',drPo([id],ix),[],a.s,a.sp||0).drrd});
   /* плитки конверсий вместо строки-воронки (13.11 Андрей: «писанину про воронку убрать, оставить цифры конверсий понятно») */
   /* 01.12 Андрей (кадр листа кампании ВБ, обвёл 6 плиток, кнопка «1. Убрать 6 плиток»): показы, клики, заказ из клика, CPC, CPO, в корзину — на ВБ убраны.
@@ -8476,7 +8482,7 @@ function ozProgTbl(){const L=OZD&&OZD.lim,P=L&&L.prog;if(!P||!P.dni)return '';co
       +`<div class="v"><small>выплата</small><span class="num${v?'':' muted'}">${vt}</span></div>`
       +`<div class="l"><small>${sg0?'к вечеру можно потратить':'можно потратить'}</small>${sm(l)}</div>${sl}</div>`}).join('');
   const mb=P.mb||[],mbt=mb.length?` Но ${dm(mb[0])}${mb.length>1?'–'+dm(mb[mb.length-1]):''} расчёт тоже был в минусе, а реклама шла.`:'';
-  const st=P.stop?(mb.length?`По расчёту минус с ${dm(P.stop)} (после выплаты).`+mbt:`<b class="bad">С ${dm(P.stop)} минус — Озон остановит рекламу.</b>`):(P.slab&&P.slab.stop?`<b class="good">Все 5 дней в плюсе</b>, если продажи не просядут.`:'<b class="good">Все 5 дней в плюсе</b>, даже если продажи будут слабые.');
+  const st=P.stop?(mb.length?`По расчёту минус с ${dm(P.stop)} (после выплаты).`+mbt:`<b class="bad">С ${dm(P.stop)} минус — Озон остановит рекламу.</b>`):(P.slab&&P.slab.stop?`<b class="good">Все 5 дней в плюсе</b>, если продажи не просядут.`:'<b class="good">Все 5 дней в плюсе</b>, даже если продаж станет меньше.');
   const big=L.lim==null?'':L.lim<0?`<div class="ozpg-big bad">Сейчас минус ${rb(L.lim)} — Озон может остановить рекламу</div>`:`<div class="ozpg-big">Можно потратить на рекламу сегодня: <b class="num good">${rb(L.lim)}</b></div>`;
   return `<div class="ozpg"><div class="ozpg-h">Прогноз на 5 дней</div>${big}<div class="ozpg-s">${st}</div>${tr}
     <details class="ozpg-how"><summary>Как считаю</summary><div class="muted tnote">Деньги, заработанные на Озоне за 30 дней и не выведенные${L.nesn?`, плюс ${f0(L.nesn)} ₽ неснижаемого остатка`:''} — это расчёт, сам Озон эту цифру не показывает.</div></details></div>`}
@@ -9336,6 +9342,26 @@ function ozGrApply(z){if(!z||!OZD)return;OZD.grp=Array.isArray(OZD.grp)?OZD.grp:
 document.addEventListener('click',e=>{if(!ozOn())return;const x=e.target.closest&&e.target.closest('[data-ozg],[data-ozgnew]');if(!x||x.closest('#sheet .ozgr'))return;
   e.stopPropagation();e.preventDefault();if(x.dataset.ozgnew){if(need())ozGNew();return}ozGSheet(x.dataset.ozg)},true);
 Object.assign(window.REK||(window.REK={}),{ozGrBlock,ozGSheet,ozGNew,ozGrApply,ozGCand,ozGL});
+/* 15.12 Маркетолог К: Андрей в «К» (кадр листа «Оплата за клик 13.12.2026 Дом и кухня Поиск+рек ЦР»): «Это цр а где остальные товары цр».
+   У многотоварной кампании Озона (группы ЦР, общая) лист открыт на одном товаре и цифры ниже — только по нему. Над «Показателями кампании» —
+   блок «Вся кампания»: итог по всем товарам за период (траты, заказы, ДРР = траты ÷ все заказы её товаров, CTR, клик → заказ) и список товаров
+   (траты · клики · заказы с рекламы · ДРР товара), нажатие — лист товара. Однотоварные кампании — без блока. */
+function ozRkVse(r,nm){if(!r||!isOz())return '';const L=Object.keys(r.nm);if(L.length<2)return '';
+  const ix=PI(),a=rkAll(r,ix);let o=0,oq=0;
+  const rows=L.map(s=>{const t=TOV[s],x=rkAgg(r,s,ix),or=sum(t&&t.o&&t.o.r,ix),q=sum(t&&t.o&&t.o.q,ix);o+=or;oq+=q;
+    return {s,t,x,or,q,dr:or?100*x.s/or:(x.s?Infinity:null)}}).sort((p,q)=>q.x.s-p.x.s||q.x.q-p.x.q||q.q-p.q);
+  const dr=o?100*a.s/o:(a.s?Infinity:null),g=ozGL().find(z=>String(z.cid)===String(r.id)),zr=rows.filter(z=>!z.x.s&&!z.x.c&&!z.x.q).length;
+  const row=z=>{const t=z.t,cur=String(z.s)===String(nm),net=t&&!((fboR(t)||0)+(t.fbs||0));
+    return `<div class="ozgr ozvr press${cur?' cur':''}" data-nm2="${z.s}" title="Открыть товар"><span class="ph"${foto(t||{nm:z.s})}></span><div><b>${esc(t?t.art:z.s)}${cur?' <span class="pill">открыт ниже</span>':''}</b><small>${z.x.s||z.x.c||z.x.q?`${rub(z.x.s)} · ${f0(z.x.c)} кл. · ${f0(z.x.q)} зак. с рекламы`:'показов с рекламы не было'} · всего зак. ${f0(z.q)}${net?' · <b class="bad" style="display:inline">нет остатка</b>':''}</small></div><b class="num ${dcls(z.dr)}" style="font-size:13px;white-space:nowrap">${z.x.s?'ДРР '+drrT(z.dr):''}</b></div>`};
+  const N=8,top=rows.slice(0,N),ost=rows.slice(N);
+  return `<div class="hrw"><h3>Вся кампания · ${L.length} тов.</h3>${g?`<button class="chip press" type="button" data-ozg="${esc(g.k)}">группа «${esc(g.name)}» ›</button>`:`<span class="muted" style="font-size:12.5px">${perZa()}</span>`}</div>
+    <div class="tiles c4"><div class="tile"><div class="l">ДРР · все товары</div><div class="v num ${dcls(dr)}">${drrT(dr)}</div></div>
+      <div class="tile"><div class="l">Траты</div><div class="v num">${kr(a.s)} <small>₽</small></div></div>
+      <div class="tile"><div class="l">Заказы с рекл. / всего</div><div class="v num">${f0(a.q)} <small>/ ${f0(oq)}</small></div></div>
+      <div class="tile"><div class="l">Клик → заказ</div><div class="v num">${a.c?ozGPct(a.q,a.c):'—'}</div></div></div>
+    <div class="muted tnote" style="margin:6px 2px 4px">${ozGVor(a)}. ДРР — траты кампании ÷ все заказы её товаров. Ниже в листе — цифры только по одному товару.</div>
+    <div class="ozvl">${top.map(row).join('')}${ost.length?`<details class="ozvd"><summary class="muted tnote press">Ещё ${ost.length} тов.${zr?' · без показов '+zr:''}</summary>${ost.map(row).join('')}</details>`:''}</div>`}
+Object.assign(window.REK,{ozRkVse});
 
 /* ───────── 29.11 Маркетолог К: сигналы-фильтры над товарами Озона (как у ALIP AI, но по нашим нормам) ─────────
    Андрей 28.11 в «Маркетолог К»: «взять всё в свои руки… + те сервисы, которые анализировали (Алипай и прочие), добавить функционал».
