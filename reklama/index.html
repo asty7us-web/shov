@@ -8318,7 +8318,15 @@ const ozAu=r=>{const a=r&&r.oz&&r.oz.au;if(!a||a[0]==null)return null;const d=ne
 /* 03.12 Андрей (кадр истории бюджета 60мм: «Тут надо видеть какой тогда был проц вхождения»): у записей о бюджете Озона — доля аукционов
    на момент правки (последний замер стража до неё, не старше 12 ч) и через сутки. Замеры копятся с 03.12 (r.oz.aui из rk_auk_ist.json). */
 const OZ_AUI0='2026-12-03 23:00';
-function ozAuEv(z){if(!ozOn()||!z||!z.cid||!/бюджет/i.test(z.chto||''))return '';const r=RK[z.cid],L=(r&&r.oz&&r.oz.aui)||[],t=String(z.t||'').replace('T',' ').slice(0,16);
+/* 15.12 VEDU (Андрей 14.12 на «Что меняли» плёнки 48384980 «Бюджет 9000 → 4000 · аукционы до правки 23%»: «Ддры пиши еще»): у каждой правки
+   кампании Озона — ДРР кампании за 3 полных дня до дня правки и за следующий полный день (траты всех её товаров ÷ все их заказы, как ДРР РК на сайте). */
+function ozDrrEv(z){const r=RK[z.cid];if(!r||!r.nm)return '';const i=D.days.indexOf(String(z.t||'').slice(0,10));if(i<0)return '';
+  const dr=ix=>{if(!ix.length)return null;let s=0,o=0;for(const nm in r.nm){s+=rkAgg(r,nm,ix).s;const t=TOV[nm];o+=sum(t&&t.o&&t.o.r,ix)}return {s,o}};
+  const tx=x=>!x.s?'<b>трат не было</b>':!x.o?'<b class="bad">траты без заказов</b>':(p=>`<b ${p>15?'class="bad"':p>NORMA?'style="color:#f5a524"':''}>${f1(p)}%</b>`)(100*x.s/x.o);
+  const b=dr([i-3,i-2,i-1].filter(j=>j>=0)),a=i+1<=T-1?dr([i+1]):null;if(!b)return '';
+  return ` <small class="muted">· ДРР за 3 дня до правки ${tx(b)}${a?`, сутки после ${tx(a)}`:''}</small>`}
+function ozAuEv(z){if(!ozOn()||!z||!z.cid)return '';return (/бюджет/i.test(z.chto||'')?ozAuB(z):'')+ozDrrEv(z)}
+function ozAuB(z){const r=RK[z.cid],L=(r&&r.oz&&r.oz.aui)||[],t=String(z.t||'').replace('T',' ').slice(0,16);
   if(!t)return '';const ms=x=>new Date(x.replace(' ','T')+':00+03:00').getTime(),T=ms(t);
   let b=null;for(const x of L){if(x[0]<=t)b=x;else break}if(b&&T-ms(b[0])>12*36e5)b=null;
   if(!b)return t<OZ_AUI0?' <small class="muted">· аукционы тогда не записывали — пишем с 03.12 23:00</small>':'';
