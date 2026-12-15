@@ -2055,6 +2055,9 @@ tr.ozvlr .ozvlt{margin-top:0}
 .ozpg-big{font-size:16px;font-weight:700;line-height:1.3;margin:2px 2px 4px}.ozpg-big.bad{color:var(--bad)}.ozpg-r .w{grid-column:1/-1;font-size:12px;line-height:1.3;color:var(--bad)}
 .ozpg-how{margin:6px 2px 0}.ozpg-how summary{font-size:12.5px;color:var(--ink2);cursor:pointer}
 
+/* 15.12 пометка «не продаётся» у «Товар ↗» Озона (d_oz.js ozNs) */
+.pill.ozns{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 8%,transparent);cursor:help}
+
 /* 29.11 [9] Озон: списки кампаний и товаров в листах управления (d_oz2.js) */
 .ozl2{display:flex;flex-direction:column;gap:6px;min-width:0}
 .ozr2{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;gap:1px 10px;min-width:0;width:100%;padding:10px 12px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);text-align:left;cursor:pointer}
@@ -8372,7 +8375,10 @@ function ozIxBlock(t,v,be){const M=ozIxM(t),ix=t.oz&&t.oz.ix;
 /* 01.12 Андрей «кнопка переход в панель в этот товар… и во всех рк»: рядом с «Товар ↗» в листах товара и кампании (ВБ и Озон) — «Панель ↗», сайт «Панель» откроет лист этого товара (#id=wb:<артикул ВБ> / #id=ozon:<SKU>, разбор в panel_sayt/app.html boot) */
 const panLnk=nm=>isYm()?'':`<a class="pill rklk press" href="../panel/#id=${isOz()?'ozon':'wb'}:${encodeURIComponent(nm)}">📊 Панель ↗</a>`;
 const tovLnk=nm=>panLnk(nm)+tovLnk0(nm);
-const tovLnk0=nm=>isYm()?ymTovLnk(nm):isOz()?`<a class="pill rklk press" href="https://www.ozon.ru/product/${nm}/" target="_blank" rel="noopener">${OZL}Товар ↗</a>`
+/* 15.12 Андрей «при нажатии на товар ссылку озон не находит»: ссылка верная, но карточка «Убран из продажи» (статус Озона, t.ns из oz_sbor) —
+   покупателю Озон показывает «Такой страницы не существует». Рядом с «Товар ↗» — красная пометка, чтобы было ясно, что дело не в ссылке */
+const ozNs=nm=>{const t=TOV[nm];return t&&t.ns?`<span class="pill ozns" title="Статус карточки в кабинете Озона: ${esc(t.ns)}. Пока товар не в продаже, страница у покупателя не открывается">⛔ не продаётся: ${esc(t.ns.toLowerCase())}</span>`:''};
+const tovLnk0=nm=>isYm()?ymTovLnk(nm):isOz()?`<a class="pill rklk press" href="https://www.ozon.ru/product/${nm}/" target="_blank" rel="noopener">${OZL}Товар ↗</a>${ozNs(nm)}`
   :`<a class="pill rklk press" href="https://www.wildberries.ru/catalog/${nm}/detail.aspx" target="_blank" rel="noopener"><b class="rkw rkw0" aria-hidden="true"></b>Товар ↗</a>`;
 /* 01.12 Андрей «менять цену… нужно сделать на озон» (VEDU п.15а): цена Озона нажимается, как на ВБ → actPrice → команда ozpr */
 const ozPrice=t=>`<button class="rkpr num press" type="button" data-act="price" data-nm="${t.nm}" title="Изменить цену · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`;
