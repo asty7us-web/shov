@@ -708,7 +708,7 @@ document.addEventListener('touchend',end,{passive:false,capture:true});document.
 <script>
 (()=>{
 'use strict';
-const VER='bdc3ca8b1b';
+const VER='780b9d0db1';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -839,7 +839,13 @@ const urv=L=>L&&L.length?`<div class="urv">${L.map(u=>`<span><em>${esc(u.u)}</em
    помощники с 3+ проверками (limity_sayt\proverennye.py → D.prov3), новые появляются сами */
 function tPod(){
   const P=D.prov3;if(!Array.isArray(P)||!P.length)return '';
-  let h=`<h3>Подробно · проверены 3+ раз</h3>`;
+  let h='';
+  /* 14.12 Андрей «ещё бывают разные места у компостера», «замеряем скорость… сравнить на ноуте и сервере» */
+  const KM=Array.isArray(D.komp_mesta)?D.komp_mesta:[];
+  if(KM.length){h+=`<h3>Компостер · сервер и ноутбук</h3><div class="card pdb" style="padding:12px 16px">`;
+    h+=KM.map(m=>`<div class="gr"><span><b>${esc(m.nm.replace('Компостер ',''))}</b> · ${esc(m.mesto)}${m.iz?` <em class="muted">${m.v} из ${m.iz}</em>`:''}</span><b>~${m.sek} с · ${m.iz?`верно ${m.pc}%`:'не проверяли'}</b></div>`).join('');
+    h+=`<p class="note" style="margin:10px 0 0">Скорость — сколько обычно ждём ответа (середина по всем заданиям с 04.12, всего ${KM.reduce((a,m)=>a+m.n,0)}). Задания на ноутбуке и сервере разные, так что сравнение примерное.</p></div>`}
+  h+=`<h3>Подробно · проверены 3+ раз</h3>`;
   h+=P.map(p=>`<details class="pd"><summary><b class="nm">${esc(p.nm)}</b><b class="pc ${p.c}c">${p.pc}%</b>
     <div class="bar"><i class="${p.c}" style="width:${p.pc}%"></i></div><span class="hn">верно ${p.v} из ${p.iz} · нажми — подробно</span></summary><div class="pdb">
     <h4>Где проверяли</h4>${p.gde.map(g=>`<div class="gr"><span>${esc(g.t)}</span><b>${g.pc}% · ${g.v} из ${g.iz}</b></div>`).join('')}
