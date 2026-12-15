@@ -5641,7 +5641,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
      управление и настройки (блок управления, биддер, график) → что меняли, заметки, фразы. Было: управление первым (14.11) */
   /* 17.11 Андрей «этот блок добавь наверх», «Обновить / Название / Копировать — уже есть сверху, не нужно тут»: блок управления первым под периодом, ⟳ — плашкой в шапке */
   /* 17.11 Андрей «его надо добавить скрытно, свёрнуто»: блок управления наверху свёрнут, в строке — состояние кампании; нажатие раскрывает/сворачивает */
-  h+=`<button type="button" class="ctlt press ${st.c}" data-act="ctlt" aria-expanded="${S.ctlOpen?'true':'false'}"><i></i><span>Управление</span><b>${st.t}${limGoNet(r)?' <span class="warnc">⚠ без лимита</span>':''}</b><span class="ar">${ARR}</span></button>`+(S.ctlOpen?'<div class="ctb">'+(isOz()?ozCtlV(r,nm):isYm()?ymCtl(r,nm):rkCtl(r,nm))+'</div>':'');   // 29.11 Озон: ставка, бюджет недели, стратегия, неделя (d_oz.js)
+  h+=`<button type="button" class="ctlt press ${st.c}" data-act="ctlt" aria-expanded="${S.ctlOpen?'true':'false'}"><i></i><span>Управление</span><b>${st.t}${limGoNet(r)?' <span class="warnc">⚠ без лимита</span>':''}${isOz()?ozNetPok(r,1):''}</b><span class="ar">${ARR}</span></button>`+(S.ctlOpen?'<div class="ctb">'+(isOz()?ozCtlV(r,nm):isYm()?ymCtl(r,nm):rkCtl(r,nm))+'</div>':'');   // 29.11 Озон: ставка, бюджет недели, стратегия, неделя (d_oz.js)
   /* 24.11 Андрей (кадр листа кампании, обвёл место между «Управление» и «Показатели кампании»): «тут раскрывающийся блок с акциями сюда перенеси» —
      «Цены и акции ВБ» товара (был под таблицей по дням) стоит здесь свёрнутой строкой, как «Управление»: в строке — участвуем ли сейчас и сколько с завтра */
   if(t&&t.pr){const A=(t.ak||[]).filter(akVis),nI=A.filter(x=>x.uch&&x.s<=D.today).length,nF=A.filter(akFut).length,
@@ -8325,6 +8325,34 @@ function ozDrrEv(z){const r=RK[z.cid];if(!r||!r.nm)return '';const i=D.days.inde
   const tx=x=>!x.s?'<b>трат не было</b>':!x.o?'<b class="bad">траты без заказов</b>':(p=>`<b ${p>15?'class="bad"':p>NORMA?'style="color:#f5a524"':''}>${f1(p)}%</b>`)(100*x.s/x.o);
   const b=dr([i-3,i-2,i-1].filter(j=>j>=0)),a=i+1<=T-1?dr([i+1]):null;if(!b)return '';
   return ` <small class="muted">· ДРР за 3 дня до правки ${tx(b)}${a?`, сутки после ${tx(a)}`:''}</small>`}
+/* 15.12 VEDU (Андрей 14.12 в «К» про плёнку 48384980: «Почему идёт, но трат нет»): кампания «за клик» идёт, а показов нет — причина под словом «идёт».
+   Плёнка: 13–14.12 при ставке 12 ₽ = минимальной «Поиска» 12 ₽ — ноль показов (товар продаётся, на складах Озона 62, бюджет недели не тронут);
+   15.12 01:23 ставка 13 ₽ — к 16:10 1 226 показов, 107 кликов. Дни простоя — закрытые дни подряд без показов, пока кампания шла (с последнего
+   «включена» в журнале правок, не раньше создания, до 14 дней). Сегодня без показов — простой и сегодня (с 10:00 по последнему сбору);
+   сегодня показы пошли — «показов не было … сегодня пошли» и что меняли (ставка, бюджет, включение) с последнего пустого дня. */
+function ozNetPok(r,kr){if(!ozOn()||!r||r.pay!=='cpc'||r.st!==9||!D.days||!(T>0))return '';
+  const v=i=>rkAll(r,[i]).v,cr=String(r.cr||''),hr=+(ozAt().slice(11,13)||0),Z=(D.ist||[]).filter(x=>String(x.cid)===String(r.id));
+  const on=Z.filter(x=>/включ|запуск/i.test(x.chto||'')&&!/выключ/i.test(x.chto||'')).map(x=>String(x.t||'').slice(0,10)).sort().pop()||'';
+  let j=T-1;while(j>=0&&T-1-j<14&&!(v(j)>0)&&D.days[j]>=cr&&D.days[j]>=on)j--;
+  const n=T-1-j;if(n<1)return '';const a=D.days[j+1],b=D.days[T-1],per=n>1?dm(a)+'–'+dm(b):dm(b),tv=rkAll(r,[T]);
+  const sv=(r.oz&&r.oz.str)||'',bidOk=sv!=='целевой расход'&&sv!=='вывод в топ',nms=Object.keys(r.nm||{});
+  if(kr)return tv.v>0||(n<2&&hr<10)?'':` <span class="warnc">⚠ показов нет с ${dm(a)}</span>`;   // свёрнутая строка «Управление · идёт»
+  if(tv.v>0){   // показы пошли сегодня — что меняли с последнего пустого дня
+    const E=Z.filter(x=>String(x.t||'').slice(0,10)>=b&&/ставк|бюджет|включ|запуск/i.test(x.chto||'')&&!/выключ/i.test(x.chto||''));
+    const ch=(E.filter(x=>!x.avto).length?E.filter(x=>!x.avto):E).sort((p,q)=>p.t<q.t?-1:1)[0];
+    let pr='';if(ch){const m=String(ch.chto).match(/ставк\S*\s*:?\s*([\d,.]+)\s*→\s*([\d,.]+)/i),mn=nms.length===1?ozMinR(r,nms[0]):null;
+      pr=` — после правки «${esc(String(ch.chto).split(' — ')[0].replace(/^РК \S+: /,''))}» ${dm(String(ch.t).slice(0,10))} в ${String(ch.t).slice(11,16)}`+(m&&mn&&ozNum(m[1])<=mn?` (было ${m[1]} ₽ при минимальной ${rub2(mn)}: с минимальной ставкой Озон почти не показывает)`:'')}
+    return `<small class="pzw oznp">Показов не было ${per}, хотя кампания шла. Сегодня пошли: ${f0(tv.v)} показов, ${f0(tv.c)} кликов${pr}</small>`}
+  if(n<2&&hr<10)return '';
+  const W=[];
+  for(const nm of nms){const t=TOV[nm],ar=nms.length>1?esc(ozArt(nm))+': ':'',bid=ozBidR(r,nm),mn=ozMinR(r,nm),cb=ozCmpR(r,nm);
+    if(t&&t.ns)W.push(ar+'товар не продаётся ('+esc(t.ns)+') — Озон его не показывает');
+    if(bidOk&&bid!=null&&mn&&bid<=mn)W.push(ar+`ставка ${rub2(bid)} = минимальной ${rub2(mn)} — с минимальной Озон почти не показывает; +1–2 ₽ (плёнка 15.12: 12 → 13 ₽ — показы пошли)`);
+    else if(bidOk&&bid!=null&&cb&&bid<cb)W.push(ar+`ставка ${rub2(bid)} ниже конкурентной ${rub2(cb)}`);
+    if(t&&!t.ns&&!(fboR(t)>0))W.push(ar+'на складах Озона 0 — показывает меньше');}
+  if(r.bud!=null&&r.bud<=0)W.unshift('бюджет недели выбран');
+  if(!W.length)W.push(bidOk?'по данным Озона причина не видна: ставка выше минимальной, товар продаётся, бюджет есть — смотреть в кабинете':'ставку подбирает Озон («'+esc(sv)+'»): товар продаётся, бюджет есть — значит, Озон не ставит его в показы; смотреть цель и место в кабинете');
+  return `<small class="pzw oznp bad">Показов нет ${per}${hr>=10?' и сегодня':''}. Почему: ${W.join('; ')}</small>`}
 function ozAuEv(z){if(!ozOn()||!z||!z.cid)return '';return (/бюджет/i.test(z.chto||'')?ozAuB(z):'')+ozDrrEv(z)}
 function ozAuB(z){const r=RK[z.cid],L=(r&&r.oz&&r.oz.aui)||[],t=String(z.t||'').replace('T',' ').slice(0,16);
   if(!t)return '';const ms=x=>new Date(x.replace(' ','T')+':00+03:00').getTime(),T=ms(t);
@@ -8490,7 +8518,7 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
     /* 02.12 Андрей (кадр, перечеркнул) «удалить»: плитка «Товары в кампании» снята; добавить товар — из листа товара «Товар в кампанию», лист ozProds остался (d_oz2.js) */}
   else{h+=til('Оплата',rkType(r),o.k==='all'?'процент «все товары» меняется только в кабинете Озона':'процент с заказа — у каждого товара свой')+til('Расход сегодня',rub(rkAll(r,[T]).s),'по отчёту Озона');
     if(o.k==='sel')h+=oz2CpoTil(nm,lk)}   // 29.11 [9]: процент «за заказ» товара, вкл/выкл, «Морковск» (d_oz2.js)
-  return `<div class="cts ${st.c}"><div class="s"><i></i><div><small>Кампания</small><b>${st.t}</b>${pzWhy(r)?`<small class="pzw">${pzWhy(r)}</small>`:''}</div></div>${r.st===9?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:`<button class="ctgo go press${lk}" type="button" data-act="st" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>Запустить</button>`}</div>
+  return `<div class="cts ${st.c}"><div class="s"><i></i><div><small>Кампания</small><b>${st.t}</b>${pzWhy(r)?`<small class="pzw">${pzWhy(r)}</small>`:''}${ozNetPok(r)}</div></div>${r.st===9?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:`<button class="ctgo go press${lk}" type="button" data-act="st" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>Запустить</button>`}</div>
     <div class="ctg${r.st!==9?' dim':''}">${h}</div>${lcLine(r.id)}`}
 
 /* 02.12 Андрей (кадр «Баланс Озона»): «Прогноз на ближайшие 5 дней надо добавить по выплатам + учитывать момент где … возникнет дефицит и остановится реклама».
@@ -8995,7 +9023,7 @@ function ozGrTil(r,til){const g=ourGr(r);
   if(!(g&&g.on))return til('График показа','круглые сутки','включить по часам','gr');
   const same=g.h.every(x=>x===g.h[0]),r1=grRuns(g.h[0]);
   return til('График показа',same?(r1.split(',').length<=2?r1:Math.round(grHours(g)/7)+' ч в день'):grHours(g)+' ч в неделю',(same?'каждый день':'по дням недели')+(g.chk?' · сверено '+esc(g.chk):''),'gr',' on')}
-Object.assign(window.REK,{ozKnWarn,ozShtSrc,ozAudFixed,shtDraw,shtItems,shtToBell,shtRunOk,ozApply,ozGrTil,ozActBid,ozActBud,ozActSt,ozAk,ozGo,ozPoisk,ozCtlV,ozFinBlock,ozLimCard,ozProgTbl});   // для проверок test_page.py (chk_oz, chk_oz_upr)
+Object.assign(window.REK,{ozNetPok,ozKnWarn,ozShtSrc,ozAudFixed,shtDraw,shtItems,shtToBell,shtRunOk,ozApply,ozGrTil,ozActBid,ozActBud,ozActSt,ozAk,ozGo,ozPoisk,ozCtlV,ozFinBlock,ozLimCard,ozProgTbl});   // для проверок test_page.py (chk_oz, chk_oz_upr)
 Object.assign(window.REK,{mpBlg,mpOt});   // 11.12 блогеры Озона в «Все площадки» (d_mpv.js) — для проверки test_page.py
 
 /* ───────── 29.11 [9] Озон: полное управление рекламой с сайта. Андрей: «зачем делать, если пользоваться не могу — нужен полный функционал всех возможностей
