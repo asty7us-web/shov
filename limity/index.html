@@ -330,6 +330,19 @@ details.pd[open]>summary .hn{display:none}
 .ls .t em.kt{font-style:normal;font-size:12px;color:var(--ink3);text-align:right}.kt i.nop{font-style:normal;color:var(--bad);font-weight:600}.ls .t b{font:800 18px/1 var(--fd);color:var(--good)}.ls .t b.w{color:var(--warn)}.ls .t b.b{color:var(--bad)}
 .bar2.s{height:6px;border-radius:3px;margin:5px 0 3px}.bar2.s i{border-radius:3px}.bar2.s u{top:-3px;bottom:-3px;width:2px}
 .ls .z{font-size:11.5px;color:var(--ink3)}
+/* 14.12 Андрей (ПультК) «при нажатии открывается снизу плавно, не дёргаясь, гистограмма не слишком высокая с расходом за 24 часа; 0 — не раскрывается» */
+.ls.lx{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ls.lx .t span::after{content:'';display:inline-block;width:6px;height:6px;margin:0 0 2px 7px;border:solid var(--ink3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .3s var(--out)}
+.ls.lx.op .t span::after{transform:rotate(-135deg);margin-bottom:-1px}
+.lx-x{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--out)}
+.ls.op>.lx-x{grid-template-rows:1fr}
+.lx-i{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s linear .32s}
+.ls.op>.lx-x>.lx-i{visibility:visible;transition-delay:0s}
+.lx-h{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3);margin-top:7px}.lx-h b{color:var(--ink);font-weight:700}
+.lx-g{display:flex;align-items:flex-end;gap:2px;height:52px;margin-top:5px}
+.lx-g i{flex:1;min-height:2px;border-radius:2px 2px 0 0;background:var(--good);opacity:.85}
+.lx-g.w i{background:var(--warn)}.lx-g.b i{background:var(--bad)}.lx-g i.n{background:var(--fill);opacity:1}
+.lx-d{display:flex;font-size:10.5px;color:var(--ink3);margin:2px 0 4px}.lx-d span{flex:6;text-align:left}.lx-d span:last-child{flex:0;white-space:nowrap}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .mini div{background:var(--card);border-radius:14px;box-shadow:var(--sh1);padding:8px 10px;min-width:0}
 .mini b{display:block;font:800 18px/1.2 var(--fd)}.mini b.ok{color:var(--good)}.mini b.w{color:var(--warn)}.mini b.b{color:var(--bad)}
@@ -708,7 +721,7 @@ document.addEventListener('touchend',end,{passive:false,capture:true});document.
 <script>
 (()=>{
 'use strict';
-const VER='780b9d0db1';
+const VER='c994bf281f';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -781,6 +794,22 @@ function sbrStr(){
   if(s.err)return `<div class="ls"><div class="t"><span>Сброс лимита</span><b class="num w">?</b></div><div class="z">не удалось проверить в ${esc(s.at)}${s.ok_at?', последний раз удачно '+esc(s.ok_at):''}</div></div>`;
   const z=(s.est&&s.tekst?esc(s.tekst)+' · ':'')+'проверено '+esc(s.at)+', проверяю раз в 2 часа';
   return `<div class="ls"><div class="t"><span>Сброс лимита</span><b class="num ${s.est?'ok':''}" style="${s.est?'':'color:var(--ink3)'}">${s.est?'есть':'нет'}</b></div><div class="z">${z}</div></div>`}
+/* расход за 24 ч по часам (МСК) из истории hist.jsonl: прирост % лимита между снимками (~раз в 25 мин); сброс лимита (значение
+   упало) — считаем прирост с нуля; разрыв больше 3 ч не считаем. Нет расхода — '' (строка не раскрывается). */
+const LEG={'Claude · окно 5 часов':'cl5','Claude · неделя':'cl7','Грок · неделя (сервер)':'srv','Курсор ноутбука · авто, месяц':'nauto','Курсор ноутбука · названные модели, месяц':'napi'};
+const LOP=new Set(PS.get('lop',[])||[]);
+function ras24(nm,c){
+  const val=r=>r.lim&&r.lim[nm]!=null?r.lim[nm]:LEG[nm]&&r[LEG[nm]]!=null?r[LEG[nm]]:null,H=D.hist||[];
+  const p=H.filter(r=>val(r)!=null).map(r=>[r.ts,+val(r)]);
+  if(p.length<2)return '';
+  const end=Math.ceil(H[H.length-1].ts/3600)*3600,st=end-86400,b=Array(24).fill(0);
+  for(let i=1;i<p.length;i++){const[a0,a1]=p[i-1],[c0,c1]=p[i];if(c0<=st||c0-a0>10800)continue;
+    let d=c1-a1;if(d<0)d=c1;b[Math.min(23,Math.max(0,Math.floor((c0-st-1)/3600)))]+=d}
+  const tot=b.reduce((s,v)=>s+v,0);if(tot<0.05)return '';
+  const mx=Math.max(...b),hh=t=>String(new Date((t+10800)*1000).getUTCHours()).padStart(2,'0')+':00';
+  const bars=b.map((v,i)=>`<i class="${v<0.05?'n':''}" style="height:${v<0.05?2:Math.max(v/mx*100,6).toFixed(1)}%" data-tip="${hh(st+i*3600)}–${hh(st+(i+1)*3600)}: +${f1(v)}%"></i>`).join('');
+  return `<div class="lx-h"><span>расход по часам, МСК</span><span>за 24 ч <b>+${f1(tot)}%</b></span></div><div class="lx-g ${c||''}">${bars}</div>
+    <div class="lx-d">${[0,6,12,18].map(i=>`<span>${hh(st+i*3600)}</span>`).join('')}<span>${hh(end)}</span></div>`}
 function tLim(A){
   /* 12.12 Андрей «сумятится какая-то»: процессор — не лимит, в «Кончается» его не ставим (он в своей карточке «Сервер») */
   const bad=A.limity.filter(x=>x.nm!=='Процессор сервера'&&(x.v>=90||(x.c==='b'&&x.v>=80)));
@@ -802,8 +831,9 @@ function tLim(A){
     const kt=!/Claude|Фейбл/.test(x.nm)&&x.karta?'💳 ••'+esc(x.karta)+(x.opl?' · '+(x.opl_ne?'<i class="nop">не оплачено, до '+esc(x.opl)+'</i>':esc(x.opl)):''):'';
     const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.nm==='Процессор сервера'?esc(x.niz):x.plan==null&&(!x.sbros||/сверх подписки/.test(x.nm))?esc(x.pod):''].filter(Boolean).join(' · ');
     /* 10.12 Андрей «всплывающее не надо, также справа вверху каждый покажи срок»; 12.12 «не поместилось»: карта и срок оплаты — отдельной строкой под сбросом, чтобы имя не переносилось */
-    return `<div class="ls"><div class="t"><span>${esc(KR[x.nm]||x.nm)}</span><b class="num ${x.c}">${f1(x.v)}%</b></div>
-    <div class="bar2 s">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div><div class="z">${niz}</div>${kt?`<div class="z kt">${kt}</div>`:''}</div>`};
+    const g=x.nm==='Процессор сервера'?'':ras24(x.nm,x.c),op=g&&LOP.has(x.nm);
+    return `<div class="ls${g?' lx':''}${op?' op':''}"${g?` data-lx="${esc(x.nm)}" role="button" aria-expanded="${!!op}"`:''}><div class="t"><span>${esc(KR[x.nm]||x.nm)}</span><b class="num ${x.c}">${f1(x.v)}%</b></div>
+    <div class="bar2 s">${fill}${x.plan!=null?`<u style="left:${x.plan}%"></u>`:''}</div><div class="z">${niz}</div>${kt?`<div class="z kt">${kt}</div>`:''}${g?`<div class="lx-x"><div class="lx-i">${g}</div></div>`:''}</div>`};
   const cl=A.limity.filter(x=>/Claude|Фейбл/.test(x.nm)),dr=A.limity.filter(x=>!/Claude|Фейбл|Процессор/.test(x.nm)),cpu=A.limity.filter(x=>x.nm==='Процессор сервера');
   const ck=cl.find(x=>x.karta);
   h+=`<div class="card lg"><div class="gh">${ikon('claude','C')}<b>Claude</b>${ck?`<span class="kt">💳 ••${esc(ck.karta)}${ck.opl?' · '+esc(ck.opl):''}</span>`:''}</div>${cl.map(stroka).join('')}${sbrStr()}${apiStr()}</div>`;
@@ -1123,6 +1153,8 @@ function render(){
   if(TAB!=='ras')h+=`<p class="note">Цифры на ${esc(A.at)} МСК, те же, что в вечернем альбоме. Обновляются сами раз в 15 минут.</p>`;  /* у «Расхода» своя подпись внизу */
   $('#app').innerHTML=h;$('#upd').textContent=D.at||'';
 }
+document.addEventListener('click',e=>{const r=e.target.closest('[data-lx]');if(!r)return;const k=r.dataset.lx,op=!r.classList.contains('op');
+  op?LOP.add(k):LOP.delete(k);PS.set('lop',[...LOP]);r.classList.toggle('op',op);r.setAttribute('aria-expanded',op)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;PS.set('tab',TAB);render();scrollTo(0,0)});
 
 /* подсказка при наведении/касании */
