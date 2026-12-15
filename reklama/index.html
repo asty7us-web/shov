@@ -4528,7 +4528,7 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
     for(const t of L){const z=t.pan&&t.pan[k];if(!z||!(z[0]>0))continue;s0+=z[0];if(z[1]!=null){dd+=z[0]*z[1];ds+=z[0]}if(z[2]!=null){mm+=z[0]*z[2];ms+=z[0]}if(z[3]>0){qq+=z[0]/z[3];qs+=z[0]}}
     if(s0>0)spn[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null]}
   {const n=D.days.length,dd=new Array(n).fill(null);let e=0;for(const t of L){const A=t.pan&&t.pan.dd;if(!A)continue;for(let i=0;i<n;i++){const z=A[i];if(!z)continue;e=1;const o=dd[i]||(dd[i]=[0,0,0,0]);for(let j=0;j<4;j++)o[j]+=z[j]}}if(e)spn.dd=dd}   // 09.12: панель Озона по дням — суммой товаров склейки
-  let h=perSeg()+panBlock({pan:spn},a)+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ(L,ix)});
+  let h=panBlock({pan:spn},a)+perSeg()+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ(L,ix)});
   /* 17.11 Андрей «товары склейки должны быть вверху сразу после первого блока данных» */
   const rows=tblSort('skl',g.L);
   h+=`<div class="hrw"><h3>Товары склейки · ${g.L.length}</h3>${tblBtn('skl')}</div>`+tblHtml('skl',rows,x=>`data-nm2="${x.t.nm}"`);
@@ -5225,12 +5225,12 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   /* 14.11 Андрей: «в товаре над рк отдельный смену периода или нет вот как на главной он в шапке» — период один, первой строкой листа, прилипает к верху */
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — из тела убраны большое фото с ценой (div.prh), кнопка «Товар на ВБ» (div.wbln) и плашки остатков: они в шапке. Нижняя цена автоакций, блокировка снижения и «со складов ВБ» остаются здесь */
   const metaRest=(t.am&&(t.am[0]||t.am[1])?`<span class="pill num">${t.am[0]?'нижняя цена автоакций '+f0(t.am[0])+' ₽'+(t.am[2]?' до '+dm(t.am[2]):''):''}${t.am[1]?(t.am[0]?' · ':'')+'снижение цены в автоакциях заблокировано':''}</span>`:'')+(a.oq&&a.wb?`<span class="pill num">со складов ${isOz()?'Озона':isYm()?'Маркета':'ВБ'} ${pc(100*a.wb/a.oq)} заказов</span>`:'');
-  let h=perSeg()+(metaRest?`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px">${metaRest}</div>`:'');
+  let h=panBlock(t,a)+dgBlock(t,nm)+perSeg()+(metaRest?`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px">${metaRest}</div>`:'');
   if((t.oh||t.fkl||t.ed||(t.ym&&t.ym.sk&&Object.keys(t.ym.sk).length))&&S.ostOpen)h+=ostHist(t);
   if(ostNet(t)&&W.length)h+=ostNetNote(t,td,'реклама');   // 11.12 с расходом за сегодня (c_core ostNetNote)
   if(isOz())h+=(t.rk||[]).map(id=>ozKnWarn(RK[id],(t.rk||[]).length>1?'t':'')).join('');   // 05.12 Андрей «предупреждения при открытии товара… чтобы меняя осознавал» — d_oz.js ozKnWarn
-  h+=panBlock(t,a);   // 14.11 23:08 Андрей: «по панели надо видеть сверху ситуацию, необязательно сразу 3 периода» — сразу под ценой и остатками, один период
-  h+=dgBlock(t,nm);   // 08.12 Андрей: сроки по городам как выдержка из панели — сразу под «По панели»
+  // 15.12: panBlock и dgBlock перенесены в начало листа (Андрей «сверху первым… везде»). Было: h+=panBlock(t,a);   // 14.11 23:08 Андрей: «по панели надо видеть сверху ситуацию, необязательно сразу 3 периода» — сразу под ценой и остатками, один период
+  // h+=dgBlock(t,nm);   // 08.12 Андрей: сроки по городам как выдержка из панели — сразу под «По панели»
   h+='AKROW';   /* 24.11 Андрей (кадр листа товара Сетка20х20_10м): «в таких разделах тоже надо работу с акциями блок» — как в листе кампании, свёрнутой строкой «Акции» под «Показателями» (они по-прежнему выше акций); блок «Акции ВБ» снизу переехал сюда */
   /* 14.11 (четвёртый заход): строки «панель неделя / месяц: ДРР · маржа» над главными цифрами больше нет — те же числа в блоке «Показатели» под кампаниями (panBlock) */
   /* 14.11 Андрей: «в товаре плашка „ДРР вчера“ завис, зачем, если период выше — выбор»: плашки «вчера» нет, «Вчера» — кнопкой периода */
@@ -5619,7 +5619,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   const dr=ixs=>{if(!ixs)return null;const x=rkAgg(r,nm,ixs),o=sum(t&&t.o&&t.o.r,ixs);return {x,o,oq:sum(t&&t.o&&t.o.q,ixs),kt:korzT(t,ixs),v:o?100*x.s/o:(x.s?Infinity:null)}};
   const bx=(lab,z,pz,pl)=>z?drrBox(lab,z.v,pz&&pz.v,pl,'расход '+kr(z.x.s)+' ₽ · заказы товара '+f0(z.oq)+' шт<br>с этой рекламы '+f0(z.x.q)+' шт'):'';
   /* 14.11 Андрей: «в товаре над рк отдельный смену периода или нет вот как на главной он в шапке» — период первой строкой листа, прилипает к верху */
-  let h=perSeg();
+  let h=(t?panBlock(t,a)||'':'')+perSeg();   // 15.12 Андрей: «По панели» первым во всех МП
   /* 24.11 Андрей «где пропало, что за рк, какие зоны показа сверху» (17.11 их унесли под строку «Сегодня», она ушла вниз за «Управлением» и плитками): вид и места показа — сразу под периодом */
   h+=`<div class="rktyp"><span class="pill wb">${rkType(r)}</span><span class="pill">${rkZone(r)}</span></div>`;
   /* 17.11 Андрей «куда делась кнопочка по ФБС, был динамику» — плашки FBO/FBS в шапке листа кампании тоже открывают «остатки по дням», как в листе товара */
@@ -5665,7 +5665,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   h+=`<div class="tdl num">Сегодня: траты <b class="${sbad(td.s,td.q)}">${rub(td.s)}</b> · клики <b>${f0(td.c)}</b> · заказы с рекламы <b>${f0(td.q)}</b>${t&&t.o?' · заказы товара <b>'+f0(t.o.q[T]||0)+' шт</b>':''} · <button class="lnk tdlb${TDLH?' on':''}" type="button" data-tdlh>история<i>›</i></button></div>`+tdlHist(nm,id);
   /* 17.11 Андрей «перенеси» (стрелка с кадра): тип ставки и место показа — из шапки листа под строку «Сегодня» */
   /* 24.11 Андрей «где пропало, что за рк, какие зоны показа сверху»: плашки вида и мест показа — наверх листа, под период (см. ниже) */
-  if(t){const pb=panBlock(t,a);if(pb)h+='<div style="height:10px"></div>'+pb}
+  /* 15.12 Андрей (кадр листа кампании ВБ, обвёл «По панели»): «Этот блок панель надо сверху первым поставить везде и в товаре и в рк всех МП» — перенесён в начало листа */
   const cx=[];for(let i=Math.max(0,T-DNch()+1);i<=T;i++)cx.push(i);const cd=chgDays(nm,id);
   const okn=isOz()?ozKnDni(r):null,okF=okn&&rkLive(r)?ozWkFut([r],x=>'эта кампания'):null;if(okn)okn.L=new Set(okF&&okF[0]&&okF[0].add===0?[T]:[]);if(isOz())h+=ozKnWarn(r,'')+ozPace(r);   // 06.12 okF — ближайший последний день впереди (столбик справа)   // 04.12 Андрей «посл дни» — d_oz.js ozPace   // 01.12 Андрей «и в этом блоке»: у Озона — последний день недели кампании (оранжевая черта) и дни автодействий (оранжевая точка)
   /* гистограмма: высота — то, что выбрано (ДРР к заказам товара, ДРР к заказам с этой рекламы или расход), над столбиком одна цифра; день с тратами без заказов —
