@@ -507,6 +507,32 @@ button.rd-th:active{background:var(--fill)}
 .rd-how{margin:14px 2px 0;padding:14px 16px;border-radius:18px;background:var(--fill2);font-size:13.5px;line-height:1.5;color:var(--ink2)}
 .rd-how b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}
 .rd-how p{margin:6px 0 0}.rd-how .rd-pill{vertical-align:1px}
+/* 14.12 «Рейтинг» по системе «Расхода» (Андрей «нет системы в читабельности, красоте, тактильности»): одни строки .rd-g везде */
+.ry-per{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.ry .rd-gh{grid-template-columns:34px minmax(0,1fr) auto 18px}
+.ry .rd-gh:not(:has(.ry-ic)){grid-template-columns:minmax(0,1fr) auto 18px}
+.ry-ic{position:relative;width:34px;height:34px;border-radius:11px;background:var(--fill);display:grid;place-items:center}
+.ry-ic .ik{display:grid;place-items:center;width:100%;height:100%;color:var(--ink)}.ry-ic .ik svg{width:21px;height:21px}.ry-ic .ik.tx{font:800 16px var(--fd);color:var(--ink2)}
+.ry-ic>i{position:absolute;right:-5px;bottom:-5px;min-width:17px;height:17px;padding:0 3px;border-radius:9px;display:grid;place-items:center;font:800 10px/1 var(--fd);font-style:normal;background:var(--card);color:var(--ink2);box-shadow:0 0 0 2px var(--card)}
+.ry-ic>i.g1{background:linear-gradient(135deg,#ffd76a,#f59e0b);color:#3a2500}.ry-ic>i.g2{background:linear-gradient(135deg,#e5e7ef,#9aa1b5);color:#222}.ry-ic>i.g3{background:linear-gradient(135deg,#f3b58a,#b8642e);color:#2a1100}
+.ry .rd-gv b.ok{color:var(--good)}.ry .rd-gv b.w{color:var(--warn)}.ry .rd-gv b.b{color:var(--rd-bad)}.ry .rd-gv b.n{color:var(--ink2)}
+.ry .rd-gbar{margin:0 28px 12px 44px}
+.ry .rd-gbar i{background:var(--good)}.ry .rd-gbar i.w{background:var(--warn)}.ry .rd-gbar i.b{background:var(--bad)}.ry .rd-gbar i.n{background:var(--ink3);opacity:.45}
+.ry .rd-card>.rd-g:first-of-type,.ry .rd-ch+.rd-g{border-top:0}
+.ry-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:9px 0;border-top:.5px solid var(--line2);font-size:14.5px;line-height:1.38}
+.ry-r>span{color:var(--ink);overflow-wrap:anywhere}.ry-r>b{font:700 14.5px/1.38 var(--fd);white-space:nowrap;text-align:right}
+.ry-r>b.ok{color:var(--good)}.ry-r>b.w{color:var(--warn)}.ry-r>b.b{color:var(--rd-bad)}
+.ry-m{font-style:normal;font-size:13px;color:var(--ink3)}
+.ry .rd-tlh+.ry-r,.ry .rd-ch+.ry-r{border-top:0}
+.ry .rd-card>.ry-r{padding:11px 0}
+.ry-os{margin-top:8px;padding:11px 13px;border-radius:14px;background:var(--fill2);font-size:14.5px;line-height:1.4}
+.ry-os b{display:block;font-weight:650}.ry-os span{display:block;color:var(--ink2);font-size:13.5px;margin-top:3px}
+.ry-os .nd{display:inline-block;margin-left:6px;font-size:12px;font-weight:650;padding:2px 7px;border-radius:99px;background:var(--bad-soft);color:var(--rd-bad);vertical-align:1px}
+.ry-st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:50px;padding:8px 0 6px}
+.ry-sw .rd-gbar{margin:0 0 10px}
+.ry .rd-facts{margin-top:4px}
+.ekl:not(.all)>.it.ex{display:none}
+.ekm{font-family:inherit;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -721,7 +747,7 @@ document.addEventListener('touchend',end,{passive:false,capture:true});document.
 <script>
 (()=>{
 'use strict';
-const VER='663ec1a432';
+const VER='84c0fe0f74';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -857,61 +883,124 @@ function tEko(A){
     <span class="tag ${k.sc}">${esc(k.st)}</span></div></div>`).join('');
   h+=`<p class="note" style="margin:10px 0 0">«Верно» — ответ сверил Claude и он подошёл. Пассажир — проверено 5+, верно меньше 60%. Сберегли всего ${f1(A.sb_vsego)}% недели.</p></div>`;
   const sp=(D.kuda||{}).spisok||[],m2=Math.max(...sp.map(x=>x.d),1);
-  h+=`<h3>Кто тратит больше всех · сутки</h3><div class="card lst2">`;
-  h+=sp.map(x=>{const pw=A.sutki*x.d/100;return `<div class="it"><div class="t"><span>${esc(x.n)}</span><b class="num">${pw<0.1?'&lt;0,1':f1(pw)}% <em>· доля ${x.d<1?'&lt;1':Math.round(x.d)}%</em></b></div><div class="bar"><i style="width:${x.d/m2*100}%"></i></div></div>`}).join('')||'<p class="muted small">Нет данных.</p>';
+  const EKL=8,eka=RYM.has('eko');  /* 14.12 Андрей «листаешь кучу блоков»: первые 8, мелкие — по кнопке */
+  h+=`<h3>Кто тратит больше всех · сутки</h3><div class="card lst2 ekl${eka?' all':''}">`;
+  h+=sp.map((x,i)=>{const pw=A.sutki*x.d/100;return `<div class="it${i>=EKL?' ex':''}"><div class="t"><span>${esc(x.n)}</span><b class="num">${pw<0.1?'&lt;0,1':f1(pw)}% <em>· доля ${x.d<1?'&lt;1':Math.round(x.d)}%</em></b></div><div class="bar"><i style="width:${x.d/m2*100}%"></i></div></div>`}).join('')||'<p class="muted small">Нет данных.</p>';
+  if(sp.length>EKL){const r=sp.slice(EKL),t='Ещё '+r.length+' — мелкие, вместе '+fp(A.sutki*r.reduce((a,x)=>a+x.d,0)/100)+'%';
+    h+=`<button type="button" class="rd-more ekm" data-ekmore="1" data-t="${esc(t)}">${eka?'Свернуть':esc(t)}</button>`}
   h+=`<p class="note" style="margin:10px 0 0">% недели Claude за 24 часа, по расчёту. Всего за сутки ${f1(A.sutki)}%.</p></div>`;
   return h}
 /* 06.12 Андрей «значки оригинальные поставь у каждого»: логотипы (Lobe Icons, MIT) */
 const IK={"cursor": "<svg fill=\"currentColor\" fill-rule=\"evenodd\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z\"></path></svg>", "grok": "<svg fill=\"currentColor\" fill-rule=\"evenodd\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815\"></path></svg>", "nvidia": "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z\" fill=\"#74B71B\" fill-rule=\"nonzero\"></path></svg>", "ernie": "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M11.32 1.176a1.4 1.4 0 011.36 0l8.64 4.843c.421.234.68.67.68 1.141v9.68c0 .472-.259.908-.68 1.143l-8.64 4.84a1.4 1.4 0 01-1.36 0l-8.64-4.84A1.31 1.31 0 012 16.84V7.159c0-.471.259-.907.68-1.142l8.64-4.84zm7.42 13.839V8.227L12.002 12 12 19.551l6.059-3.394a1.31 1.31 0 00.68-1.142zM12.68 4.833a1.393 1.393 0 00-1.36 0L5.944 7.846c-.421.235-.68.67-.68 1.142v6.027c0 .47.259.905.68 1.142l2.795 1.566V11.09a1.546 1.546 0 00.221.79 1.527 1.527 0 01-.216-.834l.004-.094.02-.15.018-.084.017-.062.039-.117.062-.142.035-.065.081-.13.094-.122.084-.091.08-.075.125-.1.071-.048.134-.076 5.87-3.29-2.796-1.566z\" fill=\"url(#lobe-icons-wenxin-_R_0_)\"></path><path d=\"M12 11.088c0-.875-.73-1.584-1.631-1.584a1.66 1.66 0 00-.855.237c-.027.016-.055.033-.08.05a2.361 2.361 0 00-.123.093c-.022.02-.045.038-.066.059l-.048.045-.063.067c-.014.016-.028.031-.04.048a2.303 2.303 0 00-.094.125l-.042.069a1.7 1.7 0 00-.07.13l-.036.081a.764.764 0 00-.022.06c-.01.03-.02.058-.028.087l-.017.062a.883.883 0 00-.03.16c-.002.025-.007.05-.008.074a1.527 1.527 0 00.213.929c.302.508.85.792 1.414.792.277 0 .558-.068.814-.212l.815-.457v-.914L12 11.088z\" fill=\"#012F8D\"></path><defs><linearGradient id=\"lobe-icons-wenxin-_R_0_\" x1=\"9.155%\" x2=\"90.531%\" y1=\"75.177%\" y2=\"25.028%\"><stop offset=\"0%\" stop-color=\"#0A51C3\"></stop><stop offset=\"100%\" stop-color=\"#23A4FB\"></stop></linearGradient></defs></svg>", "claude": "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z\" fill=\"#D97757\" fill-rule=\"nonzero\"></path></svg>", "deepseek": "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z\" fill=\"#4D6BFE\"></path></svg>", "gemma": "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"lobe-icons-gemma-_R_0_\" x1=\"24.419%\" x2=\"75.194%\" y1=\"75.581%\" y2=\"25.194%\"><stop offset=\"0%\" stop-color=\"#446EFF\"></stop><stop offset=\"36.661%\" stop-color=\"#2E96FF\"></stop><stop offset=\"83.221%\" stop-color=\"#B1C5FF\"></stop></linearGradient></defs><path d=\"M12.34 5.953a8.233 8.233 0 01-.247-1.125V3.72a8.25 8.25 0 015.562 2.232H12.34zm-.69 0c.113-.373.199-.755.257-1.145V3.72a8.25 8.25 0 00-5.562 2.232h5.304zm-5.433.187h5.373a7.98 7.98 0 01-.267.696 8.41 8.41 0 01-1.76 2.65L6.216 6.14zm-.264-.187H2.977v.187h2.915a8.436 8.436 0 00-2.357 5.767H0v.186h3.535a8.436 8.436 0 002.357 5.767H2.977v.186h2.976v2.977h.187v-2.915a8.436 8.436 0 005.767 2.357V24h.186v-3.535a8.436 8.436 0 005.767-2.357v2.915h.186v-2.977h2.977v-.186h-2.915a8.436 8.436 0 002.357-5.767H24v-.186h-3.535a8.436 8.436 0 00-2.357-5.767h2.915v-.187h-2.977V2.977h-.186v2.915a8.436 8.436 0 00-5.767-2.357V0h-.186v3.535A8.436 8.436 0 006.14 5.892V2.977h-.187v2.976zm6.14 14.326a8.25 8.25 0 005.562-2.233H12.34c-.108.367-.19.743-.247 1.126v1.107zm-.186-1.087a8.015 8.015 0 00-.258-1.146H6.345a8.25 8.25 0 005.562 2.233v-1.087zm-8.186-7.285h1.107a8.23 8.23 0 001.125-.247V6.345a8.25 8.25 0 00-2.232 5.562zm1.087.186H3.72a8.25 8.25 0 002.232 5.562v-5.304a8.012 8.012 0 00-1.145-.258zm15.47-.186a8.25 8.25 0 00-2.232-5.562v5.315c.367.108.743.19 1.126.247h1.107zm-1.086.186c-.39.058-.772.144-1.146.258v5.304a8.25 8.25 0 002.233-5.562h-1.087zm-1.332 5.69V12.41a7.97 7.97 0 00-.696.267 8.409 8.409 0 00-2.65 1.76l3.346 3.346zm0-6.18v-5.45l-.012-.013h-5.451c.076.235.162.468.26.696a8.698 8.698 0 001.819 2.688 8.698 8.698 0 002.688 1.82c.228.097.46.183.696.259zM6.14 17.848V12.41c.235.078.468.167.696.267a8.403 8.403 0 012.688 1.799 8.404 8.404 0 011.799 2.688c.1.228.19.46.267.696H6.152l-.012-.012zm0-6.245V6.326l3.29 3.29a8.716 8.716 0 01-2.594 1.728 8.14 8.14 0 01-.696.259zm6.257 6.257h5.277l-3.29-3.29a8.716 8.716 0 00-1.728 2.594 8.135 8.135 0 00-.259.696zm-2.347-7.81a9.435 9.435 0 01-2.88 1.96 9.14 9.14 0 012.88 1.94 9.14 9.14 0 011.94 2.88 9.435 9.435 0 011.96-2.88 9.14 9.14 0 012.88-1.94 9.435 9.435 0 01-2.88-1.96 9.434 9.434 0 01-1.96-2.88 9.14 9.14 0 01-1.94 2.88z\" fill=\"url(#lobe-icons-gemma-_R_0_)\" fill-rule=\"evenodd\"></path></svg>"};
 const ikon=(k,txt)=>IK[k]?`<span class="ik">${IK[k]}</span>`:`<span class="ik tx">${esc((txt||'?')[0])}</span>`;
 const urv=L=>L&&L.length?`<div class="urv">${L.map(u=>`<span><em>${esc(u.u)}</em> <i class="${u.v/u.iz>=.9?'ok':u.v/u.iz>=.7?'w':'b'}c">${u.v}/${u.iz}</i>${u.ti?` · трудн. ${u.tv}/${u.ti}`:''}${u.sek!=null?` · ${u.sek} с`:''}</span>`).join('')}</div>`:'';
-/* 14.12 Андрей (ПультК) «очень мелко… тут обнови, чтобы при нажатии была детальная статистика читабельно»:
-   помощники с 3+ проверками (limity_sayt\proverennye.py → D.prov3), новые появляются сами */
-function tPod(){
-  const P=D.prov3;if(!Array.isArray(P)||!P.length)return '';
+/* 14.12 Андрей (К) «на телефоне непонятна представленность: листаешь кучу разных блоков, всё разное, нет системы
+   в читабельности, красоте, тактильности»: «Рейтинг» собран по образцу «Расхода». Сверху итог плитками, ниже три раздела
+   крупными кнопками (Помощники / По заданиям / Кто сверяет); в каждом один список одинаковых строк: значок, имя, одна строка
+   пояснения, крупный %, полоска; нажатие — плавно раскрываются подробности (уровни пробы, где проверяли, по видам заданий,
+   где ошибался, скорость сервер/ноутбук). Было 6 разных блоков подряд на ~12 экранов, один помощник — в двух местах.
+   Данные те же: al.rey, al.et, prov3, komp_mesta, komp_vidy, vidy_vse, al.prov (limity_sayt\sbor.py, proverennye.py). */
+const RYS=[['pom','Помощники'],['zad','По заданиям'],['prv','Кто сверяет']];
+let RYSEC=PS.get('rysec','pom');
+const RYO=new Set(PS.get('ryop',[])),RYM=new Set();
+const IMN=[['nemotron-3.5-super','Немотрон Super'],['nemotron-3-ultra','Немотрон Ultra'],['deepseek','Дипсик'],['ernie','Эрни'],['particle','Партикл'],['gemma','Джемма'],['grok','Грок']];
+const URV={'низкое':'низкий','среднее':'средний'};
+function p3nm(r){ // имя, как его пишет limity_sayt\proverennye.py imya()
+  if(/Компостер/.test(r.nm))return /быстр/.test(r.nm)?'Компостер быстрый':'Компостер обычный';
+  const s=r.nm.toLowerCase().replace(/\s+/g,'-'),b=(IMN.find(x=>s.includes(x[0]))||[])[1];if(!b)return r.nm;
+  const u=((/уровень: ([^·]+)/.exec(r.gde||'')||[])[1]||'').trim();
+  return b+(u&&u!=='по умолчанию'?' '+(URV[u]||u):'')}
+const pcc=pc=>pc>=85?'ok':pc>=60?'w':'b';
+const ZAD=['задание','задания','заданий'];
+const ryR=(l,r,rc)=>`<div class="ry-r"><span>${l}</span><b class="${rc||''}">${r}</b></div>`;
+const ryH=t=>`<div class="rd-tlh">${t}</div>`;
+function ryRow(o){ // {k,ic,nm,sub,val,vsub,vc,bar,bc,body,ex}
+  const op=RYO.has(o.k);
+  return `<div class="rd-g ry-g${op?' op':''}${o.ex?' ex':''}" data-ry="${esc(o.k)}"><button type="button" class="rd-gh" aria-expanded="${op}">${o.ic}
+    <span class="rd-gn"><b>${o.nm}</b>${o.sub?`<em>${o.sub}</em>`:''}</span><span class="rd-gv"><b class="${o.vc||''}">${o.val}</b>${o.vsub?`<em>${o.vsub}</em>`:''}</span>${CHEV}</button>
+    ${o.bar!=null?`<div class="rd-gbar"><i class="${o.bc||''}" style="width:${Math.max(Math.min(o.bar,100),1.5)}%"></i></div>`:''}
+    <div class="rd-gx"><div class="rd-gxi"><div class="rd-in">${o.body}</div></div></div></div>`}
+const ryIc=(ik,nm,m)=>`<span class="ry-ic">${ikon(ik,nm)}${m?`<i class="${typeof m==='number'&&m<4?'g'+m:''}">${m}</i>`:''}</span>`;
+const ryUrv=L=>L&&L.length?ryH('Проба на разных уровнях')+L.map(u=>ryR(`${esc(u.u)}${u.ti?` <em class="ry-m">трудных ${u.tv} из ${u.ti}</em>`:''}`,`${u.v} из ${u.iz}${u.sek!=null?' · '+u.sek+' с':''}`,pcc(u.v/u.iz*100))).join(''):'';
+function ryP3(p){ // подробности помощника с 3+ проверками
+  if(!p)return '';
+  let b=ryH('Где проверяли')+p.gde.map(g=>ryR(esc(g.t),`${g.pc}% · ${g.v} из ${g.iz}`,pcc(g.pc))).join('');
+  if((p.po_vidam||[]).length)b+=ryH('По видам заданий · проба')+p.po_vidam.map(g=>ryR(esc(g.vid),`${g.pc}%${g.sek!=null?' · ~'+g.sek+' с':''}`,pcc(g.pc))).join('');
+  else if(p.nadezhen.length)b+=ryH('Ни разу не ошибся')+p.nadezhen.map(x=>ryR(esc(x),'')).join('');
+  b+=ryH('Где ошибался')+(p.oshibki.length?p.oshibki.map(o=>`<div class="ry-os"><b>${esc(o.chto)}${o.ne_daem?'<i class="nd">не даём</i>':''}</b>
+    <span>${esc(o.gde)}${o.pc!=null?` · верно ${o.pc}% (${o.v} из ${o.iz})`:''}${o.pochemu?' · '+esc(o.pochemu):''}</span></div>`).join(''):'<p class="rd-empty">Ошибок не было.</p>');
+  return b}
+function ryKM(nm){const KM=(Array.isArray(D.komp_mesta)?D.komp_mesta:[]).filter(m=>m.nm===nm);
+  return KM.length?ryH('Скорость: ноутбук и сервер')+KM.map(m=>ryR(esc(m.mesto)+` <em class="ry-m">${m.n} ${pl(m.n,ZAD)}</em>`,`~${m.sek} с · ${m.iz?'верно '+m.pc+'%':'не проверяли'}`,m.iz?pcc(m.pc):'')).join(''):''}
+function ryPom(A){
+  const P3=Array.isArray(D.prov3)?D.prov3:[],used=new Set();
+  const rows=A.rey.map((r,i)=>({r,i,p:P3.find(p=>p.nm===p3nm(r))}));
+  rows.forEach(x=>x.p&&used.add(x.p.nm));
+  const isA=x=>x.r.n>0||x.r.pv!=null||!!x.p,act=rows.filter(isA),rest=rows.filter(x=>!isA(x)),all=RYM.has('pom');
+  let h=`<div class="rd-card rd-list${all?' all':''}"><div class="rd-ch"><div><b>Рейтинг · ${esc(A.period)}</b><span>нажатие на строку — подробности</span></div></div>`;
+  const one=(x,ex)=>{const r=x.r,p=x.p;let val,vsub,vc,bar,bc;
+    if(r.pv!=null){val=r.pv+'%';vsub=`${r.ok} из ${r.pr} в работе`;vc=r.pc;bar=r.pv;bc=r.pc}
+    else if(p){val=p.pc+'%';vsub=`${p.v} из ${p.iz} проверок`;vc=p.c;bar=p.pc;bc=p.c}
+    else if(r.proba){val=`${r.proba.v}/${r.proba.iz}`;vsub='проба';vc=r.proba.c;bar=r.proba.v/r.proba.iz*100;bc='n'}
+    else{val='—';vsub='';vc='n';bar=null}
+    let b=`<div class="rd-facts"><p>${esc(r.gde)}</p>`;
+    b+=r.n?`<p>В работе: <b>${r.n}</b> ${pl(r.n,ZAD)}, Claude проверил <b>${r.pr}</b>: верно <b>${r.ok}</b>${r.pop?`, поправил ${r.pop}`:''}${r.ng?`, не годилось ${r.ng}`:''}.</p>`:'<p>В работе пока не брали.</p>';
+    if(r.proba)b+=`<p>Проба: верно <b>${r.proba.v} из ${r.proba.iz}</b>${r.proba.sek?`, ~${r.proba.sek} с на задание`:''}.</p>`;
+    b+='</div>'+ryUrv(r.urovni)+(/Компостер/.test(r.nm)?ryKM(p3nm(r)):'')+ryP3(p);
+    return ryRow({k:'r:'+r.nm+'|'+r.gde,ic:ryIc(r.ik,r.nm,x.i+1),nm:esc(r.nm),sub:esc(r.st)+' · '+(r.n?r.n+' '+pl(r.n,ZAD):'в работе не брали'),val,vsub,vc,bar,bc,body:b,ex})};
+  act.forEach(x=>h+=one(x,false));
+  P3.filter(p=>!used.has(p.nm)).forEach(p=>h+=ryRow({k:'p:'+p.nm,ic:ryIc(/Компостер/.test(p.nm)?'cursor':/Дипсик/.test(p.nm)?'deepseek':/Немотрон/.test(p.nm)?'nvidia':'',p.nm,''),
+    nm:esc(p.nm),sub:'проба и работа вместе',val:p.pc+'%',vsub:`${p.v} из ${p.iz} проверок`,vc:p.c,bar:p.pc,bc:p.c,body:ryKM(p.nm)+ryP3(p)}));
+  if(A.et)h+=ryRow({k:'et',ic:ryIc(A.et.ik,A.et.nm,'★'),nm:esc(A.et.nm),sub:'эталон: так было бы без помощников',val:`${A.et.v}/${A.et.iz}`,vsub:'проба',vc:'n',bar:null,
+    body:`<div class="rd-facts"><p>Claude сам решает ту же пробу — с ним сравниваем остальных. В рейтинг не входит: он проверяет помощников.</p></div>`+ryUrv(A.et.urovni)});
+  rest.forEach(x=>h+=one(x,true));
+  if(rest.length){const t='Ещё '+rest.length+' — в работе не брали';h+=`<button type="button" class="rd-more" data-rymore="pom" data-t="${esc(t)}">${all?'Свернуть':esc(t)}</button>`}
+  h+='</div>';
+  h+=`<div class="rd-how"><b>Как читать</b><p>% — сколько ответов оказались верными. Место — по работе, если проверок 5+, иначе по пробе.</p>
+    <p>Проба — всем одни и те же 10 заданий, ответ сверяет программа.</p></div>`;
+  return h}
+function ryZad(){
+  const VV=Array.isArray(D.vidy_vse)?D.vidy_vse:[],KM=Array.isArray(D.komp_mesta)?D.komp_mesta:[],KV=Array.isArray(D.komp_vidy)?D.komp_vidy:[];
   let h='';
-  /* 14.12 Андрей «ещё бывают разные места у компостера», «замеряем скорость… сравнить на ноуте и сервере» */
-  const KM=Array.isArray(D.komp_mesta)?D.komp_mesta:[];
-  if(KM.length){h+=`<h3>Компостер · сервер и ноутбук</h3><div class="card pdb" style="padding:12px 16px">`;
-    h+=KM.map(m=>`<div class="gr"><span><b>${esc(m.nm.replace('Компостер ',''))}</b> · ${esc(m.mesto)}${m.iz?` <em class="muted">${m.v} из ${m.iz}</em>`:''}</span><b>~${m.sek} с · ${m.iz?`верно ${m.pc}%`:'не проверяли'}</b></div>`).join('');
-    h+=`<p class="note" style="margin:10px 0 0">Скорость — сколько обычно ждём ответа (середина по всем заданиям с 04.12, всего ${KM.reduce((a,m)=>a+m.n,0)}). Задания на ноутбуке и сервере разные, поэтому ниже — одинаковые виды заданий.</p></div>`;
-    const KV=Array.isArray(D.komp_vidy)?D.komp_vidy:[];
-    if(KV.length){h+=`<h3>Одинаковые задания · ноутбук / сервер</h3><div class="card pdb" style="padding:12px 16px">`;
-      h+=KV.map(v=>`<div class="gr"><span>${esc(v.vid)}${v.nm.includes('быстрый')?' <em class="muted">быстрый</em>':''}</span><b><span class="${v.sn<=v.ss?'okc':'bc'}">~${v.sn} с</span> / ~${v.ss} с</b></div>`).join('');
-      h+=`<p class="note" style="margin:10px 0 0">Сколько обычно ждём ответа на один вид заданий: ноутбук / сервер. Виды, где на каждом месте 5+ заданий; новые появятся сами.</p></div>`}}
-  /* 14.12 Андрей «у всех, кто сравнивается, должно быть деление»: одинаковые задания пробы — все помощники рядом */
-  const VV=Array.isArray(D.vidy_vse)?D.vidy_vse:[];
-  const cc=pc=>pc>=85?'okc':pc>=60?'wc':'bc';
-  if(VV.length){h+=`<h3>Одинаковые задания · все помощники</h3>`;
-    h+=VV.map(v=>`<details class="pd"><summary><b class="nm" style="font-size:16px">${esc(v.vid)}</b><span class="hn">лучший — ${esc(v.kto[0].nm)} · нажми</span></summary><div class="pdb">
-      ${v.kto.map(k=>`<div class="gr"><span>${esc(k.nm)}</span><b><span class="${cc(k.pc)}">${k.pc}%</span>${k.sek!=null?` · ~${k.sek} с`:''}</b></div>`).join('')}</div></details>`).join('');
-    h+=`<p class="note">Проба: всем одни и те же задания, ответ сверяет программа. % — верно, секунды — сколько обычно ждём ответа.</p>`}
-  h+=`<h3>Подробно · проверены 3+ раз</h3>`;
-  h+=P.map(p=>`<details class="pd"><summary><b class="nm">${esc(p.nm)}</b><b class="pc ${p.c}c">${p.pc}%</b>
-    <div class="bar"><i class="${p.c}" style="width:${p.pc}%"></i></div><span class="hn">верно ${p.v} из ${p.iz} · нажми — подробно</span></summary><div class="pdb">
-    <h4>Где проверяли</h4>${p.gde.map(g=>`<div class="gr"><span>${esc(g.t)}</span><b>${g.pc}% · ${g.v} из ${g.iz}</b></div>`).join('')}
-    ${(p.po_vidam||[]).length?`<h4>По видам заданий · проба</h4>${p.po_vidam.map(g=>`<div class="gr"><span>${esc(g.vid)}</span><b style="white-space:nowrap;padding-left:10px"><span class="${g.pc>=85?'okc':g.pc>=60?'wc':'bc'}">${g.pc}%</span>${g.sek!=null?` · ~${g.sek} с`:''}</b></div>`).join('')}`:''}
-    ${p.nadezhen.length&&!(p.po_vidam||[]).length?`<h4>Без ошибок в пробе</h4><ul>${p.nadezhen.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-    <h4>Где ошибался</h4>${p.oshibki.length?p.oshibki.map(o=>`<div class="os"><b>${esc(o.chto)}${o.ne_daem?'<i class="nd">не даём</i>':''}</b>
-      <span>${esc(o.gde)}${o.pc!=null?` · верно ${o.pc}% (${o.v} из ${o.iz})`:''}${o.pochemu?' · '+esc(o.pochemu):''}</span></div>`).join(''):'<p class="muted">ошибок не было</p>'}
-  </div></details>`).join('');
-  h+=`<p class="note">Сюда попадает каждый, у кого 3+ проверенных ответа: проба — одинаковые задания всем, в работе — мои проверки. Claude не входит — он проверяет.</p>`;
+  if(VV.length){h+=`<div class="rd-card"><div class="rd-ch"><div><b>Одни задания — все помощники</b><span>кто лучше справился, нажатие — все рядом</span></div></div>`;
+    h+=VV.map(v=>{const k=v.kto[0]||{};return ryRow({k:'v:'+v.vid,ic:'',nm:esc(v.vid),sub:'лучший — '+esc(k.nm||'—'),val:(k.pc!=null?k.pc+'%':'—'),vsub:k.sek!=null?'~'+k.sek+' с':'',vc:pcc(k.pc||0),bar:null,
+      body:v.kto.map(x=>ryR(esc(x.nm),`${x.pc}%${x.sek!=null?' · ~'+x.sek+' с':''}`,pcc(x.pc))).join('')})}).join('');
+    h+='</div>'}
+  if(KM.length){h+=`<div class="rd-card"><div class="rd-ch"><div><b>Компостер: ноутбук или сервер</b><span>сколько обычно ждём ответа</span></div></div>`;
+    h+=KM.map(m=>ryR(`${esc(m.nm.replace('Компостер ',''))} · ${esc(m.mesto)} <em class="ry-m">${m.n} ${pl(m.n,ZAD)}</em>`,`~${m.sek} с · ${m.iz?'верно '+m.pc+'%':'не проверяли'}`,m.iz?pcc(m.pc):'')).join('');
+    if(KV.length)h+=ryH('Одинаковые задания · ноутбук / сервер')+KV.map(v=>ryR(esc(v.vid)+(v.nm.includes('быстрый')?' <em class="ry-m">быстрый</em>':''),
+      `<span class="${v.sn<=v.ss?'okc':''}">~${v.sn} с</span> / ~${v.ss} с`)).join('');
+    h+='</div>'}
+  /* 14.12 Андрей («К»): «компостер сравнивать ещё и в моменты перегрузки за 85% процессора», «сравниваем и так и так»
+     (limity_sayt\proverennye.py peregruz() → D.komp_pereg) */
+  const KP=D.komp_pereg&&Array.isArray(D.komp_pereg.rows)?D.komp_pereg:null;
+  if(KP&&KP.rows.length){h+=`<div class="rd-card"><div class="rd-ch"><div><b>Компостер: перегруз сервера или спокойно</b><span>процессор ${KP.porog}%+ на старте задания</span></div></div>`;
+    h+=KP.rows.map(m=>ryR(`${esc(m.rezh)} · ${esc(m.nm.replace('Компостер ',''))}${m.mesto==='ноутбук'?' · подписка ноутбука':''} <em class="ry-m">${m.n} ${pl(m.n,ZAD)}</em>`,`~${m.sek} с · ${m.iz?'верно '+m.pc+'%':'не проверяли'}`,m.iz?pcc(m.pc):'')).join('');
+    if((KP.vidy||[]).length)h+=ryH('Одинаковые задания · перегруз / спокойно')+KP.vidy.map(v=>ryR(esc(v.vid),
+      `<span class="${v.sp<=v.ss?'okc':''}">~${v.sp} с</span> / ~${v.ss} с`)).join('');
+    h+='</div>'}
+  if(!h)h=`<div class="rd-card"><p class="rd-empty">Сравнений пока нет.</p></div>`;
+  h+=`<div class="rd-how"><b>Как читать</b><p>Проба: всем одни и те же задания, ответ сверяет программа. % — верно, секунды — сколько обычно ждём ответа.</p>
+    <p>Ноутбук и сервер сравниваем только на одинаковых видах заданий, где на каждом месте 5+ заданий. «Ноутбук» — подписка ноутбука: сами задания идут тоже на сервере.</p>
+    <p>Перегруз — процессор сервера 85%+ на старте задания; до вечера 14.12 — по журналу регулятора (от 93% до спада ниже 80%). Сравниваем виды, где 3+ задания и там и там.</p></div>`;
   return h}
+function ryPrv(A){
+  const L=A.prov||[];
+  let h=`<div class="rd-card"><div class="rd-ch"><div><b>Кто сверяет ответы помощников</b><span>сколько ответов проверил Claude, по чатам</span></div></div>`;
+  h+=L.length?L.map(p=>`<div class="rd-g ry-sw"><div class="ry-st"><span class="rd-gn"><b>${esc(p.nm)}</b></span><span class="rd-gv"><b class="${p.c}">${p.d}%</b><em>${p.pr} из ${p.n}</em></span></div>
+    <div class="rd-gbar"><i class="${p.c}" style="width:${Math.max(p.d,1.5)}%"></i></div></div>`).join(''):'<p class="rd-empty">Нет данных.</p>';
+  return h+`</div><div class="rd-how"><b>Как читать</b><p>Из заданий, отданных помощникам, — доля, которую Claude сверил с источником. Без проверки ответ в работу не идёт.</p></div>`}
+const rySec=A=>RYSEC==='zad'?ryZad():RYSEC==='prv'?ryPrv(A):ryPom(A);
 function tRey(A){
-  let h=plit(A.plit2);
-  h+=`<h3>Рейтинг исполнителей · ${esc(A.period)}</h3>`;
-  A.rey.forEach((r,i)=>{
-    h+=`<div class="rk ${i<3?'g'+(i+1):''}"><div class="n">${ikon(r.ik,r.nm)}<b class="m">${i+1}</b></div>
-    <div><div class="t">${esc(r.nm)}</div><div class="d">${esc(r.gde)}</div>
-      <div class="ch2">${r.n?r.n+' заданий':'в работе не брали'}${r.proba?` · проба <i class="${r.proba.c}c">${r.proba.v} из ${r.proba.iz}</i>${r.proba.sek?', '+r.proba.sek+' с':''}`:''}</div>${urv(r.urovni)}</div>
-    <div class="r">${r.pv!=null?`<b class="${r.pc}">${r.pv}%</b><span>${r.ok} из ${r.pr}</span>`:`<b class="n">—</b><span>${r.n?'не проверяли':''}</span>`}<span class="tag ${r.sc}">${esc(r.st)}</span></div></div>`});
-  if(A.et)h+=`<div class="rk me"><div class="n">${ikon(A.et.ik,A.et.nm)}<b class="m">★</b></div><div><div class="t">${esc(A.et.nm)}</div><div class="d">${esc(A.et.gde)}</div><div class="ch2">проба ${A.et.v} из ${A.et.iz}${A.et.sek?', '+A.et.sek+' с':''}</div>${urv(A.et.urovni)}</div><div class="r"><span class="tag n">эталон</span></div></div>`;
-  h+=`<p class="note">Место — по доле верных в работе (от 5 проверок), иначе по пробе: одинаковые задания всем, ответ сверяет программа. Плашки — та же проба на разных уровнях усилия: 10 заданий, из них 5 трудных, и секунд на задание.</p>`;
-  h+=tPod();
-  h+=`<h3>Кто проверяет ответы помощников</h3><div class="card lst2">`;
-  h+=A.prov.map(p=>`<div class="it"><div class="t"><span>${esc(p.nm)}</span><b class="num ${p.c}">${p.d}% <em>· ${p.pr} из ${p.n}</em></b></div><div class="bar"><i class="${p.c}" style="width:${p.d}%"></i></div></div>`).join('');
-  h+=`<p class="note" style="margin:10px 0 0">Сколько ответов помощников сверил Claude из отданных заданий, по чатам.</p></div>`;
-  return h}
+  if(!RYS.some(x=>x[0]===RYSEC))RYSEC='pom';
+  return plit(A.plit2)+`<div class="rd ry"><div class="rd-per ry-per">${RYS.map(x=>`<button type="button" data-rys="${x[0]}" class="${x[0]===RYSEC?'on':''}">${x[1]}</button>`).join('')}</div>
+    <div id="ryP">${rySec(A)}</div></div>`}
+document.addEventListener('click',e=>{const w=e.target.closest('.ry');if(!w)return;
+  const s=e.target.closest('[data-rys]');if(s){RYSEC=s.dataset.rys;PS.set('rysec',RYSEC);w.querySelectorAll('[data-rys]').forEach(x=>x.classList.toggle('on',x===s));$('#ryP').innerHTML=rySec(D.al||{});return}
+  const mo=e.target.closest('[data-rymore]');if(mo){const k=mo.dataset.rymore,on=!RYM.has(k),y0=mo.getBoundingClientRect().top;on?RYM.add(k):RYM.delete(k);
+    mo.closest('.rd-list').classList.toggle('all',on);mo.textContent=on?'Свернуть':mo.dataset.t;if(!on)scrollBy(0,mo.getBoundingClientRect().top-y0);return}
+  const gh=e.target.closest('.ry-g>.rd-gh');if(gh){const el=gh.parentElement,k=el.dataset.ry,op=!el.classList.contains('op');
+    op?RYO.add(k):RYO.delete(k);PS.set('ryop',[...RYO]);el.classList.toggle('op',op);gh.setAttribute('aria-expanded',op)}});
 /* 13.12 вкладка «Расход» = картинка «Что внутри у главных» (limity_sayt\vnutri.py).
    14.12 Андрей «сделай для моб устройств удобно и тактильно… нужен дашборд удобный понятный с телефона, при нажатии уже
    детальнее, сроки можно и прочее менять. Задачи понятнее, когда чаты понятнее. Финально должно быть безупречно»:
@@ -1130,7 +1219,7 @@ function rAns(g,x,key){
 function rPaint(){const b=$('#rdP');if(!b||!RV)return;rNorm(RV.V);b.innerHTML=rPer(RV.V,RV.G)}
 const rFind=(sel,attr,v)=>[...document.querySelectorAll(sel)].find(x=>x.dataset[attr]===v);
 document.addEventListener('click',e=>{
-  if(!RV||!e.target.closest('.rd'))return;
+  if(!RV||!e.target.closest('.rd')||e.target.closest('.ry'))return;
   const V=RV.V;
   const rp=e.target.closest('[data-rp]');if(rp){if(rp.disabled)return;RP=rp.dataset.rp;PS.set('rper',RP);rPaint();return}
   const cd=e.target.closest('.rd-col');if(cd){const i=V.dni.indexOf(cd.dataset.day),P=rIdx(V);
@@ -1167,6 +1256,8 @@ function render(){
 }
 document.addEventListener('click',e=>{const r=e.target.closest('[data-lx]');if(!r)return;const k=r.dataset.lx,op=!r.classList.contains('op');
   op?LOP.add(k):LOP.delete(k);PS.set('lop',[...LOP]);r.classList.toggle('op',op);r.setAttribute('aria-expanded',op)});
+document.addEventListener('click',e=>{const m=e.target.closest('[data-ekmore]');if(!m)return;const on=!RYM.has('eko'),y0=m.getBoundingClientRect().top;
+  on?RYM.add('eko'):RYM.delete('eko');m.closest('.ekl').classList.toggle('all',on);m.textContent=on?'Свернуть':m.dataset.t;if(!on)scrollBy(0,m.getBoundingClientRect().top-y0)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;PS.set('tab',TAB);render();scrollTo(0,0)});
 
 /* подсказка при наведении/касании */
