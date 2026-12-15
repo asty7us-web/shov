@@ -179,6 +179,9 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 @media (prefers-reduced-motion:reduce){.svc-ptr,.svc-ptr svg{transition:none!important;animation:none!important}html.svc-ptrin body>main{animation:none}}
 /* 03.12 Андрей «единый механизм везде, как в рекламе, этих всплывает»: всплывающие сообщения внизу убираются нажатием и смахиванием */
 #toast,#snk,.snk,.toast{touch-action:none}
+/* 15.12 Андрей (кадр «Поиск» в «Рекламе», клавиатура закрыла строку и список): «Чтобы не уходило ниже клавы» — пока открыта клавиатура,
+   слой листов (.shw) занимает только видимую часть экрана над ней (JS ниже ставит svc-kb), лист садится на клавиатуру и не выше этой части */
+.shw.svc-kb .sheet{max-height:calc(100% - 8px)!important;min-height:0!important}
 /*/SVC:CSS*/
 /* ── шапка ── */
 .hdr{position:sticky;top:0;z-index:60;background:var(--hdr);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line);
@@ -1282,6 +1285,9 @@ html,body{overscroll-behavior-y:contain}
 .rk.rkr .t:has(.rkgo+.rkgo) .rkn{flex:1 1 auto;min-width:calc(100% - 64px)}
 .rk.rkr .t:has(.rkgo+.rkgo) .rkgo:first-of-type{margin-left:auto}
 .rk.rkr .t:has(.rkgo+.rkgo) .rkgo{margin-top:2px}
+
+/* 15.12 название товара в шапке листа действия — кнопка в карточку */
+.shh .tt button.shtov{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:0;margin:0;border:0;background:none;font:inherit;color:var(--acc,#6aa8ff);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}.shh .tt button.shtov i{font-style:normal;font-weight:700}
 
 /* 14.11 Андрей в «К»: «тему космоса в рекламе не полноценно, ниче не движется, аффирмаций нет, надо как везде».
    «Космос» как в Склейках и Юнитке (код перенесён из skleykipp.html): по фону мерцают звёзды и пролетают метеоры (#spDeco),
@@ -3206,6 +3212,12 @@ const end=e=>{const q=z;z=null;if(!q||!q.on)return;if(e.cancelable)e.preventDefa
     q.o.style.background=`rgba(${q.c},0)`;setTimeout(()=>{shut(q.o);if(q.o.id!=='zoom')rst(q.o)},220)}
   else{q.el.style.transition=tr;q.o.style.transition=bg;q.el.style.transform='';q.o.style.background='';setTimeout(()=>rst(q.o),240)}};
 document.addEventListener('touchend',end,{passive:false,capture:true});document.addEventListener('touchcancel',end,{passive:false,capture:true})})();
+(()=>{   // 15.12 листы над клавиатурой (servisy\svc.py — править там)
+const v=window.visualViewport;if(!v)return;let on=false;
+const f=()=>{const kb=innerHeight-v.height-v.offsetTop,k=kb>120&&Math.abs((v.scale||1)-1)<.02;if(!k&&!on)return;   // клавиатура, а не увеличение пальцами
+  document.querySelectorAll('.shw').forEach(w=>{if(k){w.classList.add('svc-kb');w.style.top=Math.max(0,v.offsetTop)+'px';w.style.bottom='auto';w.style.height=v.height+'px'}
+    else{w.classList.remove('svc-kb');w.style.top=w.style.bottom=w.style.height=''}});on=k};
+v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 /*/SVC:JS*/
 </script>
 <script>
@@ -7099,8 +7111,14 @@ function drawSheet(keep){const top=SHS[SHS.length-1],w=$('#shw');shSave();if(WQ.
   $('#sheet').classList.toggle('mid',top.mid&&one);$('#sheet').style.minHeight=!one&&top.mh&&!WIDE()?top.mh+'px':'';
   $('#shh').innerHTML=`<button class="bk press" type="button" data-act="back" aria-label="${one?'Закрыть':'Назад'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button>`
     /* 14.11 (утро, четвёртый заход) Андрей: «Всегда картинка должна быть» — o.ph: фото товара в шапке листа (листы кампании и товара), шапка не уезжает при прокрутке */
-    +(o.ph||'')+`<div class="tt"><b>${o.t}</b>${o.s?`<span>${o.s}</span>`:''}</div><button class="x" type="button" data-act="close" aria-label="Закрыть" tabindex="-1" hidden></button>`;
+    +(o.ph||'')+`<div class="tt"><b>${o.t}</b>${o.s?(shTovNm(o,top)?`<span><button class="shtov press" type="button" data-shtov="${esc(String(shTovNm(o,top)))}">${o.s}<i>›</i></button></span>`:`<span>${o.s}</span>`):''}</div><button class="x" type="button" data-act="close" aria-label="Закрыть" tabindex="-1" hidden></button>`;
   $('#sbody').innerHTML=o.h;{/* 15.11 Андрей «выбор периода тоже удобно» (стрелка на снимке): кнопки периода — в шапке листа под плашками, не прилипают поверх содержимого */const ps=$('#sbody>.pseg');if(ps){$('#shh').appendChild(ps);const b=ps.querySelector('[aria-pressed="true"]'),q=b&&b.parentNode;if(q&&q.scrollWidth>q.clientWidth+2)q.scrollLeft=Math.max(0,b.offsetLeft-(q.clientWidth-b.offsetWidth)/2)}}$('#sbody').scrollTop=st;$$('#sbody .tws').forEach((e,i)=>{if(tw[i]){e.scrollTop=tw[i][0];e.scrollLeft=tw[i][1]}});w.classList.add('on');document.body.style.overflow='hidden';if(o.after)o.after()}
+/* 15.12 Андрей в «ПультК» (кадр листа акции Озона «Новогодний супербустинг · Теплолента 60мм»): «Чтобы можно было войти в карточку».
+   Любой лист действия, у которого под заголовком название товара (акция, цена, новая кампания, баллы, заметка — ВБ, Озон, Маркет),
+   делает это название кнопкой: нажал — лист товара. Товар под листом уже открыт — просто «назад» к нему. Сам лист товара не трогаем.
+   Явно — o.tov (nm), иначе по точному совпадению подписи с артикулом товара (один такой в кабинете) */
+function shTovNm(o,top){if(top&&top.adr&&top.adr.k==='tov')return null;if(o.tov!=null&&TOV[o.tov])return o.tov;
+  if(!o.s||/</.test(o.s))return null;let f=null;for(const k in TOV){const t=TOV[k];if(t&&t.art&&esc(t.art)===o.s){if(f!=null)return null;f=k}}return f}
 const redraw=()=>{if(SHS.length)drawSheet(true)};
 function back(){SHS.pop();if(SHS.length)shNav('b',()=>drawSheet());else{drawSheet();K3.call('zoom',false)}}
 function closeAll(){SHS.length=0;drawSheet();K3.call('zoom',false);return true}
@@ -7998,6 +8016,7 @@ function onSeg0(id,v){
   else if(id==='rks'){S.rkf.sort=v;RS.set('rks',v);unfz();render(true)}
   else if(SEGCB[id])SEGCB[id](v)}
 document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
+  if(x=c('[data-shtov]')){const nm=x.dataset.shtov,pr=SHS[SHS.length-2];if(pr&&pr.adr&&pr.adr.k==='tov'&&String(pr.adr.a[0])===String(nm).replace(/[^\w]/g,''))back();else openProd(TOV[nm]?nm:+nm);return}
   if(x=c('[data-seg] button')){onSeg(x.parentNode.dataset.seg,x.dataset.v);return}
   if((x=c('[data-kab]'))&&DASH&&!D.kab[x.dataset.kab])return;   // 09.12 в дашборде Озон и Маркет — только строкой итогов
   if(x=c('[data-kab]')){S.kab=x.dataset.kab;RS.set('kab',S.kab);S.kw.cid=0;S.ist.nm=0;S.ist.cid=0;unfz();prep();closeAll();sync();render();return}
