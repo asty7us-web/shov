@@ -8468,6 +8468,7 @@ const ozPrice=t=>`<button class="rkpr num press" type="button" data-act="price" 
 /* 28.11 Андрей «акции там не так, как в ВБ, функционал их надо учесть»: у Озона акция даёт продвижение в поиске (бустинг, a.boost, %);
    у эластичного бустинга цена выбирается в коридоре: цена a.emin → продвижение a.bmin %, цена a.emax → a.bmax %, ниже a.emax больше не растёт;
    Озон сам добавляет товары в акции (a.avto); в будущие акции входят заранее; акции с минимальным остатком (a.ms) — вход с этим остатком */
+const ozBust=a=>!!(a&&/ELASTIC_BOOSTING|STOCK_DISCOUNT|MAX_BOOSTING|MAXIMUM_BOOSTING/.test(a.typ||''));   // 16.12: выход только ценой лимита
 const ozEl=a=>!!(a&&a.typ==='ELASTIC_BOOSTING'&&a.emin&&a.emax&&a.bmax&&a.emin>a.emax);
 function ozBoostAt(a,v){if(!ozEl(a)||!(v>0))return null;if(v>a.emin+0.5)return 0;if(v<=a.emax)return a.bmax;   // между краями — по прямой: 29.11 сверено с current_boost Озона, 59 из 59 товаров акции 1977747 сошлись до 0,1
   return Math.round(((a.bmin||0)+(a.bmax-(a.bmin||0))*(a.emin-v)/(a.emin-a.emax))*10)/10}
@@ -8895,7 +8896,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
       ${!a.uch&&dts.length?`<div id="ozakdb"><div class="muted" style="margin:12px 2px 6px;font-size:13px">Или войти в день${akFut(a)?' начала':''}:</div><div class="chips">${dts.map(d=>`<button class="chip press${d===dd0?' on':''}" type="button" data-ozakd="${d}">${ozWdd(d)}${d===a.s?' · старт':''}</button>`).join('')}</div>
         <button class="btn press" type="button" id="ozakden" style="width:100%;margin-top:8px">Войти ${ozWdd(dd0)}</button></div>`:''}
       ${!a.uch&&a.pl?`<button class="btn gray press" type="button" id="ozakpo" style="width:100%;margin-top:8px">Отменить план</button>`:''}
-      ${a.uch?`<button class="btn gray press" type="button" id="ozaout" style="width:100%;margin-top:8px">Выйти из акции</button>`:''}
+      ${a.uch?`<button class="btn gray press" type="button" id="ozaout" style="width:100%;margin-top:8px">Выйти из акции</button>${ozBust(a)?`<div class="hint" style="margin-top:4px">из бустинга Озон выпускает только ценой не ниже лимита акции${mx?' ('+rub(mx)+')':''} — цена товара может подняться</div>`:''}`:''}
       <div class="muted tnote">Озон возьмёт товар в акцию по этой цене, если она не выше предельной. С 1 декабря у Озона единая цена: цена в акции становится ценой товара. Если она равна нынешней, Озон не берёт — войду на 1 ₽ ниже.${fut?` Эта акция ещё не началась: Озон запишет товар сейчас, а цена в ней начнёт действовать с ${fdm}, до этого товар продаётся по нынешней цене.`:''}${ozEl(a)?' Продвижение при цене считается по правилу Озона (сверено с кабинетом).':''} Сервис проверит участие в кабинете и ответит фактом.</div>${secHist('akcii',null,nm)}`,
      after:()=>{const inp=$('#ozav'),up=()=>{const v=Math.round(ozNum(inp.value)),ok=isFinite(v)&&v>0&&(!mx||v<=mx+0.5);
         const bo=ozBoostAt(a,v);$('#ozanew').textContent=isFinite(v)?f0(v)+' ₽'+(P&&v<P?' (−'+f0(100*(P-v)/P)+'%)':'')+(bo?' · +'+ozPc(bo)+'% в поиске':''):'—';
@@ -8913,7 +8914,9 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
        const od=$('#ozakden');if(od)od.onclick=()=>{if($('#okBtn').disabled&&!(a.uch))return;db();run(cmd(dsel))};
        const nw=$('#ozaknow');if(nw)nw.onclick=()=>{const v=Math.round(ozNum(inp.value));actPrice(nm,isFinite(v)&&v>0&&v<P?v:Math.round(P))};   // 11.12 п.37
        const po=$('#ozakpo');if(po)po.onclick=()=>{db();run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'planoff',name:a.name})};
-       const o=$('#ozaout');if(o)o.onclick=()=>run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'out',name:a.name})}}},true)}
+       // 16.12 VEDU: из бустинга — только ценой лимита (oz_upr.vyhod_cenoy), поэтому второе нажатие с ценой
+       const o=$('#ozaout');if(o)o.onclick=()=>{if(ozBust(a)&&!o.dataset.ok){o.dataset.ok='1';o.classList.remove('gray');o.textContent='Да, выйти: цена в акции станет '+(mx?rub(Math.ceil(mx)):'лимитом акции');return}
+         run({k:'ozak',kab:'oz',aid:String(a.id),sku:String(nm),to:'out',name:a.name,typ:a.typ||'',max:mx||0})}}}},true)}
 /* ───────── 01.12 Андрей (кадр листа кампании «04.10 Теплолента 50мм Поиск», плитки бюджета): «надо понимать тут тоже касаемо последнего дня
    и авто действий по сокращению перед и после». Неделя кампании — от дня начала недели Озона (o.d0). Что делаем сами (ozon_svodka):
    rk_sos.py — с 03.12 в 23:37 МСК накануне последнего дня урезает бюджет до «потрачено + обычный расход», если Озон собрался тратить
