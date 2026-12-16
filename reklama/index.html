@@ -5496,7 +5496,7 @@ function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo
       :`<a class="kcc" ${st} href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${tt}">${in_}</a>`};
   return `<div class="kct"><div class="kcth"><b>Топ-${L.length} конкурентов</b><span class="muted num">${o?(oo.b?'мы ':'наша цена ')+'<b>'+rub(o)+'</b>':''}${x0&&x0[1]?' · медиана '+rub(x0[1]):''}</span></div>`
     +`<div class="kcg" style="grid-template-columns:repeat(${L.length+1},minmax(58px,1fr))">`+my+L.map(kart).join('')+`</div>`
-    +`<div class="kcf muted">% — их цена к нашей · нажми фото — слайды и ссылка${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
+    +`<div class="abacts kcgen"><button class="btn gray press full" type="button" data-act="abkgopen" data-n="${esc(nm)}">🎨 Главное по конкуренту</button></div>`+`<div class="kcf muted">% — их цена к нашей · нажми фото — слайды и ссылка${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
 /* 13.12 Андрей (кадр топ-5 Стика Озона) «+со время доставки добавь вставь»: под % — срок доставки конкурента (sbor.konk_ceny x[8] = [текст, дней]);
    быстрее нас — красным, дольше — зелёным, как у нас — серым; нашего срока нет — просто серым. ВБ и Озон — в Москву, Маркет — как видит браузер */
 function kcDv(v,m){if(!v)return '<s class="kcdv muted">🚚 —</s>';const c=m&&m[1]!=null&&v[1]!=null?(v[1]<m[1]?'bad':v[1]>m[1]?'good':'muted'):'muted';return `<s class="kcdv ${c}">🚚 ${esc(v[0])}</s>`}
@@ -6836,6 +6836,7 @@ function abW2(){const t=TOV[ABW.nm]||{},f=ABW.f;let h=abSteps(2)+`<div class="ab
   if(ABW.upErr)h+=`<div class="aberr">${esc(ABW.upErr)}</div>`;
   if(!isOz())for(const s of sets)h+=`<div class="abh sm">Папка 7-ab: ${esc(s.name)}</div><div class="abg">`+s.files.map(fl=>{const k='s:'+s.name+'|'+fl.f,on=ABW.sel.includes(k);
       return `<button class="abti press" type="button" data-act="absel" data-k="${esc(k)}" aria-pressed="${on}"${abBg(fl.prev)}>${fl.prev?'':`<span class="abfn">${esc(fl.f)}</span>`}<span class="abk">${on?'✓':''}</span><span class="abl">${esc(fl.f)}</span></button>`}).join('')+'</div>';
+  h+=abkgBlock(ABW.nm);   // 16.12 фото конкурентов → 2 главных на «ок» в «К»
   const ok=R.length&&ABW.cid&&abNSel()>=1&&!ABW.upBusy;
   h+=`<div class="abcnt">${!R.length?'':!ABW.cid?(isOz()?'Выберите рекламу.':'Выберите кампанию.'):abNSel()?'Вариантов в тесте: '+(abNSel()+1)+' (A и ещё '+abNSel()+').':'Выберите хотя бы одно фото к исходному.'}</div>`;
   h+=`<div class="abacts"><button class="btn press full abbig" type="button" data-act="abw3"${ok?'':' disabled'}>Дальше</button></div>`;
@@ -6940,6 +6941,10 @@ function abAct(a,ds){const x=ds.t!=null?abGet(ds.t):null;
   else if(a==='absel'){if(!ABW)return;const k=ds.k,i=ABW.sel.indexOf(k),LIM=ABW.tip==='vor'?29:9;if(i>=0)ABW.sel.splice(i,1);else if(abNSel()>=LIM){toast('Не больше '+LIM+' фото');return}else ABW.sel.push(k);redraw()}
   else if(a==='abw3'){if(ABW&&ABW.cid&&abNSel())sheet(abW3)}
   else if(a==='abstart1')abStart1();
+  else if(a==='abkgsel'){const o=ABKG[abkgId(ds.n)];if(o){o.sel=o.sel===+ds.i?-1:+ds.i;o.go=0;redraw()}}   // 16.12 главное по конкуренту
+  else if(a==='abkggo')abkgGo(ds.n);
+  else if(a==='abkgre'){delete ABKG[abkgId(ds.n)];redraw()}
+  else if(a==='abkgopen')abkgOpen(ds.n);
   else if(a==='abbst'){if(need()){abNew();if(ABW){ABW.avto=1;abPick(+ds.n)}}}   // 04.12 бустер: мастер сразу с товаром и автоматом
   else if(!x)toast('Тест не найден — обновите данные');
   else if(a==='abref')abRef(x,document.querySelector('#sbody [data-act=abref]'));
@@ -6965,6 +6970,37 @@ function abHash(){const m=/^#ab(?:=([\w-]+))?$/.exec(location.hash);if(!m||!D)re
   return true}
 addEventListener('hashchange',()=>{if(D)abHash()});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='abfile'){const L=[...(e.target.files||[])];e.target.value='';if(L.length)abUpload(L)}});
+/* 16.12 Андрей (кадр мастера «Новый тест» → «Фото»): «подгруз от конкурентов единый — то, что в сервисе «Конкуренты» и тянется в карточку и РК,
+   чтобы я выбрал какую-то одну, и пошла генерация через Грок Бот: сначала ноут, потом сервер, нет ответа — NeuralBox (нет денег — QR мне).
+   По 2 шт на «ок» мне в «К». В каждом МП так». Список — сторож abkonk (ab_konk.konk_spisok: тот же товар, лидер ниши, из ниши);
+   выбрал фото → abgen: 2 варианта придут в «К» с кнопками; одобренные ВБ — в этом же мастере («Папка 7-ab»), Озон — в галерее карточки.
+   Мастер (ВБ, Озон) и лист товара — кнопка «🎨 Главное по конкуренту» под топом конкурентов (все площадки, и Маркет) */
+const ABKG={};
+const abkgId=nm=>S.kab+':'+nm;
+const abkgKey=t=>isYm()?String((t&&t.ym&&t.ym.sku)||''):String(t&&t.nm||'');
+const ABKG_T={1:'тот же товар',2:'лидер ниши',3:'из ниши'};
+async function abkgLoad(nm){const t=TOV[nm];if(!t)return;const o=ABKG[abkgId(nm)]||(ABKG[abkgId(nm)]={sel:-1});if(o.busy)return;o.busy=1;o.err='';
+  try{const r=await quick({k:'abkonk',kab:S.kab,nm:String(nm),ksku:abkgKey(t)},null,60000);o.L=(r.patch&&r.patch.abkonk&&r.patch.abkonk.L)||[]}
+  catch(e){o.err=e.message||'Фото конкурентов не загрузились'}
+  finally{o.busy=0}
+  if($('#abkg'))redraw()}
+function abkgBlock(nm){const o=ABKG[abkgId(nm)];
+  let h='<div id="abkg"><div class="abh">От конкурентов <span class="muted">· выберите одно — сделаю 2 главных в его духе</span></div>';
+  if(!o||(!o.L&&!o.err)){if(!o||!o.busy)setTimeout(()=>abkgLoad(nm),0);return h+'<div class="prog abload"><span class="sp"></span><div class="pgt"><b>Загружаю фото конкурентов…</b><small>из «Конкурентов»</small></div></div></div>'}
+  if(o.err)return h+`<div class="aberr">${esc(o.err)}</div><div class="abacts"><button class="btn gray press full" type="button" data-act="abkgre" data-n="${esc(nm)}">Попробовать ещё раз</button></div></div>`;
+  if(!o.L.length)return h+'<div class="note w">В «Конкурентах» у этого товара пока нет конкурентов с фото.</div></div>';
+  h+='<div class="abg">'+o.L.map((x,i)=>`<button class="abti press" type="button" data-act="abkgsel" data-n="${esc(nm)}" data-i="${i}" aria-pressed="${o.sel===i}"${abBg(x[1])}><span class="abk">${o.sel===i?'✓':''}</span><span class="abl">${esc(ABKG_T[x[4]]||'')}${x[3]?' · '+f0(x[3])+' ₽':''}</span></button>`).join('')+'</div>';
+  const x=o.L[o.sel];
+  h+=`<div class="muted abcnt">${x?esc((x[2]?x[2]+' · ':'')+(ABKG_T[x[4]]||''))+'. Варианты придут в «К» на «ок», обычно 5–15 мин.':'Нажмите фото конкурента, которое нравится.'}</div>`;
+  h+=`<div class="abacts"><button class="btn press full" type="button" data-act="abkggo" data-n="${esc(nm)}"${x&&!o.go?'':' disabled'}>${o.go?'Принял — варианты придут в «К»':'🎨 Сделать 2 главных по нему'}</button></div></div>`;
+  return h}
+async function abkgGo(nm){const o=ABKG[abkgId(nm)],t=TOV[nm];if(!o||!t||!o.L)return;const x=o.L[o.sel];if(!x){toast('Выберите фото конкурента');return}
+  if(!need())return;o.go=1;redraw();
+  try{const r=await quick({k:'abgen',kab:S.kab,nm:String(nm),nash:fotoBig(t),art:String(t.art||'').slice(0,80),tt:String(t.tt||'').slice(0,160),
+      konk:{sku:x[0],foto:String(x[1]).replace(/\/images\/c\d+x\d+\//,'/images/big/'),seller:x[2],price:x[3]}},null,60000);toast(r.msg||'Принял')}
+  catch(e){o.go=0}
+  redraw()}
+function abkgOpen(nm){const t=TOV[nm];if(!t)return;if(!need())return;sheet(()=>({t:'Главное по конкуренту',s:esc(t.art||''),h:abkgBlock(nm)}))}
 
 /* ───────── «А/Б» → тест воронки: две галереи карточки по суткам, как фотоворонка Марплы (28.11.2026, PROMT_AB_TEST.md раздел 2) ─────────
    Сторож — ab_voronka.py: данные data.json → "abv" {"tests":[TEST с tip:"vor"]}, команды abvstart и abpause / abgo / abstop / abwin / abref с id теста
@@ -7280,7 +7316,7 @@ const RUNW={status:['Меняю статус кампании в кабинет�
   grtpl:['Сохраняю шаблон часов','несколько секунд',30],nst:['Сохраняю настройки уведомлений','несколько секунд',30],rkref:['Перечитываю кампанию из ВБ','обычно 5–20 секунд',40],bidmin:['Узнаю минимальную ставку у ВБ','несколько секунд',30],txadd:['Отправляю фразы в бота','несколько секунд',30],txt:['Читаю текст карточки из ВБ','несколько секунд',40],mesto:['Снимаю место в выдаче ВБ','обычно до минуты',90],
   mesta:['Запускаю замер мест','ответ за несколько секунд, сам замер — около 20 минут в фоне',45],refresh_fast:['Собираю свежие данные из ВБ','около двух минут',200],refresh_full:['Собираю все данные заново','15–30 минут, страницу можно закрыть',2100],
   bally:['Оформляю акцию в кабинете ВБ','до 5 минут',240],ballystop:['Останавливаю акцию в кабинете ВБ','до 5 минут',240],zony:['Меняю места показа в ВБ','обычно до 20 секунд',60],rename:['Меняю название в ВБ','обычно до 10 секунд',45],
-  /* 27.11 «А/Б» (d_ab.js) */abfoto:['Читаю фото и кампании товара','обычно несколько секунд',40],abup:['Сохраняю фото с телефона','обычно до 20 секунд',60],abstart:['Запускаю тест: ставлю первое фото','обычно до минуты',90],
+  /* 27.11 «А/Б» (d_ab.js) */abfoto:['Читаю фото и кампании товара','обычно несколько секунд',40],abkonk:['Читаю фото конкурентов','обычно несколько секунд',40],abgen:['Ставлю в очередь 2 главных по конкуренту','несколько секунд',40],abup:['Сохраняю фото с телефона','обычно до 20 секунд',60],abstart:['Запускаю тест: ставлю первое фото','обычно до минуты',90],
   abpause:['Ставлю тест на паузу, возвращаю исходное фото','обычно до полминуты',60],abgo:['Продолжаю тест: ставлю следующее фото','обычно до полминуты',60],abstop:['Останавливаю тест, возвращаю как было','обычно до полминуты',60],
   abwin:['Ставлю победителя главным фото','обычно до полминуты',60],abexcl:['Исключаю фото из теста','несколько секунд',40],abref:['Перечитываю статистику теста из ВБ','обычно 5–20 секунд',40],
   /* 28.11 тест воронки (d_abv.js): команды его тестов — id «abv…» */abvstart:['Запускаю тест воронки: снимаю копию галереи','обычно до минуты',90],vabpause:['Ставлю тест на паузу, возвращаю исходную галерею','обычно до минуты',90],vabgo:['Продолжаю тест со следующих суток','несколько секунд',40],
@@ -7298,7 +7334,7 @@ const runProg=st=>runSteps(st)+'<div class="prog"><span class="sp"></span><div c
 const RUNPROG=runProg(0);
 const RUNNM={_ptr:'Страница обновлена',status:'Статус кампании',bid:'Ставка',deposit:'Пополнение бюджета',limit:'Лимит дня',price:'Цена',ozpr:'Цена',ozaudok:'Сверка правок',create:'Новая кампания',note:'Заметка',minus:'Минус-фразы',klbid:'Ставка запроса',
   grafik:'График показа',bidder:'Биддер',grtpl:'Шаблон часов',nst:'Уведомления',rkref:'Обновить РК',bidmin:'Минимум ВБ',txt:'Ключи в тексте',mesto:'Место в поиске',mesta:'Замер мест',refresh:'Сбор данных',bally:'Баллы за отзывы',ballystop:'Остановка акции',perenos:'Перенос из Марплы',zony:'Места показа',rename:'Название кампании',
-  abfoto:'А/Б: фото товара',abup:'А/Б: фото с телефона',abstart:'А/Б-тест: запуск',abpause:'А/Б-тест: пауза',abgo:'А/Б-тест: продолжить',abstop:'А/Б-тест: стоп',abwin:'А/Б-тест: победитель',abexcl:'А/Б-тест: исключить фото',abref:'А/Б-тест: обновить',abvstart:'Тест воронки: запуск'};
+  abfoto:'А/Б: фото товара',abkonk:'Фото конкурентов',abgen:'Главное по конкуренту',abup:'А/Б: фото с телефона',abstart:'А/Б-тест: запуск',abpause:'А/Б-тест: пауза',abgo:'А/Б-тест: продолжить',abstop:'А/Б-тест: стоп',abwin:'А/Б-тест: победитель',abexcl:'А/Б-тест: исключить фото',abref:'А/Б-тест: обновить',abvstart:'Тест воронки: запуск'};
 /* итог команды вверху экрана: k — g (готово) / b (отказ) / w (сторож молчит); нажатие убирает */
 function runRes(cmd,k,msg){if(/database is locked/i.test(String(msg)))msg='Не сохранилось: база сервиса была занята сбором данных. Нажмите ещё раз';   // 06.12 Андрей «что значит»: сбой базы — словами
   let w=$('#runres');if(!w){w=document.createElement('div');w.id='runres';w.className='runres';w.setAttribute('role','status');w.setAttribute('aria-live','polite');document.body.appendChild(w)}
@@ -8400,7 +8436,11 @@ function ozAuB(z){const r=RK[z.cid],L=(r&&r.oz&&r.oz.aui)||[],t=String(z.t||'').
   let a=null;for(const x of L){const d=ms(x[0])-T;if(d>=18*36e5&&d<=30*36e5){a=x;break}}
   const c=p=>p<80?'style="color:#f5a524"':'';
   return ` <small class="muted">· аукционы до правки <b ${c(b[1])}>${b[1]}%</b>${a?`, через сутки <b ${c(a[1])}>${a[1]}%</b>`:''}</small>`}
-const ozAuTxt=u=>u?(u.low?`<b class="ctmin" style="color:#f5a524;white-space:normal"><span class="sep"> · </span>Озон просит больше: ${u.p}% аукционов</b>`:`<b class="ctmin" style="white-space:normal"><span class="sep"> · </span>${u.p}% аукционов</b>`):'';
+/* 16.12 Андрей в «К» (кадр «Бюджет недели», обвёл «просит увеличить… Сколько добавить, Озон не называет»): «Это не надо, а надо про сумму для 90 и 100 проц, расчётно».
+   Расчёт: доля аукционов растёт вместе с бюджетом недели — бюджет × нужный % ÷ нынешний %, вверх до 100 ₽. Озон суммы не даёт, это оценка. */
+const ozAuSum=r=>{const u=ozAu(r),b=+(r&&r.oz&&r.oz.b)||0;if(!u||!(u.p>0)||u.p>=100||!b)return null;return [90,100].filter(x=>x>u.p).map(x=>[x,Math.ceil(b*x/u.p/100)*100])};
+const ozAuSumTx=r=>{const L=ozAuSum(r);return L?L.map(([x,v],i)=>(i?'':'для ')+x+'% ≈'+f0(v)+' ₽').join(', '):''};
+const ozAuTxt=(u,r)=>u?(u.low?`<b class="ctmin" style="color:#f5a524;white-space:normal"><span class="sep"> · </span>${u.p}% аукционов${r&&ozAuSum(r)?', '+ozAuSumTx(r):''}</b>`:`<b class="ctmin" style="white-space:normal"><span class="sep"> · </span>${u.p}% аукционов${r&&ozAuSum(r)?', '+ozAuSumTx(r):''}</b>`):'';
 const ozWeek=r=>{const o=r&&r.oz;if(!o||!o.wk)return null;return {from:OZWD[o.wk[0]]||'',to:OZWD[o.wk[1]]||'',sp:+o.wsp||0,d0:o.d0||''}};
 const ozBidR=(r,nm)=>{const e=r&&r.nm[nm],v=e&&e.b?Object.values(e.b):[];return v.length?v[0]/100:null};   // ставка за клик, ₽
 const ozMinR=(r,nm)=>{const e=r&&r.nm&&r.nm[nm],m=e&&e.min&&Object.values(e.min)[0];return m?m/100:(r&&r.oz&&r.oz.mn)||null};   // 29.11 Маркетолог К: минимум — метод Озона по месту («Поиск» CPC_TOP = ЛК, проверено 12 ₽), запасной — выученный по отказам   // 28.11 [8]: только минимум, выученный по отказам Озона (rk_strazh_state min<id>); /min/sku — не минимум кампании (показал 7 ₽, Озон 7 не принял)
@@ -8556,7 +8596,7 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
     if(sv==='целевой расход')h+=oz2Til('Цель расхода',e.cir?ozPc(e.cir)+' %':'—','доля расходов от заказов · ставку подбирает Озон','cir',key,lk);
     else if(sv==='вывод в топ')h+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
     else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:'')+ozCmpTxt(r,nm,bid),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
-    h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить')+ozAuTxt(ozAu(r))+((p=>p?' · с '+dm(p.d)+' станет '+f0(p.wb)+' ₽':'')(ozBplWait(r)[0])),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
+    h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽ · неделя '+w.from+'–'+w.to:'изменить')+ozAuTxt(ozAu(r),r)+((p=>p?' · с '+dm(p.d)+' станет '+f0(p.wb)+' ₽':'')(ozBplWait(r)[0])),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
     const lowB=r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'';
     h+=ozKnTil(r,w,til,lowB)||til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
     h+=ozGrTil(r,til);   // 01.12 VEDU п.7: свой график показа (вкл/выкл по часам — у Озона расписания нет)
@@ -8807,9 +8847,9 @@ function ozActBid(id,nm,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;nm=String
        $('#okBtn').onclick=()=>run({k:'ozbid',kab:'oz',cid:String(id),sku:nm,rub:Math.round(ozNum(inp.value)*100)/100,was:cur})}}},true)}
 /* 09.12 Андрей «+-500 300» (кадр «Бюджет недели»): шаги ±300 и ±500 ₽ к прежним; ждём ответ до 2 мин — 09.12 15:18 бюджет 40мм ставился 94 с, страница бросила ждать на 45 с и новый бюджет не запомнила */
 function ozActBud(id,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;const w=ozWeek(r),cur=+(r.oz&&r.oz.b)||0;
-  sheet(()=>({t:'Бюджет недели',s:ozTop(r),h:`${ozKnWarn(r,'s')}<div class="muted" style="margin:0 0 8px">Неделя кампании ${w?w.from+'–'+w.to+' · потрачено '+f0(w.sp)+' ₽ с '+dm(w.d0):'—'}. Озон тратит бюджет недели как можно быстрее.</div>${(u=>u?`<div class="${u.low?'warn':'muted'}" style="margin:0 0 8px;${u.low?'color:#f5a524':''}">Озон показывает кампанию в ${u.p}% аукционов (замер ${dm(u.d)})${u.low?`, а хочет от ${u.g}% — поэтому просит увеличить бюджет. Сколько добавить, Озон не называет.`:` — бюджета хватает (Озон просит добавить ниже ${u.g}%).`}</div>`:'')(ozAu(r))}
+  sheet(()=>({t:'Бюджет недели',s:ozTop(r),h:`${ozKnWarn(r,'s')}<div class="muted" style="margin:0 0 8px">Неделя кампании ${w?w.from+'–'+w.to+' · потрачено '+f0(w.sp)+' ₽ с '+dm(w.d0):'—'}. Озон тратит бюджет недели как можно быстрее.</div>${(u=>u?`<div class="${u.low?'warn':'muted'}" style="margin:0 0 8px;${u.low?'color:#f5a524':''}">Озон показывает кампанию в ${u.p}% аукционов (замер ${dm(u.d)}).${ozAuSum(r)?' По расчёту бюджет недели '+ozAuSum(r).map(([x,v])=>'для '+x+'% — ≈'+f0(v)+' ₽').join(', ')+'.':''}</div>`:'')(ozAu(r))}
      <label class="fld"><span>Новый бюджет, ₽ в неделю · сейчас ${cur?f0(cur):'—'}</span><input class="inp num" id="ozdv" inputmode="numeric" value="${v0||cur||''}"></label>
-     <div class="chips">${[-2000,-1000,-500,-300,300,500,1000,2000,5000].map(k=>`<button class="chip press" type="button" data-ozdp="${k}">${k>0?'+ ':'− '}${f0(Math.abs(k))} ₽</button>`).join('')}${w?`<button class="chip press" type="button" data-ozdv="${Math.max(100,Math.ceil((w.sp+200)/100)*100)}">потрачено + 200 ₽</button>`:''}</div>
+     <div class="chips">${[-2000,-1000,-500,-300,300,500,1000,2000,5000].map(k=>`<button class="chip press" type="button" data-ozdp="${k}">${k>0?'+ ':'− '}${f0(Math.abs(k))} ₽</button>`).join('')}${w?`<button class="chip press" type="button" data-ozdv="${Math.max(100,Math.ceil((w.sp+200)/100)*100)}">потрачено + 200 ₽</button>`:''}${(ozAuSum(r)||[]).map(([x,v])=>`<button class="chip press" type="button" data-ozdv="${v}"><span style="opacity:.65">${x}% аукционов</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${f0(v)} ₽</b></button>`).join('')}</div>
      <div class="cmp"><div><small>Было</small><b class="num">${cur?f0(cur)+' ₽':'—'}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ozdnew">${cur?f0(cur)+' ₽':'—'}</b></div></div>
      <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div><div id="ozdkw"></div>${RUNBOX('Сохранить бюджет')}${ozBplHtml(r,w)}${secHist('deposit',id)}`,
      after:()=>{const inp=$('#ozdv'),up=()=>{const v=Math.round(ozNum(inp.value)),ok=isFinite(v)&&v>=100&&v<=500000;
