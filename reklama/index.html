@@ -5052,7 +5052,7 @@ function rkRows(){const ix=PI(),q=(S.q||'').toLowerCase(),vn=VNL[S.rkf.vn]?rkVni
   for(const r of K.rk){const w=rkLive(r);
     for(const nm in r.nm){const t=TOV[nm],a=rkAgg(r,nm,ix),o=sum(t&&t.o&&t.o.r,ix);L.push({r,nm,t,a,w,oq:sum(t&&t.o&&t.o.q,ix),drr:o?100*a.s/o:(a.s?Infinity:null)})}}
   if(FRZ.rk){const m=new Map(L.map(x=>[x.r.id+'|'+x.nm,x]));return FRZ.rk.map(k=>m.get(k)).filter(Boolean)}   // период сменили — кампании остаются на своих местах
-  L=L.filter(x=>(vn?(vn.has(x.r.id)||vn.has(x.r.id+'|'+x.nm)):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q))&&(!S.rkf.vid||rkType(x.r)===S.rkf.vid));   // 16.12 Андрей «виды кампаний удобно выбрать в каждом МП»: отбор по виду (rkVidRow)
+  L=L.filter(x=>(vn?(vn.has(x.r.id)||vn.has(x.r.id+'|'+x.nm)):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q))&&(!S.rkf.vid||rkVidZ(x.r)===S.rkf.vid));   // 16.12 Андрей «виды кампаний удобно выбрать в каждом МП»: отбор по виду (rkVidRow); 16.12 «делить спс на полки… зоны» — у ВБ вид вместе с местом показа (rkTypeZ)
   /* 05.12 Андрей (про 19 пустых кампаний Маркета): «Если они не нужны, то как-то скрыть, чтобы достать можно было, но не особо» — пустые кампании кабинета
      (0 товаров, трат за период нет) убраны из списка в одну строку внизу «Пустые кампании · N», нажатие показывает их (ymPust, d_ym.js) */
   YMPN=0;if(isYm()&&!S.rkf.pust&&!vn&&S.rkf.f==='all'){const n0=L.length;L=L.filter(x=>!(ymPust(x.r)&&!x.a.s));YMPN=n0-L.length}else if(isYm()&&!vn&&S.rkf.f==='all')YMPN=L.filter(x=>ymPust(x.r)&&!x.a.s).length;
@@ -5068,8 +5068,10 @@ function rkCard(x){const r=x.r,e=r.nm[x.nm]||{},a=x.a,g=ourGr(r);
 /* 16.12 Андрей «Виды кампаний удобно выбрать в каждом МПа разделе кампании»: строка кнопок «Все виды · единая ставка · за клик · за показы» (ВБ),
    «за клик · за заказ» (Озон), «буст продаж» (Маркет) — виды берутся из самих кампаний кабинета (rkType), числа — с учётом «Работают / Остановлены / Все».
    Вида нет в этом кабинете (переключили площадку) — отбор снимается сам. */
-function rkVidy(){const m=new Map();for(const r of K.rk){if(S.rkf.f!=='all'&&(S.rkf.f==='w')!==!!rkLive(r))continue;const t=rkType(r);m.set(t,(m.get(t)||0)+1)}
-  for(const r of K.rk){const t=rkType(r);if(!m.has(t))m.set(t,0)}return [...m].sort((a,b)=>b[1]-a[1])}
+/* 16.12 Андрей «делить спс на полки… зоны»: вид ВБ вместе с местом показа (за клик · поиск / полки); единая ставка всегда поиск и полки — без приписки */
+const rkVidZ=r=>{const t=rkType(r);return t==='единая ставка'?t:rkTypeZ(r)};
+function rkVidy(){const m=new Map();for(const r of K.rk){if(S.rkf.f!=='all'&&(S.rkf.f==='w')!==!!rkLive(r))continue;const t=rkVidZ(r);m.set(t,(m.get(t)||0)+1)}
+  for(const r of K.rk){const t=rkVidZ(r);if(!m.has(t))m.set(t,0)}return [...m].sort((a,b)=>b[1]-a[1])}
 function rkVidRow(){if(!K)return '';const V=rkVidy();if(S.rkf.vid&&!V.some(v=>v[0]===S.rkf.vid))S.rkf.vid='';if(V.length<2)return '';
   const all=V.reduce((z,v)=>z+v[1],0),up=t=>t.charAt(0).toUpperCase()+t.slice(1);
   return `<div class="zasf vidf"><span class="vidl">Вид</span><button class="chip press" type="button" data-act="rkvid" data-v="" aria-pressed="${!S.rkf.vid}">Все · <span class="num">${all}</span></button>${V.map(([t,n])=>`<button class="chip press" type="button" data-act="rkvid" data-v="${esc(t)}" aria-pressed="${S.rkf.vid===t}">${esc(up(t))} · <span class="num">${n}</span></button>`).join('')}</div>`}
