@@ -390,6 +390,13 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 .inp.cel{width:64px;height:34px;flex:none;text-align:center;padding:0 6px}
 .inp.cel::placeholder{color:var(--ink3);opacity:.8}
 .ymsrc{font-size:11.5px;color:var(--ink3)}
+/* 16.12 склейки: у склеенных товаров оценка и отзывы общие */
+.tag.skl,.sklt{background:var(--acc-soft);color:var(--acc)}.sklt{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:11.5px;font-weight:600}
+.pv .stk{position:absolute;left:4px;top:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.skm{display:flex;align-items:center;gap:10px;padding:8px 14px;position:relative;color:inherit;text-decoration:none}
+.skm+.skm::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--line)}
+.skm .pv{width:40px;height:52px;flex:none}.skm .lb{flex:1;min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skm .vl{color:var(--ink3);font-size:12.5px}
 .rtbig{font:800 34px/1 var(--fd);letter-spacing:-.02em}.rtbig .st{color:#f5a300;font-size:26px}
 /* ── 16.12 темы: Космос (своё), Соник и Angry Birds (вид страницы под модуль Юнитки /unitka/igry.*) ── */
 :root[data-theme="space"]{
@@ -667,7 +674,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='04035bdfe6';
+const VER='6455c62fc8';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('pe.'),SH=LS('shov.');
@@ -773,6 +780,7 @@ function card(it){
   if(it.r&&it.r.zak)tg.push('<span class="tag">заказано '+it.r.zak+(it.r.vyshlo?', вышло '+it.r.vyshlo:'')+'</span>');
   if(it.skoro)tg.push('<span class="tag sk">с '+esc(it.skoro.c)+' выйдет '+(it.skoro.pos||'')+'-м, ещё '+(it.skoro.need||0)+'</span>');
   if(it.r&&it.r.note)tg.push('<span class="tag ru">✎ '+esc(it.r.note.slice(0,40))+(it.r.note.length>40?'…':'')+'</span>');
+  if(it.skl&&it.skl.length>1)tg.push('<span class="tag skl">склейка · '+it.skl.length+' '+pl(it.skl.length,'товар','товара','товаров')+'</span>');
   if(it.manual)tg.push('<span class="tag ru">добавлен вручную</span>');
   if(['place','need','rating','total'].some(f=>it.r&&it.r[f]!=null))tg.push('<span class="tag ru">свои цифры</span>');
   if(it.pend)tg.push('<span class="tag ru">отправляю…</span>');
@@ -864,8 +872,10 @@ const fr1=n=>n==null?'—':(+n).toFixed(1).replace('.',',');
 const resTxt=(x,T)=>!x?'впишите цель':x.t==='no'?'нет оценки':x.t==='ok'?'уже '+fr(T)+' и выше':x.t==='mx'?'до 5,0 пятёрками не поднять':'до '+fr(T)+' — нужно '+x.n+' '+pl1(x.n);
 function pdCard(it){const {own,T,x}=pdInfo(it),r=it.rating,t=it.total;
   const nb=x&&x.t==='n'?'<span class="nb pd">+'+x.n+'</span>':x&&x.t==='ok'?'<span class="nb pdok">✓</span>':'';
-  return '<div class="it pd" role="button" tabindex="0" data-pd="'+esc(it.k)+'">'+pvHtml(it.foto,nb)
-    +'<span class="bd"><span class="t1"><span class="mp '+it.mp+'">'+esc(mpName(it))+'</span><span class="nm">'+esc(it.art)+'</span></span>'
+  const sk=it.skl&&it.skl.length>1?it.skl.length:0;
+  return '<div class="it pd" role="button" tabindex="0" data-pd="'+esc(it.k)+'">'+pvHtml(it.foto,nb+(sk?'<span class="stk">'+sk+'</span>':''))
+    +'<span class="bd"><span class="t1"><span class="mp '+it.mp+'">'+esc(mpName(it))+'</span><span class="nm">'+esc(it.art)+(sk?' и ещё '+(sk-1):'')+'</span></span>'
+    +(sk?'<span class="t2"><span class="sklt">склейка · '+sk+' '+pl(sk,'товар','товара','товаров')+' · оценка общая</span></span>':'')
     +'<span class="t2">'+(r!=null?'<span><span class="st">★</span> <b>'+fr1(r)+'</b></span>':'<span>нет оценки</span>')+(t!=null?'<span>'+fmt(t)+' '+pl(t,'отзыв','отзыва','отзывов')+'</span>':'')
     +(it.src==='nashi'&&r!=null?'<span class="ymsrc">по отзывам из кабинета</span>':'')+'</span>'
     +'<span class="pdr"><span class="res '+(x?x.t:'mx')+'">'+esc(resTxt(x,T))+'</span>'
@@ -877,9 +887,9 @@ function pdSorter(a,b){const ra=a.rating,rb=b.rating,nl=(x,y)=>(x==null)-(y==nul
   if(S.psrt==='need'){const na=(pdInfo(a).x||{}).n||0,nb=(pdInfo(b).x||{}).n||0;return nb-na||nl(ra,rb)||ra-rb}
   return nl(ra,rb)||(ra-rb)||(b.total||0)-(a.total||0)}
 function pdFilt(){const q=S.q.trim().toLowerCase();
-  return (D.vse||[]).filter(it=>(S.mp==='all'||it.mp===S.mp)&&(S.mp!=='wb'||!S.kab||it.kab===S.kab)&&(!q||(it.art+' '+(it.id||'')).toLowerCase().includes(q)))}
+  return (D.vse||[]).filter(it=>(S.mp==='all'||it.mp===S.mp)&&(S.mp!=='wb'||!S.kab||it.kab===S.kab)&&(!q||(it.q||(it.art+' '+(it.id||''))).toLowerCase().includes(q)))}
 function renderPodn(part){
-  const V=D.vse||[],cnt=m=>V.filter(it=>m==='all'||it.mp===m).length,all=celOf('*');
+  const V=D.vse||[],nT=it=>it.skl&&it.skl.length>1?it.skl.length:1,cnt=m=>V.filter(it=>m==='all'||it.mp===m).reduce((s,it)=>s+nT(it),0),all=celOf('*');
   if(part!=='list'){
     const h='<div class="upd">Оценки и число отзывов — из данных «Рекламы»'+(D.at?' · обновлено '+esc(D.at.slice(8,10)+'.'+D.at.slice(5,7)+' '+D.at.slice(11,16)):'')+'</div>'
       +'<div class="bar" id="bar">'+razdHtml()+'<div class="row2">'+segHtml('sMp',[['all','Все <small>'+cnt('all')+'</small>'],['wb','<i class="dot wb"></i>ВБ <small>'+cnt('wb')+'</small>'],['oz','<i class="dot oz"></i>Озон <small>'+cnt('oz')+'</small>'],['ym','<i class="dot ym"></i>Маркет <small>'+cnt('ym')+'</small>']],S.mp)+'</div>'
@@ -892,17 +902,21 @@ function renderPodn(part){
     const q=$('#q');if(q)q.oninput=()=>{S.q=q.value;render('list')};
   }
   const sh=pdFilt().sort(pdSorter),inf=sh.map(pdInfo),niz=inf.filter(x=>x.x&&x.x.t==='n'),sum=niz.reduce((s,x)=>s+x.x.n,0),bezT=inf.filter(x=>x.T==null).length;
-  let h='<div class="tiles"><div class="tile"><div class="n">'+sh.length+'</div><div class="l">'+pl(sh.length,'товар','товара','товаров')+'</div></div>'
+  const nsk=sh.filter(it=>it.skl&&it.skl.length>1).length,ntv=sh.reduce((s,it)=>s+nT(it),0);
+  let h='<div class="tiles"><div class="tile"><div class="n">'+ntv+'</div><div class="l">'+pl(ntv,'товар','товара','товаров')+(nsk?', '+nsk+' '+pl(nsk,'склейка','склейки','склеек'):'')+'</div></div>'
     +'<div class="tile"><div class="n" style="color:var(--acc)">'+niz.length+'</div><div class="l">ниже цели</div></div>'
     +'<div class="tile"><div class="n">'+NF.format(sum)+'</div><div class="l">'+pl(sum,'пятёрка нужна','пятёрки нужно','пятёрок нужно')+'</div></div></div>';
   if(bezT===sh.length&&sh.length)h+='<div class="note" style="padding:0 4px 4px">Впишите цель сверху для всех или у товара — сразу посчитаю, сколько пятёрок нужно.</div>';
   if(!sh.length)h+='<div class="empty"><b>Ничего не нашлось</b>Попробуйте другой запрос</div>';
   else{const LIM=S.lim.podn||60;h+='<div class="list">'+sh.slice(0,LIM).map(pdCard).join('')+'</div>'+(sh.length>LIM?'<button class="more" type="button" data-more="podn">Ещё '+(sh.length-LIM)+'</button>':'')}
-  h+='<div class="note">По расчёту: простое среднее всех оценок, площадка может считать иначе. Оценка Маркета — по нашим отзывам из кабинета.</div>';
+  h+='<div class="note">Склеенные товары ВБ и Озона — одной строкой: оценка и отзывы у них общие, пятёрку можно заказать на любой товар склейки. По расчёту: простое среднее всех оценок, площадка может считать иначе. Оценка Маркета — по нашим отзывам из кабинета.</div>';
   const y=scrollY,foc=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.cel:null;
   if(part==='list'||!foc||foc==='*'){$('#lst').innerHTML=h;scrollTo(0,y)}
   $('#fab').hidden=true;
 }
+function sklHtml(it,txt){const s=it.skl||[];if(s.length<2)return '';
+  return '<div class="gcap">Склейка · '+s.length+' '+pl(s.length,'товар','товара','товаров')+'</div><div class="grp">'+s.map(m=>(m.url?'<a class="skm" href="'+esc(m.url)+'" target="_blank" rel="noopener">':'<div class="skm">')
+    +pvHtml(m.foto,'')+'<span class="lb">'+esc(m.art)+'</span>'+(m.url?'<span class="vl">открыть ›</span></a>':'</div>')).join('')+'</div><div class="note">'+esc(txt)+'</div>'}
 function celSet(k,raw){raw=String(raw==null?'':raw).trim().replace(',','.');const cur=celOf(k);
   if(raw===''){if(cur!=null)send({op:'cel',k,v:null},k==='*'?'Общая цель убрана':'Цель убрана');return}
   const v=Math.round(+raw*100)/100;if(!isFinite(v)||v<1||v>5){toast('Цель — оценка от 1 до 5, например 4,8');render();return}
@@ -913,6 +927,7 @@ function pdSheet(k){const it=(D.vse||[]).find(x=>x.k===k);if(!it)return;const {o
   if(it.url)h+='<div class="btnrow"><a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Открыть на площадке</a></div>';
   h+='<div class="gcap">Цель</div><div class="grp"><div class="cell"><span class="lb">Оценка, к которой идём<small>'+(own!=null?'своя у товара':all!=null?'сейчас общая: '+fr(all):'не вписана')+'</small></span><input class="inp cel'+(own!=null?' man':'')+'" data-cel="'+esc(k)+'" inputmode="decimal" enterkeyhint="done" placeholder="'+(all!=null?fr(all):'4,8')+'" value="'+(own!=null?fr(own):'')+'"></div>'
     +'<div class="cell"><span class="lb">Нужно пятёрок</span><span class="vl" style="font-weight:700;color:var(--'+(x&&x.t==='n'?'acc':x&&x.t==='ok'?'good':'ink3')+')">'+(x&&x.t==='n'?x.n:x&&x.t==='ok'?'не нужно':'—')+'</span></div></div>';
+  h+=sklHtml(it,'Оценка и отзывы у этих товаров общие — пятёрку можно заказать на любой из них, поднимется вся склейка.');
   if(x&&x.t==='n')h+='<div class="note">'+fmt(it.total)+' '+pl(it.total,'отзыв','отзыва','отзывов')+' по '+fr1(it.rating)+' и ещё '+x.n+' по 5 → средняя не ниже '+fr(T)+'.</div>';
   h+='<div class="note">По расчёту: простое среднее всех оценок. Площадка может считать иначе (например, у ВБ оценка 4,9 при среднем отзывов 4,84) — после поднятия сверьте на сайте.</div>';
   const ih=(D.ist||[]).filter(z=>z.k===k).slice(-6).reverse();
@@ -973,6 +988,7 @@ function itemSheet(k,keep){
     +esc(mpName(it))+(p?' · плохой '+(it.mesto_nashi?p+'-й среди наших отзывов':p+'-й в ленте'):'')+(E(it,'rating')!=null?' · ★ '+fr(E(it,'rating')):'')+(E(it,'total')!=null?' · '+fmt(E(it,'total'))+' '+pl(E(it,'total'),'отзыв','отзыва','отзывов'):'')+'</div></div></div>';
   if(it.url)h+='<div class="btnrow"><a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Открыть на площадке</a></div>';
   if(it.skip)h+='<div class="note">Договорённость: '+esc(it.skip)+'</div>';
+  h+=sklHtml(it,'Этот плохой отзыв виден на всех товарах склейки. Пятёрку можно заказать на любой из них — перекроется сразу у всех.');
   if(it.mesto_nashi)h+='<div class="note">Маркет: место считаем по нашим отзывам — витрину робот не видит. Если на сайте другое — впишите своё место ниже.</div>';
   /* работа */
   h+='<div class="gcap">Работа</div>'+segHtml('sSt',[['','Не начато'],['rabota','В работе'],['gotovo','Сделано'],['net','Не делаем']],st,1)
