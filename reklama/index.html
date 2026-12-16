@@ -881,6 +881,7 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .vgrow{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .vgth{flex:none;position:relative;width:48px;height:64px;border-radius:8px;background:var(--fill) center/cover no-repeat;box-shadow:0 0 0 .5px var(--line)}
 .vgth b{position:absolute;left:3px;top:3px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font:700 10.5px/16px var(--fd);text-align:center}
+.vgth[data-abz]{cursor:zoom-in;-webkit-tap-highlight-color:transparent}.vgth[data-abz]:active{transform:scale(.94)}   /* 16.12 нажатие — крупно */
 .vgb .vgth{width:54px;height:72px;box-shadow:0 0 0 2px var(--acc,#5b8cff)}
 .vgl{display:grid;gap:10px;margin:10px 0}
 @media (min-width:900px){.vgl{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -3559,7 +3560,8 @@ const zmPodbor=base=>Promise.all(Array.from({length:30},(_,k)=>new Promise(r=>{c
   .then(a=>{const i=a.indexOf(0);return i<0?30:i});
 /* 14.12 Андрей (кадр листа «Утеплитель 2020 6м», обвёл фото и ряд конкурентов): «на картинку увеличить картинку и слайды листать, а ниже … ссылка на ВБ» —
    под полоской маленьких фото кнопка «Открыть на ВБ ↗» (Озон/Маркет так же), над ней подпись (чей товар, цена). Ссылки нет — кнопки нет */
-function zmOtkr(big,sm,spis,lnk,cap){
+/* 16.12 gotov — готовый список [{b,s}] (тест галерей: крупные из abvf_<тест>.enc.json), nach — с какого фото открыть */
+function zmOtkr(big,sm,spis,lnk,cap,gotov,nach){
   const o=document.createElement('div');o.className='zmbx zmg odno';o.setAttribute('role','dialog');o.setAttribute('aria-label','Фото товара');
   o.innerHTML=`<div class="zmst"></div><span class="zmn" aria-live="polite"></span><button type="button" class="zmar zmpv" aria-label="Предыдущее фото">‹</button><button type="button" class="zmar zmnx" aria-label="Следующее фото">›</button><div class="zmth"></div>`
     +(lnk?`<div class="zmft">${cap?`<span class="zmcp">${esc(cap)}</span>`:''}<a class="zmlk press" href="${esc(lnk)}" target="_blank" rel="noopener">Открыть на ${MPN()==='ВБ'?'ВБ':MPN()==='Озон'?'Озоне':'Маркете'} ↗</a></div>`:'')
@@ -3571,7 +3573,7 @@ function zmOtkr(big,sm,spis,lnk,cap){
     th.querySelectorAll('.zmt').forEach((b,k)=>b.classList.toggle('on',k===i));
     const b=th.children[i];if(b)th.scrollTo({left:b.offsetLeft-(th.clientWidth-b.offsetWidth)/2,behavior:'smooth'})};
   const go=i=>{if(!L.length)return;i=Math.max(0,Math.min(L.length-1,i));st.scrollTo({left:i*st.clientWidth,behavior:'smooth'})};
-  const put=list=>{const i=idx();L=list;ia=-1;
+  const put=(list,n)=>{const i=n!=null?n:idx();L=list;ia=-1;
     st.innerHTML=list.map((f,k)=>`<div class="zmsl"><img alt="фото ${k+1}" src="${esc(f.s||f.b)}" data-b="${esc(f.b)}" data-sm="${esc(f.s)}" decoding="async"></div>`).join('');   // сразу маленькая (она же в полоске — уже загружена), чёткая подменяет её, когда скачалась (krup)
     th.innerHTML=list.length>1?list.map((f,k)=>`<button type="button" class="zmt" data-i="${k}" aria-label="Фото ${k+1}"><img alt="" src="${esc(f.s)}" loading="lazy" decoding="async"></button>`).join(''):'';
     st.querySelectorAll('img').forEach(im=>{im.onerror=()=>{const s=im.dataset.sm;im.onerror=null;if(s&&im.src!==s)im.src=s}});
@@ -3583,6 +3585,7 @@ function zmOtkr(big,sm,spis,lnk,cap){
   o.addEventListener('click',e=>{e.stopPropagation();const t=e.target;if(t.closest('.zmx'))return zak();if(t.closest('.zmlk'))return;if(t.closest('.zmft'))return;const tb=t.closest('.zmt');if(tb)return go(+tb.dataset.i);
     if(t.closest('.zmpv'))return go(idx()-1);if(t.closest('.zmnx'))return go(idx()+1);if(t.closest('.zmth'))return;if(t.closest('.zmsl img')&&L.length>1)return;zak()});
   document.addEventListener('keydown',kd);document.body.appendChild(o);
+  if(gotov&&gotov.length){put(gotov,Math.max(0,Math.min(gotov.length-1,nach||0)));return}
   put([{b:big,s:sm||big}]);
   const ok=list=>{if(o.isConnected&&list.length>1)put(list)};
   if(spis&&spis.length>1)ok(spis.map(u=>({b:fotoBig({foto:u}),s:zmMal(u)})));
@@ -7029,9 +7032,33 @@ function abvCard(x){const st=AB_ST[x.status]||[x.status||'—',''],pr=abvProg(x)
     <small class="vgtip">Тест воронки · ${(x.gals||[]).length} ${abWord((x.gals||[]).length,'галерея','галереи','галерей')}</small>${abName(x)?`<small>${abName(x)}</small>`:''}
     ${abLive(x)||x.status==='done'?`<div class="abbar"><i style="width:${Math.round(100*pr.p)}%"></i></div><small class="abpl">${pl}</small>`:''}
     ${x.wait?'<div class="abwait"><span class="sp"></span>ставлю галерею в карточку… до нескольких минут</div>':''}${line}${x.status==='error'?`<div class="aberr">${esc(x.err||'Сбой — тест остановлен, исходная галерея возвращена')}</div>`:''}</div></button>`}
-function abvRow(g){const I=g.imgs||[];if(!I.length)return `<div class="vgrow muted">${g.n||0} фото</div>`;
-  return '<div class="vgrow">'+I.map((u,i)=>`<i class="vgth"${abvLocBg(u)}><b>${i+1}</b></i>`).join('')+'</div>'}
-function abvBody(x){const st=AB_ST[x.status]||[x.status||'—',''],n=(x.set||ABV_DEF).dni||7,pr=abvProg(x),Gs=x.gals||[],live=abLive(x),sg=x.suggest||{},cur=abvGal(x,x.cur);
+/* 16.12 Андрей (кадр «Ступка маленькая», обвёл фото 2 галереи A): «Чтобы мог открыть картинку» — любая миниатюра галереи по нажатию открывается
+   крупно (zmOtkr из c_core): листать все фото этой галереи, снизу полоска. Везде, где полоса vgth: лист теста, «Оставить галерею», мастер (шаги 2 и 3).
+   В data.json только миниатюры 60×80 — крупные 600×800 в abvf_<тест>.enc.json (abv_krup.py), файл грузится при открытии листа теста;
+   не успел или нет — показываю что есть (у фото из карточки ВБ — крупное с сервера картинок ВБ). Список галереи — в ABVZ по ключу, не в разметке */
+const ABVZ={},ABVF={};
+const abvZa=(key,list,i)=>{ABVZ[key]=list;return ` data-abz="${esc(key)}" data-i="${i}" role="button" tabindex="0" aria-label="Открыть фото ${i+1}"`};
+const abvWb=u=>/wbbasket\.ru|ozone\.ru/.test(String(u||''));
+const abvF=u=>abvWb(u)?{s:abThumb(u),b:fotoBig({foto:u})}:{s:u,b:u};
+function abvKrup(tid){if(!tid||!DKC)return Promise.resolve(null);
+  if(!ABVF[tid])ABVF[tid]=fetchEnc('abvf_'+tid+'.enc.json',true).then(e=>decFile(e,DKC)).catch(()=>{const p=ABVF[tid];setTimeout(()=>{if(ABVF[tid]===p)delete ABVF[tid]},6e4);return null});
+  return ABVF[tid]}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-abz]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+  const key=b.dataset.abz,L=ABVZ[key]||[],i=+b.dataset.i||0;if(!L.length)return;
+  const m=/^t:([^|]+)\|(.+)$/.exec(key),otkr=K=>{const gi=K&&m&&K.g&&K.g[m[2]];
+    zmOtkr('','',null,'','',L.map((f,k)=>{const j=gi?gi[k]:-1,big=j!=null&&j>=0&&K.f[j]||f.b||f.s;return {b:big,s:f.s||big}}),i)};
+  if(!m)return otkr(null);
+  const p=abvKrup(m[1]);let done=false;const t=setTimeout(()=>{if(!done){done=true;otkr(null)}},2500);   // крупные не пришли за 2,5 с — открываю что есть
+  p.then(K=>{if(done)return;done=true;clearTimeout(t);otkr(K)})},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.abz){e.preventDefault();e.target.click()}});
+const abvTh=(key,list,i,bg,no)=>`<i class="vgth"${bg}${abvZa(key,list,i)}><b>${no}</b></i>`;
+function abvRow(g,tid){const I=g.imgs||[];if(!I.length)return `<div class="vgrow muted">${g.n||0} фото</div>`;
+  const L=I.map(u=>({s:u,b:u})),key='t:'+(tid||'')+'|'+g.id;
+  return '<div class="vgrow">'+I.map((u,i)=>abvTh(key,L,i,abvLocBg(u),i+1)).join('')+'</div>'}
+function abvRowW(key,arr){const L=arr.map(v=>v.loc?{s:v.img,b:v.img}:abvF(v.img));   // мастер: фото из карточки ВБ и выбранные
+  return arr.map((v,i)=>abvTh(key,L,i,v.loc?abvLocBg(v.img):abBg(v.img),v.no)).join('')}
+function abvBody(x){abvKrup(x.id);   // 16.12 крупные фото галерей — заранее, к нажатию на миниатюру
+  const st=AB_ST[x.status]||[x.status||'—',''],n=(x.set||ABV_DEF).dni||7,pr=abvProg(x),Gs=x.gals||[],live=abLive(x),sg=x.suggest||{},cur=abvGal(x,x.cur);
   let h='';
   if(x.status==='error')h+=`<div class="aberr big">${esc(x.err||'Сбой — тест остановлен, исходная галерея возвращена')}</div>`;
   h+=`<div class="abhd"><span class="pill abs ${st[1]}">${st[0]}</span><span class="abrkn">Тест воронки · реклама не нужна</span></div>`;
@@ -7047,7 +7074,7 @@ function abvBody(x){const st=AB_ST[x.status]||[x.status||'—',''],n=(x.set||ABV
   h+='<div class="vgl">'+Gs.map(g=>{const lead=g.id===x.leader,tags=[];
       if(g.id===x.winner)tags.push('<span class="abtag g">победитель</span>');else if(lead)tags.push('<span class="abtag g">лидер</span>');
       if(g.id===x.cur&&live)tags.push('<span class="abtag a">сейчас в карточке</span>');
-      return `<div class="abv vgg${lead?' lead':''}"><div class="abvh"><b>Галерея ${esc(g.label)}</b>${g.base?'<span class="abtag">исходная</span>':''}${tags.join('')}<small class="vgn">${g.n} фото</small></div>${abvRow(g)}
+      return `<div class="abv vgg${lead?' lead':''}"><div class="abvh"><b>Галерея ${esc(g.label)}</b>${g.base?'<span class="abtag">исходная</span>':''}${tags.join('')}<small class="vgn">${g.n} фото</small></div>${abvRow(g,x.id)}
         <div class="abkv vgkv"><span>Суток</span><b>${g.d||0} из ${n}</b><span>Переходы</span><b>${f0(g.op||0)}</b><span>Корзины</span><b>${f0(g.kor||0)}</b><span>Заказы</span><b>${f0(g.zak||0)}</b>
         <span>В корзину</span><b class="${lead?'good':''}">${abvCr(g,'kor')==null?'—':pc(abvCr(g,'kor'))}</b><span>В заказ</span><b>${abvCr(g,'zak')==null?'—':pc(abvCr(g,'zak'))}</b></div>
         ${g.sum?`<small class="abvs">заказов на ${f0(g.sum)} ₽</small>`:''}</div>`}).join('')+'</div>';
@@ -7078,9 +7105,9 @@ function abvW2(){const t=TOV[ABW.nm]||{},f=ABW.f;let h=abSteps(2).replace('Фо�
   if(ABW.ferr)return {t:'Тест воронки',s:S_,h:h+`<div class="aberr big">${esc(ABW.ferr)}</div><div class="abacts"><button class="btn press full" type="button" data-act="abfr">Попробовать ещё раз</button></div>`};
   if(!f)return {t:'Тест воронки',s:S_,h:h+'<div class="prog abload"><span class="sp"></span><div class="pgt"><b>Читаю фото товара…</b><small>обычно несколько секунд</small></div></div>'};
   const G=abvGalAll(),sets=(f.sets||[]).filter(s=>s&&(s.files||[]).length),num=k=>{const i=ABW.sel.indexOf(k);return i>=0?i+2:''};
-  h+=`<div class="abh">Галерея A <span class="muted">· как сейчас в карточке, ${G.length} фото</span></div><div class="vgrow">${G.map((u,i)=>`<i class="vgth"${abBg(u)}><b>${i+1}</b></i>`).join('')}</div>`;
+  h+=`<div class="abh">Галерея A <span class="muted">· как сейчас в карточке, ${G.length} фото</span></div><div class="vgrow">${abvRowW('w:A',G.map((u,i)=>({img:u,no:i+1})))}</div>`;
   h+=`<div class="abh">Галерея B <span class="muted">· нажимайте фото по порядку: 1 — главное, общее</span></div>`;
-  h+='<div class="vgrow vgb">'+[`<i class="vgth"${abBg(G[0])}><b>1</b></i>`].concat(abvChosen().map(v=>`<i class="vgth"${v.loc?abvLocBg(v.img):abBg(v.img)}><b>${v.no}</b></i>`)).join('')+'</div>';
+  h+='<div class="vgrow vgb">'+abvRowW('w:B',[{img:G[0],no:1}].concat(abvChosen()))+'</div>';
   h+='<div class="abg">'+G.slice(1).map((u,i)=>{const k='g:'+(i+2),nn=num(k);return `<button class="abti press" type="button" data-act="absel" data-k="${k}" aria-pressed="${!!nn}"${abBg(u)}><span class="abk">${nn}</span><span class="abl">фото ${i+2}</span></button>`}).join('')
     +ABW.up.map(u=>{const k='u:'+u.f,nn=num(k);return `<button class="abti press" type="button" data-act="absel" data-k="${esc(k)}" aria-pressed="${!!nn}"${u.prev?` style="background-image:url('${esc(u.prev)}')"`:''}><span class="abk">${nn}</span><span class="abl">с телефона</span></button>`}).join('')+'</div>';
   h+=`<label class="btn gray abupb press${ABW.upBusy?' busy':''}"><input type="file" id="abfile" accept="image/*" multiple${ABW.upBusy?' disabled':''}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${ABW.upBusy?esc(ABW.upBusy):'Загрузить с телефона'}</label>`;
@@ -7099,8 +7126,8 @@ function abvChosen(){const G=abvGalAll(),f=ABW.f||{},L=[];let no=2;
 function abvKonec(n){const d=new Date(Date.now()+3*3600e3);d.setUTCDate(d.getUTCDate()+1+2*n);return d.toISOString().slice(0,10)}
 function abvW3(){const t=TOV[ABW.nm]||{},G=abvGalAll(),n=ABW.set.dni||7,z=new Date(Date.now()+3*3600e3+864e5).toISOString().slice(0,10);
   return {t:'Тест воронки',s:'шаг 3 из 3 · запуск',h:abSteps(3)+`<div class="abtv"><i class="tph"${foto(t)}></i><div><b>${esc(t.art||'')}</b><small>${esc(t.tt||'')}</small></div></div>`
-    +`<div class="abh sm">A · как сейчас</div><div class="vgrow">${G.map((u,i)=>`<i class="vgth"${abBg(u)}><b>${i+1}</b></i>`).join('')}</div>`
-    +`<div class="abh sm">B · новая</div><div class="vgrow">${[`<i class="vgth"${abBg(G[0])}><b>1</b></i>`].concat(abvChosen().map(v=>`<i class="vgth"${v.loc?abvLocBg(v.img):abBg(v.img)}><b>${v.no}</b></i>`)).join('')}</div>`
+    +`<div class="abh sm">A · как сейчас</div><div class="vgrow">${abvRowW('w:A',G.map((u,i)=>({img:u,no:i+1})))}</div>`
+    +`<div class="abh sm">B · новая</div><div class="vgrow">${abvRowW('w:B',[{img:G[0],no:1}].concat(abvChosen()))}</div>`
     +`<div class="note">Сегодня карточка не меняется. С полуночи <b>${dm(z)}</b> галереи встают по суткам: A, B, A, B… По <b id="abvn1">${n}</b> суток на каждую — итог примерно <b id="abvn2">${dm(abvKonec(n))}</b>. Считаю переходы, корзины и заказы карточки, реклама не нужна.</div>`
     +`<details class="abdt abset"><summary>Настройки</summary><label class="fld"><span>Суток на каждую галерею</span><input class="inp" id="abvd" type="number" inputmode="numeric" min="3" max="14" step="1" value="${n}"></label><div class="muted abdef">По умолчанию 7 — как в Марпле: каждая галерея попадает на каждый день недели.</div></details>`
     +'<div class="aberr" id="abserr" hidden></div><div class="abacts"><button class="btn press full abbig" type="button" data-act="abvstart1">Запустить</button></div>'}}
@@ -7121,7 +7148,7 @@ function abvStop(x){const er=x.status==='error';
 function abvWinPick(x){const sg=(x.suggest||{}).win||x.leader;
   sheet(()=>({t:'Какую галерею оставить?',s:abArt(x),h:'<div class="abpl">'+(x.gals||[]).map(g=>`<button class="abpi press${g.id===sg?' sgw':''}" type="button" data-act="abwin" data-t="${esc(x.id)}" data-v="${esc(g.id)}"><i class="tph"${abvLocBg((g.imgs||[])[1]||(g.imgs||[])[0])}></i><div><b>Галерея ${esc(g.label)}${g.base?' · исходная':''}${g.id===sg?' · <span class="good">лучшая</span>':''}</b><small>${g.d||0} сут. · в корзину ${abvCr(g,'kor')==null?'—':pc(abvCr(g,'kor'))} · в заказ ${abvCr(g,'zak')==null?'—':pc(abvCr(g,'zak'))}</small></div></button>`).join('')+'</div>'}),true)}
 function abvWin(x,vid){const g=abvGal(x,vid);if(!g)return;const c=x.conf;
-  sheet(()=>({t:'Оставить галерею '+esc(g.label)+'?',s:abArt(x),h:`<div class="cmp abcmp"><div><small>Сейчас</small><b>галерея ${esc((abvGal(x,x.cur)||abvBase(x)||{}).label||'A')}</b></div><div class="ar">→</div><div><small>Станет</small><b>галерея ${esc(g.label)} навсегда</b></div></div>${abvRow(g)}`
+  sheet(()=>({t:'Оставить галерею '+esc(g.label)+'?',s:abArt(x),h:`<div class="cmp abcmp"><div><small>Сейчас</small><b>галерея ${esc((abvGal(x,x.cur)||abvBase(x)||{}).label||'A')}</b></div><div class="ar">→</div><div><small>Станет</small><b>галерея ${esc(g.label)} навсегда</b></div></div>${abvRow(g,x.id)}`
     +(g.id!==x.leader||c==null||c<.95?`<div class="note w">${g.id!==x.leader&&x.leader?'Это не лидер теста. ':''}${c!=null?'Уверенность сейчас '+Math.round(100*c)+'% — ':''}победитель может оказаться случайным.</div>`:'')
     +`<div class="note">Галерея станет в карточке насовсем, тест закроется.</div>${RUNBOX('Оставить '+esc(g.label))}`,after:()=>{$('#okBtn').onclick=()=>run(abCmd('abwin',x,{v:g.id}),abToTest(x.id))}}),true)}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='abvd'&&ABW){const n=Math.round(parseFloat(e.target.value));if(n>=3&&n<=14){const a=$('#abvn1'),b=$('#abvn2');if(a)a.textContent=n;if(b)b.textContent=dm(abvKonec(n))}const eb=$('#abserr');if(eb)eb.hidden=true}});
