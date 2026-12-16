@@ -1423,6 +1423,9 @@ button.kcc{border:0;font:inherit;cursor:pointer;-webkit-appearance:none;appearan
 .mpj small{position:absolute;right:-4px;bottom:-4px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#8b5cf6;color:#fff;font-size:10px;font-weight:700;line-height:14px;text-align:center}
 #view.mpsw{opacity:.6;transition:opacity .1s ease-out}
 @media (prefers-reduced-motion:reduce){#view.mpsw{transition:none}}
+/* 16.12 цвет значка по А/Б-тесту товара на той площадке: идёт — зелёный, победитель не поставлен — оранжевый */
+.mpj.mpjg{background:rgba(34,197,94,.22);border-color:#22c55e;box-shadow:0 0 0 1px #22c55e inset}
+.mpj.mpjo{background:rgba(249,115,22,.24);border-color:#f97316;box-shadow:0 0 0 1px #f97316 inset}
 
 /* 21.11 «Все площадки» на главной (d_mpv.js) */
 .mpv{margin-bottom:10px}
@@ -5612,7 +5615,7 @@ function rkCtl(r,nm){const e=r.nm[nm]||{},b=e.bd,m=r.mar||{},ol=ourLim(r),g=ourG
      текущей — ту, которую безопасно». Рядом со ставкой — безопасная по панели ВБ (predel.py): зелёная — ставка не выше безопасной, жёлтая — выше
      безопасной, но не выше предела, красная — выше предела (чистая по панели уйдёт ниже 10%) */
   /* 24.11 Андрей (кадр 05:38): «это вообще не то… там только ставка безопасная, а тот ВБ внутри как было оставь» — места ВБ из плитки убраны (recTile не зовём), они только кнопками в листе ставки */
-  let h=til('Ставка',(bv.length?bv.map(v=>f2(v/100)).join(' / ')+' ₽':'—')+bzBadge(e,r.pay==='cpm'),(r.pay==='cpm'?'за 1000 показов':'за клик')+(mt?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${mt}</b>`:''),'bid')   /* «·» виден только без стилей (текст листа читают тесты и сосед): строкой ниже его прячет a_css_n.css */
+  let h=til('Ставка',(bv.length?bv.map(v=>f2(v/100)).join(' / ')+' ₽':'—')+bzBadge(e,r.pay==='cpm'),(r.pay==='cpm'?'за 1000 показов':'за клик')+(mt?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${mt}</b>`:'')+recLine(e),'bid')   /* 16.12 [ВМ] одна строка мест ВБ (recLine, e_sheets.js). «·» виден только без стилей (текст листа читают тесты и сосед): строкой ниже его прячет a_css_n.css */
     +(typeof zonyMozhno==='function'&&zonyMozhno(r)?til('Где показ',zonyTxt(['search','recommendations'].filter(p=>(r.pl||[]).includes(p))),'поиск / полки — переключить','zony'):'')   /* 17.11 Андрей: переключение «Поиск / Полки», как в Марпле */
     +til('Остаток бюджета',r.bud==null?'—':rub(r.bud),low?(r.bud<=0?'пусто — пополнить':'мало — пополнить'):'пополнить','dep','','',low?' low':'');
   h+=ol&&ol.on?til('Лимит дня',f0(ol.sum)+' ₽',spent+(limHm(r)?' · выбран в '+limHm(r):'')+((lu=>lu?' · выбран в '+lu.hm+', поднял сам до '+lu.to+(lu.n>1?' ('+lu.n+' раза)':''):'')(limUp(r)))+(m.lim?' · и лимит Марплы '+f0(m.lim.max)+' ₽':''),'lim','o')
@@ -7587,6 +7590,13 @@ function recHints(e){const rc=(e&&e.rec)||{};
 /* строки мест в плитке: «1–2 · 71,45 ₽». Мест нет — пустая строка, плитка остаётся как была. Не больше трёх. */
 function recTile(e){const L=recHints(e).filter(x=>x.sh).slice(0,3);if(!L.length)return '';
   return `<span class="ctrec">${L.map(x=>`<span class="ctr"><span class="ctrm">${x.sh}</span><span class="ctrd"> · </span><b class="num">${kop(x.v)}</b></span>`).join('')}</span>`}
+/* 16.12 [ВМ] Андрей «Можем показывать ставки текущие топов» + «Не увеличивай сильно квадраты»: свои ставки конкурентов ВБ в выдаче шифрует
+   (проверено 16.12: у рекламных карточек поле logs зашифровано), поэтому в плитке — ОДНА строка из подсказок ВБ по местам: ближайшее место
+   выше нашей ставки («до мест 11–34 · от 8,54 ₽», красным — наша ниже всех мест), или «в местах 1–2», если наша не ниже. Все места — кнопками в листе. */
+function recLine(e){const L=recHints(e).filter(x=>x.sh);if(!L.length)return '';const cur=Math.max(...Object.values((e&&e.b)||{0:0}));
+  const up=L.slice().reverse().find(x=>cur<x.v);   // снизу вверх: 11–34 → 3–10 → 1–2
+  const low=up&&up===L[L.length-1];
+  return `<span class="ctrec"><span class="ctr"${low?' style="color:var(--bad,#d23)"':''}>${up?`<span class="ctrm">до мест ${up.sh}</span><span class="ctrd"> · </span><b class="num"${low?' style="color:inherit"':''}>${kop(up.v)}</b>`:`<span class="ctrm">в местах ${L[0].sh}</span><span class="ctrd"> · </span><b class="num">от ${kop(L[0].v)}</b>`}</span></span>`}
 function actBid(id,nm){if(!need())return;const r=RK[id],e=r.nm[nm]||{},pls=Object.keys(e.b||{});let pl=pls[0];
   sheet(()=>{const cur=e.b[pl],mk=pl==='recommendations'?'recommendation':pl,mn=(e.min||{})[mk],cpm=r.pay==='cpm',mb=r.mar&&(r.mar.bid||[]).length;
     return {t:'Ставка',s:esc(r.name),h:`${pls.length>1?seg('bidpl',pls.map(p=>[p,PLN[p]||p]),pl,'sm'):''}
@@ -10167,24 +10177,35 @@ function mpjList(t){if(!t||!t.art||(typeof DASH!=='undefined'&&DASH))return [];c
     else L.push({v:k+'|'+t.art,ic,n})};   // данные площадки ещё не пришли — значок есть, при нажатии проверим
   if(typeof ozLoad==='function')one('oz',typeof OZK!=='undefined'?OZK:null,OZL,'Озон');
   if(typeof ymLoad==='function')one('ym',typeof YMK!=='undefined'?YMK:null,YML,'Маркет');
+  for(const x of L){const b=mpjAb(x.v.slice(0,x.v.indexOf('|')),a);if(b){x.ab=b.id;x.ac=b.c}}
   return L}
+/* 16.12 Андрей (К, кадр листа товара ВБ, обвёл значки Озона и Маркета): «Если идёт активный АБ тест то кнопка зелёная туда, если победитель выявлен
+   но не поставлен то оранжевая. Во всех мп». Значок площадки/кабинета: тест этого товара там идёт (или на паузе) — зелёный, все фото набрали
+   и победитель не поставлен (status done) — оранжевый. Тесты фото и воронки, все площадки (ВБ оба кабинета, Озон, Маркет). Нажатие на цветной —
+   товар на той площадке и сверху лист теста («назад» — к товару). */
+function mpjAb(k,a){if(typeof abAll!=='function')return null;let g=null,o=null;
+  for(const x of abAll()){if(!x||(x.kab||'')!==k)continue;const xa=mpjA(x.art||((D.kab[k]&&(D.kab[k].tov||[]).find(z=>z.nm===x.nm))||{}).art);if(xa!==a)continue;
+    if((x.status==='running'||x.status==='paused')&&(!g||(x.started||0)>(g.started||0)))g=x;else if(x.status==='done'&&(!o||(x.started||0)>(o.started||0)))o=x}
+  return g?{id:g.id,c:'g'}:o?{id:o.id,c:'o'}:null}
+const mpjT=x=>x.ac==='g'?'Идёт А/Б-тест: '+x.n:x.ac==='o'?'А/Б-тест готов, выберите победителя: '+x.n:'Этот товар: '+x.n;
 function mpjHead(t){const L=mpjList(t);if(!L.length)return '';
-  return `<span class="mpjw">${L.map(x=>`<button type="button" class="mpj press" data-mpj="${esc(x.v)}" title="Этот товар: ${esc(x.n)}" aria-label="Открыть этот товар: ${esc(x.n)}">${x.ic}${x.s?`<small class="num">${esc(x.s)}</small>`:''}</button>`).join('')}</span>`}
-async function mpjGo(v){const i=v.indexOf('|'),k=v.slice(0,i),id=v.slice(i+1),a=mpjA(id);
-  const fin=()=>{const t=Object.values(TOV).find(z=>mpjA(z.art)===a);if(t){openProd(t.nm);return true}return false};
+  return `<span class="mpjw" data-mpja="${esc(t.art)}">${L.map(x=>`<button type="button" class="mpj press${x.ac?' mpj'+x.ac:''}" data-mpj="${esc(x.v)}"${x.ab?` data-mpjab="${esc(x.ab)}"`:''} title="${esc(mpjT(x))}" aria-label="${esc(mpjT(x))}">${x.ic}${x.s?`<small class="num">${esc(x.s)}</small>`:''}</button>`).join('')}</span>`}
+async function mpjGo(v,ab){const i=v.indexOf('|'),k=v.slice(0,i),id=v.slice(i+1),a=mpjA(id);
+  const abo=()=>{if(ab&&typeof abOpen==='function'&&abGet(ab))abOpen(ab)};
+  const fin=()=>{const t=Object.values(TOV).find(z=>mpjA(z.art)===a);if(t){openProd(t.nm);abo();return true}return false};
   if(k==='oz'||k==='ym'){const go=k==='oz'?ozGo:ymGo;mpjDim(true);try{await go()}finally{mpjDim(false)}
     if(S.kab!==k)return;if(!fin())toast('Товара «'+id+'» нет на '+(k==='oz'?'Озоне':'Маркете'));return}
   if(!D.kab[k])return;
   if(S.kab!==k){mpjDim(true);await mpjFrame();S.kab=k;RS.set('kab',k);S.kw.cid=0;S.ist.nm=0;S.ist.cid=0;if(typeof OZHIDE!=='undefined'&&OZHIDE.includes(S.tab)){S.tab='tov';RS.set('tab','tov')}
     if(typeof YMHIDE!=='undefined'&&YMHIDE.includes(S.tab)){S.tab='tov';RS.set('tab','tov')}unfz();prep();closeAll();sync();render();mpjDim(false)}
-  if(TOV[+id])openProd(+id);else if(!fin())toast('Этого товара нет в '+D.kab[k].name)}
+  if(TOV[+id]){openProd(+id);abo()}else if(!fin())toast('Этого товара нет в '+D.kab[k].name)}
 const mpjOk=()=>!LITE&&!navigator.webdriver;
 const mpjFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 function mpjDim(on){const v=$('#view');if(!v||!mpjOk())return;if(on){v.classList.remove('ptrin');v.classList.add('mpsw')}
   else{v.classList.remove('mpsw');v.offsetWidth;v.classList.add('ptrin');setTimeout(()=>v.classList.remove('ptrin'),450)}}
 /* перехват раньше всех (window, capture): сначала видимый отклик, в следующем кадре — то же нажатие ещё раз, его обрабатывают как раньше */
 window.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;let x;
-  if(x=t.closest('[data-mpj]')){e.stopPropagation();e.preventDefault();mpjGo(x.dataset.mpj);return}
+  if(x=t.closest('[data-mpj]')){e.stopPropagation();e.preventDefault();mpjGo(x.dataset.mpj,x.dataset.mpjab);return}
   if(MPJ.pass||!mpjOk())return;x=t.closest('[data-kab]');if(!x)return;const k=x.dataset.kab;
   if(!k||k===S.kab||(typeof DASH!=='undefined'&&DASH&&!D.kab[k]))return;
   if((k==='oz'&&typeof OZK!=='undefined'&&!OZK)||(k==='ym'&&typeof YMK!=='undefined'&&!YMK))return;   // ещё не скачано — пусть идёт как было, с «Загружаю…»
@@ -10195,7 +10216,9 @@ window.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;le
 function mpjPre(){if(MPJ.pre)return;if(typeof D==='undefined'||!D||!D.kab||!$('#view')||(typeof DASH!=='undefined'&&DASH))return;MPJ.pre=true;
   const idle=f=>(window.requestIdleCallback?requestIdleCallback(f,{timeout:2500}):setTimeout(f,300));
   idle(()=>{const p=[];if(typeof ozLoad==='function'&&!OZK)p.push(ozLoad().catch(()=>{}));
-    Promise.all(p).then(()=>idle(()=>{if(typeof ymLoad==='function'&&!YMK)ymLoad().catch(()=>{})}))})}
+    Promise.all(p).then(()=>{mpjUpd();idle(()=>{if(typeof ymLoad==='function'&&!YMK)ymLoad().catch(()=>{}).then(mpjUpd)})})})}
+/* тесты Озона приходят с его данными — перерисовать значки в открытых шапках */
+function mpjUpd(){try{document.querySelectorAll('.mpjw[data-mpja]').forEach(w=>{const h=mpjHead({art:w.dataset.mpja});if(h){const d=document.createElement('div');d.innerHTML=h;w.replaceWith(d.firstElementChild)}})}catch(e){}}
 {let n=0;const tm=setInterval(()=>{n++;try{if(typeof D!=='undefined'&&D&&D.kab&&document.querySelector('#view .card, #view table, #view .tv')){clearInterval(tm);setTimeout(mpjPre,1200)}}catch(e){}if(n>120)clearInterval(tm)},500)}
 
 /* ── 09.12 Андрей («ВБ Маркетолог К», 2 кадра приложения ВБ: «Ещё» у «Заказы | Выкупы» и лист «Отчёт по продажам»):
