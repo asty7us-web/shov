@@ -905,6 +905,7 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .abbn{font-size:12px;line-height:1.35;margin-top:8px}
 .abav{display:flex;gap:10px;align-items:flex-start;margin:10px 2px;cursor:pointer}.abav input{width:22px;height:22px;flex:none;margin-top:1px}
 .abav span{display:grid;gap:2px}.abav small{font-size:12.5px;color:var(--ink2)}
+.abkgnav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.abkgnav .pill{font-size:13px;padding:7px 12px}
 
 /* 18.11 «Когда работает реклама» (d_chasy.js): вывод фразой и таблица по частям дня */
 .chv{font-size:15px;line-height:1.4;margin:2px 4px 10px;color:var(--ink)}
@@ -6637,6 +6638,8 @@ const abAll=()=>(D&&D.ab&&Array.isArray(D.ab.tests)?D.ab.tests:[]).concat(D&&D.a
 const abList=()=>abAll().filter(x=>x&&(!x.kab||x.kab===S.kab));
 const abGet=id=>abAll().find(x=>x&&String(x.id)===String(id))||null;
 const abLive=x=>!!x&&(x.status==='running'||x.status==='paused');
+/* 16.12 (Андрей «в Марпле всё работало… отдельным тестом»): тест главного и тест воронки идут на одной карточке вместе — мешает только тест того же вида (и тест главного, начатый без воронки, — для новой воронки) */
+const abBusy=v=>abAll().filter(x=>abLive(x)&&(!x.kab||x.kab===S.kab)&&(v?(x.tip==='vor'||!(x.set&&x.set.sovm)):x.tip!=='vor'));
 const abVis=x=>((x&&x.variants)||[]).filter(v=>!v.excl);
 const abIsV=x=>!!x&&x.tip==='vor';
 const abVar=(x,id)=>((x&&x.variants)||[]).find(v=>v.id===id)||null;
@@ -6801,15 +6804,15 @@ let ABW=null;
 const abSteps=n=>ABW&&ABW.tip==='vor'?'<div class="absteps">'+['Товар','Галерея B','Запуск'].map((t,i)=>`<span class="${i+1===n?'on':i+1<n?'ok':''}">${i+1<n?'✓ ':i+1+' · '}${t}</span>`).join('')+'</div>':'<div class="absteps">'+['Товар','Фото','Запуск'].map((t,i)=>`<span class="${i+1===n?'on':i+1<n?'ok':''}">${i+1<n?'✓ ':i+1+' · '}${t}</span>`).join('')+'</div>';
 const abSearch=t=>t.rk.filter(id=>RK[id]&&(RK[id].pl||[]).some(p=>p==='search'||p==='combined'));
 function abNew(){if(!need())return;ABW={q:'',nm:0,f:null,ferr:'',cid:0,sel:[],up:[],set:isOz()?{dni:4}:Object.assign({},AB_DEF),upBusy:'',upErr:''};sheet(abW1)}
-function abProds(){const q=(ABW.q||'').trim().toLowerCase(),busy=new Set(abAll().filter(x=>abLive(x)&&(!x.kab||x.kab===S.kab)).map(x=>String(x.nm)));
-  const V_=ABW&&ABW.tip==='vor';let L=K.tov.map(t=>({t,s:V_?[1]:abSearch(t),w:V_?1:abSearch(t).filter(id=>rkSt(RK[id]).w).length}));
+function abProds(){const q=(ABW.q||'').trim().toLowerCase(),V_=ABW&&ABW.tip==='vor',busy=new Set(abBusy(V_).map(x=>String(x.nm)));
+  let L=K.tov.map(t=>({t,s:V_?[1]:abSearch(t),w:V_?1:abSearch(t).filter(id=>rkSt(RK[id]).w).length}));
   if(q)L=L.filter(o=>String(o.t.art).toLowerCase().includes(q)||String(o.t.tt||'').toLowerCase().includes(q)||String(o.t.nm).includes(q));
   L.sort((a,b)=>(b.w>0)-(a.w>0)||(b.s.length>0)-(a.s.length>0)||String(a.t.art).localeCompare(String(b.t.art),'ru'));
   const n=L.length;L=L.slice(0,40);
   return (L.length?L.map(({t,s,w})=>{const b=busy.has(String(t.nm));return `<button class="abpi press${b||!s.length?' dis':''}" type="button" data-act="abpick" data-n="${t.nm}"><i class="tph"${foto(t)}></i><div><b>${esc(t.art)}</b><small>${esc(t.tt||'')}</small><small>${b?'<span class="bad">уже на тесте</span>':V_?'':s.length?(w?'поисковая РК работает':'поисковая РК остановлена'):'нет поисковой РК'}</small></div></button>`}).join(''):'<div class="empty">Ничего не нашлось. Попробуйте часть артикула или названия.</div>')
     +(n>40?`<div class="muted abcnt">Показаны первые 40 из ${n} — уточните поиск</div>`:'')}
 function abW1(){return {t:ABW&&ABW.tip==='vor'?'Тест воронки':'Новый тест',s:'шаг 1 из 3 · товар',h:abSteps(1)+`<label class="fld"><span>Артикул или название</span><input class="inp absq" id="abq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Например, Сетка" value="${esc(ABW.q)}"></label><div class="abpl" id="abpl">${abProds()}</div>`}}
-function abPick(nm){const t=TOV[nm];if(!t)return;const on=abAll().find(x=>abLive(x)&&String(x.nm)===String(nm)&&(!x.kab||x.kab===S.kab));
+function abPick(nm){const t=TOV[nm];if(!t)return;const on=abBusy(ABW.tip==='vor').find(x=>String(x.nm)===String(nm));
   if(on){toast('У этого товара тест уже идёт — открываю его');abOpen(on.id);return}
   if(ABW.tip!=='vor'&&!abSearch(t).length){toast('У товара нет поисковой кампании — тест не на чем крутить');return}
   Object.assign(ABW,{nm:+nm,f:null,ferr:'',cid:0,sel:[],up:[],upErr:'',upBusy:''});sheet(ABW.tip==='vor'?abvW2:abW2);abFoto()}
@@ -6987,15 +6990,20 @@ async function abkgLoad(nm){const t=TOV[nm];if(!t)return;const o=ABKG[abkgId(nm)
   catch(e){o.err=e.message||'Фото конкурентов не загрузились'}
   finally{o.busy=0}
   if($('#abkg'))redraw()}
+/* 16.12 Андрей «тут возможность пойти в конкуренты и выбрать не эти, которые оттуда пришли, а другие, и обновить кнопка»:
+   «Конкуренты» открываются отдельно (мастер не сбрасывается), там «Взять / Убрать / + Добавить»; «⟳ Обновить» перечитывает список
+   (решения доходят до 10 минут, «Убрать» не показываем, «Взять» — первыми, ab_konk.konk_spisok) */
+const abkgNav=nm=>{const l=(typeof konkLnk==='function'?konkLnk(nm):'').replace('<a ','<a target="_blank" rel="noopener" ').replace('🥊 Конкуренты ↗','🥊 Выбрать других в «Конкурентах» ↗');
+  return `<div class="abkgnav">${l}<button class="pill press" type="button" data-act="abkgre" data-n="${esc(nm)}">⟳ Обновить</button></div>`+(l?'<div class="muted abcnt">Там нажмите «Взять» или «+ Добавить» у нужных, потом «Обновить» здесь — выбор доходит до 10 минут.</div>':'')};
 function abkgBlock(nm){const o=ABKG[abkgId(nm)];
   let h='<div id="abkg"><div class="abh">От конкурентов <span class="muted">· выберите одно — сделаю 2 главных в его духе</span></div>';
   if(!o||(!o.L&&!o.err)){if(!o||!o.busy)setTimeout(()=>abkgLoad(nm),0);return h+'<div class="prog abload"><span class="sp"></span><div class="pgt"><b>Загружаю фото конкурентов…</b><small>из «Конкурентов»</small></div></div></div>'}
   if(o.err)return h+`<div class="aberr">${esc(o.err)}</div><div class="abacts"><button class="btn gray press full" type="button" data-act="abkgre" data-n="${esc(nm)}">Попробовать ещё раз</button></div></div>`;
-  if(!o.L.length)return h+'<div class="note w">В «Конкурентах» у этого товара пока нет конкурентов с фото.</div></div>';
+  if(!o.L.length)return h+'<div class="note w">В «Конкурентах» у этого товара пока нет конкурентов с фото.</div>'+abkgNav(nm)+'</div>';
   h+='<div class="abg">'+o.L.map((x,i)=>`<button class="abti press" type="button" data-act="abkgsel" data-n="${esc(nm)}" data-i="${i}" aria-pressed="${o.sel===i}"${abBg(x[1])}><span class="abk">${o.sel===i?'✓':''}</span><span class="abl">${esc(ABKG_T[x[4]]||'')}${x[3]?' · '+f0(x[3])+' ₽':''}</span></button>`).join('')+'</div>';
   const x=o.L[o.sel];
   h+=`<div class="muted abcnt">${x?esc((x[2]?x[2]+' · ':'')+(ABKG_T[x[4]]||''))+'. Варианты придут в «К» на «ок», обычно 5–15 мин.':'Нажмите фото конкурента, которое нравится.'}</div>`;
-  h+=`<div class="abacts"><button class="btn press full" type="button" data-act="abkggo" data-n="${esc(nm)}"${x&&!o.go?'':' disabled'}>${o.go?'Принял — варианты придут в «К»':'🎨 Сделать 2 главных по нему'}</button></div></div>`;
+  h+=`<div class="abacts"><button class="btn press full" type="button" data-act="abkggo" data-n="${esc(nm)}"${x&&!o.go?'':' disabled'}>${o.go?'Принял — варианты придут в «К»':'🎨 Сделать 2 главных по нему'}</button></div>`+abkgNav(nm)+'</div>';
   return h}
 async function abkgGo(nm){const o=ABKG[abkgId(nm)],t=TOV[nm];if(!o||!t||!o.L)return;const x=o.L[o.sel];if(!x){toast('Выберите фото конкурента');return}
   if(!need())return;o.go=1;redraw();
