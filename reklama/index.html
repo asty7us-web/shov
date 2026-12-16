@@ -1827,6 +1827,7 @@ table.zon tr:last-child td{font-weight:700}
 .zasf .zsl{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut,var(--ink));white-space:nowrap}
 .zasf .zsl span{opacity:.75}
 .zasf .ssel{height:34px;max-width:none;font-size:14px;font-weight:600}
+.vidf{margin-top:10px}.vidf .vidl{flex:none;font-size:12.5px;opacity:.75;margin-right:2px}   /* 16.12 строка «Вид» кампаний (rkVidRow) */
 /* 17.11 «Где показ»: переключатели Поиск / Полки (лист actZony), как у Марплы */
 .ztgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .ztg{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line,rgba(127,127,127,.25));background:transparent;color:inherit;font:inherit;cursor:pointer}
@@ -4619,7 +4620,7 @@ const TABS=['tov','rk','skl','ceny','ak','bl','ab','esh'];   // 27.11: «А/Б»
 const LITE=document.documentElement.dataset.lite==='1';   // компьютер без видеокарты (ставит скрипт в шапке) — без переходов и без движения сцены
 if(!TABS.includes(S.tab))S.tab='tov';
 if(!RS.get('crdef1',0)){const s0=RS.get('tb.rk',null)||{};if(s0.sort!=='cr'){s0.sort2=s0.sort||'s';s0.dir2=-1}s0.sort='cr';s0.dir=-1;RS.set('tb.rk',s0);RS.set('rks','cr');RS.set('crdef1',1)}   // 04.12 Андрей: по лучшей конверсии — один раз переставить и тем, у кого сортировка уже сохранена
-S.rkf={f:RS.get('rkf','w'),pust:!!+RS.get('ympust',0),sort:RS.get('rks','cr'),zd:+RS.get('zasd',5)||5,zl:+RS.get('zasl',100)||100};S.rkv=RS.get('rkv','table');S.skls=RS.get('skls','s');S.sklb=RS.get('sklb','');S.blf='on';S.chgOpen='';S.kw.sort='f';S.ist.k='all';S.ist.cid=0;
+S.rkf={f:RS.get('rkf','w'),vid:RS.get('rkvid',''),pust:!!+RS.get('ympust',0),sort:RS.get('rks','cr'),zd:+RS.get('zasd',5)||5,zl:+RS.get('zasl',100)||100};S.rkv=RS.get('rkv','table');S.skls=RS.get('skls','s');S.sklb=RS.get('sklb','');S.blf='on';S.chgOpen='';S.kw.sort='f';S.ist.k='all';S.ist.cid=0;
 let PEND=null,LASTA=null,SWK=null;
 
 /* плавная смена: разделы и листы уезжают вбок; на слабом компьютере, на широком экране и при «меньше движения» — сразу */
@@ -5051,7 +5052,7 @@ function rkRows(){const ix=PI(),q=(S.q||'').toLowerCase(),vn=VNL[S.rkf.vn]?rkVni
   for(const r of K.rk){const w=rkLive(r);
     for(const nm in r.nm){const t=TOV[nm],a=rkAgg(r,nm,ix),o=sum(t&&t.o&&t.o.r,ix);L.push({r,nm,t,a,w,oq:sum(t&&t.o&&t.o.q,ix),drr:o?100*a.s/o:(a.s?Infinity:null)})}}
   if(FRZ.rk){const m=new Map(L.map(x=>[x.r.id+'|'+x.nm,x]));return FRZ.rk.map(k=>m.get(k)).filter(Boolean)}   // период сменили — кампании остаются на своих местах
-  L=L.filter(x=>(vn?(vn.has(x.r.id)||vn.has(x.r.id+'|'+x.nm)):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q)));
+  L=L.filter(x=>(vn?(vn.has(x.r.id)||vn.has(x.r.id+'|'+x.nm)):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q))&&(!S.rkf.vid||rkType(x.r)===S.rkf.vid));   // 16.12 Андрей «виды кампаний удобно выбрать в каждом МП»: отбор по виду (rkVidRow)
   /* 05.12 Андрей (про 19 пустых кампаний Маркета): «Если они не нужны, то как-то скрыть, чтобы достать можно было, но не особо» — пустые кампании кабинета
      (0 товаров, трат за период нет) убраны из списка в одну строку внизу «Пустые кампании · N», нажатие показывает их (ymPust, d_ym.js) */
   YMPN=0;if(isYm()&&!S.rkf.pust&&!vn&&S.rkf.f==='all'){const n0=L.length;L=L.filter(x=>!(ymPust(x.r)&&!x.a.s));YMPN=n0-L.length}else if(isYm()&&!vn&&S.rkf.f==='all')YMPN=L.filter(x=>ymPust(x.r)&&!x.a.s).length;
@@ -5064,6 +5065,14 @@ function rkCard(x){const r=x.r,e=r.nm[x.nm]||{},a=x.a,g=ourGr(r);
   return `<button class="rk pg press" type="button" data-rk="${r.id}|${x.nm}" data-ctx="rk"><div class="t"><span class="ph"${foto(x.t||{nm:x.nm})}></span><b>${esc(r.name)}</b>${stHtml(r)}<span class="rkgw">${rkGoB(r,x.nm)}</span></div>
    <div class="m">${x.t?`<span class="pill">${esc(x.t.art)}</span>`:''}${r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':''}<span class="pill wb">${rkTypeZ(r)}</span>${e.b?`<span class="pill num">${bidTxt(r,e)}</span>`:''}${minPill(e)}${r.bud!=null?`<span class="pill num ${r.bud<300&&x.w?'w':''}">бюджет ${f0(r.bud)} ₽</span>`:''}${limPill(r)}${g&&g.on?'<span class="pill a">свой график</span>':r.mar&&r.mar.gr?'<span class="pill">график Марплы</span>':''}${r.mar&&r.mar.bid&&r.mar.bid.length?'<span class="pill">биддер Марплы</span>':''}${bdPill(e)}${ostPills(x.t)}</div>
    <div class="k kpi"><div><b class="num ${dcls(x.drr)}">${drrT(x.drr)}</b><span>ДРР</span></div><div><b class="num ${sbad(a.s,a.q)}">${rub(a.s)}</b><span>траты</span></div><div><b class="num">${f0(a.q)}</b><span>заказы РК</span></div><div><b class="num">${a.cpo==null?'—':isFinite(a.cpo)?rub(a.cpo):'нет'}</b><span>цена заказа</span></div></div></button>`}
+/* 16.12 Андрей «Виды кампаний удобно выбрать в каждом МПа разделе кампании»: строка кнопок «Все виды · единая ставка · за клик · за показы» (ВБ),
+   «за клик · за заказ» (Озон), «буст продаж» (Маркет) — виды берутся из самих кампаний кабинета (rkType), числа — с учётом «Работают / Остановлены / Все».
+   Вида нет в этом кабинете (переключили площадку) — отбор снимается сам. */
+function rkVidy(){const m=new Map();for(const r of K.rk){if(S.rkf.f!=='all'&&(S.rkf.f==='w')!==!!rkLive(r))continue;const t=rkType(r);m.set(t,(m.get(t)||0)+1)}
+  for(const r of K.rk){const t=rkType(r);if(!m.has(t))m.set(t,0)}return [...m].sort((a,b)=>b[1]-a[1])}
+function rkVidRow(){if(!K)return '';const V=rkVidy();if(S.rkf.vid&&!V.some(v=>v[0]===S.rkf.vid))S.rkf.vid='';if(V.length<2)return '';
+  const all=V.reduce((z,v)=>z+v[1],0),up=t=>t.charAt(0).toUpperCase()+t.slice(1);
+  return `<div class="zasf vidf"><span class="vidl">Вид</span><button class="chip press" type="button" data-act="rkvid" data-v="" aria-pressed="${!S.rkf.vid}">Все · <span class="num">${all}</span></button>${V.map(([t,n])=>`<button class="chip press" type="button" data-act="rkvid" data-v="${esc(t)}" aria-pressed="${S.rkf.vid===t}">${esc(up(t))} · <span class="num">${n}</span></button>`).join('')}</div>`}
 function vRk(){if(typeof SEGCB==='object'){SEGCB.zasd=v=>{S.rkf.zd=+v;RS.set('zasd',+v);unfz();render(true)};SEGCB.zasl=v=>{S.rkf.zl=+v;RS.set('zasl',+v);unfz();render(true)}}
   const VN=rkVnim();if(S.rkf.vn&&!ZSK(S.rkf.vn)&&!(VN[S.rkf.vn]&&VN[S.rkf.vn].size))S.rkf.vn='';
   const rows=rkRows(),nW=K.rk.filter(r=>rkLive(r)).length,tot=rows.reduce((z,x)=>{z.s+=x.a.s;z.q+=x.a.q;return z},{s:0,q:0});
@@ -5083,6 +5092,7 @@ function vRk(){if(typeof SEGCB==='object'){SEGCB.zasd=v=>{S.rkf.zd=+v;RS.set('za
   /* 17.11 Андрей «аккуратный фильтр таких и его настройки без сдвигов»: строка фильтра всегда на месте (над «Кампании»), дни и ₽ — выпадающими списками; включение не раздвигает страницу */
   if(K){
     h+=`<div class="zasf"><button class="chip press" type="button" data-act="rkvn" data-v="zas" aria-pressed="${S.rkf.vn==='zas'}">Без заказов · <span class="num">${VN.zas.size}</span></button><button class="chip press" type="button" data-act="rkvn" data-v="zsq" aria-pressed="${S.rkf.vn==='zsq'}">С заказами · <span class="num">${VN.zsq.size}</span></button><label class="zsl"><span>до, ₽/день</span><select class="ssel zsel" data-k="zasl" aria-label="Тратит в день не больше">${ZLM.map(v=>`<option value="${v}"${v===(+S.rkf.zl||100)?' selected':''}>${f0(v)}</option>`).join('')}</select></label></div>`}
+  h+=rkVidRow();
   h+=`<div class="hrw"><h3>${S.rkf.vn?VNL[S.rkf.vn]:'Кампании'} · ${rows.length}</h3>${S.rkf.vn&&!ZSK(S.rkf.vn)?'<button class="chip press" type="button" data-act="rkvn" data-v="">✕ показать все</button>':''}${frzChip('rk')}${viewSeg('rkv',S.rkv)}${S.rkv==='table'?tblBtn('rk'):seg('rks',[['cr','Конверсия'],['s','Расход'],['drr','ДРР'],['bud','Мало бюджета']],S.rkf.sort,'sm')}</div>`;
   if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск или выберите «Все».</div>'+ymPustBtn();
   if(S.rkv==='table')return h+tblHtml('rk',rows,x=>`data-rk="${x.r.id}|${x.nm}" data-ctx="rk"`)+ymPustBtn()+`<div class="muted tnote">Нажмите на название столбца — сортировка; прежний столбец остаётся вторым (цифры 1 и 2 в шапке). «Столбцы» — выбрать оба столбца сортировки, скрыть лишние, переставить. ${ostAt()}</div>`;
@@ -5878,6 +5888,7 @@ function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk
   else if(a==='istavto'){S.ist.avto=!S.ist.avto;redraw()}
   else if(a==='istall'){S.ist.k='all';S.ist.q='';openIst()}
   else if(a==='blnew'){S.blf='no';S.q='';sync();render()}
+  else if(a==='rkvid'){S.rkf.vid=S.rkf.vid===ds.v?'':(ds.v||'');RS.set('rkvid',S.rkf.vid);unfz();render(true)}   // 16.12 вид кампании (rkVidRow)
   else if(a==='rkvn'){S.rkf.vn=S.rkf.vn===ds.v?'':(ds.v||'');unfz();render(true)}   // «Требуют внимания»: показать только эти кампании / снова все
   else if(a==='adinfo')openAdInfo(rk);   // 15.11 Андрей «Автопополнение не реагирует кнопка»: было всплывающее сообщение внизу — теперь лист, как у других плиток
   else if(a==='frmore'){FR.all=true;redraw()}
