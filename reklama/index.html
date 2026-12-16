@@ -2782,7 +2782,7 @@ th .ths{display:block;margin-top:2px;font-size:10px;font-weight:600;letter-spaci
 #view .list>.card{min-width:0}
 
 /* 04.12 вечер: Маркет — четвёртый кабинет в общих разделах (d_ym.js); скрыты разделы, которых у Маркета нет */
-html[data-mp="ym"] #tabs [data-tab="skl"],html[data-mp="ym"] #tabs [data-tab="ceny"],html[data-mp="ym"] #tabs [data-tab="ak"],html[data-mp="ym"] #tabs [data-tab="bl"],html[data-mp="ym"] #tabs [data-tab="ab"]{display:none}
+html[data-mp="ym"] #tabs [data-tab="skl"],html[data-mp="ym"] #tabs [data-tab="ceny"],html[data-mp="ym"] #tabs [data-tab="ak"],html[data-mp="ym"] #tabs [data-tab="bl"]{display:none}
 /* лесенка Маркета «ставка → доля показов» в листах товара и кампании */
 .ymtb{margin-top:8px;font-size:13px}
 .ymr{display:grid;gap:6px;padding:5px 0;border-top:1px solid rgba(127,127,127,.15);align-items:center}
@@ -6666,7 +6666,9 @@ const abThumb=u=>String(u||'').replace(/\/images\/(big|hq|c516x688)\//,'/images/
 /* 01.12 Маркетолог К — «А/Б» на Озоне (Андрей: «раздел АБ тест как раз надо, чтобы работал нормально и не тратил токены… текущие туда внести наши»):
    те же лист и кнопки, сторож — oz_ab.py. Отличия: фото меняется раз в сутки в 00:10 МСК (Озон даёт статистику рекламы по дням), «круг» = день,
    мерило — показы и клики рекламы «за клик» товара; настройка одна — дней на фото; фото только из галереи карточки; прошлые тесты (staryy) — по поиску */
-const abOz=x=>!!x&&x.kab==='oz';
+const abOz=x=>!!x&&(x.kab==='oz'||x.kab==='ym');   // 16.12 и Маркет (ym_ab.py): тоже по суткам, фото из галереи
+const abDay=()=>isOz()||(typeof isYm==='function'&&isYm());
+const abMpN=()=>isYm()?'Маркете':'Озоне';
 const abBg=u=>u?` style="background-image:url('${esc(abThumb(u))}')"`:'';
 const abCtr=v=>!v||!v.v?null:100*(v.ctr!=null?v.ctr:(v.c||0)/v.v);
 const abLbl=v=>v?esc(v.label||v.id)+(v.base?' · исходное':''):'—';
@@ -6703,10 +6705,10 @@ function vAb(){const L=abList(),oth=abAll().length-L.length;
   return h}
 /* 04.12 свой бустер CTR главного фото (buster.py, BUSTER.md; Андрей 03.12 «где он… бустер в разделе, управлять — реклама Озон, ВБ»):
    кто отстаёт по CTR (сигнал считает сбор) → «Тест» открывает тот же мастер с включённым «автоматом бустера» */
-function abBst(){const B=isOz()?D.bsto:D.buster;if(!B)return '';const L=(B.tov||[]).filter(z=>(z.kab||'')===S.kab&&TOV[z.nm]),ok=B.ok||{},n=L.filter(z=>!z.test).length;
+function abBst(){if(isYm())return '';const B=abDay()?D.bsto:D.buster;if(!B)return '';const L=(B.tov||[]).filter(z=>(z.kab||'')===S.kab&&TOV[z.nm]),ok=B.ok||{},n=L.filter(z=>!z.test).length;
   let h=`<details class="abbst"${n?' open':''}><summary><b>🚀 Бустер</b><span class="muted">${L.length?'отстают по CTR: '+L.length:'отстающих по CTR нет'}</span></summary>`;
   h+=L.map(z=>{const t=TOV[z.nm];return `<div class="abbr"><i class="tph"${foto(t)}></i><div class="abbm"><b>${esc(t.art)}</b>${(z.prich||[]).map(p=>`<small>${esc(p)}</small>`).join('')}${z.ctr7!=null?`<small class="muted">CTR рекламы ${pc(z.ctr7)} ← было ${pc(z.ctrp)} · ${abKs(z.v7)} пок. за 7 дн</small>`:''}</div>${z.test?'<span class="pill">тест идёт</span>':`<button class="btn press abbtn" type="button" data-act="abbst" data-n="${z.nm}">Тест</button>`}</div>`}).join('');
-  h+=`<div class="muted abbn">Сигнал: CTR рекламы за 7 дней упал на 15% и больше к 14 дням до них при тех же показах${isOz()?'':', или CTR карточки ниже середины конкурентов из «Сравнения карточек»'}. Тест бустера сам снимает явно слабое фото и ставит победителя при уверенности от 95%. В тест — только одобренные фото${ok.vsego?' (одобрено '+ok.da+' из '+ok.vsego+')':''}.</div></details>`;
+  h+=`<div class="muted abbn">Сигнал: CTR рекламы за 7 дней упал на 15% и больше к 14 дням до них при тех же показах${abDay()?'':', или CTR карточки ниже середины конкурентов из «Сравнения карточек»'}. Тест бустера сам снимает явно слабое фото и ставит победителя при уверенности от 95%. В тест — только одобренные фото${ok.vsego?' (одобрено '+ok.da+' из '+ok.vsego+')':''}.</div></details>`;
   return h}
 /* 02.12 Маркетолог К — карточка теста Озона без открытия (Андрей 01.12: «первый победитель… чтобы не приходилось открывать, что там важно —
    срок + лимит по показам, CTR у каждого, телефон идеально подстроен»): вместо «прошлый тест (до сайта) / мерило» — срок и смена фото,
@@ -6764,10 +6766,10 @@ function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<
   let h='';
   if(x.status==='error')h+=`<div class="aberr big">${esc(x.err||'Сбой — тест остановлен, исходное фото возвращено')}</div>`;
   h+=`<div class="abhd"><span class="pill abs ${st[1]}">${st[0]}</span>${rk?`<span class="abrkn">${abOz(x)?'':'РК: '}${esc(rk)}</span>`:''}</div>`;
-  if(x.wait)h+=`<div class="abwait big"><span class="sp"></span><div><b>Ставлю фото в карточку…</b><small>${abOz(x)?'Озон':'ВБ'} принимает его до нескольких минут — цифры пойдут, когда встанет</small></div></div>`;
+  if(x.wait)h+=`<div class="abwait big"><span class="sp"></span><div><b>Ставлю фото в карточку…</b><small>${x.kab==='ym'?'Маркет':abOz(x)?'Озон':'ВБ'} принимает его до нескольких ${x.kab==='ym'?'часов':'минут'} — цифры пойдут, когда встанет</small></div></div>`;
   if(x.staryy)h+='<div class="note abnow">Тест шёл до сайта: фото менялись по дням, цифры — показы и переходы карточки в поиске Озона. Сейчас таких цифр у нас нет (они только с Премиум Плюс), новые тесты считают по рекламе.</div>';
   else if(abOz(x)&&x.status==='running'&&x.cur){const v=abVar(x,x.cur);
-    h+=`<div class="note abnow">Сегодня главное — <b>${abLbl(v)}</b>. Следующее встанет в 00:10 МСК. Считаем показы и клики рекламы товара за день.</div>`}
+    h+=`<div class="note abnow">Сегодня главное — <b>${abLbl(v)}</b>. Следующее встанет в 00:10 МСК. ${x.kab==='ym'?'Считаем показы и переходы в карточку за день («Аналитика продаж» Маркета).':'Считаем показы и клики рекламы товара за день.'}</div>`}
   else if(x.status==='running'&&x.cur){const v=abVar(x,x.cur),mn=x.krug_t?Math.max(0,Math.round((abNow()-x.krug_t)/60)):null;
     h+=`<div class="note abnow">Сейчас главное — <b>${abLbl(v)}</b>. Круг: ${f0(x.krug_v||0)} из ${f0(set.krug)} показов${mn!=null?', идёт '+mn+' мин из '+set.minut:''}.</div>`}
   else if(x.status==='paused')h+='<div class="note abnow">На паузе главным стоит исходное фото, показы не считаются.</div>';
@@ -6796,7 +6798,7 @@ function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<
   if(live||x.status==='done'||x.status==='error')B.push(`<button class="btn gray press full abrf" type="button" data-act="abref" data-t="${tid}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Обновить</button>`);
   if(B.length)h+='<div class="abacts">'+B.join('')+'</div>';
   if(abOz(x)&&(x.dni||[]).length){const DL=x.dni.slice().reverse();   // 01.12: по дням — какое фото стояло и как кликали
-    h+=`<details class="abdt" open><summary>По дням · ${DL.length}</summary><div class="card"><table class="ozsv"><thead><tr><th>День</th><th>Фото</th><th>Показы</th><th>Клики</th><th>CTR</th></tr></thead><tbody>`
+    h+=`<details class="abdt" open><summary>По дням · ${DL.length}</summary><div class="card"><table class="ozsv"><thead><tr><th>День</th><th>Фото</th><th>Показы</th><th>${x.kab==='ym'?'Переходы':'Клики'}</th><th>CTR</th></tr></thead><tbody>`
       +DL.map(([d,vid,pv,pk])=>{const v=abVar(x,vid);return `<tr><td>${dm(d)}</td><td>${vid==='x'?'<span class="muted">не в счёт</span>':v?'<b>'+esc(v.label||v.id)+'</b>':esc(vid)}</td><td class="num">${f0(pv)}</td><td class="num">${f0(pk)}</td><td class="num">${pv?pc(100*pk/pv):'—'}</td></tr>`}).join('')+'</tbody></table></div></details>'}
   if(abOz(x))h+=`<div class="abinf">${x.staryy?'Прошлый тест, фото по дням.':'По '+f0(set.dni||4)+' дн. на фото, смена раз в сутки в 00:10 МСК. Уверенность — по разбросу CTR от дня к дню.'}${x.started?' Запущен '+abTm(x.started).slice(0,5)+'.':''}${x.ended?' Закончен '+abTm(x.ended).slice(0,5)+'.':''}${x.upd&&!x.staryy?' Пересчитан '+abTm(x.upd)+'.':''}</div>`;
   else h+=`<div class="abinf">По ${f0(set.pokazy)} показов на фото, смена каждые ${f0(set.krug)} показов или ${set.minut} мин.${x.started?' Запущен '+abTm(x.started)+'.':''}${x.ended?' Закончен '+abTm(x.ended)+'.':''}${x.upd?' Пересчитан '+abTm(x.upd)+'.':''}</div>`;
@@ -6819,18 +6821,18 @@ function abPut(t){if(!t||t.id==null||!D)return;const kk=abIsV(t)?'abv':'ab';D[kk
 let ABW=null;
 const abSteps=n=>ABW&&ABW.tip==='vor'?'<div class="absteps">'+['Товар','Галерея B','Запуск'].map((t,i)=>`<span class="${i+1===n?'on':i+1<n?'ok':''}">${i+1<n?'✓ ':i+1+' · '}${t}</span>`).join('')+'</div>':'<div class="absteps">'+['Товар','Фото','Запуск'].map((t,i)=>`<span class="${i+1===n?'on':i+1<n?'ok':''}">${i+1<n?'✓ ':i+1+' · '}${t}</span>`).join('')+'</div>';
 const abSearch=t=>t.rk.filter(id=>RK[id]&&(RK[id].pl||[]).some(p=>p==='search'||p==='combined'));
-function abNew(){if(!need())return;ABW={q:'',nm:0,f:null,ferr:'',cid:0,sel:[],up:[],set:isOz()?{dni:4}:Object.assign({},AB_DEF),upBusy:'',upErr:''};sheet(abW1)}
+function abNew(){if(!need())return;ABW={q:'',nm:0,f:null,ferr:'',cid:0,sel:[],up:[],set:abDay()?{dni:isYm()?7:4}:Object.assign({},AB_DEF),upBusy:'',upErr:''};sheet(abW1)}
 function abProds(){const q=(ABW.q||'').trim().toLowerCase(),V_=ABW&&ABW.tip==='vor',busy=new Set(abBusy(V_).map(x=>String(x.nm)));
-  let L=K.tov.map(t=>({t,s:V_?[1]:abSearch(t),w:V_?1:abSearch(t).filter(id=>rkSt(RK[id]).w).length}));
+  const Y_=isYm();let L=K.tov.map(t=>({t,s:V_||Y_?[1]:abSearch(t),w:V_||Y_?1:abSearch(t).filter(id=>rkSt(RK[id]).w).length}));
   if(q)L=L.filter(o=>String(o.t.art).toLowerCase().includes(q)||String(o.t.tt||'').toLowerCase().includes(q)||String(o.t.nm).includes(q));
   L.sort((a,b)=>(b.w>0)-(a.w>0)||(b.s.length>0)-(a.s.length>0)||String(a.t.art).localeCompare(String(b.t.art),'ru'));
   const n=L.length;L=L.slice(0,40);
-  return (L.length?L.map(({t,s,w})=>{const b=busy.has(String(t.nm));return `<button class="abpi press${b||!s.length?' dis':''}" type="button" data-act="abpick" data-n="${t.nm}"><i class="tph"${foto(t)}></i><div><b>${esc(t.art)}</b><small>${esc(t.tt||'')}</small><small>${b?'<span class="bad">уже на тесте</span>':V_?'':s.length?(w?'поисковая РК работает':'поисковая РК остановлена'):'нет поисковой РК'}</small></div></button>`}).join(''):'<div class="empty">Ничего не нашлось. Попробуйте часть артикула или названия.</div>')
+  return (L.length?L.map(({t,s,w})=>{const b=busy.has(String(t.nm));return `<button class="abpi press${b||!s.length?' dis':''}" type="button" data-act="abpick" data-n="${t.nm}"><i class="tph"${foto(t)}></i><div><b>${esc(t.art)}</b><small>${esc(t.tt||'')}</small><small>${b?'<span class="bad">уже на тесте</span>':V_||Y_?'':s.length?(w?'поисковая РК работает':'поисковая РК остановлена'):'нет поисковой РК'}</small></div></button>`}).join(''):'<div class="empty">Ничего не нашлось. Попробуйте часть артикула или названия.</div>')
     +(n>40?`<div class="muted abcnt">Показаны первые 40 из ${n} — уточните поиск</div>`:'')}
 function abW1(){return {t:ABW&&ABW.tip==='vor'?'Тест воронки':'Новый тест',s:'шаг 1 из 3 · товар',h:abSteps(1)+`<label class="fld"><span>Артикул или название</span><input class="inp absq" id="abq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Например, Сетка" value="${esc(ABW.q)}"></label><div class="abpl" id="abpl">${abProds()}</div>`}}
 function abPick(nm){const t=TOV[nm];if(!t)return;const on=abBusy(ABW.tip==='vor').find(x=>String(x.nm)===String(nm));
   if(on){toast('У этого товара тест уже идёт — открываю его');abOpen(on.id);return}
-  if(ABW.tip!=='vor'&&!abSearch(t).length){toast('У товара нет поисковой кампании — тест не на чем крутить');return}
+  if(ABW.tip!=='vor'&&!isYm()&&!abSearch(t).length){toast('У товара нет поисковой кампании — тест не на чем крутить');return}
   Object.assign(ABW,{nm:+nm,f:null,ferr:'',cid:0,sel:[],up:[],upErr:'',upBusy:''});sheet(ABW.tip==='vor'?abvW2:abW2);abFoto()}
 async function abFoto(){const nm=ABW.nm;ABW.f=null;ABW.ferr='';
   try{const r=await quick({k:'abfoto',kab:S.kab,nm},null,90000);if(!ABW||ABW.nm!==nm)return;const f=r.patch&&r.patch.abfoto;
@@ -6844,8 +6846,8 @@ function abW2(){const t=TOV[ABW.nm]||{},f=ABW.f;let h=abSteps(2)+`<div class="ab
   if(ABW.ferr)return {t:'Новый тест',s:'шаг 2 из 3 · кампания и фото',h:h+`<div class="aberr big">${esc(ABW.ferr)}</div><div class="abacts"><button class="btn press full" type="button" data-act="abfr">Попробовать ещё раз</button></div>`};
   if(!f)return {t:'Новый тест',s:'шаг 2 из 3 · кампания и фото',h:h+'<div class="prog abload"><span class="sp"></span><div class="pgt"><b>Читаю фото и кампании товара…</b><small>обычно несколько секунд</small></div></div>'};
   const R=f.rk||[],G=f.gal||[],sets=(f.sets||[]).filter(s=>s&&(s.files||[]).length);
-  h+=`<div class="abh">${isOz()?'Реклама':'Кампания'}</div>`;
-  if(!R.length)h+=isOz()?'<div class="note w">У товара нет рекламы «за клик», где он один, — тест не на чем считать. Запустите такую кампанию и вернитесь.</div>':'<div class="note w">У товара нет поисковой кампании — тест не на чем крутить. Создайте или запустите поисковую кампанию и вернитесь.</div>';
+  h+=`<div class="abh">${isYm()?'Что считаем':abDay()?'Реклама':'Кампания'}</div>`;
+  if(!R.length)h+=abDay()?'<div class="note w">У товара нет рекламы «за клик», где он один, — тест не на чем считать. Запустите такую кампанию и вернитесь.</div>':'<div class="note w">У товара нет поисковой кампании — тест не на чем крутить. Создайте или запустите поисковую кампанию и вернитесь.</div>';
   else h+='<div class="abrk">'+R.map(r=>`<button class="abrkb press" type="button" data-act="abrk" data-c="${+r.cid}" aria-pressed="${+r.cid===+ABW.cid}"><i></i><div><b>${esc(r.name||'Кампания '+r.cid)}</b><small>${RK[+r.cid]?rkSt(RK[+r.cid]).t:abRkSt(r.st)}</small></div></button>`).join('')+'</div>';
   h+=`<div class="abh">Фото <span class="muted">· выбрано ${abNSel()} к исходному, можно до 9</span></div>`;
   h+='<div class="abg">'+(G.length?`<div class="abti fix" aria-pressed="true"${abBg(G[0])}><span class="abk">✓</span><span class="abl">A · сейчас главное</span></div>`:'')
@@ -6853,14 +6855,14 @@ function abW2(){const t=TOV[ABW.nm]||{},f=ABW.f;let h=abSteps(2)+`<div class="ab
     +ABW.up.map(u=>{const k='u:'+u.f,on=ABW.sel.includes(k);return `<button class="abti press" type="button" data-act="absel" data-k="${esc(k)}" aria-pressed="${on}"${u.prev?` style="background-image:url('${esc(u.prev)}')"`:''}><span class="abk">${on?'✓':''}</span><span class="abl">с телефона</span></button>`}).join('')+'</div>';
   if(f.gn>G.length)h+=`<div class="muted abcnt abgn">Ещё ${f.gn-G.length} ${abWord(f.gn-G.length,'фото','фото','фото')} в карточке не показаны</div>`;
   if(!G.length)h+='<div class="note w">Сервис не прислал фото карточки — исходное фото станет вариантом A само.</div>';
-  if(isOz())h+='<div class="muted abcnt">На Озоне фото для теста — из галереи карточки. Новое фото сначала добавьте в карточку.</div>';
+  if(abDay())h+='<div class="muted abcnt">На '+abMpN()+' фото для теста — из галереи карточки. Новое фото сначала добавьте в карточку.</div>';
   else h+=`<label class="btn gray abupb press${ABW.upBusy?' busy':''}"><input type="file" id="abfile" accept="image/*" multiple${ABW.upBusy?' disabled':''}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${ABW.upBusy?esc(ABW.upBusy):'Загрузить с телефона'}</label>`;
   if(ABW.upErr)h+=`<div class="aberr">${esc(ABW.upErr)}</div>`;
-  if(!isOz())for(const s of sets)h+=`<div class="abh sm">Папка 7-ab: ${esc(s.name)}</div><div class="abg">`+s.files.map(fl=>{const k='s:'+s.name+'|'+fl.f,on=ABW.sel.includes(k);
+  if(!abDay())for(const s of sets)h+=`<div class="abh sm">Папка 7-ab: ${esc(s.name)}</div><div class="abg">`+s.files.map(fl=>{const k='s:'+s.name+'|'+fl.f,on=ABW.sel.includes(k);
       return `<button class="abti press" type="button" data-act="absel" data-k="${esc(k)}" aria-pressed="${on}"${abBg(fl.prev)}>${fl.prev?'':`<span class="abfn">${esc(fl.f)}</span>`}<span class="abk">${on?'✓':''}</span><span class="abl">${esc(fl.f)}</span></button>`}).join('')+'</div>';
   h+=abkgBlock(ABW.nm);   // 16.12 фото конкурентов → 2 главных на «ок» в «К»
   const ok=R.length&&ABW.cid&&abNSel()>=1&&!ABW.upBusy;
-  h+=`<div class="abcnt">${!R.length?'':!ABW.cid?(isOz()?'Выберите рекламу.':'Выберите кампанию.'):abNSel()?'Вариантов в тесте: '+(abNSel()+1)+' (A и ещё '+abNSel()+').':'Выберите хотя бы одно фото к исходному.'}</div>`;
+  h+=`<div class="abcnt">${!R.length?'':!ABW.cid?(abDay()?'Выберите рекламу.':'Выберите кампанию.'):abNSel()?'Вариантов в тесте: '+(abNSel()+1)+' (A и ещё '+abNSel()+').':'Выберите хотя бы одно фото к исходному.'}</div>`;
   h+=`<div class="abacts"><button class="btn press full abbig" type="button" data-act="abw3"${ok?'':' disabled'}>Дальше</button></div>`;
   return {t:'Новый тест',s:'шаг 2 из 3 · кампания и фото',h}}
 /* выбранные фото по порядку: B, C, … (A — исходное) */
@@ -6872,9 +6874,9 @@ function abChosen(){const f=ABW.f||{},G=f.gal||[],L=[];
 const abLet=i=>'ABCDEFGHIJ'[i]||String(i+1);
 function abStrip(){const f=ABW.f||{},G=f.gal||[];return '<div class="abstrip">'+[{img:G[0]||'',t:'исходное'}].concat(abChosen()).map((v,i)=>`<div><i${v.loc?` style="background-image:url('${esc(v.img)}')"`:abBg(v.img)}></i><b>${abLet(i)}</b><small>${esc(v.t)}</small></div>`).join('')+'</div>'}
 function abW3(){const t=TOV[ABW.nm]||{},r=((ABW.f||{}).rk||[]).find(z=>+z.cid===+ABW.cid)||{},s=ABW.set,n=abNSel()+1;
-  if(isOz()){const N=+s.dni||4,pv=abOzPok(t);
+  if(abDay()){const N=+s.dni||4,pv=abOzPok(t);
     return {t:'Новый тест',s:'шаг 3 из 3 · запуск',h:abSteps(3)+`<div class="abtv"><i class="tph"${foto(t)}></i><div><b>${esc(t.art||'')}</b><small>${esc(r.name||'')}</small></div></div>`+abStrip()
-      +`<div class="note">${n} фото по очереди, по суткам: каждый день в 00:10 МСК главным встаёт следующее (A B C, потом C B A — так неделя не перекосит). Сегодня главное — исходное. Каждому фото — <b id="abs3">${N}</b> дн., всего около <b id="abs4">${n*N}</b> дн.${pv?' Реклама товара сейчас даёт ~'+f0(pv)+' показов в день.':''}</div>`
+      +`<div class="note">${n} фото по очереди, по суткам: каждый день в 00:10 МСК главным встаёт следующее (A B C, потом C B A — так неделя не перекосит). Сегодня главное — исходное. Каждому фото — <b id="abs3">${N}</b> дн., всего около <b id="abs4">${n*N}</b> дн.${isYm()?(pv?' Карточка сейчас получает ~'+f0(pv)+' показов в день — при таком числе уверенность наберётся нескоро.':'')+' Маркет показывает новое главное после своей проверки — до нескольких часов.':pv?' Реклама товара сейчас даёт ~'+f0(pv)+' показов в день.':''}</div>`
       +`<label class="fld"><span>Дней на каждое фото</span><input class="inp" id="abd" type="number" inputmode="numeric" min="2" max="14" step="1" value="${N}"></label><div class="muted abdef">Меньше 3 дней — уверенности обычно не хватает: дни сильно отличаются друг от друга.</div>`
       +'<label class="abav"><input type="checkbox" id="abav"'+(ABW.avto?' checked':'')+'><span><b>🚀 Автомат бустера</b><small>явно слабое фото снимется само, победитель от 95% встанет главным сам</small></span></label>'+'<div class="aberr" id="abserr" hidden></div><div class="abacts"><button class="btn press full abbig" type="button" data-act="abstart1">Запустить</button></div>'}}
   return {t:'Новый тест',s:'шаг 3 из 3 · запуск',h:abSteps(3)+`<div class="abtv"><i class="tph"${foto(t)}></i><div><b>${esc(t.art||'')}</b><small>РК: ${esc(r.name||ABW.cid)}</small></div></div>`+abStrip()
@@ -6884,9 +6886,9 @@ function abW3(){const t=TOV[ABW.nm]||{},r=((ABW.f||{}).rk||[]).find(z=>+z.cid===
       <label class="fld"><span>…или после стольких минут</span><input class="inp" id="abm" type="number" inputmode="numeric" min="10" max="240" step="5" value="${s.minut}"></label><div class="muted abdef">По умолчанию 10 000 / 1 000 / 50 мин — как в Марпле.</div></details>`
     +'<label class="abav"><input type="checkbox" id="abav"'+(ABW.avto?' checked':'')+'><span><b>🚀 Автомат бустера</b><small>явно слабое фото снимется само, победитель от 95% встанет главным сам</small></span></label>'+'<div class="aberr" id="abserr" hidden></div><div class="abacts"><button class="btn press full abbig" type="button" data-act="abstart1">Запустить</button></div>'}}
 /* показы рекламы товара в день — среднее за 7 прошлых дней по его кампаниям (подсказка в мастере Озона) */
-function abOzPok(t){let s=0;for(const id of (t&&t.rk)||[]){const e=RK[id]&&RK[id].nm&&RK[id].nm[t.nm],v=e&&e.d&&e.d.v;if(v)for(let i=Math.max(0,T-7);i<T;i++)s+=+v[i]||0}return Math.round(s/7)}
+function abOzPok(t){if(isYm()){const L=(typeof YMK!=='undefined'&&YMK&&YMK.trd&&YMK.trd[t.nm])||{},ks=Object.keys(L).sort().slice(-8,-1);return ks.length?Math.round(ks.reduce((a,d)=>a+(+L[d][0]||0),0)/ks.length):0}let s=0;for(const id of (t&&t.rk)||[]){const e=RK[id]&&RK[id].nm&&RK[id].nm[t.nm],v=e&&e.d&&e.d.v;if(v)for(let i=Math.max(0,T-7);i<T;i++)s+=+v[i]||0}return Math.round(s/7)}
 function abReadSet(){const g=id=>{const e=$('#'+id);return e?Math.round(parseFloat(String(e.value).replace(/\s/g,'').replace(',','.'))):NaN};
-  if(isOz()){const d=g('abd');if(!(d>=2&&d<=14))return 'Дней на фото — от 2 до 14';ABW.set={dni:d};return ''}
+  if(abDay()){const d=g('abd');if(!(d>=2&&d<=14))return 'Дней на фото — от 2 до 14';ABW.set={dni:d};return ''}
   const p=g('abp'),k=g('abk'),m=g('abm');
   if(!(p>=1000&&p<=100000))return 'Показов на фото — от 1 000 до 100 000';
   if(!(k>=100&&k<=p))return 'Круг — от 100 показов и не больше показов на фото';
@@ -6897,8 +6899,8 @@ function abStart1(){if(!need())return;if(!ABW||!ABW.nm||!ABW.cid||!abNSel()){toa
   {const av=$('#abav');ABW.avto=!!(av&&av.checked);if(ABW.avto)ABW.set.avto=1;else delete ABW.set.avto}   // 04.12 бустер
   const t=TOV[ABW.nm]||{},r=((ABW.f||{}).rk||[]).find(z=>+z.cid===+ABW.cid)||{},s=ABW.set,n=abNSel()+1,vars=abChosen().map(v=>v.src);
   const cmd={k:'abstart',kab:S.kab,nm:+ABW.nm,cid:+ABW.cid,name:String(t.tt||t.art||'').slice(0,80),set:Object.assign({},s),vars};
-  sheet(()=>({t:'Запустить А/Б-тест?',s:esc(t.art||''),h:`<div class="cmp abcmp"><div><small>Сейчас</small><b>главное — исходное фото, теста нет</b></div><div class="ar">→</div><div><small>Станет</small><b>${n} фото ${isOz()?'по суткам':'по кругу'}</b></div></div>`+abStrip()+(s.avto?'<div class="note">🚀 Автомат бустера включён: явно слабое фото снимется само, победитель от 95% встанет главным сам.</div>':'')
-    +(isOz()?`<div class="note">Смена фото раз в сутки в 00:10 МСК, по ${f0(s.dni)} дн. на фото. Сегодня главное — исходное. Цену, ставки и акции тест не трогает. ${s.avto?'Победителя от 95% поставит автомат бустера.':'Главное фото навсегда меняете только вы — кнопкой «Поставить победителя».'}</div>`:`<div class="note">РК «${esc(r.name||ABW.cid)}». Смена каждые ${f0(s.krug)} показов или ${s.minut} мин, по ${f0(s.pokazy)} показов на фото. Лимит дня и график кампании действуют и во время теста: кампания на паузе — тест ждёт. Цену, ставки и акции тест не трогает.</div>`)
+  sheet(()=>({t:'Запустить А/Б-тест?',s:esc(t.art||''),h:`<div class="cmp abcmp"><div><small>Сейчас</small><b>главное — исходное фото, теста нет</b></div><div class="ar">→</div><div><small>Станет</small><b>${n} фото ${abDay()?'по суткам':'по кругу'}</b></div></div>`+abStrip()+(s.avto?'<div class="note">🚀 Автомат бустера включён: явно слабое фото снимется само, победитель от 95% встанет главным сам.</div>':'')
+    +(abDay()?`<div class="note">Смена фото раз в сутки в 00:10 МСК, по ${f0(s.dni)} дн. на фото. Сегодня главное — исходное. Цену, ставки и акции тест не трогает. ${s.avto?'Победителя от 95% поставит автомат бустера.':'Главное фото навсегда меняете только вы — кнопкой «Поставить победителя».'}</div>`:`<div class="note">РК «${esc(r.name||ABW.cid)}». Смена каждые ${f0(s.krug)} показов или ${s.minut} мин, по ${f0(s.pokazy)} показов на фото. Лимит дня и график кампании действуют и во время теста: кампания на паузе — тест ждёт. Цену, ставки и акции тест не трогает.</div>`)
     +RUNBOX('Запустить тест'),after:()=>{$('#okBtn').onclick=()=>run(cmd,r2=>{const x=r2&&r2.patch&&r2.patch.ab_test;ABW=null;closeAll();if(S.tab!=='ab')go('ab');else render(true);if(x)setTimeout(()=>abOpen(x.id),S.tab==='ab'?0:450)})}}),true)}
 /* фото с телефона: сжать, вложением в ntfy, sha256, команда abup */
 async function abShrink(file){if(file.type&&!/^image\//.test(file.type))throw new Error('Это не картинка — выберите фото');
@@ -6951,7 +6953,7 @@ async function abRef(x,btn){if(!need())return;if(btn){btn.classList.add('abspin'
   finally{const b=$('#sbody [data-act=abref]');if(b){b.classList.remove('abspin');b.disabled=false}}}
 /* все нажатия раздела — через doAct (после ввода пароля действие продолжается само) */
 function abAct(a,ds){const x=ds.t!=null?abGet(ds.t):null;
-  if(a==='abnew'){if(isOz()){if(need())abNew()}else abKind()}   // 01.12 Озон: тест воронки без Премиум Плюс не посчитать — сразу главное фото
+  if(a==='abnew'){if(abDay()){if(need())abNew()}else abKind()}   // 01.12 Озон: тест воронки без Премиум Плюс не посчитать — сразу главное фото
   else if(a==='abkf')abNew();
   else if(a==='abkv'){if(need())abvNew()}
   else if(a==='abvw3'){if(ABW&&ABW.sel.length)sheet(abvW3)}
@@ -6983,8 +6985,9 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='abq'&&ABW){ABW
 function abHash(){const m=/^#ab(?:=([\w-]+))?$/.exec(location.hash);if(!m||!D)return false;
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}
   if(m[1]&&/^oz/.test(m[1])&&!abGet(m[1])&&typeof ozLoad==='function'){S.kab='oz';RS.set('kab','oz');ozLoad().then(()=>{prep();sync();location.hash='#ab='+m[1]}).catch(()=>toast('Данные Озона не загрузились'));return true}   // 01.12 ссылка на тест Озона
+  if(m[1]&&/^ym/.test(m[1])&&!abGet(m[1])&&typeof ymLoad==='function'){S.kab='ym';RS.set('kab','ym');ymLoad().then(()=>{prep();sync();location.hash='#ab='+m[1]}).catch(()=>toast('Данные Маркета не загрузились'));return true}   // 16.12 ссылка на тест Маркета
   const t=m[1]?abGet(m[1]):null;
-  if(t&&t.kab==='oz'&&S.kab!=='oz'){S.kab='oz';RS.set('kab','oz');prep();sync()}
+  if(t&&(t.kab==='oz'||t.kab==='ym')&&S.kab!==t.kab){S.kab=t.kab;RS.set('kab',t.kab);prep();sync()}
   else if(t&&t.kab&&D.kab[t.kab]&&t.kab!==S.kab){S.kab=t.kab;RS.set('kab',S.kab);prep();sync()}
   if(SHS.length){SHS.length=0;drawSheet()}
   if(S.tab!=='ab')go('ab');else render();
@@ -8064,7 +8067,10 @@ function actGr(id,nm){if(!need())return;const r=RK[id],g=ourGr(r),mg=r.mar&&r.ma
   SEGCB.grm=v=>{byDay=v==='day';if(!byDay)H=H.map(()=>H[0].slice());redraw()}}
 function actBidder(id,nm){if(!need())return;const r=RK[id],e=r.nm[nm]||{},b=e.bd||{},cpm=r.pay==='cpm',pl=e.b&&e.b.search!=null?'search':'combined',cur=(e.b||{})[pl];
   const mb=!!(r.mar&&(r.mar.bid||[]).some(z=>z.zona==='search')),mn=(e.min||{})[pl],top=cpm?(K.cfg.cpmMaxBid||2999900):(K.cfg.cpcMaxBid||15000),svoi=bdOn(b)&&b.src==='svoi',T=TOV[nm];
-  const o={mode:svoi?b.mode:'sovet',cel:String(b.cel||3),max:b.max?f2(b.max/100).replace(/\s/g,''):(cur?f2(cur/100).replace(/\s/g,''):''),q:svoi?(b.qs||''):'',qd:svoi?(b.qd||[]).slice():[],qr:b.qr==='hud'?'hud':'sred'};
+  /* 16.12 Андрей «Сделай проще управление» (кадр листа биддера, спрашивал «как отключать»): лист открывается на нынешнем режиме;
+     «Выключен» и «Совет» применяются сразу по нажатию, без «Сохранить»; «Сам» — проверить цель и потолок и нажать «Включить» */
+  const was=svoi?b.mode:'off';
+  const o={mode:was,cel:String(b.cel||3),max:b.max?f2(b.max/100).replace(/\s/g,''):(cur?f2(cur/100).replace(/\s/g,''):''),q:svoi?(b.qs||''):'',qd:svoi?(b.qd||[]).slice():[],qr:b.qr==='hud'?'hud':'sred'};
   let qs=[];if(KL&&T&&((KL.kab[S.kab]||{}).k||{})[id+'|'+nm]){const sv={sort:S.kw.sort,dir:S.kw.dir};S.kw.sort='s';S.kw.dir=-1;qs=kwData(T,id).filter(x=>!x.xall).slice(0,12).map(x=>x.t);Object.assign(S.kw,sv)}
   if(o.q&&!qs.includes(o.q))qs.unshift(o.q);
   o.qd.forEach(x=>{if(x&&!qs.includes(x))qs.push(x)});
@@ -8075,7 +8081,7 @@ function actBidder(id,nm){if(!need())return;const r=RK[id],e=r.nm[nm]||{},b=e.bd
     +(o.qd.length?`<div style="margin-top:8px">${seg('bdqr',[['sred','По среднему месту'],['hud','По худшему месту']],o.qr,'sm')}</div><div class="hint">${o.qr==='hud'?'Ставка растёт, пока хоть в одном запросе место хуже цели, — дороже.':'Держит цель по среднему месту из выбранных запросов.'}</div>`:'');
   const keep=()=>{const c=$('#bdc'),x=$('#bdx'),q=$('#bdq');if(c)o.cel=c.value;if(x)o.max=x.value;if(q)o.q=q.value;document.querySelectorAll('.bdqd').forEach(e=>{o.qd[+e.dataset.i]=e.value})};
   sheet(()=>({t:'Биддер',s:esc(r.name),h:`${seg('bdm',[['off','Выключен'],['sovet','Совет'],['sam','Сам']],o.mode,'sm')}
-     <div class="hint">${o.mode==='off'?'Совет не считается, ставка не меняется.':o.mode==='sovet'?'Сервис только подсказывает ставку, сам её не трогает.':'Сервис сам меняет ставку: не выше потолка, не больше 30% за раз, не чаще раза в час.'}</div>
+     <div class="hint">${o.mode==='off'?'Совет не считается, ставка не меняется.':o.mode==='sovet'?'Сервис только подсказывает ставку, сам её не трогает.':'Сервис сам меняет ставку: не выше потолка, не больше 30% за раз, не чаще раза в час.'}${o.mode==='sam'&&was!=='sam'?' Проверьте цель и потолок и нажмите «Включить».':''}</div>
      ${bdKl(r,nm,cur)}${bdHow()}
      ${o.mode==='off'?'':`<label class="fld"><span>Цель — место в поиске</span><input class="inp num" id="bdc" inputmode="numeric" value="${esc(o.cel)}"></label>
      <label class="fld"><span>Потолок ставки, ₽ ${cpm?'за 1000 показов':'за клик'} · сейчас ставка ${kop(cur)}${mn!=null?' · мин. ставка '+kop(mn):''}</span><input class="inp num" id="bdx" inputmode="decimal" value="${esc(o.max)}"></label>
@@ -8084,7 +8090,7 @@ function actBidder(id,nm){if(!need())return;const r=RK[id],e=r.nm[nm]||{},b=e.bd
      ${mb&&o.mode==='sam'?'<div class="note b">Ставку ведёт биддер Марплы. Отсюда он не выключается — сначала выключите его в Марпле, иначе сервис откажет.</div>':mb&&o.mode==='sovet'?'<div class="note">Ставку сейчас ведёт биддер Марплы. Совет покажет, что поставил бы наш.</div>':''}
      ${''/* 15.11 Андрей «непонятно зачем» (обвёл «Сейчас → Станет» и предупреждение): предупреждение «Сам ещё не проверялся» убрано — с 14.11 21:43 «Сам» ставит ставки в Каб 1;
         «Сейчас → Станет» видно, только когда настройки отличаются от нынешних (bdcmp в up) */}
-     <div id="bderr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Сохранить')}${secHist('bidder',id)}`,
+     <div id="bderr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX(o.mode==='sam'&&was!=='sam'?'Включить':'Сохранить')}${secHist('bidder',id)}`,
      after:()=>{const up=()=>{if(o.mode==='off'){$('#bdnew').textContent='выключен';$('#bdcmp').hidden=!bdOn(b);$('#okBtn').disabled=!bdOn(b);return}
         const c=numv('bdc'),x=numv('bdx'),k=Math.round(x*100),okc=isFinite(c)&&c>=1&&c<=50&&c===Math.round(c),okx=isFinite(x)&&k>0&&k<=top&&(mn==null||k>=mn)&&(!cpm||k%100===0);
         $('#bdnew').textContent=okc&&okx?(o.mode==='sam'?'сам':'совет')+' · цель '+c+' · до '+kop(k):'—';
@@ -8094,8 +8100,9 @@ function actBidder(id,nm){if(!need())return;const r=RK[id],e=r.nm[nm]||{},b=e.bd
        const c0=$('#bdc'),x0=$('#bdx');if(c0)c0.oninput=up;if(x0)x0.oninput=up;up();
        {const pb=$('#bdqp');if(pb)pb.onclick=()=>{keep();o.qd.push('');redraw()}}
        document.querySelectorAll('.bdqx').forEach(e=>e.onclick=()=>{keep();o.qd.splice(+e.dataset.i,1);redraw()});
-       $('#okBtn').onclick=()=>run(o.mode==='off'?{k:'bidder',cid:id,nm:+nm,mode:'off'}:{k:'bidder',cid:id,nm:+nm,mode:o.mode,cel:Math.round(numv('bdc')),max:Math.round(numv('bdx')*100),q:$('#bdq').value,qd:[...document.querySelectorAll('.bdqd')].map(e=>e.value).filter(Boolean),qr:o.qr})}}),true);
-  SEGCB.bdm=v=>{keep();o.mode=v;redraw()};
+       $('#okBtn').onclick=async()=>{o.busy=1;if(!await run(o.mode==='off'?{k:'bidder',cid:id,nm:+nm,mode:'off'}:{k:'bidder',cid:id,nm:+nm,mode:o.mode,cel:Math.round(numv('bdc')),max:Math.round(numv('bdx')*100),q:$('#bdq').value,qd:[...document.querySelectorAll('.bdqd')].map(e=>e.value).filter(Boolean),qr:o.qr}))o.busy=0}}}),true);
+  SEGCB.bdm=v=>{if(o.busy)return;keep();o.mode=v;redraw();
+    if(v!=='sam'&&v!==was)setTimeout(()=>{const k=$('#okBtn');if(k&&!k.disabled&&!o.busy)k.click()},0)};
   SEGCB.bdqr=v=>{keep();o.qr=v;redraw()}}
 
 /* ───────── события ───────── */
@@ -10000,7 +10007,7 @@ function ozSvodBlock(){if(!K||!K.tov||!D||T<8)return '';const OZ=ozOn();
    Своё у Маркета: оплата за заказ (буст продаж, ставка — % от цены), ставка «Кампании (API)» и лесенка Маркета «ставка → доля показов»,
    расход ≈ — буст по ставке заказа минус доля бонусов (панель) и +1% выручки, как в «Все площадки». Склеек, цен, акций, баллов, А/Б, мест
    и часов у Маркета здесь нет — разделы скрыты (YMHIDE). Управление (04.12 вечер): ставка и вкл/выкл — ymCtl ниже, сторож → ym_upr.py. ───────── */
-const YMHIDE=['skl','ceny','ak','bl','ab'];
+const YMHIDE=['skl','ceny','ak','bl'];   // 16.12 К (Андрей «Создай тогда»): «А/Б» на Маркете есть — ym_ab.py, как у Озона
 let YMD=null,YMP=null,YMNEED=0;
 const ymOn=()=>S.kab==='ym';
 function ymLoad(fresh,pre){if(fresh)YMP=null;
@@ -10015,7 +10022,11 @@ function ymPrep(){if(!YMD||!YMD.kab||!D)return;
   const Kz=JSON.parse(JSON.stringify(YMD.kab));
   for(const r of Kz.rk||[])for(const nm in r.nm||{}){const d=r.nm[nm].d;if(d)for(const k in d)d[k]=al(d[k])}
   for(const t of Kz.tov||[])if(t.o)for(const k in t.o)if(k!=='hn')t.o[k]=al(t.o[k]);   // 09.12 hn — «обычно к этому часу» [шт, ₽], не по дням (d_ozsvd.js)
-  YMK=Kz;D.ist=(D.ist||[]).filter(z=>z.kab!=='ym').concat(YMD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);ymPmem();if(ymOn())prep()}
+  YMK=Kz;D.ist=(D.ist||[]).filter(z=>z.kab!=='ym').concat(YMD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);ymPmem();
+  /* 16.12 «А/Б» Маркета: тесты из ym.enc.json (ym_ab.py) — в общий список D.ab с kab 'ym'; ответ сторожа новее — оставляем его */
+  {D.ab=D.ab&&Array.isArray(D.ab.tests)?D.ab:{tests:[]};const L=D.ab.tests;
+   for(const t of (YMD.ab&&YMD.ab.tests)||[]){t.kab='ym';const i=L.findIndex(x=>x&&String(x.id)===String(t.id));if(i<0)L.push(t);else if((t.upd||0)>=(L[i].upd||0))L[i]=t}}
+  if(ymOn())prep()}
 const ymAt=()=>String(YMD&&YMD.at||'');
 const ymPct=b=>b==null?'—':(b/100).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
 function ymFresh(bez){const a=ymAt(),old=a.slice(0,10)!==mskDay(),m=Math.round((Date.now()-new Date(a.replace(' ','T')+':00+03:00').getTime())/60000);
@@ -10026,7 +10037,7 @@ function ymRefBtn(){const rb=$('#refBtn'),a=ymAt();if(!rb||!a)return;const old=a
 function ymSeg(){return `<button type="button" class="ozb ymb" data-kab="ym" aria-pressed="${ymOn()}" title="Яндекс Маркет" aria-label="Маркет">${YML}<span class="ozt">Маркет</span></button>`}
 function ymBody(){if(!YMK)return '<div class="empty"><b>Загружаю данные Маркета…</b>Секунду.</div>';
   if(S.tab==='esh')return ymEsh();
-  return ({tov:vTov,rk:vRk}[S.tab]||vTov)()}
+  return ({tov:vTov,rk:vRk,ab:vAb}[S.tab]||vTov)()}
 async function ymGo(){if(YMK&&ymOn())return;
   try{if(!YMK){toast('Загружаю данные Маркета…');try{await ymLoad()}catch(e1){await ymLoad(true)}}}catch(e){toast('Данные Маркета не загрузились: '+(e.message||e));return}
   S.kab='ym';RS.set('kab','ym');S.kw.cid=0;S.ist.nm=0;S.ist.cid=0;if(YMHIDE.includes(S.tab)){S.tab='tov';RS.set('tab','tov')}
