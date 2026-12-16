@@ -1340,7 +1340,7 @@ async function startCheck(url,tid,label,quiet){
   try{await relaySend(o)}catch(e){toast('Не отправилось: '+esc(e.message));return}
   const p=ZS.get('pend',[]);p.unshift({id,url,label:label||url,t:Date.now()});ZS.set('pend',p.slice(0,20));
   if(quiet)return;
-  toast(tid?'Проверяю нишу — около 2 минут':'Проверяю товар — около 3 минут');closeSheet();S.t='check';S.ck=null;render(true);poll(true);
+  toast(tid||url.startsWith('niche:')?'Проверяю нишу — около 2 минут':'Проверяю товар — около 3 минут');closeSheet();S.t='check';S.ck=null;render(true);poll(true);
 }
 /* остановить идущую или ждущую проверку (Андрей 30.10) — сервер снимает её в течение минуты */
 const STOPS={};
@@ -1426,7 +1426,7 @@ function vCheck(){
   const rows=pendLocal().map(p=>Object.assign({local:true},p)).concat(ckList()),nich=S.ckmode==='niche',tr=trList();
   return `<h1 class="lt">Проверить</h1><div class="sub">${nich?'Ниша Озона целиком на трёх площадках: объём, гиганты, цены, топ товаров. Из топа можно сразу проверить любой товар.':'Конкретный товар: вставьте ссылку с Озона, WB или Маркета (или название). Найду таких же конкурентов на каждой площадке и скажу, стоит ли заходить.'}</div>
   <div class="seg sgm" id="ckmode"><button class="${!nich?'on':''}" data-ckm="prod">Товар по ссылке</button><button class="${nich?'on':''}" data-ckm="niche">Ниша</button></div>
-  <div class="card ckin" id="ckin">${nich?`<input id="ckniche" list="nlist" placeholder="Начните писать нишу: фигурка, канистра…" autocomplete="off"><datalist id="nlist">${D.niches.map(n=>`<option value="${esc(n.name)}">`).join('')}</datalist>`:'<input id="ckurl" placeholder="Ссылка на товар или название" autocomplete="off" inputmode="url">'}<button class="btn press" id="ckgo">Проверить</button></div>
+  <div class="card ckin" id="ckin">${nich?`<input id="ckniche" list="nlist" placeholder="Ниша, название товара или ссылка" autocomplete="off"><datalist id="nlist">${D.niches.map(n=>`<option value="${esc(n.name)}">`).join('')}</datalist>`:'<input id="ckurl" placeholder="Ссылка на товар или название" autocomplete="off" inputmode="url">'}<button class="btn press" id="ckgo">Проверить</button></div>
   <div class="mps">${['oz','wb','ym'].map(m=>`<span class="mpd"><i style="background:${MPC[m]}"></i>${MPN[m]}</span>`).join('')}<span class="mpd mut">· ${nich?'около 2 минут':'около 3 минут'}, страницу можно закрыть</span></div>
   <div class="sec"><h2>Проверки</h2><span>${rows.length?fi(rows.length):''}</span></div>
   <div class="ckl">${rows.map(ckRow).join('')||'<div class="empty">Пока пусто.</div>'}</div>
@@ -1654,7 +1654,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='fFit'){S.fit=e.target.checked;ZS.set('fit',S.fit)}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ckurl')startCheck(e.target.value);if(e.target.id==='ckniche')goNiche(e.target.value)});
-function goNiche(v){const n=D.niches.find(x=>x.name.toLowerCase()===String(v||'').trim().toLowerCase());if(!n){toast('Выберите нишу из списка');return}startNiche(n)}
+function goNiche(v){v=String(v||'').trim();if(!v){toast('Впишите нишу, название товара или ссылку');return}const n=D.niches.find(x=>x.name.toLowerCase()===v.toLowerCase());if(n){startNiche(n);return}/* 16.12 Андрей: ссылка на товар или любое название — ниша найдётся по нему */const lnk=/https?:|ozon\.|wildberries|wb\.ru|market\.yandex|^\d{6,12}$/i.test(v);startCheck('niche:'+v,null,'Ниша: '+(lnk?'по ссылке на товар':v))}
 document.addEventListener('click',e=>{
   const t=e.target;
   if(t.closest('a'))return;
