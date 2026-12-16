@@ -8532,6 +8532,12 @@ function ozPsDay(t,i){const f=t&&t.f;if(!isOz()||!f||!f.vs||!((f.vs[i]||0)>0))re
 
 /* ───────── управление кампанией (лист кампании, строка «Управление») — как у ВБ: состояние и кнопка запуска / остановки, плитки.
    Своё у Озона: бюджет недели (день начала недели, потрачено с него), стратегия, ставка конкурентов. Лимита дня, графика по часам, биддера, автопополнения у Озона нет ───────── */
+/* 16.12 Маркетолог К (Андрей «Минимальная должна быть во всех рк всех МП проверь»): минимум и в кампаниях «Оплата за заказ».
+   «Все товары» — Озон даёт выбрать одну из трёх ставок (кабинет 16.12: 6, 8 или 10 %), текущую API не отдаёт — снята с кабинета (дата в подписи);
+   «Выбранные товары» — минимум свой у каждого товара (метод Озона, в кабинете та же цифра в «Ставке»), без товаров — по всем товарам магазина */
+function ozCpoMnTil(o,til){const m=o&&o.cm;if(!m||!m.mn)return '';
+  if(o.k==='all')return til('Ставка',m.b?ozPc(m.b)+' %':'—',`<b class="ctmin">мин. ставка ${ozPc(m.mn)} %</b><span class="sep"> · </span>Озон даёт ${m.var.map(ozPc).join(', ')} %${m.t?' · по кабинету на '+dm(m.t):''}`);
+  return til('Мин. ставка',(m.mx>m.mn?ozPc(m.mn)+'–'+ozPc(m.mx):ozPc(m.mn))+' %',(m.vse?'для любого товара магазина':m.n>1?'у '+m.n+' товаров кампании':'у товара кампании')+' · ниже Озон не примет')}
 function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nolk',key=r.id+'|'+nm,cpc=r.pay==='cpc',w=ozWeek(r);
   const til=(l,v,sub,act,cls)=>act?`<button class="ctt press${cls||''}${lk}" type="button" data-act="${act}" data-rk="${key}"><span class="l"><span>${l}</span></span><b class="num">${v}</b><small class="num">${sub||'&nbsp;'}</small></button>`
     :`<div class="ctt${cls||''}"><span class="l"><span>${l}</span></span><b class="num">${v}</b><small class="num">${sub||'&nbsp;'}</small></div>`;
@@ -8546,7 +8552,7 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
     h+=ozGrTil(r,til);   // 01.12 VEDU п.7: свой график показа (вкл/выкл по часам — у Озона расписания нет)
     h+=til('Стратегия',o.str||'ставки вручную',o.auto?'кампанию создал Озон':'','ozstr');
     /* 02.12 Андрей (кадр, перечеркнул) «удалить»: плитка «Товары в кампании» снята; добавить товар — из листа товара «Товар в кампанию», лист ozProds остался (d_oz2.js) */}
-  else{h+=til('Оплата',rkType(r),o.k==='all'?'процент «все товары» меняется только в кабинете Озона':'процент с заказа — у каждого товара свой')+til('Расход сегодня',rub(rkAll(r,[T]).s),'по отчёту Озона');
+  else{h+=til('Оплата',rkType(r),o.k==='all'?'процент «все товары» меняется только в кабинете Озона':'процент с заказа — у каждого товара свой')+ozCpoMnTil(o,til)+til('Расход сегодня',rub(rkAll(r,[T]).s),'по отчёту Озона');
     if(o.k==='sel')h+=oz2CpoTil(nm,lk)}   // 29.11 [9]: процент «за заказ» товара, вкл/выкл, «Морковск» (d_oz2.js)
   return `<div class="cts ${st.c}"><div class="s"><i></i><div><small>Кампания</small><b>${st.t}</b>${pzWhy(r)?`<small class="pzw">${pzWhy(r)}</small>`:''}${ozNetPok(r)}</div></div>${r.st===9?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:`<button class="ctgo go press${lk}" type="button" data-act="st" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>Запустить</button>`}</div>
     <div class="ctg${r.st!==9?' dim':''}">${h}</div>${lcLine(r.id)}`}
