@@ -1001,17 +1001,19 @@ div.chsv.muted{display:block}
    Под листом — запас того же цвета: когда новый лист ниже прежнего, снизу не мелькает страница ── */
 .scrim{transition:opacity .22s var(--ease)}
 .shw.on .scrim{transition:opacity .28s var(--out)}
-.sheet{transition:transform .24s var(--ease)}
-.shw.on .sheet{transition:transform .28s var(--out)}
+.sheet{transition:transform .26s var(--ease)}
+.shw.on .sheet{transition:transform .34s cubic-bezier(.22,.9,.3,1)}   /* 18.12: было .28s — высота листа доезжает вместе со сменой содержимого */
 @media (max-width:899px){.sheet::after{content:"";position:absolute;left:0;right:0;top:100%;height:70vh;background:inherit;pointer-events:none}}
 @media (min-width:900px){
   .sheet.mid{transition:transform .22s var(--ease),opacity .18s}
   .shw.on .sheet.mid{transition:transform .28s var(--out),opacity .2s}
 }
-.sheet.shnf .shh .tt,.sheet.shnf>.sbody{animation:shInF .26s var(--out) backwards}
-.sheet.shnb .shh .tt,.sheet.shnb>.sbody{animation:shInB .26s var(--out) backwards}
-@keyframes shInF{from{opacity:0;transform:translateX(26px)}}
-@keyframes shInB{from{opacity:0;transform:translateX(-26px)}}
+/* 18.12 Андрей «плавность переходов надо улучшить»: смена листа дольше и мягче (0,34 с, кривая с долгим «доездом»), сдвиг больше, прозрачность
+   набирается быстрее сдвига — без «мигания» пустотой; движение на видеоядре (translate3d). Было .26s / 26px — a_css_e.css.bak_20261218_pult */
+.sheet.shnf .shh .tt,.sheet.shnf>.sbody{animation:shInF .34s cubic-bezier(.22,.9,.3,1) backwards;will-change:transform,opacity}
+.sheet.shnb .shh .tt,.sheet.shnb>.sbody{animation:shInB .34s cubic-bezier(.22,.9,.3,1) backwards;will-change:transform,opacity}
+@keyframes shInF{from{opacity:0;transform:translate3d(40px,0,0)}45%{opacity:1}}
+@keyframes shInB{from{opacity:0;transform:translate3d(-40px,0,0)}45%{opacity:1}}
 /* компьютер без видеокарты и «меньше движения» — без переходов вовсе */
 :root[data-lite="1"] :is(.sheet,.scrim,.runp){transition:none!important}
 :root[data-lite="1"] .sheet :is(.tt,.sbody),:root[data-lite="1"] :is(.bdc .bdh i,.pill.lv i){animation:none!important}
@@ -2205,6 +2207,11 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 .seg.zmp5 button{padding-left:7px;padding-right:7px;white-space:nowrap}
 
 .ozsg.m{color:var(--mut,#8a93a3);box-shadow:inset 0 0 0 1px color-mix(in srgb,#8a93a3 40%,transparent)}   /* 11.12 «В акции дешевле цены» — приглушённо */
+/* 18.12 Пульт (Андрей «дизайн как на ВБ»): шапка столбца «Запрос» поверх дат при прокрутке вбок — как «Фраза» у ВБ (было: даты наезжали на «Запрос») */
+.ozq thead th.q{z-index:3;background:var(--mxbg,var(--card))}
+/* 18.12 пометка «есть в тексте» в запросах Озона — как у ВБ: цветом и целиком (общее .mx td.q small делало её серой и обрезало) */
+.ozq td.q small.txk{white-space:normal;overflow:visible;text-overflow:clip;font-weight:600}
+.ozq td.q small.txk.ok{color:var(--good)}.ozq td.q small.txk.sl{color:var(--warn)}.ozq td.q small.txk.no{color:var(--bad)}
 
 /* 13.12 «Остаток недели» Озона: мини-гистограмма в плитке (ozWkMini) и лист-дашборд с гистограммой по дням (ozKnV, ozWkGist в d_oz.js) */
 .ozwm{position:relative;display:flex;align-items:flex-end;gap:3px;width:100%;height:30px;margin-top:7px}
@@ -4556,7 +4563,7 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
     for(const t of L){const z=t.pan&&t.pan[k];if(!z||!(z[0]>0))continue;s0+=z[0];if(z[1]!=null){dd+=z[0]*z[1];ds+=z[0]}if(z[2]!=null){mm+=z[0]*z[2];ms+=z[0]}if(z[3]>0){qq+=z[0]/z[3];qs+=z[0]}}
     if(s0>0)spn[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null]}
   {const n=D.days.length,dd=new Array(n).fill(null);let e=0;for(const t of L){const A=t.pan&&t.pan.dd;if(!A)continue;for(let i=0;i<n;i++){const z=A[i];if(!z)continue;e=1;const o=dd[i]||(dd[i]=[0,0,0,0]);for(let j=0;j<4;j++)o[j]+=z[j]}}if(e)spn.dd=dd}   // 09.12: панель Озона по дням — суммой товаров склейки
-  let h=panBlock({pan:spn},a)+perSeg()+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ(L,ix)});
+  let h=perSeg()+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ(L,ix)})+panBlock({pan:spn},a);   // 18.12 Андрей «поменять местами»: плитки под сроком, «По панели» под ними
   /* 17.11 Андрей «товары склейки должны быть вверху сразу после первого блока данных» */
   const rows=tblSort('skl',g.L);
   h+=`<div class="hrw"><h3>Товары склейки · ${g.L.length}</h3>${tblBtn('skl')}</div>`+tblHtml('skl',rows,x=>`data-nm2="${x.t.nm}"`);
@@ -5264,7 +5271,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   /* 14.11 Андрей: «в товаре над рк отдельный смену периода или нет вот как на главной он в шапке» — период один, первой строкой листа, прилипает к верху */
   /* 24.11 Андрей (кадр листа товара Средство_яма, обвёл шапку): «этот блок надо сделать таким же как в рк» — из тела убраны большое фото с ценой (div.prh), кнопка «Товар на ВБ» (div.wbln) и плашки остатков: они в шапке. Нижняя цена автоакций, блокировка снижения и «со складов ВБ» остаются здесь */
   const metaRest=(t.am&&(t.am[0]||t.am[1])?`<span class="pill num">${t.am[0]?'нижняя цена автоакций '+f0(t.am[0])+' ₽'+(t.am[2]?' до '+dm(t.am[2]):''):''}${t.am[1]?(t.am[0]?' · ':'')+'снижение цены в автоакциях заблокировано':''}</span>`:'')+(a.oq&&a.wb?`<span class="pill num">со складов ${isOz()?'Озона':isYm()?'Маркета':'ВБ'} ${pc(100*a.wb/a.oq)} заказов</span>`:'');
-  let h=panBlock(t,a)+dgBlock(t,nm)+perSeg()+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ([t],ix),drrd:drKpi('drp',drPo(t.rk,ix),drOt(nm,ix),a.s,a.sp||0).drrd})+(metaRest?`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px">${metaRest}</div>`:'');
+  let h=perSeg()+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ([t],ix),drrd:drKpi('drp',drPo(t.rk,ix),drOt(nm,ix),a.s,a.sp||0).drrd})+(metaRest?`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px">${metaRest}</div>`:'')+panBlock(t,a)+dgBlock(t,nm);   // 18.12 Андрей (кадр «Укрывная Пленка 2700мм», «Это поменять местами»): плитки ДРР/Траты/Заказы сразу под сроком, «По панели» под ними — во всех МП и листах
   if((t.oh||t.fkl||t.ed||(t.ym&&t.ym.sk&&Object.keys(t.ym.sk).length))&&S.ostOpen)h+=ostHist(t);
   if(ostNet(t)&&W.length)h+=ostNetNote(t,td,'реклама');   // 11.12 с расходом за сегодня (c_core ostNetNote)
   if(isOz())h+=(t.rk||[]).map(id=>ozKnWarn(RK[id],(t.rk||[]).length>1?'t':'')).join('');   // 05.12 Андрей «предупреждения при открытии товара… чтобы меняя осознавал» — d_oz.js ozKnWarn
@@ -5658,12 +5665,13 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   const dr=ixs=>{if(!ixs)return null;const x=rkAgg(r,nm,ixs),o=sum(t&&t.o&&t.o.r,ixs);return {x,o,oq:sum(t&&t.o&&t.o.q,ixs),kt:korzT(t,ixs),v:o?100*x.s/o:(x.s?Infinity:null)}};
   const bx=(lab,z,pz,pl)=>z?drrBox(lab,z.v,pz&&pz.v,pl,'расход '+kr(z.x.s)+' ₽ · заказы товара '+f0(z.oq)+' шт<br>с этой рекламы '+f0(z.x.q)+' шт'):'';
   /* 14.11 Андрей: «в товаре над рк отдельный смену периода или нет вот как на главной он в шапке» — период первой строкой листа, прилипает к верху */
-  let h=(t?panBlock(t,a)||'':'')+perSeg();   // 15.12 Андрей: «По панели» первым во всех МП
+  let h=perSeg();   // 18.12 Андрей «поменять местами»: показатели сразу под сроком, «По панели» — под ними (ниже). Было 15.12: panBlock первым
   const zy=T>0?dr([T-1]):null,zy2=T>1?dr([T-2]):null,zp=dr(ix),zpp=dr(pp);
   const ozV=isOz()&&typeof ozRkVse==='function'?ozRkVse(r,nm):'';   // 15.12 Маркетолог К: многотоварная кампания Озона (ЦР) — блок «Вся кампания» со всеми товарами (d_ozgr.js)
   /* 16.12 Андрей (кадр листа кампании Озона, стрелка от «Показатели кампании» вверх): «Этот блок под панель везде везде» — показатели сразу под «По панели», до плашек, «Управления» и «Акций» */
   h+=`<div class="hrw"><h3>${ozV&&t?'Показатели · '+esc(t.art):'Показатели кампании'}</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
   h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'<span class="kzw">Заказы с рекламы / всего</span><span class="kzm">С рекл. / всего</span>',qa:zp.oq,qd:fbQ([t],ix),drrd:drKpi('drk',drPo([id],ix),[],a.s,a.sp||0).drrd});
+  if(t)h+=panBlock(t,a)||'';   // 18.12: «По панели» под показателями (было — над сроком)
   /* 15.12 VEDU (Андрей на кадр кабинета Озона «что ещё там есть нам лучше добавить»): как наши цифры называются в кабинете — сверено на плёнке 09–14.12:
      «ДРР» кабинета 7,7% = наш «ДРР от всего» (2 678 ÷ 34 998 ₽); «ДРР в продвижении» 19,4% ≈ наш «ДРР РК» 21,6% — Озон добавляет заказы похожих вариантов товара */
   if(isOz()&&r.pay==='cpc')h+='<div class="muted tnote" style="margin:4px 3px 0">В кабинете Озона: «ДРР» — это наш «ДРР от всего», «ДРР в продвижении» — почти наш «ДРР РК» (Озон добавляет заказы похожих вариантов, у него чуть ниже). «Позиция в поиске» — ниже, в «Поиске Озона»; «Конкурентная ставка» — в «Управлении», плитка «Ставка».</div>';
@@ -9706,6 +9714,8 @@ function ozKw(r,nm){ozSelKey(r,nm);if(!(r.pl||[]).includes('search'))return ozMs
   h+=`<div class="card ozkw">`+ozQT(nm,sh.map(x=>({q:x.q,v:x.v,c:x.c,pr:pr(x),kat:/\(Каталог\)$/.test(x.q),tx:tq(x)})),{st:1,cpc})+`${ozSelBar(r,nm)||ozMAll()}${allB}`
     +(tr.length?`<div class="muted tnote">В тексте карточки дословно ${t2} из ${tr.length} запросов${t0?', совсем нет — '+t0:''}.</div>`:'')+'</div>';
   return h}
+/* 18.12 Андрей (кадр «Столбцы» Озона: «не вижу этих столбцов по факту там»; кадр запросов «дизайн как на ВБ… унифицируй»): у «Поиск+рек» показы/клики/CTR/расход
+   по запросам Озон не даёт — столбцы теперь стоят с прочерком и пояснением под таблицей (раньше молча пропадали); пометка «есть в тексте» — как у ВБ (txkTag). Было — d_ozkw.js.bak_20261218_pult */
 /* 09.12 одна таблица запросов Озона — как фразы ВБ (frBlock): «Сейчас» (сегодняшняя дата, нажатие — снять место), за ним места по дням (последний замер дня,
    под местом — время), дальше столбцы на выбор («Столбцы», запоминаются на устройстве): «Искали» и «Заказы» — последние цифры Озона за 28 дней до 01.12
    (oz_sbor chastota_oz: свежую частоту Озон даёт только с «Премиум Плюс»), у кампаний «Поиск» ещё показы, клики, CTR, ≈ расход. «▸ что влияет» —
@@ -9718,7 +9728,7 @@ function ozQTbl(){if(!TBL.ozq)TBL.ozq={nosort:1,sort:['p',1],cols:[{k:'q',l:'З�
   {k:'v',l:'Показы',t:'показы в кампании за период — только у кампаний «Поиск»'},{k:'c',l:'Клики',t:'клики в кампании за период — только у кампаний «Поиск»'},
   {k:'ctr',l:'CTR',t:'клик из показа, % — только у кампаний «Поиск»'},{k:'s',l:'≈ Расход',t:'клики × средняя цена клика кампании за период — только у кампаний «Поиск»'},
   {k:'cv',l:'Конверсия',def:0,t:'% заказов от покупателей, увидевших наш товар по запросу, 28 дней до 01.12'}]}}
-function ozQT(nm,rows,o){ozQTbl();o=o||{};const fc=tblCols('ozq').map(c=>c.k).filter(k=>k!=='q'&&(o.st||!OZQ_ST.includes(k))),dn=fc.includes('dn');
+function ozQT(nm,rows,o){ozQTbl();o=o||{};const fc=tblCols('ozq').map(c=>c.k).filter(k=>k!=='q'&&(o.st||o.nost||!OZQ_ST.includes(k))),dn=fc.includes('dn'),nost=o.nost&&fc.some(k=>OZQ_ST.includes(k));
   const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},FQ=((OZD&&OZD.frq)||{})[String(nm)]||{},days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
   const td0=D.days[T]||'',dmy=d=>d.slice(8,10)+'.'+d.slice(5,7),ncol=1+fc.filter(k=>k!=='dn').length+(dn?days.length-1:0),TT=Object.fromEntries(TBL.ozq.cols.map(c=>[c.k,c.t||'']));
   const LB={p:dmy(td0)||'Сейчас',f:'Искали',o:'Заказы',v:'Показы',c:'Клики',ctr:'CTR',s:'≈ Расход',cv:'Конв.'};
@@ -9732,9 +9742,9 @@ function ozQT(nm,rows,o){ozQTbl();o=o||{};const fc=tblCols('ozq').map(c=>c.k).fi
     const dC=cs.slice(1).map((c,j)=>'<td>'+cellIn(c,pv(j+1))+(c?`<small class="num mhm">${esc(c.hm||'')}</small>`:'')+'</td>').join('');
     const val={f:fq&&fq[0]!=null?f0(fq[0]):'—',o:fq&&fq[1]!=null?f0(fq[1]):'—',cv:fq&&fq[2]!=null?f1(fq[2])+'%':'—',v:x.v==null?'—':f0(x.v),c:x.c==null?'—':f0(x.c),
       ctr:x.v&&!x.pr?f1(100*x.c/x.v)+'%':'—',s:o.cpc!=null&&x.c?f0(x.c*o.cpc)+' ₽':'—'};
-    h+=`<tr${FR.selQ.has(x.q)?' class="sel"':x.kat?' class="x"':''}><td class="q"><div class="ozqq">${x.pr?'':ozCk(x.q)}<div class="qt"><b>${esc(x.q)}</b>${x.tx?ozTxk(nm,x.q):''}</div>${x.pr?'':ozVlTag(nm,x.q)}</div></td>`
+    h+=`<tr${FR.selQ.has(x.q)?' class="sel"':x.kat?' class="x"':''}><td class="q"><div class="ozqq">${x.pr?'':ozCk(x.q)}<div class="qt"><b>${esc(x.q)}</b>${x.tx?(typeof txkTag==='function'?txkTag(nm,x.q):ozTxk(nm,x.q)):''}</div>${x.pr?'':ozVlTag(nm,x.q)}</div></td>`
       +fc.map(k=>k==='p'?pC:k==='dn'?dC:nmb(val[k])).join('')+'</tr>'+(x.pr?'':ozVlRow(nm,x.q,ncol))}
-  return h+'</tbody></table></div>'+(Object.keys(FQ).length&&(fc.includes('f')||fc.includes('o'))?'<div class="muted tnote">«Искали» и «Заказы» — последние цифры Озона за 28 дней до 01.12: свежие Озон даёт только с подпиской «Премиум Плюс».</div>':'')}
+  return h+'</tbody></table></div>'+(nost?'<div class="muted tnote">Показы, клики, CTR и расход по запросам Озон даёт только у кампаний «Поиск». У «Поиск+рек» и «за заказ» их нет, поэтому в этих столбцах прочерк.</div>':'')+(Object.keys(FQ).length&&(fc.includes('f')||fc.includes('o'))?'<div class="muted tnote">«Искали» и «Заказы» — последние цифры Озона за 28 дней до 01.12: свежие Озон даёт только с подпиской «Премиум Плюс».</div>':'')}
 
 /* 03.12 Андрей (кадр листа «…Теплолента 40мм Поиск+рек») «Почему нет по поисковым фразам мест и прочее тут и в таких»: у «Поиск+рек» (и «за заказ»)
    отчёта запросов Озон не даёт — проверено 03.12: phrases/json по такой кампании → 400. Поэтому вместо таблицы запросов кампании — места ТОВАРА
@@ -9747,7 +9757,7 @@ function ozMst(r,nm){ozSelKey(r,nm);const MS=((OZD&&OZD.mst)||{})[String(nm)]||{
   const sh=S.ozkwAll?R:R.slice(0,15),nG=R.filter(x=>x.g).length;OZSH=sh.map(x=>x.q);
   const allB=R.length>15?`<button class="chip press" type="button" data-act="ozkwall">${S.ozkwAll?'Свернуть':'Все запросы · '+R.length}</button>`:'';
   /* 09.12 Андрей «удалить лишнюю кнопку … оставить как на ВБ + столбцы»: одна таблица ozQT, без переключателя «Место сейчас | Места по дням» */
-  h+=`<div class="card ozkw">`+ozQT(nm,sh.map(x=>({q:x.q,tx:typeof txkTag==='function'})),{})+`${ozSelBar(r,nm)||ozMAll()}${allB}</div>`;
+  h+=`<div class="card ozkw">`+ozQT(nm,sh.map(x=>({q:x.q,tx:typeof txkTag==='function'})),{nost:1})+`${ozSelBar(r,nm)||ozMAll()}${allB}</div>`;
   return h}
 
 /* 03.12 Андрей (кадры «Места товара в поиске» 40мм): «Такой же функционал чтобы можно копировать текст и прочее», «Что же кроме ставок все как в ВБ сделай» —
