@@ -7361,7 +7361,10 @@ const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.kab=S.kab;if(cmd.kab==='oz'&&typeof ozDev==='function')try{cmd.dev=ozDev()}catch(e){}   // 11.12 Озон: с какого устройства нажали (d_oz.js)
   const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(),new TextEncoder().encode(JSON.stringify(cmd))));
   const body=u8b64(iv)+'.'+u8b64(ct);   /* шлём на все серверы связи разом; хватит одного принявшего — остальные досылаются сами */
-  const ok=await new Promise(res=>{let n=NH.length,fin=false;NH.forEach(h=>fetch(h+'/'+UPR.cmd,{method:'POST',body,signal:nhSig()}).then(r=>r.ok,()=>false).then(v=>{n--;if(fin)return;if(v){fin=true;res(true)}else if(!n){fin=true;res(false)}}))});
+  const try1=()=>new Promise(res=>{let n=NH.length,fin=false;NH.forEach(h=>fetch(h+'/'+UPR.cmd,{method:'POST',body,signal:nhSig()}).then(r=>r.ok,()=>false).then(v=>{n--;if(fin)return;if(v){fin=true;res(true)}else if(!n){fin=true;res(false)}}))});
+  /* 18.12 Андрей «красное снизу всплывало 2 раза» (бюджет Озона 19:39, сразу после ставки): все три сервера связи разом отказали — скорее всего
+     частый опрос после прошлой команды. Тот же зашифрованный текст с тем же id досылаем ещё 3 раза (через 3, 6, 10 с): сторож берёт команду один раз */
+  let ok=await try1();for(const ms of [3000,6000,10000]){if(ok)break;{const t=$('#runtx');if(t)t.textContent='Связь занята, повторяю отправку…'}await new Promise(r=>setTimeout(r,ms));ok=await try1()}
   if(!ok)throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.');try{pendAdd(cmd)}catch(e){}return cmd.id}
 async function onMsg(m){if(!m||m.event!=='message'||SEEN.has(m.id))return;SEEN.add(m.id);
   try{const [a,b]=String(m.message).split('.'),r=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(a)},await ckey(),b64u8(b))));
