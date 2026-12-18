@@ -3256,7 +3256,7 @@ const RS=LS('rek.'),SH=LS('shov.');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const b64u8=s=>{const b=atob(s),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);return u};
 const u8b64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
-let D=null,KL=null,DKC=null,UPR=RS.get('upr',null),K=null,TOV={},RK={},N=0,T=0,UPASS=null;
+let D=null,KL=null,DKC=null,DKD=null,UPR=RS.get('upr',null),K=null,TOV={},RK={},N=0,T=0,UPASS=null;
 const S={tab:RS.get('tab','tov'),kab:RS.get('kab','kab1'),per:RS.get('per',7),off:RS.get('off',0),view:RS.get('view','cards'),sort:RS.get('sort','drr'),dir:RS.get('dir',-1),q:'',only:RS.get('only',true),ost:RS.get('ost',false),
   chm:RS.get('chm','drr'),kw:{nm:RS.get('kwnm',0),cid:0,sort:'s',dir:-1,src:'rk',x:false},ak:{f:RS.get('akf','can')},ist:{f:'all',avto:false,nm:0}};
 let NORMA=9;   // доля рекламы, % — Андрей 19.11 «для ВБ норма до 9» (было 12); на Озоне 10 (Андрей 01.12 «Уже цель 10»; было 15)
@@ -3345,7 +3345,7 @@ async function load1(fn,pass,fresh,pre){const kn=fn==='dash.enc.json'?'dkd':'dk'
     /* файл мог прийти недокачанным или старым — это не «неверный пароль»: пробуем свежий, и только потом спрашиваем пароль */
     if(!pass){try{enc=await fetchEnc(fn,true);dk=await openKey(enc,null,kn);d=await decFile(enc,dk)}catch(e2){d=null}}
     if(!d){RS.del(kn);throw new Error('BAD_PASS')}}
-  RS.set(kn,{id:enc.kid,k:u8b64(dk)});if(kn==='dk')DKC=dk;return d}
+  RS.set(kn,{id:enc.kid,k:u8b64(dk)});if(kn==='dk')DKC=dk;else if(kn==='dkd')DKD=dk;return d}   // 18.12 DKD — ключ дашборда: им же облегчённые файлы Озона и Маркета (dash_oz / dash_ym)
 /* 09.12 сначала полные данные; не открылись этим ключом (NEED_FULL — общий пароль) — дашборд */
 async function load(pass,fresh,pre){
   if(!DASH){try{const d=await load1('data.enc.json',pass,fresh,pre);document.documentElement.classList.remove('dash');return d}
@@ -7551,7 +7551,7 @@ function applyPatch(p,quiet){if(!p)return;const Kk=D.kab[p.kab||S.kab];
   if(p.ab_test)abPut(p.ab_test);   // 27.11 «А/Б»: ответ сторожа {ab_test: TEST} — тест подменяется сразу (d_ab.js)
   if(p.kl&&KL&&KL.kab[p.kab||S.kab]){const z=KL.kab[p.kab||S.kab].k[p.kl.key];if(z)for(const q of z.q){if(p.kl.x&&p.kl.x[q.t]!=null){if(p.kl.x[q.t])q.x=1;else delete q.x}if(p.kl.b&&q.t in p.kl.b){if(p.kl.b[q.t])q.b=p.kl.b[q.t];else delete q.b}}}
   if(!quiet){prep();render(true)}}
-async function reload(pd,po,py){const pf=po!==undefined?(po?Promise.resolve(po):null):(OZD||ozOn())?fetchEnc('oz.enc.json',true).catch(()=>null):null,pfy=py!==undefined?(py?Promise.resolve(py):null):(YMD||isYm())?fetchEnc('ym.enc.json',true).catch(()=>null):null;   // 06.12 pd/po/py — уже скачанные файлы (bgFresh)   // 04.12 и Маркет   // 03.12 файл Озона качается вместе с данными ВБ, а не после
+async function reload(pd,po,py){const pf=po!==undefined?(po?Promise.resolve(po):null):(OZD||ozOn())?(DASH?Promise.resolve(1):fetchEnc('oz.enc.json',true).catch(()=>null)):null,pfy=py!==undefined?(py?Promise.resolve(py):null):(YMD||isYm())?(DASH?Promise.resolve(1):fetchEnc('ym.enc.json',true).catch(()=>null)):null;   // 06.12 pd/po/py — уже скачанные файлы (bgFresh)   // 04.12 и Маркет   // 03.12 файл Озона качается вместе с данными ВБ, а не после
   D=await load(null,true,pd);rknMerge();pmemMerge();KL=null;KLP=null;if(pf){try{await ozLoad(true,pf)}catch(e){}}else OZP=null;ozPrep();if(pfy){try{await ymLoad(true,pfy)}catch(e){}}else YMP=null;ymPrep();prep();sync();render(true);redraw()}   // 28.11 и данные Озона (d_oz.js)
 const RUNBOX=(btn,cls)=>`<div id="runbox"><div class="acts" style="grid-template-columns:1fr 1.6fr"><button class="btn gray press" type="button" data-act="back">Отмена</button><button class="btn press ${cls||''}" type="button" id="okBtn">${btn}</button></div></div>`;
 let INACT=false;
@@ -8443,7 +8443,9 @@ let OZD=null,OZP=null;
 const ozOn=()=>S.kab==='oz';
 /* 03.12 Андрей «обновление страницы в рекламе надо ускорить»: pre — файл Озона, скачанный параллельно с данными ВБ (boot, reload); не пришёл — качаем, как раньше */
 function ozLoad(fresh,pre){if(fresh)OZP=null;
-  if(!OZP)OZP=(async()=>{const d=await decFile((pre&&await pre)||await fetchEnc('oz.enc.json',fresh),DKC);
+  /* 18.12 Бондарев (К1, «топ по товарам озон и маркет выдаёт ошибку»): в дашборде ключа полных данных нет (DKC пуст) — берём облегчённый dash_oz.enc.json (deploy.make_dash_mp: товары, заказы, остатки, реклама суммой; без кампаний, ставок, цен и акций) ключом дашборда */
+  if(!OZP)OZP=(async()=>{const dd=typeof DASH!=='undefined'&&DASH;if(!(dd?DKD:DKC))throw new Error('нет ключа данных — обновите страницу');
+    const d=await decFile(dd?await fetchEnc('dash_oz.enc.json',fresh):((pre&&await pre)||await fetchEnc('oz.enc.json',fresh)),dd?DKD:DKC);
     if(!d||!d.kab||!Array.isArray(d.kab.tov))throw new Error('данные Озона обновляются — откройте через пару минут');   // старый файл (до 29.11) — другого вида
     OZD=d;ozPrep();return d})().catch(e=>{OZP=null;throw e});
   return OZP}
@@ -8868,7 +8870,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest&&e.target.clos
   if(x=c('[data-kab="oz"]')){if(!OZK||!ozOn()){e.stopPropagation();e.preventDefault();ozGo()}return}
   if(!ozOn())return;
   if(x=c('[data-kab]')){if(x.dataset.kab!=='ym'&&OZHIDE.includes(S.tab)){S.tab='tov';RS.set('tab','tov')}return}   // назад на ВБ — общий обработчик кабинета
-  if(x=c('#refBtn')){e.stopPropagation();e.preventDefault();ozRefOpen();return}
+  if((x=c('#refBtn'))&&!DASH){e.stopPropagation();e.preventDefault();ozRefOpen();return}   // 18.12 в дашборде — просто перечитать (e_sheets ptrDo)
   if(x=c('[data-act="ozref-read"]')){e.stopPropagation();closeAll();ozRef();return}
   if(x=c('[data-act="ozref-run"]')){e.stopPropagation();ozRefRun();return}
   if(x=c('[data-ozav]')){e.stopPropagation();S.ist.avto=!S.ist.avto;render(true);return}
@@ -10028,7 +10030,9 @@ const YMHIDE=['skl','ceny','ak','bl'];   // 16.12 К (Андрей «Созда�
 let YMD=null,YMP=null,YMNEED=0;
 const ymOn=()=>S.kab==='ym';
 function ymLoad(fresh,pre){if(fresh)YMP=null;
-  if(!YMP)YMP=(async()=>{const d=await decFile((pre&&await pre)||await fetchEnc('ym.enc.json',fresh),DKC);
+  /* 18.12 дашборд — облегчённый dash_ym.enc.json ключом дашборда, как у Озона (d_oz.js ozLoad) */
+  if(!YMP)YMP=(async()=>{const dd=typeof DASH!=='undefined'&&DASH;if(!(dd?DKD:DKC))throw new Error('нет ключа данных — обновите страницу');
+    const d=await decFile(dd?await fetchEnc('dash_ym.enc.json',fresh):((pre&&await pre)||await fetchEnc('ym.enc.json',fresh)),dd?DKD:DKC);
     if(!d||!d.kab||!Array.isArray(d.kab.tov))throw new Error('данные Маркета обновляются — откройте через пару минут');   // файл до 04.12 вечера — другого вида
     YMD=d;ymPrep();return d})().catch(e=>{YMP=null;throw e});
   return YMP}
@@ -10175,7 +10179,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest&&e.target.clos
   if(x=c('[data-act="ymref-read"]')){e.stopPropagation();closeAll();ymRef();return}
   if(x=c('[data-act="ymref-run"]')){e.stopPropagation();ymRefRun();return}
   if(!ymOn())return;
-  if(x=c('#refBtn')){e.stopPropagation();e.preventDefault();ymRefOpen();return}
+  if((x=c('#refBtn'))&&!DASH){e.stopPropagation();e.preventDefault();ymRefOpen();return}   // 18.12 в дашборде — просто перечитать
   if(x=c('[data-act]')){const a=x.dataset.act,rk=(x.dataset.rk||'').split('|');
     if(a==='st'&&rk[0]){e.stopPropagation();if(!need())return;ymActSt(+rk[0],rk[1]);return}
     if(a==='bid'&&rk[0]){e.stopPropagation();if(!need())return;ymActBid(+rk[0],rk[1],x.dataset.ymv);return}}
