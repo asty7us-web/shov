@@ -2547,6 +2547,7 @@ details.ozsvdt .seg{margin:0 0 8px}
 /* 15.12 топ-3: артикул — переход в лист товара */
 .trf .trtopw .trar.press{cursor:pointer;color:inherit}
 .trf .trtopw .trar .trgo{opacity:.55;font-weight:400}
+.trf .trtopw .trshv{margin:12px 0 2px;padding:8px 0 0;border-top:1px solid rgba(127,127,127,.35)}.trf .trtopw .trshv .muted{font-size:11px}
 
 /* 24.11 ключи в названии и описании карточки (d_txk.js) */
 .txk{font-weight:600}
@@ -10641,13 +10642,31 @@ function trWeek(src,mps,S0,DN,nm){const td=D.today,tra=S0.tra||{},at=tra.at||'',
       let c2='';for(let i=0;i<7;i++){const col=Ap[i]>=Bp[i]?'var(--good)':'var(--bad)';
         c2+=`<div class="trc2" data-i="${i}" data-v="${esc(wdL(dA[i])+(i===6&&at?' к '+at:'')+': <b>'+ve(Ap[i])+u+'</b> · неделей раньше '+ve(Bp[i])+u)}"><div class="trb">${Ap[i]?`<i style="height:${hp(Ap[i])}%;background:${col}"></i>`:''}${Bp[i]?`<i class="g" style="height:${hp(Bp[i])}%"></i>`:''}</div><span>${wdL(dA[i])}</span></div>`}
       return `<div class="trtp"><div class="trtn"><button type="button" class="trph"${p.fs?` data-zm="${esc(p.fb||p.fs)}" data-zms="${esc(p.fs)}"`:''} title="Фото товара">${p.fs?`<img src="${esc(p.fs)}" loading="lazy" decoding="async" alt="">`:''}</button><div class="trti"><b class="trar${p.go?' press':''}"${p.go?` data-zgo="${esc(p.go)}" role="button" tabindex="0"`:''}>${esc(p.art)}${p.go?' <span class="trgo">›</span>':''}</b>${DN.np?`<span class="muted">${esc(mpNm(p.mp))}</span>`:''}<div class="trtv"><span class="num">за неделю <b>${ve(a)}${u}</b></span>${P?trPill(a,b):zPill(a,b,u)}</div><div class="trdv num muted"></div></div></div><div class="trrow">${c2}</div></div>`}).join('');
+  /* 18.12 Андрей («К», кадр «Трафик» Озона · Показы): «какие 3 товара тянут вниз по трафику сегодня, топ-3, по сравнению с предыдущими 3 днями
+     среднее значение и значение вчера» — под топ-3 по заказам ещё топ-3 «тянут вниз сегодня»: выбранный показатель сегодня к этому часу против
+     среднего 3 прошлых дней и вчера к тому же часу (есть часы того дня — точно, нет — итог дня × доля дня к этому часу, frK). Порядок — по разнице
+     со средним 3 дней, сильнее вниз — выше. Конверсии — в п.п., только где база от 30 и сегодня, и в среднем. Площадка — та, что выбрана в блоке.
+     Было — d_trafik.js.bak_20261218_vniz */
+  const dnH=nm!=null?'':(()=>{const d3=[-3,-2,-1].map(k=>trDay(td,k)),c=[],sH=h=>h.reduce((a,b)=>a+(b||0),0);
+    for(const x of trTopSrc(DN))for(const n of Object.keys(x.L)){if(n==='_')continue;const e=x.L[n],H=x.ym?{}:trSum([x.trn],n),
+        hY=H[d3[2]],tH=H[td]||(hY?TRM.concat([0]).map(()=>Array(24).fill(0)):null);   // часы вчера есть, сегодня нет — сегодня по нулям
+      const tv=k=>x.ym?(e[td]?+e[td][k]||0:null):tH?sH(tH[k]):null,
+        pv=(d,k)=>{const h=H[d];if(h&&h[k].some(v=>v>0))return toNow(h,k);const r=e[d];return r?(+r[k]||0)*(frK(k)??1):0};
+      if(tv(0)==null&&tv(1)==null)continue;
+      const val=f=>{if(!P)return {v:f(mi),b:1e9};const dn=f(P[1]);return {v:trRat(f(P[0]),dn),b:dn}};
+      const T=val(k=>tv(k)||0),Y=val(k=>pv(d3[2],k)),A3=val(k=>(pv(d3[0],k)+pv(d3[1],k)+pv(d3[2],k))/3);
+      if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df})}
+    return c.sort((a,b)=>a.df-b.df).slice(0,3).map(({x,n,T,A,Y})=>{const t=(x.tov||[]).find(z=>String(z.nm)===n),oy=x.mp==='oz'||x.mp==='ym';
+      const fu=t&&t.foto?t.foto:(oy?'':fotoNm(n)),fb=t&&t.foto?fotoBig(t):fu.replace(/\/images\/c\d+x\d+\//,'/images/big/'),fs=fu?zmMal(fu):'',
+        go=oy?(t&&t.art?x.mp+'|'+t.art:''):x.mp+'|'+n,art=t&&t.art?t.art:n,pl=(a,b)=>P?trPill(a,b):zPill(Math.round(a),Math.round(b),u);
+      return `<div class="trtp"><div class="trtn"><button type="button" class="trph"${fs?` data-zm="${esc(fb||fs)}" data-zms="${esc(fs)}"`:''} title="Фото товара">${fs?`<img src="${esc(fs)}" loading="lazy" decoding="async" alt="">`:''}</button><div class="trti"><b class="trar${go?' press':''}"${go?` data-zgo="${esc(go)}" role="button" tabindex="0"`:''}>${esc(art)}${go?' <span class="trgo">›</span>':''}</b>${DN.np?`<span class="muted">${esc(mpNm(x.mp))}</span>`:''}<div class="trtv"><span class="num">сегодня <b>${ve(T)}${u}</b></span></div><div class="trtv num"><span class="muted">ср. 3 дн. ${ve(A)}${u}</span>${pl(T,A)}</div><div class="trtv num"><span class="muted">вчера ${ve(Y)}${u}</span>${pl(T,Y)}</div></div></div></div>`}).join('')})();
   return `<div class="card trf" data-trsrc="${esc(src)}">${hdr}
     <div class="trms">${seg('trm',ms,m,'sm')}</div>
     <div class="muted zdt">${dmL(dA[0])} — ${dmL(dA[6])}</div>
     <div class="trbig"><div class="trbl"><b class="num">${ve(a0)}${u}</b>${pill}</div><div class="trpk"></div><span class="muted">${ymF?`6 полных дн.: ${ve(a6)}${u} против ${ve(b6)}${u}`:`неделей раньше ${ve(b0)}${u}`}</span></div>
     <div class="trvz"><div class="trv num">Эта неделя: ${vt(vA)}</div><div class="trv num muted">Неделей раньше: ${vt(vB).replace(/<b>|<\/b>/g,'')}</div></div>
     <div class="trwr"><div class="trsc"><div class="trrow">${cols}</div></div></div>
-    ${PW?mpLeg(DN.parts.map(x=>x[0])):''}${topH?`<template class="trtopT"><div class="trshh"><b class="trshd"></b><span class="muted">топ-3 по заказам за неделю · ${esc(nmL)}</span><button type="button" class="trshx" aria-label="Закрыть">✕</button></div>${topH}</template><div class="trtopw"></div>`:''}<div class="muted trnt"></div>
+    ${PW?mpLeg(DN.parts.map(x=>x[0])):''}${topH?`<template class="trtopT"><div class="trshh"><b class="trshd"></b><span class="muted">топ-3 по заказам за неделю · ${esc(nmL)}</span><button type="button" class="trshx" aria-label="Закрыть">✕</button></div>${topH}${dnH?`<div class="trshh trshv"><span class="muted">тянут вниз сегодня${at?' к '+at:''} · ${esc(nmL)} · против среднего 3 дней и вчера к тому же часу</span></div>${dnH}`:''}</template><div class="trtopw"></div>`:''}<div class="muted trnt"></div>
     ${DN.ym&&!DN.yh?'':`<div class="hrw trft">${seg('trp',[['d','День'],['w','Неделя']],'w','sm')}</div>`}</div>`}
 
 /* ───────── 09.12 Андрей («К», кадр верха «Товаров», обвёл): «Бондареву по его ключу оставь из рекламы только дашборд этот, остальное чтобы не видел».
