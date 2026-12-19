@@ -1697,6 +1697,8 @@ body.mjob #runp{display:none}
 /* ── 14.11 Андрей 08:10 «ставка писать на минимуме не надо просто мин ставка такая то заметнее»: в плитке «Ставка» отдельной строкой ── */
 .ctt small .ctmin{display:block;margin-top:3px;font-size:13.5px;font-weight:750;color:var(--acc);white-space:nowrap}
 .ctt small .ctmin .sep{display:none}
+.ctt small .ctln{display:block;margin-top:2px}   /* 19.12 Озон, лист кампании: строка плитки своей строкой (конкурентная, состояние недели) */
+.ctt small .ctln.bad{color:var(--bad,#e5484d)}
 /* 24.11 Андрей: ставки по местам в плитке «Ставка». Места бледные, ставка жирная, не больше трёх строк.
    На телефоне 360–390 плитка в две колонки: длинная строка обрезается, сетку не раздвигает */
 .ctt[data-act=bid] small{min-width:0;max-width:100%}
@@ -8652,7 +8654,7 @@ const ozAuTxt=(u,r)=>u?(u.low?`<b class="ctmin" style="color:#f5a524;white-space
    В плитках — только главное: ставка (конкурентная коротко, красным если наша ниже), бюджет (потрачено и % аукционов). Даты недели — в плитке «Остаток недели»,
    суммы для 90/100% и дата конкурентной — в листах по нажатию (там уже были). */
 const ozAuKr=u=>u?`<b class="ctmin"${u.low?' style="color:#f5a524"':''}><span class="sep"> · </span>${u.p}% аукционов</b>`:'';
-const ozCmpKr=(r,nm,bid)=>{const cb=ozCmpR(r,nm);if(!cb)return '';const lo=bid!=null&&bid-cb<-0.005;return ' · '+(lo?'<span class="bad">':'')+'конкурентная '+rub2(cb)+(lo?'</span>':'')};
+const ozCmpKr=(r,nm,bid)=>{const cb=ozCmpR(r,nm);if(!cb)return '';const lo=bid!=null&&bid-cb<-0.005;return '<span class="ctln'+(lo?' bad':'')+'">конкурентная '+rub2(cb)+'</span>'};   // 19.12 Андрей «выровнять, грамотно разместить»: своей строкой
 const ozWeek=r=>{const o=r&&r.oz;if(!o||!o.wk)return null;return {from:OZWD[o.wk[0]]||'',to:OZWD[o.wk[1]]||'',sp:+o.wsp||0,d0:o.d0||''}};
 const ozBidR=(r,nm)=>{const e=r&&r.nm[nm],v=e&&e.b?Object.values(e.b):[];return v.length?v[0]/100:null};   // ставка за клик, ₽
 const ozMinR=(r,nm)=>{const e=r&&r.nm&&r.nm[nm],m=e&&e.min&&Object.values(e.min)[0];return m?m/100:(r&&r.oz&&r.oz.mn)||null};   // 29.11 Маркетолог К: минимум — метод Озона по месту («Поиск» CPC_TOP = ЛК, проверено 12 ₽), запасной — выученный по отказам   // 28.11 [8]: только минимум, выученный по отказам Озона (rk_strazh_state min<id>); /min/sku — не минимум кампании (показал 7 ₽, Озон 7 не принял)
@@ -8804,14 +8806,16 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
   const til=(l,v,sub,act,cls)=>act?`<button class="ctt press${cls||''}${lk}" type="button" data-act="${act}" data-rk="${key}"><span class="l"><span>${l}</span></span><b class="num">${v}</b><small class="num">${sub||'&nbsp;'}</small></button>`
     :`<div class="ctt${cls||''}"><span class="l"><span>${l}</span></span><b class="num">${v}</b><small class="num">${sub||'&nbsp;'}</small></div>`;
   const bid=ozBidR(r,nm),mn=ozMinR(r,nm),cb=ozCmpR(r,nm);let h='';
-  if(cpc){const sv=o.str||'';   // 29.11 [9]: у «Целевого расхода» и «Вывода в топ» ставку ставит Озон — вместо неё цель расхода и место (d_oz2.js)
-    if(sv==='целевой расход')h+=oz2Til('Цель расхода',e.cir?ozPc(e.cir)+' %':'—','доля расходов от заказов · ставку подбирает Озон','cir',key,lk);
-    else if(sv==='вывод в топ')h+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
-    else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+ozCmpKr(r,nm,bid)+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:''),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
+  if(cpc){const sv=o.str||'';let hS='';   // 29.11 [9]: у «Целевого расхода» и «Вывода в топ» ставку ставит Озон — вместо неё цель расхода и место (d_oz2.js)
+    if(sv==='целевой расход')hS+=oz2Til('Цель расхода',e.cir?ozPc(e.cir)+' %':'—','доля расходов от заказов · ставку подбирает Озон','cir',key,lk);
+    else if(sv==='вывод в топ')hS+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
+    else hS+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+ozCmpKr(r,nm,bid)+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:''),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
     h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽':'изменить')+((p=>p?' · с '+dm(p.d)+' станет '+f0(p.wb)+' ₽':'')(ozBplWait(r)[0]))+ozAuKr(ozAu(r)),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
     const lowB=r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'';
-    h+=ozKnTil(r,w,til,lowB)||til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
-    h+=ozGrTil(r,til);   // 01.12 VEDU п.7: свой график показа (вкл/выкл по часам — у Озона расписания нет)
+    const hO=ozKnTil(r,w,til,lowB)||til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
+    /* 19.12 Андрей в «ПультК» (кадр листа кампании, стрелки по кругу) «Да и выровнять, грамотно разместить инфу»: наверху бюджет недели и график показа,
+       ниже ставка и остаток недели, стратегия — последней во всю ширину. Было: ставка, бюджет, остаток, график */
+    h+=ozGrTil(r,til)+hS+hO;   // 01.12 VEDU п.7: свой график показа (вкл/выкл по часам — у Озона расписания нет)
     h+=til('Стратегия',o.str||'ставки вручную',o.auto?'кампанию создал Озон':'','ozstr');
     /* 02.12 Андрей (кадр, перечеркнул) «удалить»: плитка «Товары в кампании» снята; добавить товар — из листа товара «Товар в кампанию», лист ozProds остался (d_oz2.js) */}
   else{h+=til('Оплата',rkType(r),o.k==='all'?'процент «все товары» меняется только в кабинете Озона':'процент с заказа — у каждого товара свой')+ozCpoMnTil(o,til)+til('Расход сегодня',rub(rkAll(r,[T]).s),'по отчёту Озона');
@@ -9271,7 +9275,7 @@ function ozKnTil(r,w,til,low){const p=ozKnPlan(r);if(!p)return '';const a=Object
     :'не урезан · '+ozWdd(ozD(p.d0,5))+' в 23:37 проверю, нужна ли урезка';   // 14.12 Андрей «мудрено… какая ситуация: сейчас урезан и когда будет не урезан»
   /* 14.12 Андрей «какой сегодня день, почему несколько дней»: сверху — сегодня и день недели кампании, под столбиками — дни */
   const dn=Math.round((new Date(D.days[T]+'T12:00')-new Date(p.d0+'T12:00'))/864e5)+1;
-  return til('Остаток недели',r.bud==null?'—':rub(r.bud),'неделя '+ozWdd(p.d0)+' – '+ozWdd(p.end)+(dn>=1&&dn<=7?', сегодня '+dn+'-й день':'')+' · '+sub,'ozkn',low||'').replace(/<\/button>$/,ozWkMini(r,p)+'</button>')}   // 02.12 «Объединить»: остаток недели + последний день в одной плитке
+  return til('Остаток недели',r.bud==null?'—':rub(r.bud),ozWdd(p.d0)+' – '+ozWdd(p.end)+(dn>=1&&dn<=7?' · '+dn+'-й день':'')+'<span class="ctln">'+sub+'</span>','ozkn',low||'').replace(/<\/button>$/,ozWkMini(r,p)+'</button>')}   // 02.12 «Объединить»: остаток недели + последний день в одной плитке
 /* 13.12 Андрей (кадр плитки «Остаток недели» 50мм «Поиск», обвёл низ плитки): «Тут гистограмму красиво»; на лист «Остаток недели»: «Удобоваримый дашборд и гистограмма».
    Траты кампании по дням недели бюджета Озона (неделя от дня запуска): столбик — потрачено за день (сегодня — пока), пунктир — ровный темп (бюджет / 7),
    впереди — пустые дни. Цвет по доле рекламы от рекламных заказов дня: до 15% — обычный, 15–25% — оранжевый (порог действий), выше 25% или заказов нет — красный */
