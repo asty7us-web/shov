@@ -1293,6 +1293,11 @@ html,body{overscroll-behavior-y:contain}
 /* 15.12 название товара в шапке листа действия — кнопка в карточку */
 .shh .tt button.shtov{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:0;margin:0;border:0;background:none;font:inherit;color:var(--acc,#6aa8ff);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}.shh .tt button.shtov i{font-style:normal;font-weight:700}
 
+/* 19.12 кнопка «❓ Спросить «К»» под уведомлением (askAdd в e_sheets.js) */
+.askk{display:block;width:max-content;max-width:100%;margin-top:8px;padding:6px 11px;border-radius:12px;background:rgba(127,127,127,.18);font:600 13px/1.25 var(--f);color:inherit;cursor:pointer}
+.askk.ok{background:rgba(52,199,89,.22)}
+.toast .askk{margin:8px auto 0}
+
 /* 14.11 Андрей в «К»: «тему космоса в рекламе не полноценно, ниче не движется, аффирмаций нет, надо как везде».
    «Космос» как в Склейках и Юнитке (код перенесён из skleykipp.html): по фону мерцают звёзды и пролетают метеоры (#spDeco),
    над разделами окошко #spCard — слайд-шоу аффирмаций (те же, что в Склейках/Юнитке, порядок один у всех раз в 2 дня),
@@ -3756,7 +3761,8 @@ function swOff(el,up,off){if(!el||el.dataset.sw)return;el.dataset.sw='1';el.styl
     else{el.style.transition='translate .2s ease-out,opacity .2s ease-out';el.style.translate='';el.style.opacity='';setTimeout(clr,220)}};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 let toastT=0;function toastOff(){const e=$('#toast');if(!e)return;clearTimeout(toastT);e.classList.remove('on')}
-function toast(t){const e=$('#toast');swOff(e,false,toastOff);e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(toastOff,Math.max(2600,Math.min(7000,String(t).length*55)))}   // длинное сообщение (ответ «обновить РК») висит дольше; то же сообщение второй раз — заменяет первое (одно место)
+function toast(t){const e=$('#toast');swOff(e,false,toastOff);e.textContent=t;const ask=String(t).length>30&&typeof askAdd==='function';   // 19.12: длинное сообщение — с «❓ Спросить «К»» (askAdd в e_sheets.js)
+  if(ask)askAdd(e,{vid:'сообщение внизу экрана',msg:String(t).slice(0,600)});e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(toastOff,ask?15000:Math.max(2600,Math.min(7000,String(t).length*55)))}   // длинное сообщение (ответ «обновить РК») висит дольше; то же сообщение второй раз — заменяет первое (одно место)
 function seg(id,items,cur,cls){return `<div class="seg ${cls||''}" data-seg="${id}">`+items.map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('')+'</div>'}
 const themeCycle=()=>{const o=['auto','light','dark'],c=RS.get('theme','auto'),n=o[(o.indexOf(c)+1)%3];RS.set('theme',n);
   if(n==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=n;if(window.svcTheme)svcTheme(5,n);
@@ -4151,15 +4157,29 @@ function grNazv(v){const s=String(v||'').trim();if(!s||/^(нет|выкл|сня
    • смены одного значения (ставка, цена, бюджет, лимит) одного объекта одним автором за один день — одна строка: самое раннее «было» → последнее «стало»;
    • у свёрнутой строки «N раз» и стрелка: нажатие раскрывает каждую смену (время · было → стало · причина). Записи со своим списком (det) не трогаем.
    Было до 18.12: ручные и сервисные смены не сворачивались, у Озона и Маркета цену сворачивал отдельный prSvern — только одинаковые «было → стало» */
+/* 19.12 Андрей в «Маркетолог К» (кадр истории 20х20 6м: «Ставка, поиск 5,56 → 4,22» без метки): «Почему не указано кто сделал».
+   Метка теперь у каждой записи: «правило» (программа по правилу, причина серым), «автомат» (биддер, лимит, график), «сайт» (кнопкой сайта), «чат», «кабинет».
+   До 18.12 программы писали смену ставки/лимита без причины, а причину — второй записью рядом («контроль подъёма: …», та же кампания, та же минута,
+   те же «было → стало»): её приклеиваем к смене как причину, а саму вторую запись в списке не повторяем. Было 15.11: метку «сервис» не показывали. */
+const EVRUL=/^(лимит\S*\s+)?контроль/i;let EVRI=null,EVRL=null;
+function evRul(z){if(!z||z.kto!=='сервис'||!z.cid||EVRUL.test(z.chto||''))return null;const L=D.ist||[];
+  if(EVRL!==L||!EVRI||EVRI._n!==L.length){EVRI=new Map();EVRI._n=L.length;EVRL=L;for(const y of L)if(y.kto==='сервис'&&y.cid&&EVRUL.test(y.chto||'')){const k=y.kab+'|'+y.cid;if(!EVRI.has(k))EVRI.set(k,[]);EVRI.get(k).push(y)}}
+  const C=EVRI.get(z.kab+'|'+z.cid);if(!C)return null;const t0=Date.parse(String(z.t).replace(' ','T'));
+  return C.find(y=>Math.abs(Date.parse(String(y.t).replace(' ','T'))-t0)<=120000&&String(y.bylo)===String(z.bylo)&&String(y.stalo)===String(z.stalo))||null}
+function evWho(z,e){if(z.kto!=='сервис')return WHO[z.kto]||['',z.kto||''];
+  if(/с сайта/i.test(e.tl||''))return ['s','сайт'];if(z._rul||(e.tl&&!z.avto))return ['s','правило'];return z.avto?['s','автомат']:['s','сайт']}
 function evSvern(L){const M=new Map(),out=[];
-  for(const z of L){if((z.det&&z.det.length)||z.kto==='заметка'){out.push(z);continue}
+  const rulS=new Set();for(const z of L){const y=evRul(z);if(y)rulS.add(y)}   // 19.12: вторая запись-причина при самой смене — не повторяем
+  for(const z of L){if(rulS.has(z))continue;if((z.det&&z.det.length)||z.kto==='заметка'){out.push(z);continue}
     const e=evShort(z),val=!!(e.by&&e.st);if(!val&&!z.avto){out.push(z);continue}
     const k=(z.cid||'')+'|'+(z.cid?'':z.nm||'')+'|'+(z.kto||'')+'|'+e.ch.replace(/\d+/g,'#')+(val?'|'+String(z.t).slice(0,10):''),g=M.get(k);
     if(g){g._n++;g._d0=z.t.slice(0,10);if(val)g._by=e.by;g._sv.push(z)}
     else{const y=Object.assign({},z,{_n:1,_d0:z.t.slice(0,10),_val:val,_by:e.by,_sv:[z]});M.set(k,y);out.push(y)}}
   return out}
 const razN=n=>n+(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?' раза':' раз');
-function evHtml(z,full,bez){const w=WHO[z.kto]||['',z.kto||''],t=z.nm&&TOV[z.nm],r=z.cid&&RK[z.cid],e=evShort(z),sv=z.kto==='сервис';
+function evHtml(z,full,bez){const t=z.nm&&TOV[z.nm],r=z.cid&&RK[z.cid],e=evShort(z),sv=false,ru=evRul(z);   // 19.12: метка автора у всех записей (evWho), было sv=z.kto==='сервис' — без метки
+  if(ru&&!e.tl){const q=evShort(ru);e.tl=q.ch+(q.tl?' — '+q.tl:'')}
+  const w=evWho(ru?Object.assign({},z,{_rul:1}):z,e);
   if(z._n>1&&z._val){e.by=z._by;e.tl=''}   // свёрнутые смены: самое раннее «было» → последнее «стало», причины — в раскрытии (evX)
   const ch=e.by&&e.st?` <span class="muted">${esc(e.by)}</span> → <b>${esc(e.st)}</b>`:e.st?` <b>${esc(e.st)}</b>`:e.by?` <span class="muted">${esc(e.by)}</span>`:'';
   return `<div class="ev"><time>${full?dm(z.t.slice(0,10))+'<br>':''}${z.bt?'':z.t.slice(11,16)}</time><div class="w">${bez||sv?'':`<span class="who ${w[0]}">${w[1]}</span>`}${full||!t?'':`<b>${esc(t.art)}</b> — `}${esc(e.ch)}${ch}${e.tl?` <small class="muted">${esc(e.tl)}</small>`:''}${z._n>1?` <small class="muted">· ${razN(z._n)}${z._d0!==String(z.t).slice(0,10)?' с '+dm(z._d0):''}</small>`:''}${z.tag?` <span class="pill">${esc(z.tag)}</span>`:''}${typeof ozAuEv==='function'?ozAuEv(z):''}${r&&!bez?`<small class="rkn">${esc(r.name)}</small>`:''}</div></div>`}   // 03.12 Озон: % аукционов на момент правки бюджета (d_oz.js)
@@ -5959,7 +5979,7 @@ function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk
   else if(/^ab/.test(a))abAct(a,ds);   // 27.11 раздел «А/Б» (d_ab.js)
   else if(a==='nstsave'){if(!need())return;const n=nst();$$('[data-nst]').forEach(b=>{const k=b.dataset.nst,v=b.getAttribute('aria-checked')==='true';if(k==='on')n.on=v;else n[k].on=v});
     $$('[data-nstv]').forEach(i=>{const [k,f]=i.dataset.nstv.split('.'),v=parseFloat(i.value);if(isFinite(v))n[k][f]=v});
-    sheet(()=>({t:'Сохранить настройки уведомлений?',s:'',h:`<div class="note">Сервис начнёт присылать по новым правилам со следующей проверки.</div>${RUNBOX('Сохранить')}`,after:()=>{$('#okBtn').onclick=()=>run({k:'nst',nst:n})}}),true)}}
+    sheet(()=>({t:'Сохранить настройки уведомлений?',s:'',h:`<div class="note">Сервис начнёт присылать по новым правилам со следующей проверки.</div>${RUNBOX('Сохранить','',1)}`,after:()=>{$('#okBtn').onclick=()=>run({k:'nst',nst:n})}}),true)}}
 
 /* ── свайп по листу — к соседней кампании или товару. Свайп между разделами убран: срабатывал при прокрутке таблиц и графиков
    (13.11 Андрей: «свайп плохо работает между разделами») — разделы переключаются нижними кнопками ── */
@@ -7396,7 +7416,7 @@ async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.
   /* 18.12 Андрей «красное снизу всплывало 2 раза» (бюджет Озона 19:39, сразу после ставки): все три сервера связи разом отказали — скорее всего
      частый опрос после прошлой команды. Тот же зашифрованный текст с тем же id досылаем ещё 3 раза (через 3, 6, 10 с): сторож берёт команду один раз */
   let ok=await try1();for(const ms of [3000,6000,10000]){if(ok)break;{const t=$('#runtx');if(t)t.textContent='Связь занята, повторяю отправку…'}await new Promise(r=>setTimeout(r,ms));ok=await try1()}
-  if(!ok)throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.');try{pendAdd(cmd)}catch(e){}return cmd.id}
+  if(!ok)throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.');try{if(cmd.k!=='voprk')pendAdd(cmd)}catch(e){}return cmd.id}
 async function onMsg(m){if(!m||m.event!=='message'||SEEN.has(m.id))return;SEEN.add(m.id);
   try{const [a,b]=String(m.message).split('.'),r=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(a)},await ckey(),b64u8(b))));
     const dk=r.id+'|'+r.st+'|'+(r.msg||'');if(DONE.has(dk))return;DONE.add(dk);   /* тот же ответ приходит с каждого сервера связи — берём первый */
@@ -7413,9 +7433,10 @@ async function pollRes(){await Promise.all(NH.map(async h=>{try{const r=await fe
    — по окончании итог всегда приходит сообщением внизу экрана; сторож отказал или молчит — крутилка убирается и сказано, что делать.
    Пока сторож отвечает хоть на что-то, он жив и занят очередью — срок ожидания остальных команд продлевается (не дольше 10 минут сверх обычного).
    Тексты ответов сторожа не меняются. RUNW: что делается, сколько обычно, через сколько секунд считаем «дольше обычного» */
-const RUNW={status:['Меняю статус кампании в кабинете ВБ','обычно до полминуты',45],bid:['Ставлю ставку в кабинете ВБ','обычно до полминуты',45],deposit:['Пополняю бюджет кампании','обычно до полминуты',45],
-  limit:['Сохраняю лимит дня','обычно до полминуты',45],price:['Меняю цену в кабинете ВБ','обычно до полминуты',45],create:['Создаю кампанию в кабинете ВБ','обычно около минуты',90],note:['Сохраняю заметку','несколько секунд',30],
-  minus:['Меняю минус-фразы кампании','обычно до полминуты',45],klbid:['Ставлю ставку запроса','обычно до полминуты',45],grafik:['Сохраняю график показа','обычно до полминуты',45],bidder:['Сохраняю настройки биддера','обычно до полминуты',45],
+/* 19.12 Андрей «значительно ускорить»: ставка, лимит, статус, ставка запроса — ответ сразу после «ВБ принял», проверка фоном (worker.fon_proverka) */
+const RUNW={status:['Меняю статус кампании в кабинете ВБ','обычно несколько секунд',25],bid:['Ставлю ставку в кабинете ВБ','обычно несколько секунд',25],deposit:['Пополняю бюджет кампании','обычно до полминуты',45],
+  limit:['Сохраняю лимит дня','обычно несколько секунд',25],price:['Меняю цену в кабинете ВБ','обычно до полминуты',45],create:['Создаю кампанию в кабинете ВБ','обычно около минуты',90],note:['Сохраняю заметку','несколько секунд',30],
+  minus:['Меняю минус-фразы кампании','обычно до полминуты',45],klbid:['Ставлю ставку запроса','обычно несколько секунд',25],grafik:['Сохраняю график показа','обычно до полминуты',45],bidder:['Сохраняю настройки биддера','обычно до полминуты',45],
   grtpl:['Сохраняю шаблон часов','несколько секунд',30],nst:['Сохраняю настройки уведомлений','несколько секунд',30],rkref:['Перечитываю кампанию из ВБ','обычно 5–20 секунд',40],bidmin:['Узнаю минимальную ставку у ВБ','несколько секунд',30],txadd:['Отправляю фразы в бота','несколько секунд',30],txt:['Читаю текст карточки из ВБ','несколько секунд',40],mesto:['Снимаю место в выдаче ВБ','обычно до минуты',90],
   mesta:['Запускаю замер мест','ответ за несколько секунд, сам замер — около 20 минут в фоне',45],refresh_fast:['Собираю свежие данные из ВБ','около двух минут',200],refresh_full:['Собираю все данные заново','15–30 минут, страницу можно закрыть',2100],
   bally:['Оформляю акцию в кабинете ВБ','до 5 минут',240],ballystop:['Останавливаю акцию в кабинете ВБ','до 5 минут',240],zony:['Меняю места показа в ВБ','обычно до 20 секунд',60],rename:['Меняю название в ВБ','обычно до 10 секунд',45],
@@ -7435,7 +7456,7 @@ const runSteps=(st,bad)=>'<div class="rsteps">'+['Отправлено','Вып�
   return `<span class="${c}"><i></i>${t}</span>`}).join('<b aria-hidden="true">›</b>')+'</div>';
 const runProg=st=>runSteps(st)+'<div class="prog"><span class="sp"></span><div class="pgt"><b id="runtx">'+(st?'Выполняется…':'Отправляю команду…')+'</b><small id="runsub"></small></div></div>';
 const RUNPROG=runProg(0);
-const RUNNM={_ptr:'Страница обновлена',status:'Статус кампании',bid:'Ставка',deposit:'Пополнение бюджета',limit:'Лимит дня',price:'Цена',ozpr:'Цена',ozaudok:'Сверка правок',create:'Новая кампания',note:'Заметка',minus:'Минус-фразы',klbid:'Ставка запроса',
+const RUNNM={_ptr:'Страница обновлена',voprk:'Вопрос в «К»',status:'Статус кампании',bid:'Ставка',deposit:'Пополнение бюджета',limit:'Лимит дня',price:'Цена',ozpr:'Цена',ozaudok:'Сверка правок',create:'Новая кампания',note:'Заметка',minus:'Минус-фразы',klbid:'Ставка запроса',
   grafik:'График показа',bidder:'Биддер',grtpl:'Шаблон часов',nst:'Уведомления',rkref:'Обновить РК',bidmin:'Минимум ВБ',txt:'Ключи в тексте',mesto:'Место в поиске',mesta:'Замер мест',refresh:'Сбор данных',bally:'Баллы за отзывы',ballystop:'Остановка акции',perenos:'Перенос из Марплы',zony:'Места показа',rename:'Название кампании',
   abfoto:'А/Б: фото товара',abkonk:'Фото конкурентов',abgen:'Главное по конкуренту',abup:'А/Б: фото с телефона',abstart:'А/Б-тест: запуск',abpause:'А/Б-тест: пауза',abgo:'А/Б-тест: продолжить',abstop:'А/Б-тест: стоп',abwin:'А/Б-тест: победитель',abexcl:'А/Б-тест: исключить фото',abref:'А/Б-тест: обновить',abvstart:'Тест воронки: запуск'};
 /* итог команды вверху экрана: k — g (готово) / b (отказ) / w (сторож молчит); нажатие убирает */
@@ -7447,8 +7468,22 @@ function runRes(cmd,k,msg){if(/database is locked/i.test(String(msg)))msg='Не 
      нажатие или смахивание (вбок, вверх — swOff в c_core.js) убирает сразу; итог есть — плашка хода внизу (#runp) этой команды тоже уходит сразу */
   const key=k+'|'+(RUNNM[cmd.k]||'')+'|'+sub+'|'+msg;el.dataset.k=key;for(const o of [...w.children])if(o.dataset.k===key)o.remove();
   let gone=false;const off=()=>{if(gone)return;gone=true;el.classList.remove('on');setTimeout(()=>el.remove(),300)};swOff(el,false,off);   /* 06.12: плашка внизу — смахивается вниз */
-  w.prepend(el);while(w.children.length>3)w.lastChild.remove();requestAnimationFrame(()=>el.classList.add('on'));setTimeout(off,Math.max(6500,Math.min(12000,String(msg).length*70)));
+  const ask=cmd.k!=='voprk'&&cmd.k!=='_ptr';if(ask)askAdd(el.lastChild,{vid:'итог команды',zag:(RUNNM[cmd.k]||'Команда')+(sub?' · '+sub:''),msg,ck:cmd.k,cid:cmd.cid,nm:cmd.nm,kab:cmd.kab,
+    det:(()=>{try{const o={};for(const x in cmd)if(!['id','ts','dev'].includes(x))o[x]=cmd[x];return JSON.stringify(o).slice(0,600)}catch(e){return ''}})()});
+  w.prepend(el);while(w.children.length>3)w.lastChild.remove();requestAnimationFrame(()=>el.classList.add('on'));setTimeout(off,ask&&k!=='g'?20000:Math.max(6500,Math.min(12000,String(msg).length*70)));
   wqDraw()}
+/* 19.12 Андрей (ПультК, снимок «Сервис ещё не ответил за 12 мин»): «должна быть возможность нажать на уведомление… запрос в К по этому моменту — причины,
+   решения. И я дальше настраиваю, знаю, что вернусь в тг К, там будет понятно». Под каждым уведомлением — «❓ Спросить «К»»: команда voprk сторожу,
+   он кладёт задание боту (reklama_wb\vpisat\zadaniya, chat "k"), в «К» встаёт карточка и разбор: почему так вышло и что сделано / что решить.
+   Нажатие на саму кнопку уведомление не убирает (pointerdown дальше не идёт — swOff его не видит). */
+function askAdd(box,o){if(!box)return;const c=document.createElement('span');c.className='askk';c.setAttribute('role','button');c.tabIndex=0;
+  c.textContent='❓ Спросить «К»: почему и что делать';c.addEventListener('pointerdown',e=>e.stopPropagation());
+  c.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(c.dataset.s)return;c.dataset.s='1';askK(o,c)});box.appendChild(c)}
+async function askK(o,c){if(typeof UPR==='undefined'||!UPR||!UPR.cmd){c.textContent='Нужен вход с управлением — без него в «К» не отправить';delete c.dataset.s;return}
+  c.textContent='Отправляю в «К»…';
+  try{listen();await send(Object.assign({k:'voprk',stranica:(document.title||'').slice(0,60),t:new Date().toLocaleString('ru-RU')},o));
+    c.textContent='✓ Спросил «К» — разбор придёт в чат «К»';c.classList.add('ok')}
+  catch(e){c.textContent='Не ушло — нажмите ещё раз';delete c.dataset.s}}
 const WQ=[],RUNPX=new Set();let WQT=0,WQP=0;
 const wqTop=e=>!!e.my&&SHS[SHS.length-1]===e.my;
 function wqAlive(id){const now=Date.now();for(const e of WQ){if(e.id!==id&&!e.msg)e.q=1;e.dl=Math.max(e.dl,Math.min(now+e.ms,e.t0+e.ms+600000))}}
@@ -7473,13 +7508,13 @@ function waitRes(cmd,id,ms,o){o=o||{};return new Promise((res,rej)=>{const e={id
   WAIT[id]=m=>{if(m.st==='work'){e.msg=m.msg||'';if(o.onWork)o.onWork(e.msg,m);wqDraw();return}fin();res(m)};WQ.push(e);wqStart()})}
 /* o.ok(r,box) — необязательно: дописать в лист подтверждения своё после ответа «готово» (например, кнопку «открыть» у новой кампании) */
 async function run(cmd,done,o){const box=$('#runbox');if(!box)return false;const my=SHS[SHS.length-1],keep=[...box.childNodes];   /* 14.11 Андрей: «после включения РК выкинуло в раздел» — помним свой лист подтверждения */
-  const mine=()=>SHS[SHS.length-1]===my?$('#runbox'):null;let sent=false;box.innerHTML=runProg(0);const t0=Date.now();
+  const mine=()=>SHS[SHS.length-1]===my?$('#runbox'):null;let sent=false;const nEl=box.querySelector('#rnote'),nTx=nEl?nEl.value.trim():'';box.innerHTML=runProg(0);const t0=Date.now();
   try{listen();const id=await send(cmd);sent=true;{const b1=mine(),s=b1&&b1.querySelector('.rsteps');if(s)s.outerHTML=runSteps(1)}
     const r=await waitRes(cmd,id,cmd.k==='refresh'?(cmd.mode==='full'?50:8)*60000:/^bally/.test(cmd.k)?300000:360000,{my,late:mn=>'Сервис ещё не ответил за '+mn+' мин. Команда в работе: итог встанет сам в «Что меняли» и внизу экрана, даже если закрыть страницу. Повторять не нужно.'});
     if(r.st!=='done'){const er=new Error(r.msg||'Не получилось');er.no=1;throw er}
     const b2=mine(),fact=r.msg||'Готово';
     if(b2)b2.innerHTML=runSteps(2)+`<div class="rfact g"><b>✓ ${esc(fact)}</b><small>ответ сервиса · ${mmss(Date.now()-t0)}</small></div>`;
-    pmemSave(r.patch,RUNNM[cmd.k]||'');applyPatch(r.patch);if(typeof shtRunOk==='function')try{shtRunOk(cmd)}catch(x){}   // 04.12 п.32: команда из шторки прошла — уведомление больше не показываем
+    pmemSave(r.patch,RUNNM[cmd.k]||'');applyPatch(r.patch);try{runNote(cmd,nTx)}catch(x){}if(typeof shtRunOk==='function')try{shtRunOk(cmd)}catch(x){}   // 04.12 п.32: команда из шторки прошла — уведомление больше не показываем
     /* 17.11 Андрей (кадр: «Пополнение — готово, запущена», а плитки «пауза, кончился бюджет, 0 ₽»): «статус должен соответствовать» — лист подтверждения закрыли
        до ответа, данные обновились, а открытый лист / раздел остались прежними. Перерисовываем то, что сейчас на экране (форму с полями ввода не трогаем) */
     if(!b2){if(SHS.length){if(!$('#runbox'))redraw()}else render(true)}
@@ -7589,7 +7624,16 @@ function applyPatch(p,quiet){if(!p)return;const Kk=D.kab[p.kab||S.kab];
   if(!quiet){prep();render(true)}}
 async function reload(pd,po,py){const pf=po!==undefined?(po?Promise.resolve(po):null):(OZD||ozOn())?(DASH?Promise.resolve(1):fetchEnc('oz.enc.json',true).catch(()=>null)):null,pfy=py!==undefined?(py?Promise.resolve(py):null):(YMD||isYm())?(DASH?Promise.resolve(1):fetchEnc('ym.enc.json',true).catch(()=>null)):null;   // 06.12 pd/po/py — уже скачанные файлы (bgFresh)   // 04.12 и Маркет   // 03.12 файл Озона качается вместе с данными ВБ, а не после
   D=await load(null,true,pd);rknMerge();pmemMerge();KL=null;KLP=null;if(pf){try{await ozLoad(true,pf)}catch(e){}}else OZP=null;ozPrep();if(pfy){try{await ymLoad(true,pfy)}catch(e){}}else YMP=null;ymPrep();prep();sync();render(true);redraw()}   // 28.11 и данные Озона (d_oz.js)
-const RUNBOX=(btn,cls)=>`<div id="runbox"><div class="acts" style="grid-template-columns:1fr 1.6fr"><button class="btn gray press" type="button" data-act="back">Отмена</button><button class="btn press ${cls||''}" type="button" id="okBtn">${btn}</button></div></div>`;
+/* 19.12 Андрей (кадр «Бюджет недели» Озона): «везде в таких разделах всех МП надо, чтобы мог записку оставить, и в общей истории по РК и по товару всё было».
+   В каждом листе правки — поле записки (по желанию). Правка прошла — записка уходит заметкой «к правке «…»: текст» к той же кампании и товару:
+   видна в «Истории изменений» листа рядом с правкой и в общей истории РК и товара. nn=1 — лист без правки (сбор, уведомления, сама заметка) */
+const NOTEK={bid:'bid',ozbid:'bid',ymbid:'bid',klbid:'bid',deposit:'deposit',ozbud:'deposit',limit:'limit',grafik:'grafik',ozgr:'grafik',bidder:'bidder',status:'status',ozst:'status',ymst:'status',price:'price',ozpr:'price',zony:'zony',rename:'rename',ozak:'akcii',ozcir:'ozcir',oztop:'oztop',ozadd:'ozsost',ozdel:'ozsost',ozcpo:'ozcpo',ozcpost:'ozcpo'},
+  NOTEL={bid:'ставка',deposit:'бюджет',limit:'лимит дня',grafik:'график показа',bidder:'биддер',status:'включение / выключение',price:'цена',zony:'места показа',rename:'название',akcii:'акция',ozcir:'цель расхода',oztop:'место в топе',ozsost:'товары кампании',ozcpo:'за заказ'},
+  NONOTE=new Set(['note','nst','refresh','mesta','ozref','ymref','ozavto','ozaudok','rkref']);
+const noteLbl=k=>NOTEL[NOTEK[k]]||String(RUNNM[k]||'правка').replace(/ Озон$/,'').toLowerCase();
+function runNote(cmd,tx){if(!tx||NONOTE.has(cmd.k))return;const d=v=>v!=null&&/^\d+$/.test(String(v))?+v:null,nm=d(cmd.nm!=null&&cmd.nm!==''?cmd.nm:cmd.sku),cid=d(cmd.cid);if(nm==null&&cid==null)return;
+  quick({k:'note',kab:cmd.kab,nm,cid,text:('к правке «'+noteLbl(cmd.k)+'»: '+tx).slice(0,300)}).then(()=>{toast('Записка к правке сохранена');redraw()}).catch(()=>{})}
+const RUNBOX=(btn,cls,nn)=>`<div id="runbox">${nn?'':'<input class="inp rnote" id="rnote" type="text" maxlength="240" autocomplete="off" placeholder="Записка к правке — по желанию, будет в истории" style="width:100%;margin:0 0 10px;font-size:15px">'}<div class="acts" style="grid-template-columns:1fr 1.6fr"><button class="btn gray press" type="button" data-act="back">Отмена</button><button class="btn press ${cls||''}" type="button" id="okBtn">${btn}</button></div></div>`;
 let INACT=false;
 const need=()=>{if(UPR)return true;   // 04.12 вечер Маркет: управление открыто (ставка, вкл/выкл — d_ym.js)
 PEND=INACT?LASTA:null;unlock();return false};   // PEND — действие, которое продолжится само после ввода пароля
@@ -7654,7 +7698,7 @@ function actBid(id,nm){if(!need())return;const r=RK[id],e=r.nm[nm]||{},pls=Objec
     return {t:'Ставка',s:esc(r.name),h:`${pls.length>1?seg('bidpl',pls.map(p=>[p,PLN[p]||p]),pl,'sm'):''}
      ${mn!=null?`<div class="mnl">мин. ставка <b class="num">${kop(mn)}</b><span>${cpm?'за 1000 показов':'за клик'}${cur<=mn?' · ставка сейчас такая':''}</span></div>`:''}
      <label class="fld"><span>Новая ставка · сейчас ${kop(cur)}</span><input class="inp num" id="bv" inputmode="decimal" value="${f2(cur/100).replace(/\s/g,'')}"></label>
-     ${cur!=null&&!cpm?`<div class="chips">${[-200,-100,30,40,50,60,100].map(k=>`<button class="chip press" type="button" data-bp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:'1 ₽')}</button>`).join('')}</div>`:''}<!-- 15.11 Андрей «Добавь варианты 30 40 50 60 1р + к ставке»: прибавка к ставке сейчас; 30.11 Андрей «-1 -2 тоже добавь» -->
+     ${cur!=null&&!cpm?`<div class="chips">${[-200,-100,30,40,50,60,100,200].map(k=>`<button class="chip press" type="button" data-bp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:k/100+' ₽')}</button>`).join('')}</div>`:''}<!-- 15.11 Андрей «Добавь варианты 30 40 50 60 1р + к ставке»: прибавка к ставке сейчас; 30.11 Андрей «-1 -2 тоже добавь» -->
      <div class="chips">${mn!=null?`<button class="chip press mnc" type="button" data-bv="${mn}"><span style="opacity:.65">мин. ставка</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${kop(mn)}</b></button><button class="chip press mnc" type="button" data-bv="${mn+(cpm?100:100)}">мин. + 1 ₽</button>`:''}${recHints(e).map(x=>`<button class="chip press" type="button" data-bv="${x.v}" title="Подсказка ВБ"><span class="wbc" aria-hidden="true"></span><span style="opacity:.65">${x.lab}</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${kop(x.v)}</b></button>`).join('')}<!-- 24.11 Андрей (кадр «места 11–34 31,5 ₽»): «много цифр вместе сливаются» — места бледнее, точка, ставка жирно; порядок 1–2 → 3–10 → 11–34 --></div><!-- 16.11 Андрей «помечай значком такое»: подсказки ставки самого ВБ — со значком ВБ -->
      ${bzBox(e,cur,cpm,mn,nm)}
      <div class="cmp"><div><small>Было</small><b class="num">${kop(cur)}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="bnew">${kop(cur)}</b></div></div>
@@ -7720,8 +7764,8 @@ function actDep(id,nm){if(!need())return;const r=RK[id],b=K.bal||{},mt=(K.cfg.mi
 const SECRX={limit:[/лимит/i,1],deposit:[/пополн|бюджет/i,0],bid:[/ставк|потолок/i,0],bidder:[/биддер/i,0],grafik:[/график/i,0],price:[/цен|скидк/i,0],status:[/пауз|запус|останов|заверш|включ|выключ/i,0],zony:[/места показа/i,0],rename:[/название/i,0],akcii:[/акци/i,1]};   // 28.11 Озон: история входов и выходов из акций в листе акции
 /* 16.11 Андрей «историю можно в Марпле всю взять и по всем»: записи журнала Марплы (kto «Марпла», mar_log.py) — в каждом разделе, и её автоматика:
    биддер Марплы — одна запись за день («ставка — биддер Марплы, смен N»), лимит дня Марплы — пауза/запуск */
-function secHist(kind,cid,nm){const [rx,avto]=SECRX[kind];let L=(D.ist||[]).filter(z=>z.kab===S.kab&&z.kto!=='заметка'&&(avto||isOz()||!z.avto||z.kto==='Марпла'||(kind==='bid'&&/^биддер: ставка/.test(z.chto||'')))&&rx.test((z.chto||'')+(/^перенос/.test(z.chto||'')?' '+(z.bylo||'')+' '+(z.stalo||''):''))
-    &&(cid?z.cid===+cid:String(z.nm)===String(nm)&&!z.cid)&&(kind!=='status'||!/лимит|график/i.test(z.chto||'')));L=evSvern(L);
+function secHist(kind,cid,nm){const [rx,avto]=SECRX[kind];let L=(D.ist||[]).filter(z=>z.kab===S.kab&&(z.kto==='заметка'?!!NOTEL[kind]&&(z.chto||'').startsWith('к правке «'+NOTEL[kind]+'»'):(avto||isOz()||!z.avto||z.kto==='Марпла'||(kind==='bid'&&/^биддер: ставка/.test(z.chto||'')))&&rx.test((z.chto||'')+(/^перенос/.test(z.chto||'')?' '+(z.bylo||'')+' '+(z.stalo||''):''))
+    &&(kind!=='status'||!/лимит|график/i.test(z.chto||'')))&&(cid?z.cid===+cid:String(z.nm)===String(nm)&&!z.cid));L=evSvern(L);
   return `<div class="hrw" style="margin-top:18px"><h3>История изменений</h3></div>`+(L.length?`<div${cid?' class="evrk"':''}>`+L.slice(0,15).map(z=>evX(z,1)).join('')+'</div>'
     +(L.length>15?`<div class="muted tnote">Последние 15 из ${L.length}. Весь журнал — в разделе «Ещё».</div>`:''):'<div class="note" style="margin-top:0">Изменений пока не было.</div>')}
 function actLim(id,nm){if(!need())return;const r=RK[id],ol=ourLim(r),cpc=r.pay==='cpc',mdl=(K.cfg.minDailyLimit||100000)/100,ml=r.mar&&r.mar.lim&&r.mar.lim.max>0?Math.round(r.mar.lim.max):0;
@@ -7858,7 +7902,7 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
           :b.loc?'Минимум ВБ по сбору данных'+(BMQ?' — уточняю у ВБ…':BMERR?' (ВБ сейчас не ответил — мог измениться)':'')
           :'Минимум ВБ на '+esc(b.t)+(b.art?' — по товару того же предмета «'+esc(b.art)+'», у этого может отличаться':'');
       return `<label class="fld"><span>Ставка, ₽ ${u}${m?' · минимум ВБ '+kop(m):''}</span><input class="inp num" id="cb" inputmode="decimal" placeholder="${m?'не ниже '+f2(m/100):'пусто — минимальная ВБ'}" value="${esc(o.bid)}"></label>
-       ${!cpmQ()?`<div class="chips">${[-200,-100,30,40,50,60,100].map(k=>`<button class="chip press" type="button" data-cbp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:'1 ₽')}</button>`).join('')}</div>`:''}
+       ${!cpmQ()?`<div class="chips">${[-200,-100,30,40,50,60,100,200].map(k=>`<button class="chip press" type="button" data-cbp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:k/100+' ₽')}</button>`).join('')}</div>`:''}
        ${ch.length?`<div class="chips">${ch.map(z=>`<button class="chip press mnc" type="button" data-cbk="${z[1]}">${z[2]?`<span style="opacity:.65">${z[0]}</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${kop(z[1])}</b>`:z[0]}</button>`).join('')}</div>`:''}
        <div class="hint">${src}${all?': '+all:''}.${o.typ==='poisk'&&o.pl==='both'?' Ставка — для поиска, на полках останется минимальная ВБ.':''}${own?' Своя «'+esc(own.name)+'» сейчас '+kop(ob)+'.':''}</div>`},
     bindBid=()=>{const i=$('#cb');if(!i)return;i.oninput=()=>{o.bid=i.value;o.bidT=true;if(UPC)UPC()};
@@ -7902,7 +7946,7 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
     peers=Object.values(TOV).filter(x=>x&&x.nm!==+nm&&x.subj&&x.subj===t.subj&&(x.rk||[]).some(id=>live(id)===0)).slice(0,3).map(x=>[(x.rk||[]).find(id=>live(id)===0),x.nm,x.art]);
   const swapBid=()=>{if(SHS[SHS.length-1]!==my)return;if(!o.bidT)fillBid();const w=$('#cbw');if(!w)return;w.innerHTML=bidH();bindBid();if(UPC)UPC()};
   quick({k:'bidmin',nm:+nm,cids,peers},null,60000).then(r=>{BMQ=0;const z=r.patch&&r.patch.bmin;if(z)BMIN[bk]=Object.assign({},z,{at:Date.now()});swapBid()}).catch(()=>{BMQ=0;BMERR=1;swapBid()})}
-function actNote(nm,cid){if(!need())return;sheet(()=>({t:'Заметка',s:nm&&TOV[nm]?esc(TOV[nm].art):esc(K.name),h:`<label class="fld"><span>Что сделали и зачем</span><textarea class="inp" id="nt" maxlength="300" placeholder="Например: подняли ставку — упали на 9-е место"></textarea></label>${RUNBOX('Сохранить')}`,
+function actNote(nm,cid){if(!need())return;sheet(()=>({t:'Заметка',s:nm&&TOV[nm]?esc(TOV[nm].art):esc(K.name),h:`<label class="fld"><span>Что сделали и зачем</span><textarea class="inp" id="nt" maxlength="300" placeholder="Например: подняли ставку — упали на 9-е место"></textarea></label>${RUNBOX('Сохранить','',1)}`,
    after:()=>{const up=()=>{$('#okBtn').disabled=!$('#nt').value.trim()};$('#nt').oninput=up;up();setTimeout(()=>{const x=$('#nt');if(x)x.focus()},350);$('#okBtn').onclick=()=>run({k:'note',nm:nm?+nm:null,cid:cid?+cid:null,text:$('#nt').value.trim().slice(0,300)})}}),true)}
 function actMinus(cid,nm,q){if(!need())return;const z=(((KL.kab[S.kab]||{}).k||{})[cid+'|'+nm]||{q:[]}).q.find(x=>x.t===q),isx=!!(z&&z.x),r=RK[cid];
   sheet(()=>({t:isx?'Вернуть показы по запросу?':'Добавить в минус-фразы?',s:esc(r.name),h:`<div class="cmp"><div><small>Запрос</small><b style="font-size:16px;white-space:normal">${esc(q)}</b></div><div class="ar">→</div><div><small>Станет</small><b style="font-size:16px">${isx?'показывается':'в минус-фразах'}</b></div></div>
@@ -7924,9 +7968,9 @@ async function actRkRef(id,nm){if(RKREF||!need())return;RKREF=id;redraw();
   catch(e){RKREF=0;redraw();toast(e.message)}}
 function actRefresh(mode){if(!need())return;
   if(mode==='mesta'){const m=D.mst||{};
-    sheet(()=>({t:'Снять места сейчас',s:'ручной замер, как «прожим» в Марпле',h:`<div class="note">Сервис снимет места по главным фразам работающих кампаний. Идёт в фоне около 20 минут — страницу можно закрыть, места появятся сами. В кабинетах ничего не меняется.</div>${RUNBOX('Запустить замер')}`,
+    sheet(()=>({t:'Снять места сейчас',s:'ручной замер, как «прожим» в Марпле',h:`<div class="note">Сервис снимет места по главным фразам работающих кампаний. Идёт в фоне около 20 минут — страницу можно закрыть, места появятся сами. В кабинетах ничего не меняется.</div>${RUNBOX('Запустить замер','',1)}`,
       after:()=>{$('#okBtn').onclick=()=>run({k:'mesta'},(r,away)=>{if(!away)closeAll()})}}),true);return}
-  sheet(()=>({t:mode==='full'?'Собрать всё заново':'Собрать сейчас',s:esc(D.kab.kab1?'оба кабинета':K.name),h:`<div class="note">${mode==='full'?'Полный сбор: 31 день статистики, запросы, акции, остатки. Идёт 15–30 минут — страницу можно закрыть.':'Быстрый сбор: статусы, ставки, бюджеты, цены, статистика за 3 дня. Около двух минут.'} В кабинетах ничего не меняется.</div>${RUNBOX('Запустить сбор')}`,
+  sheet(()=>({t:mode==='full'?'Собрать всё заново':'Собрать сейчас',s:esc(D.kab.kab1?'оба кабинета':K.name),h:`<div class="note">${mode==='full'?'Полный сбор: 31 день статистики, запросы, акции, остатки. Идёт 15–30 минут — страницу можно закрыть.':'Быстрый сбор: статусы, ставки, бюджеты, цены, статистика за 3 дня. Около двух минут.'} В кабинетах ничего не меняется.</div>${RUNBOX('Запустить сбор','',1)}`,
     /* 14.11: сбор не удался или сторож промолчал — кнопка обновления в шапке раньше крутилась без конца; теперь останавливается */
     after:()=>{$('#okBtn').onclick=()=>{$('#refBtn').classList.add('spin');const my=SHS[SHS.length-1];run({k:'refresh',mode},(r,away)=>{$('#refBtn').classList.remove('spin');const fin=()=>{const i=SHS.indexOf(my);if(i>=0)SHS.splice(i,1);const u=SHS[SHS.length-1];if(u&&u.ref){SHS.pop()}try{if(away)redraw();else drawSheet()}catch(e){closeAll()}};reload().then(()=>{fin();toast('✓ Данные обновлены')}).catch(fin)}).then(ok=>{if(!ok)$('#refBtn').classList.remove('spin')})}}}),true)}
 
@@ -8497,6 +8541,7 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
     if(t.pan&&t.pan.dd)t.pan.dd=aln(t.pan.dd)}   // 09.12: панель по дням → дни ВБ
   OZK=Kz;
   {const G={};for(const k in D.gr||{})if(k.slice(0,3)!=='oz|')G[k]=D.gr[k];D.gr=Object.assign(G,OZD.gr||{})}   // 01.12 VEDU п.7: график показа Озона (oz_grafik.json через oz_sbor)
+  D.drm=Object.assign({},D.drm||{},OZD.drm||{});   // 19.12 ДРР на момент правки Озона (drr_moment.py)
   D.ist=(D.ist||[]).filter(z=>z.kab!=='oz').concat(OZD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);if(typeof pendDraw==='function')try{pendDraw()}catch(e){}   // 09.12: строки «выполняется» и после загрузки Озона
   /* 01.12 «А/Б» Озона: тесты из oz.enc.json (oz_ab.py) — в общий список D.ab с kab 'oz'; ответ сторожа новее — оставляем его */
   {D.ab=D.ab&&Array.isArray(D.ab.tests)?D.ab:{tests:[]};const L=D.ab.tests;
@@ -8514,8 +8559,13 @@ const OZ_AUI0='2026-12-03 23:00';
 function ozDrrEv(z){const r=RK[z.cid];if(!r||!r.nm)return '';const i=D.days.indexOf(String(z.t||'').slice(0,10));if(i<0)return '';
   const dr=ix=>{if(!ix.length)return null;let s=0,o=0;for(const nm in r.nm){s+=rkAgg(r,nm,ix).s;const t=TOV[nm];o+=sum(t&&t.o&&t.o.r,ix)}return {s,o}};
   const tx=x=>!x.s?'<b>трат не было</b>':!x.o?'<b class="bad">траты без заказов</b>':(p=>`<b ${p>15?'class="bad"':p>NORMA?'style="color:#f5a524"':''}>${f1(p)}%</b>`)(100*x.s/x.o);
-  const b=dr([i-3,i-2,i-1].filter(j=>j>=0)),a=i+1<=T-1?dr([i+1]):null;if(!b)return '';
-  return ` <small class="muted">· ДРР за 3 дня до правки ${tx(b)}${a?`, сутки после ${tx(a)}`:''}</small>`}
+  /* 19.12 Андрей в «К» (кадр «Что меняли» уплотнителя 20х20: «во всех рк всех МП в истории на сегодня дрр тоже какой»): + ДРР кампании за сегодня */
+  /* 19.12 Андрей в «Маркетолог К» (тот же кадр, обвёл «за 3 дня до правки»): «Просто до правки ещё и просто до на момент правки добавь везде» — ДРР кампании
+     за день правки к моменту правки: снимок последнего сбора до правки (drr_moment.py, копится с 19.12 16:00; у старых правок его нет) */
+  const mm=(D.drm||{})[String(z.t||'').slice(0,16)+'|'+z.cid],m=mm?{s:+mm[0]||0,o:+mm[1]||0}:null;
+  const b=dr([i-3,i-2,i-1].filter(j=>j>=0)),a=i+1<=T-1?dr([i+1]):null,g=dr([T]);if(!b&&!g&&!m)return '';
+  const P=[b?`за 3 дня до правки ${tx(b)}`:'',m?`на момент правки (${esc(mm[2]||'')}) ${tx(m)}`:'',a?`сутки после ${tx(a)}`:'',g?`сегодня ${tx(g)}`:''].filter(Boolean);
+  return ` <small class="muted">· ДРР ${P.join(', ')}</small>`}
 /* 15.12 VEDU (Андрей 14.12 в «К» про плёнку 48384980: «Почему идёт, но трат нет»): кампания «за клик» идёт, а показов нет — причина под словом «идёт».
    Плёнка: 13–14.12 при ставке 12 ₽ = минимальной «Поиска» 12 ₽ — ноль показов (товар продаётся, на складах Озона 62, бюджет недели не тронут);
    15.12 01:23 ставка 13 ₽ — к 16:10 1 226 показов, 107 кликов. Дни простоя — закрытые дни подряд без показов, пока кампания шла (с последнего
@@ -8797,7 +8847,7 @@ function ozAvtoCard(){const A=OZD.avto;if(!Array.isArray(A)||!A.length)return ''
     <div class="muted tnote">Сторожа меняют рекламу сами по нашим правилам и пишут в «Маркетолог К». Выключенное правило смотрит и пишет, но в кабинете ничего не меняет; вернуть сделанное раньше (включить кампанию, вернуть бюджет) — делает всегда.</div></div></details>`}
 function ozAvtoV(k,on){if(!need())return;const x=(OZD.avto||[]).find(z=>z.k===k);if(!x)return;
   sheet(()=>({t:x.t,s:'Автоправило Озона',h:`<div class="note">${esc(x.chto)}.</div><table class="ozsv"><tbody><tr><td>Было</td><td class="num">${x.on?'работает':'выключено'}</td></tr><tr><td>Станет</td><td class="num"><b>${on?'работает':'выключено'}</b></td></tr></tbody></table>
-    <div class="muted tnote">${on?'Сторож снова будет делать сам при следующем прогоне.':'Сторож перестанет менять рекламу сам, тревоги и сообщения останутся. Включённое им раньше вернёт как обычно.'} В кабинете Озона сейчас ничего не меняется.</div>${RUNBOX(on?'Включить':'Выключить')}`,
+    <div class="muted tnote">${on?'Сторож снова будет делать сам при следующем прогоне.':'Сторож перестанет менять рекламу сам, тревоги и сообщения останутся. Включённое им раньше вернёт как обычно.'} В кабинете Озона сейчас ничего не меняется.</div>${RUNBOX(on?'Включить':'Выключить','',1)}`,
     after:()=>{$('#okBtn').onclick=()=>run({k:'ozavto',kab:'oz',rule:k,on:on?1:0},(r,away)=>{if(!away){closeAll();render(true)}})}}),true)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ozavto]');if(!b||!ozOn())return;e.preventDefault();e.stopPropagation();const [k,on]=b.dataset.ozavto.split('|');ozAvtoV(k,on==='1')},true);
 
@@ -8829,7 +8879,7 @@ function ozAudBack(x){if(!need())return;closeAll();const nm=String(x.nm||''),t=T
   if((x.v==='akin'||x.v==='akout')&&t){const a=(t.ak||[]).find(q=>(q.name||'').startsWith(String((x.z||[])[0]||'').slice(0,40)));if(a)return ozAk(nm,a.id)}
   toast('Открой товар — в листе можно поправить вручную')}
 function ozAudKeep(x){sheet(()=>({t:'Оставить как есть?',s:esc(x.art),h:`<div class="note">${esc(x.txt)}</div>
-    <div class="muted tnote">В кабинете Озона ничего не меняется. Сверка больше не будет считать эту правку «не держится», запись появится в «Что меняли и заметки».</div>${RUNBOX('Оставить как есть')}`,
+    <div class="muted tnote">В кабинете Озона ничего не меняется. Сверка больше не будет считать эту правку «не держится», запись появится в «Что меняли и заметки».</div>${RUNBOX('Оставить как есть','',1)}`,
     after:()=>{$('#okBtn').onclick=()=>run({k:'ozaudok',kab:'oz',key:x.key,nm:x.nm?String(x.nm):'',txt:x.txt},(r,away)=>{if(!away){closeAll();render(true)}})}}),true)}
 function ozShtSrc(){if(!ozOn()||!OZD||!OZD.aud||!OZK)return [];
   /* 04.12 Андрей: «Не понял уведомление» — текст по-человечески (ch из oz_audit), «Кто» → «Поменял», на кнопках — какое значение вернём / оставим
@@ -8896,7 +8946,7 @@ function ozRefOpen(){sheet(()=>{const a=ozAt(),lk=UPR?'':' nolk',m=Math.round((D
   return {t:'Обновить данные Озона',s:'',h:`<div class="rfw${m>90?' old':''}">Данные Озона собраны <b class="num">${when}</b>. Сбор идёт сам примерно раз в полчаса.</div><div class="rfl">`
     +b('ozref-read','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','Показать последние данные','то, что уже собрано','сразу')
     +b('ozref-run','<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>','Собрать сейчас','кампании, траты, заказы, акции, цены, остатки','≈ 2–3 мин',1)+'</div>'}},true)}
-function ozRefRun(){if(!need())return;sheet(()=>({t:'Собрать сейчас',s:'Озон',h:`<div class="note">Сервис заново соберёт данные Озона: кампании, траты, заказы, акции, цены и остатки. Идёт 2–3 минуты — страницу можно закрыть, данные появятся сами. В кабинете ничего не меняется.</div>${RUNBOX('Собрать')}`,
+function ozRefRun(){if(!need())return;sheet(()=>({t:'Собрать сейчас',s:'Озон',h:`<div class="note">Сервис заново соберёт данные Озона: кампании, траты, заказы, акции, цены и остатки. Идёт 2–3 минуты — страницу можно закрыть, данные появятся сами. В кабинете ничего не меняется.</div>${RUNBOX('Собрать','',1)}`,
   after:()=>{$('#okBtn').onclick=()=>{const a0=ozAt();run({k:'ozref',kab:'oz'},(r,away)=>{if(!away)closeAll();const rb=$('#refBtn');if(rb)rb.classList.add('spin');let n=0;
     const t=setInterval(async()=>{n++;try{await ozLoad(true)}catch(e){}if(ozAt()!==a0||n>=60){clearInterval(t);const r2=$('#refBtn');if(r2)r2.classList.remove('spin');if(ozAt()!==a0&&ozOn()){prep();sync();render(true);redraw();toast('✓ Данные Озона на '+ozAt().slice(11,16)+' МСК')}}},15000)})   /* 03.12: сбор Озона ~1,5–2 мин — проверяем каждые 15 с (было раз в минуту), до 15 мин */}}}),true)}
 async function ozRef(){toast('Обновляю данные Озона…');try{await ozLoad(true);prep();sync();render(true);redraw();toast('Данные Озона на '+ozAt().slice(11,16)+' МСК')}catch(e){toast('Не обновилось: '+(e.message||e))}}
@@ -8952,7 +9002,7 @@ function ozActBid(id,nm,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;nm=String
      ${cb?`<div class="muted" style="margin:6px 0 2px">Конкурентная ставка <b class="num">${rub2(cb)}</b>${ozCmpT(r,nm)?' (Озон сейчас её не показывает, это последняя — на '+ozCmpT(r,nm)+')':''} — как в кабинете Озона: с ней товар показывается наравне с конкурентами, ниже — показов меньше, выше — больше, но клик дороже.</div>`:'<div class="muted" style="margin:6px 0 2px">Конкурентную ставку Озон пока не посчитал (в кабинете «?»): мало статистики по товару.</div>'}
      <label class="fld"><span>Новая ставка, ₽ · сейчас ${cur==null?'—':rub2(cur)}</span><input class="inp num" id="ozbv" inputmode="decimal" value="${v1==null?'':String(v1).replace('.',',')}"></label>
      <div class="chips">${[-2,-1,1,2,5].map(k=>`<button class="chip press" type="button" data-ozbp="${k}">${k>0?'+ ':'− '}${Math.abs(k)} ₽</button>`).join('')}${mn?`<button class="chip press mnc" type="button" data-ozbv="${mn}"><span style="opacity:.65">мин. ставка</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub2(mn)}</b></button>`:''}${cb?`<button class="chip press" type="button" data-ozbv="${cb}"><span style="opacity:.65">как у конкурентов</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub2(cb)}</b></button>`:''}${sv&&sv.nb?`<button class="chip press" type="button" data-ozbv="${sv.nb}"><span style="opacity:.65">совет</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub2(sv.nb)}</b></button>`:''}</div>
-     <div class="cmp"><div><small>Было</small><b class="num">${cur==null?'—':rub2(cur)}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ozbnew">${cur==null?'—':rub2(cur)}</b></div></div>${sv?ozSovBlock(sv)+'<div id="ozsvp"></div>':''}
+     <div class="cmp"><div><small>Было</small><b class="num">${cur==null?'—':rub2(cur)}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="ozbnew">${cur==null?'—':rub2(cur)}</b></div></div>${''/* 19.12 Андрей «Везде где это есть мне оно не нужно» — совет по ставке убран (было: ozSovBlock(sv)+#ozsvp) */}
      <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Поставить ставку')}${secHist('bid',id)}`,
      after:()=>{const inp=$('#ozbv'),up=()=>{const v=ozNum(inp.value),k=Math.round(v*100)/100,ok=isFinite(v)&&v>0&&v<=500&&cur!=null;
         $('#ozbnew').textContent=isFinite(v)?rub2(k):'—';
@@ -9656,8 +9706,6 @@ const OZSIG=[
   ['good','Хороший ДРР','g','Реклама до 10% от заказов при 5+ заказах — работает хорошо, держим.'],
   ['prosit','Озон просит бюджет: ниже 80%','o','Только кампании, где Озон показывает рекламу меньше чем в 80% аукционов (порог Озона) и в кабинете пишет «увеличьте бюджет». В строке товара — сам процент по каждой такой кампании (замер кабинета каждые 30 мин). Добавлять, только если реклама товара в норме.'],
   ['scale','Можно масштабировать','g','Доля рекламы до 12%, 5+ заказов, запас от 14 дней, а бюджет недели почти выбран — есть куда прибавить.'],
-  ['stvn','Совет: ставку снизить','r','За 14 дней реклама кампании «за клик» съедает больше цели: 10% по панели с поправкой на невыкуп. Новая ставка — в листе кампании, плитка «Совет по ставке».'],
-  ['stvv','Совет: ставку можно поднять','g','За 14 дней реклама кампании заметно ниже цели, вся реклама товара в норме, бюджет недели не кончается, товара хватит на 7+ дней. Поднимаем до +20% за раз.'],
   ['bez','Продаётся без рекламы','g','5+ заказов без рекламы за период. Можно пробовать рекламу с малым бюджетом.'],
   ['akniz','В акции дешевле цены','m','Товар записан в акцию по цене ниже нынешней. В акции, которая ещё не началась, Озон цену сам не поднимет — с первого дня товар пойдёт по ней (11.12: 40мм 1 053 ₽, в будущем «Супербустинге» 887 ₽). Строка — в листе товара, блок «Акции».']];
 const ozMb=t=>{const m=t&&t.pan&&t.pan.m;return m&&m[0]>0&&m[1]!=null&&m[2]!=null?100*(m[1]+m[2]):null};   // маржа до рекламы, % выручки
@@ -9674,7 +9722,7 @@ function ozSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),live=x.w>0,o=[]
   if(a.s>0&&a.oq>=5&&a.drr<=10)o.push('good');
   if(live&&a.oq>=5&&a.drr<=12&&(dz==null||dz>=14)&&wrk(t).some(r=>r.oz&&r.oz.b&&r.bud!=null&&r.bud<Math.max(200,r.oz.b*.05)))o.push('scale');
   if(live&&wrk(t).some(r=>{const u=ozAu(r);return u&&u.low}))o.push('prosit');   // 29.11 Андрей «почему нет данных по тому, что просит увеличить»
-  if(live&&typeof ozSov==='function'){const L=wrk(t).map(r=>ozSov(r,t.nm)).filter(Boolean);if(L.some(z=>z.k==='nizh'))o.push('stvn');else if(L.some(z=>z.k==='vverh'))o.push('stvv')}   // 01.12 VEDU п.8
+  if(false&&live&&typeof ozSov==='function'){const L=wrk(t).map(r=>ozSov(r,t.nm)).filter(Boolean);if(L.some(z=>z.k==='nizh'))o.push('stvn');else if(L.some(z=>z.k==='vverh'))o.push('stvv')}   // 01.12 VEDU п.8
   if(!a.s&&a.oq>=5)o.push('bez');
   if(typeof ozNiz==='function'&&ozNiz(t).length)o.push('akniz');   // 11.12 VEDU: цена в акции ниже нынешней
   return o}
@@ -9981,7 +10029,8 @@ function ozSovBlock(o){if(!o)return '';
   const base=L.length?`<div class="muted" style="font-size:12px;margin-top:6px;line-height:1.45">${L.map(x=>'• '+x).join('<br>')}</div>`:'';
   return `<div class="ozsv"><div><small class="muted">Совет по ставке</small> <b class="${cls}">${o.t}</b></div><div style="font-size:13px;margin-top:2px">${o.why}</div>${base}</div>`}
 /* плитка в управлении кампанией (рядом со «Ставкой») */
-function ozSovTil(r,nm,til){const o=ozSov(r,nm);if(!o)return '';const ar=o.k==='nizh'?'↓ ':o.k==='vverh'?'↑ ':'';
+function ozSovTil(r,nm,til){return '';   /* 19.12 Андрей (обвёл плитку «Совет по ставке»): «Везде где это есть мне оно не нужно» — плитки нет. Было ниже */
+  const o=ozSov(r,nm);if(!o)return '';const ar=o.k==='nizh'?'↓ ':o.k==='vverh'?'↑ ':'';
   return til('Совет по ставке',o.nb?ar+rub2(o.nb):o.t,o.k==='rano'?'мало данных за 14 дн.':`ДРР ${f1(o.drr)}% · цель ${f1(o.cel)}%`,'ozsov',o.k==='nizh'||o.k==='min'?' low':'').replace(' nolk','')}   // совет смотрят без пароля
 function ozSovV(id,nm){const r=RK[id];if(!r)return;nm=String(nm||Object.keys(r.nm)[0]);const o=ozSov(r,nm),t=TOV[nm];if(!o)return;
   sheet(()=>({t:'Совет по ставке',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm} · ставка сейчас ${rub2(o.bid)}</div>${ozSovBlock(o)}${o.nb?ozSovHtml(o,o.nb):''}
@@ -10206,7 +10255,7 @@ function ymRefOpen(){sheet(()=>{const a=ymAt();return {t:'Обновить да�
     <button class="rfr press" type="button" data-act="ymref-read"><span><b>Показать последние данные</b><small>то, что уже собрано</small></span><em class="num">сразу</em></button>
     <button class="rfr press${UPR?'':' nolk'}" type="button" data-act="ymref-run"><span><b>Собрать сейчас</b><small>заказы, буст, ставки, остатки</small></span><em class="num">≈ 2 мин</em></button></div>`}},true)}
 function ymRefRun(){YMNEED=1;const ok=need();YMNEED=0;if(!ok)return;
-  sheet(()=>({t:'Собрать сейчас',s:'Маркет',h:`<div class="note">Сервис заново соберёт данные Маркета: заказы, расход буста, ставки и остатки. Идёт около 2 минут — данные появятся сами. В кабинете ничего не меняется.</div>`+RUNBOX('Собрать'),
+  sheet(()=>({t:'Собрать сейчас',s:'Маркет',h:`<div class="note">Сервис заново соберёт данные Маркета: заказы, расход буста, ставки и остатки. Идёт около 2 минут — данные появятся сами. В кабинете ничего не меняется.</div>`+RUNBOX('Собрать','',1),
   after:()=>{$('#okBtn').onclick=()=>{const a0=ymAt();run({k:'ymref',kab:'ym'},(r,away)=>{if(!away)closeAll();const rb=$('#refBtn');if(rb)rb.classList.add('spin');let n=0;
     const t=setInterval(async()=>{n++;try{await ymLoad(true)}catch(e){}if(ymAt()!==a0||n>=40){clearInterval(t);const r2=$('#refBtn');if(r2)r2.classList.remove('spin');if(ymAt()!==a0&&ymOn()){prep();sync();render(true);toast('✓ Данные Маркета на '+ymAt().slice(11,16)+' МСК')}}},15000)})}}}),true)}
 async function ymRef(){toast('Обновляю данные Маркета…');try{await ymLoad(true);if(ymOn()){prep();sync();render(true)}toast('Данные Маркета на '+ymAt().slice(11,16)+' МСК')}catch(e){toast('Не обновилось: '+(e.message||e))}}
