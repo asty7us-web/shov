@@ -345,6 +345,13 @@ details.pd[open]>summary .hn{display:none}
 .lx-g{display:flex;align-items:flex-end;gap:2px;height:52px;margin-top:5px}
 .lx-g i{flex:1;min-height:2px;border-radius:2px 2px 0 0;background:var(--good);opacity:.85}
 .lx-g.w i{background:var(--warn)}.lx-g.b i{background:var(--bad)}.lx-g i.n{background:var(--fill);opacity:1}
+.lx-g.kl{height:64px;margin-top:14px}.lx-g i{position:relative;cursor:pointer}.lx-g i.on{opacity:1;box-shadow:0 0 0 1.5px var(--ink)}
+.lx-g i em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:9px;font-style:normal;color:var(--ink2,var(--ink3));white-space:nowrap;margin-bottom:1px}
+.lx-k{margin:6px 0 4px;padding-top:8px;border-top:1px solid var(--fill)}.lx-k .kh{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px}
+.lx-k .kh span{color:var(--ink3);font-size:11px;text-align:right}.lx-k .kh span[data-kx]{cursor:pointer;color:var(--ink)}
+.lx-k .kr{margin:5px 0}.lx-k .kt2{display:flex;justify-content:space-between;gap:8px;font-size:12px}.lx-k .kt2 b{white-space:nowrap}.lx-k .kt2 em{font-style:normal;font-weight:400;color:var(--ink3)}
+.lx-k .kb{height:4px;background:var(--fill);border-radius:2px;margin-top:3px}.lx-k .kb i{display:block;height:100%;border-radius:2px;background:var(--good)}
+.lx-k .kall{cursor:pointer}.lx-k .kall .kt2 span{color:var(--acc,var(--ink))}.lx-k .kz{font-size:10.5px;color:var(--ink3);margin:6px 0 0}
 .lx-d{display:flex;font-size:10.5px;color:var(--ink3);margin:2px 0 4px}.lx-d span{flex:6;text-align:left}.lx-d span:last-child{flex:0;white-space:nowrap}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .mini div{background:var(--card);border-radius:14px;box-shadow:var(--sh1);padding:8px 10px;min-width:0}
@@ -756,7 +763,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='efe5d968a0';
+const VER='0bedd34ffb';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -833,6 +840,10 @@ function sbrStr(){
    упало) — считаем прирост с нуля; разрыв больше 3 ч не считаем. Нет расхода — '' (строка не раскрывается). */
 const LEG={'Claude · окно 5 часов':'cl5','Claude · неделя':'cl7','Грок · неделя (сервер)':'srv','Курсор ноутбука · авто, месяц':'nauto','Курсор ноутбука · названные модели, месяц':'napi'};
 const LOP=new Set(PS.get('lop',[])||[]);
+/* 19.12 Андрей (К) «непонятный график, надо провалиться глубже»: неделя Claude пишется целыми %, поэтому столбики были
+   ступеньками по 1% не в тот час. Для Claude прирост за 24 ч раскладываем по часам по работе задач (журнал расхода, по цене
+   токенов, D.kch), нажатие на столбик — кто тратил в этот час; без нажатия — кто за сутки. Остальные лимиты — как было. */
+const KSEL={};
 function ras24(nm,c){
   const val=r=>r.lim&&r.lim[nm]!=null?r.lim[nm]:LEG[nm]&&r[LEG[nm]]!=null?r[LEG[nm]]:null,H=D.hist||[];
   const p=H.filter(r=>val(r)!=null).map(r=>[r.ts,+val(r)]);
@@ -841,10 +852,31 @@ function ras24(nm,c){
   for(let i=1;i<p.length;i++){const[a0,a1]=p[i-1],[c0,c1]=p[i];if(c0<=st||c0-a0>10800)continue;
     let d=c1-a1;if(d<0)d=c1;b[Math.min(23,Math.max(0,Math.floor((c0-st-1)/3600)))]+=d}
   const tot=b.reduce((s,v)=>s+v,0);if(tot<0.05)return '';
-  const mx=Math.max(...b),hh=t=>String(new Date((t+10800)*1000).getUTCHours()).padStart(2,'0')+':00';
-  const bars=b.map((v,i)=>`<i class="${v<0.05?'n':''}" style="height:${v<0.05?2:Math.max(v/mx*100,6).toFixed(1)}%" data-tip="${hh(st+i*3600)}–${hh(st+(i+1)*3600)}: +${f1(v)}%"></i>`).join('');
-  return `<div class="lx-h"><span>расход по часам, МСК</span><span>за 24 ч <b>+${f1(tot)}%</b></span></div><div class="lx-g ${c||''}">${bars}</div>
-    <div class="lx-d">${[0,6,12,18].map(i=>`<span>${hh(st+i*3600)}</span>`).join('')}<span>${hh(end)}</span></div>`}
+  const kw=(D.kch||{})[/Фейбл/.test(nm)?'f':'v'],cl=/Claude|Фейбл/.test(nm)&&kw;
+  let W=null,scale=0;
+  if(cl){W=Array.from({length:24},(_,i)=>kw[st+i*3600]||{});
+    const sw=W.reduce((s,o)=>s+Object.values(o).reduce((t,x)=>t+x[0],0),0);
+    if(sw>0){scale=tot/sw;for(let i=0;i<24;i++)b[i]=Object.values(W[i]).reduce((t,x)=>t+x[0],0)*scale}else W=null}
+  const mx=Math.max(...b),hh=t=>String(new Date((t+10800)*1000).getUTCHours()).padStart(2,'0')+':00',sel=KSEL[nm];
+  const lab=v=>v>=mx*0.35&&v>=0.1?`<em>${f1(v)}</em>`:'';
+  const bars=b.map((v,i)=>`<i class="${v<0.05?'n':''}${sel===i?' on':''}" data-kb="${i}" style="height:${v<0.05?2:Math.max(v/mx*100,6).toFixed(1)}%" data-tip="${hh(st+i*3600)}–${hh(st+(i+1)*3600)}: +${f1(v)}%">${lab(v)}</i>`).join('');
+  RAS[nm]={b,W,scale,st,tot};
+  return `<div class="lx-h"><span>${W?'сколько % ушло за каждый час, МСК':'расход по часам, МСК'}</span><span>за 24 ч <b>+${f1(tot)}%</b></span></div><div class="lx-g ${c||''}${W?' kl':''}">${bars}</div>
+    <div class="lx-d">${[0,6,12,18].map(i=>`<span>${hh(st+i*3600)}</span>`).join('')}<span>${hh(end)}</span></div>${W?`<div class="lx-k" data-kk="${esc(nm)}">${kDet(nm)}</div>`:''}`}
+const RAS={},KALL={};
+/* кто тратил: за выбранный час или (ничего не выбрано) за все 24 ч; % — доля этого лимита, по расчёту */
+function kDet(nm){
+  const R=RAS[nm];if(!R||!R.W)return '';const i=KSEL[nm],hh=t=>String(new Date((t+10800)*1000).getUTCHours()).padStart(2,'0')+':00';
+  const sum={};let z=0;(i==null?R.W:[R.W[i]]).forEach(o=>Object.entries(o).forEach(([n,x])=>{const s=sum[n]||(sum[n]=[0,0]);s[0]+=x[0];s[1]+=x[1];z+=x[1]}));
+  const L=Object.entries(sum).sort((a,b)=>b[1][0]-a[1][0]),pv=i==null?R.tot:R.b[i];
+  const head=i==null?`<b>Кто тратил за 24 ч</b><span>нажмите на столбик — покажу час</span>`:`<b>${hh(R.st+i*3600)}–${hh(R.st+(i+1)*3600)}: +${f1(pv)}%, ${z} ${pl(z,['запуск','запуска','запусков'])}</b><span data-kx="1">все 24 ч ✕</span>`;
+  if(!L.length)return `<div class="kh">${head}</div><p class="kz">В этот час Claude не работал.</p>`;
+  const all=KALL[nm],top=all?L:L.slice(0,6),rest=all?[]:L.slice(6),m=L[0][1][0];
+  const row=(n,w,k)=>{const v=w*R.scale;return `<div class="kr"><div class="kt2"><span>${esc(n)}</span><b>${v<0.05?'&lt;0,1':f1(v)}% <em>· ${k} ${pl(k,['запуск','запуска','запусков'])}</em></b></div><div class="kb"><i style="width:${Math.max(w/m*100,2)}%"></i></div></div>`};
+  let h=`<div class="kh">${head}</div>`+top.map(([n,x])=>row(n,x[0],x[1])).join('');
+  if(rest.length){const w=rest.reduce((s,x)=>s+x[1][0],0),k=rest.reduce((s,x)=>s+x[1][1],0);h+=`<div data-kall="1" class="kall">${row('ещё '+rest.length+' — показать всех ›',w,k)}</div>`}
+  else if(all&&L.length>6)h+='<div data-kall="1" class="kall kz">Свернуть ‹</div>';
+  return h+'<p class="kz">По расчёту: прирост лимита разложен по работе задач (по объёму их работы).</p>'}
 function tLim(A){
   /* 12.12 Андрей «сумятится какая-то»: процессор — не лимит, в «Кончается» его не ставим (он в своей карточке «Сервер») */
   const bad=A.limity.filter(x=>x.nm!=='Процессор сервера'&&(x.v>=90||(x.c==='b'&&x.v>=80)));
@@ -1264,7 +1296,12 @@ function render(){
   if(TAB!=='ras')h+=`<p class="note">Цифры на ${esc(A.at)} МСК, те же, что в вечернем альбоме. Обновляются сами раз в 15 минут.</p>`;  /* у «Расхода» своя подпись внизу */
   $('#app').innerHTML=h;$('#upd').textContent=D.at||'';
 }
-document.addEventListener('click',e=>{const r=e.target.closest('[data-lx]');if(!r)return;const k=r.dataset.lx,op=!r.classList.contains('op');
+document.addEventListener('click',e=>{const g=e.target.closest('.lx-i');if(!g)return;const kb=e.target.closest('[data-kb]'),kx=e.target.closest('[data-kx]'),ka=e.target.closest('[data-kall]');
+  if(!kb&&!kx&&!ka)return;const r=g.closest('[data-lx]'),nm=r&&r.dataset.lx,k=r&&r.querySelector('[data-kk]');if(!k)return;
+  if(ka){KALL[nm]=!KALL[nm];k.innerHTML=kDet(nm);return}
+  if(kx||KSEL[nm]===+kb.dataset.kb)delete KSEL[nm];else KSEL[nm]=+kb.dataset.kb;
+  r.querySelectorAll('[data-kb]').forEach(x=>x.classList.toggle('on',KSEL[nm]===+x.dataset.kb));k.innerHTML=kDet(nm)});
+document.addEventListener('click',e=>{if(e.target.closest('.lx-i'))return;const r=e.target.closest('[data-lx]');if(!r)return;const k=r.dataset.lx,op=!r.classList.contains('op');
   op?LOP.add(k):LOP.delete(k);PS.set('lop',[...LOP]);r.classList.toggle('op',op);r.setAttribute('aria-expanded',op)});
 document.addEventListener('click',e=>{const m=e.target.closest('[data-ekmore]');if(!m)return;const on=!RYM.has('eko'),y0=m.getBoundingClientRect().top;
   on?RYM.add('eko'):RYM.delete('eko');m.closest('.ekl').classList.toggle('all',on);m.textContent=on?'Свернуть':m.dataset.t;if(!on)scrollBy(0,m.getBoundingClientRect().top-y0)});
