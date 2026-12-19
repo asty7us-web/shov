@@ -763,7 +763,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='34c1a7bb95';
+const VER='b5a16c159e';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -1197,7 +1197,8 @@ function rHist(V,G,P,ptot){
 function rMes(V){
   const M=V.mes,C=RV.col,H=132,REF=100/7,n=M.dni.length;
   const tot=M.dni.map((_,i)=>M.gr.reduce((s,g)=>s+(g.dni[i]||0),0)),mx=Math.max(...tot,REF)*1.04,sum=tot.reduce((a,b)=>a+b,0);
-  const TOP=M.gr.filter(g=>C[g.k]&&C[g.k]!=='var(--s0)').slice(0,6),cl=g=>TOP.includes(g)?C[g.k]:'var(--s0)',t=(V.at||'').slice(0,5);
+  const XC=['#a78bfa','#e2e8f0'],MC={};M.gr.slice(0,8).forEach(g=>{if(C[g.k]&&C[g.k]!=='var(--s0)')MC[g.k]=C[g.k];else if(XC.length)MC[g.k]=XC.shift()});
+  const TOP=M.gr.filter(g=>MC[g.k]),cl=g=>MC[g.k]||'var(--s0)',t=(V.at||'').slice(0,5);
   const cols=M.dni.map((d,i)=>{let ost=Math.max(tot[i]-TOP.reduce((s,g)=>s+(g.dni[i]||0),0),0);
     let parts=TOP.map(g=>[g.dni[i]||0,cl(g)]).filter(x=>{if(x[0]/mx*H<3){ost+=x[0];return false}return true});
     if(ost/mx*H>=1)parts.push([ost,'var(--s0)']);
