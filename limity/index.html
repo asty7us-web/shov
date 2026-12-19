@@ -413,8 +413,8 @@ details.pd[open]>summary .hn{display:none}
 .rd-tp .v{font:750 18px/1 var(--fd);white-space:nowrap}
 /* период */
 .rd-sec{font:650 15px/1.3 var(--f);color:var(--ink2);margin:22px 4px 10px}
-.rd-per{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.rd-per button{min-height:50px;padding:4px 2px;border:0;border-radius:15px;background:var(--card);box-shadow:var(--sh1);font-weight:650;font-size:15.5px;line-height:1.1;color:var(--ink);cursor:pointer;
+.rd-per{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rd-per button{min-height:50px;padding:4px 2px;border:0;border-radius:15px;background:var(--card);box-shadow:var(--sh1);font-weight:650;font-size:14.5px;line-height:1.1;color:var(--ink);cursor:pointer;
   transition:background .2s,color .2s,transform .15s var(--ease),box-shadow .2s}
 .rd-per button:active{transform:scale(.94)}
 .rd-per button.on{background:var(--acc);color:var(--on-acc);box-shadow:0 4px 14px -6px var(--acc)}
@@ -437,7 +437,7 @@ details.pd[open]>summary .hn{display:none}
 .rd-col .d{height:34px;margin-top:6px;font-size:13px;line-height:17px;color:var(--ink2);text-align:center;white-space:nowrap;flex:none}
 .rd-col .d b{display:block;font-weight:650;color:var(--ink)}
 .rd-col.td .d b{color:var(--acc)}
-.rd-col.off .st{opacity:.28}.rd-col.off .v{color:var(--ink2);font-weight:600}
+.rd-col.nx{cursor:default}.rd-col.nx .d{opacity:.45}.rd-col .v.hi{color:#e5484d}.rd-hist.mes{gap:1px}.rd-col.mc{cursor:default}.rd-col.mc .st{width:72%}.rd-col.mc .d{font-size:11px;line-height:14px;overflow:visible}.rd-col.off .st{opacity:.28}.rd-col.off .v{color:var(--ink2);font-weight:600}
 .rd-col.sel .d{color:var(--ink);background:var(--acc-soft);border-radius:10px;padding:0 7px}
 .rd-ref{position:absolute;z-index:1;left:4px;right:4px;height:0;border-top:1.5px dashed var(--ink2);opacity:.75;pointer-events:none}
 .rd-leg{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:14px;font-size:13.5px;line-height:1.3;color:var(--ink2)}
@@ -763,7 +763,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='0bedd34ffb';
+const VER='952c8b15c9';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -852,7 +852,7 @@ function ras24(nm,c){
   for(let i=1;i<p.length;i++){const[a0,a1]=p[i-1],[c0,c1]=p[i];if(c0<=st||c0-a0>10800)continue;
     let d=c1-a1;if(d<0)d=c1;b[Math.min(23,Math.max(0,Math.floor((c0-st-1)/3600)))]+=d}
   const tot=b.reduce((s,v)=>s+v,0);if(tot<0.05)return '';
-  const kw=(D.kch||{})[/Фейбл/.test(nm)?'f':'v'],cl=/Claude|Фейбл/.test(nm)&&kw;
+  const NV=/Курсор ноутбука · авто/.test(nm),kw=(D.kch||{})[/Фейбл/.test(nm)?'f':NV?'n':'v'],cl=(NV||/Claude|Фейбл/.test(nm))&&kw;   // 19.12 Андрей «а где глубже то» — и у ноутбука
   let W=null,scale=0;
   if(cl){W=Array.from({length:24},(_,i)=>kw[st+i*3600]||{});
     const sw=W.reduce((s,o)=>s+Object.values(o).reduce((t,x)=>t+x[0],0),0);
@@ -870,7 +870,7 @@ function kDet(nm){
   const sum={};let z=0;(i==null?R.W:[R.W[i]]).forEach(o=>Object.entries(o).forEach(([n,x])=>{const s=sum[n]||(sum[n]=[0,0]);s[0]+=x[0];s[1]+=x[1];z+=x[1]}));
   const L=Object.entries(sum).sort((a,b)=>b[1][0]-a[1][0]),pv=i==null?R.tot:R.b[i];
   const head=i==null?`<b>Кто тратил за 24 ч</b><span>нажмите на столбик — покажу час</span>`:`<b>${hh(R.st+i*3600)}–${hh(R.st+(i+1)*3600)}: +${f1(pv)}%, ${z} ${pl(z,['запуск','запуска','запусков'])}</b><span data-kx="1">все 24 ч ✕</span>`;
-  if(!L.length)return `<div class="kh">${head}</div><p class="kz">В этот час Claude не работал.</p>`;
+  if(!L.length)return `<div class="kh">${head}</div><p class="kz">В этот час ${/Курсор/.test(nm)?'Компостер на ноутбуке':'Claude'} не работал.</p>`;
   const all=KALL[nm],top=all?L:L.slice(0,6),rest=all?[]:L.slice(6),m=L[0][1][0];
   const row=(n,w,k)=>{const v=w*R.scale;return `<div class="kr"><div class="kt2"><span>${esc(n)}</span><b>${v<0.05?'&lt;0,1':f1(v)}% <em>· ${k} ${pl(k,['запуск','запуска','запусков'])}</em></b></div><div class="kb"><i style="width:${Math.max(w/m*100,2)}%"></i></div></div>`};
   let h=`<div class="kh">${head}</div>`+top.map(([n,x])=>row(n,x[0],x[1])).join('');
@@ -1093,7 +1093,7 @@ const SH=['шаг','шага','шагов'],OTV=['ответ','ответа','о
 const WD=['вс','пн','вт','ср','чт','пт','сб'];
 const CHEV='<svg class="rd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const CHEVR='<svg class="rd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-const RPER=[['d0','Сегодня'],['d1','Вчера'],['3','3 дня'],['w','Неделя']];
+const RPER=[['d0','Сегодня'],['d1','Вчера'],['3','3 дня'],['w','Неделя'],['m','Месяц']];
 let RP=PS.get('rper','w'),RV=null;
 const ROP=new Set(PS.get('rop',[])),RTO=new Set(),RMR=new Set();
 function ddate(lb){const [d,m]=String(lb).split('.').map(Number),n=new Date();let y=n.getFullYear();if(m-1>n.getMonth()+6)y--;else if(m-1<n.getMonth()-6)y++;return new Date(y,m-1,d)}
@@ -1114,7 +1114,7 @@ function rIdx(V){const n=V.dni.length,all=V.dni.map((_,i)=>i);
   if(RP.startsWith('x:')){const i=V.dni.indexOf(RP.slice(2));if(i>=0)return [i]}return all}
 function rNorm(V){const n=V.dni.length;
   if(RP.startsWith('x:')){const i=V.dni.indexOf(RP.slice(2));RP=i<0?'w':i===n-1?'d0':i===n-2?'d1':RP}
-  else if(!['d0','d1','3','w'].includes(RP))RP='w';
+  else if(!['d0','d1','3','w','m'].includes(RP)||RP==='m'&&!(V.mes&&V.mes.gr))RP='w';
   if(RP==='d1'&&n<2)RP='w'}
 function rPerName(V,P){
   if(P.length===V.dni.length)return 'вся неделя, с '+V.ot;
@@ -1170,6 +1170,7 @@ function rPer(V,G){
   const gv=G.map(g=>({g,v:gPer(g,P)})),tot=gv.reduce((s,x)=>s+x.v,0);
   let h=`<div class="rd-sec">Подробно за период</div><div class="rd-per" role="group" aria-label="Период">${RPER.map(([k,t])=>
     `<button type="button" data-rp="${k}" class="${RP===k?'on':''}" aria-pressed="${RP===k}"${k==='d1'&&n<2?' disabled':''}>${t}</button>`).join('')}</div>`;
+  if(RP==='m')return h+rMes(V);
   return h+rHist(V,G,P,tot)+rList(V,G,P,gv,tot,wk)}
 
 function rHist(V,G,P,ptot){
@@ -1183,12 +1184,37 @@ function rHist(V,G,P,ptot){
     if(px<parts.length*5)parts=[[1,(parts.slice().sort((a,b)=>b[0]-a[0])[0]||[0,'var(--s0)'])[1]]];  // низкий столбик — одним цветом главного
     const on=P.includes(i),w=dw(d);
     return `<button type="button" class="rd-col${on?'':' off'}${P.length===1&&on?' sel':''}${w==='сегодня'?' td':''}" data-day="${esc(d)}" aria-label="${esc(w)}: ${fp(tot[i])}% недели">
-      <span class="v">${tot[i]>=0.05?fp(tot[i]):''}</span><span class="st" style="height:${(tot[i]>0?Math.max(px,2):0).toFixed(1)}px">${parts.map(x=>`<i style="flex:${x[0].toFixed(4)} 1 0;background:${x[1]}"></i>`).join('')}</span>
-      <span class="bl"></span><span class="d"><b>${WD[ddate(d).getDay()]}</b>${esc(d)}</span></button>`}).join('');
-  return `<div class="rd-card"><div class="rd-ch"><div><b>По дням</b><span>${esc(rPerName(V,P))}</span></div><div class="tot"><b>${fp(ptot)}%</b><span>за период</span></div></div>
+      <span class="v${tot[i]>REF?' hi':''}">${tot[i]>=0.05?fp(tot[i])+'%':''}</span><span class="st" style="height:${(tot[i]>0?Math.max(px,2):0).toFixed(1)}px">${parts.map(x=>`<i style="flex:${x[0].toFixed(4)} 1 0;background:${x[1]}"></i>`).join('')}</span>
+      <span class="bl"></span><span class="d"><b>${WD[ddate(d).getDay()]}</b>${esc(d)}</span></button>`}).join('')
+    +Array.from({length:Math.max(0,7-V.dni.length)},(_,j)=>{const dt=ddate(V.dni[V.dni.length-1]);dt.setDate(dt.getDate()+j+1);
+      return `<div class="rd-col nx" aria-hidden="true"><span class="v"></span><span class="st"></span><span class="bl"></span><span class="d"><b>${WD[dt.getDay()]}</b>${lbl(dt)}</span></div>`}).join('');
+  return `<div class="rd-card"><div class="rd-ch"><div><b>Сколько потратили по дням</b><span>% недельного лимита · ${esc(rPerName(V,P))}</span></div><div class="tot"><b>${fp(ptot)}%</b><span>за период</span></div></div>
     <div class="rd-hist">${cols}<i class="rd-ref" style="bottom:${(41+REF/mx*H).toFixed(1)}px"></i></div>
-    <div class="rd-leg">${TOP.map(g=>`<span><i style="background:${C[g.k]}"></i>${esc(rnm(g.k))}</span>`).join('')}${G.length>6?'<span><i style="background:var(--s0)"></i>остальные</span>':''}<span><i class="ref"></i>ровный темп — ${f1(REF)}% в день</span></div>
-    <p class="rd-hint">Нажатие на столбик — только этот день, ещё раз — снова вся неделя.</p></div>`}
+    <div class="rd-leg">${TOP.map(g=>`<span><i style="background:${C[g.k]}"></i>${esc(rnm(g.k))}</span>`).join('')}${G.length>6?'<span><i style="background:var(--s0)"></i>остальные</span>':''}</div>
+    <p class="rd-hint">Цвет — кто тратил. Пунктир — ${f1(REF)}% в день: столько можно тратить, чтобы лимита хватило ровно на неделю. Красная цифра — день выше пунктира. Пустые места — дни недели, которые ещё впереди.</p>
+    <p class="rd-hint">Нажмите на столбик — ниже покажу только этот день, ещё раз — снова вся неделя.</p></div>`}
+
+function rMes(V){
+  const M=V.mes,C=RV.col,H=132,REF=100/7,n=M.dni.length;
+  const tot=M.dni.map((_,i)=>M.gr.reduce((s,g)=>s+(g.dni[i]||0),0)),mx=Math.max(...tot,REF)*1.04,sum=tot.reduce((a,b)=>a+b,0);
+  const TOP=M.gr.slice(0,6),cl=g=>C[g.k]||'var(--s0)',t=(V.at||'').slice(0,5);
+  const cols=M.dni.map((d,i)=>{let ost=Math.max(tot[i]-TOP.reduce((s,g)=>s+(g.dni[i]||0),0),0);
+    let parts=TOP.map(g=>[g.dni[i]||0,cl(g)]).filter(x=>{if(x[0]/mx*H<3){ost+=x[0];return false}return true});
+    if(ost/mx*H>=1)parts.push([ost,'var(--s0)']);
+    const px=tot[i]/mx*H,wd=WD[ddate(d).getDay()];
+    if(px<parts.length*4)parts=[[1,(parts.slice().sort((a,b)=>b[0]-a[0])[0]||[0,'var(--s0)'])[1]]];
+    return `<div class="rd-col mc${d===t?' td':''}" title="${wd} ${d}: ${fp(tot[i])}%"><span class="st" style="height:${(tot[i]>0?Math.max(px,2):0).toFixed(1)}px">${parts.map(x=>`<i style="flex:${x[0].toFixed(4)} 1 0;background:${x[1]}"></i>`).join('')}</span>
+      <span class="bl"></span><span class="d">${i%7===(n-1)%7?`<b>${wd}</b>${d.slice(0,2)}`:''}</span></div>`}).join('');
+  const mxd=tot.indexOf(Math.max(...tot)),hi=tot.filter(x=>x>REF).length;
+  const rows=M.gr.filter(g=>g.v>=0.005),top=rows.length?rows[0].v:1;
+  return `<div class="rd-card"><div class="rd-ch"><div><b>Сколько потратили по дням</b><span>% недельного лимита · 30 дней, ${esc(M.dni[0])} – ${esc(M.dni[n-1])}</span></div><div class="tot"><b>${f1(sum/(n/7))}%</b><span>в среднем за неделю</span></div></div>
+    <div class="rd-hist mes">${cols}<i class="rd-ref" style="bottom:${(41+REF/mx*H).toFixed(1)}px"></i></div>
+    <div class="rd-leg">${TOP.map(g=>`<span><i style="background:${cl(g)}"></i>${esc(rnm(g.k))}</span>`).join('')}${M.gr.length>6?'<span><i style="background:var(--s0)"></i>остальные</span>':''}</div>
+    <p class="rd-hint">Больше всего — ${WD[ddate(M.dni[mxd]).getDay()]} ${esc(M.dni[mxd])}: ${fp(tot[mxd])}%. Выше пунктира (${f1(REF)}% в день) — ${hi} ${pl(hi,DNI)} из ${n}.</p>
+    <p class="rd-hint">Прошлые недели пересчитаны в % по нынешней мерке — примерно. Подробно по темам — кнопки «Сегодня» … «Неделя».</p></div>
+  <div class="rd-card rd-list"><div class="rd-ch"><div><b>Кто тратил за месяц</b><span>% недельного лимита, всего ${fp(sum)}%</span></div></div>
+    ${rows.map(g=>`<div class="rd-g"><div class="rd-gh"><span class="rd-dot" style="background:${cl(g)}"></span><span class="rd-gn"><b>${esc(rnm(g.k))}</b>${rsub(g.k)?`<em>${esc(rsub(g.k))}</em>`:''}</span><span class="rd-gv"><b>${fp(g.v)}%</b><em>${pctOf(g.v,sum)} всего</em></span></div>
+      <div class="rd-gbar"><i style="width:${Math.max(g.v/top*100,1.5).toFixed(1)}%;background:${cl(g)}"></i></div></div>`).join('')}</div>`}
 
 function rList(V,G,P,gv,tot,wk){
   const rows=gv.filter(x=>x.v>=0.005).sort((a,b)=>b.v-a.v),LIM=10,all=RMR.has('list');
@@ -1264,7 +1290,7 @@ document.addEventListener('click',e=>{
   if(!RV||!e.target.closest('.rd')||e.target.closest('.ry'))return;
   const V=RV.V;
   const rp=e.target.closest('[data-rp]');if(rp){if(rp.disabled)return;RP=rp.dataset.rp;PS.set('rper',RP);rPaint();return}
-  const cd=e.target.closest('.rd-col');if(cd){const i=V.dni.indexOf(cd.dataset.day),P=rIdx(V);
+  const cd=e.target.closest('.rd-col[data-day]');if(cd){const i=V.dni.indexOf(cd.dataset.day),P=rIdx(V);
     RP=P.length===1&&P[0]===i?'w':'x:'+cd.dataset.day;rNorm(V);PS.set('rper',RP);rPaint();return}
   const mo=e.target.closest('[data-more]');if(mo){const k=mo.dataset.more,on=!RMR.has(k),y0=mo.getBoundingClientRect().top;
     on?RMR.add(k):RMR.delete(k);
