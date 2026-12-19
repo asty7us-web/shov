@@ -5698,7 +5698,7 @@ function rkCtl(r,nm){const e=r.nm[nm]||{},b=e.bd,m=r.mar||{},ol=ourLim(r),g=ourG
      текущей — ту, которую безопасно». Рядом со ставкой — безопасная по панели ВБ (predel.py): зелёная — ставка не выше безопасной, жёлтая — выше
      безопасной, но не выше предела, красная — выше предела (чистая по панели уйдёт ниже 10%) */
   /* 24.11 Андрей (кадр 05:38): «это вообще не то… там только ставка безопасная, а тот ВБ внутри как было оставь» — места ВБ из плитки убраны (recTile не зовём), они только кнопками в листе ставки */
-  let h=til('Ставка',(bv.length?bv.map(v=>f2(v/100)).join(' / ')+' ₽':'—')+bzBadge(e,r.pay==='cpm'),(r.pay==='cpm'?'за 1000 показов':'за клик')+(mt?`<b class="ctmin"><span class="sep"> · </span>мин. ${mt}</b>`:'')+recLine(e),'bid')   /* 16.12 [ВМ] одна строка мест ВБ (recLine, e_sheets.js). «·» виден только без стилей (текст листа читают тесты и сосед): строкой ниже его прячет a_css_n.css */
+  let h=til('Ставка',(bv.length?bv.map(v=>f2(v/100)).join(' / ')+' ₽':'—')+bzBadge(e,r.pay==='cpm'),(r.pay==='cpm'?'за 1000 показов':'за клик')+(mt?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${mt}</b>`:'')+recLine(e),'bid')   /* 16.12 [ВМ] одна строка мест ВБ (recLine, e_sheets.js). «·» виден только без стилей (текст листа читают тесты и сосед): строкой ниже его прячет a_css_n.css */
     +(typeof zonyMozhno==='function'&&zonyMozhno(r)?til('Где показ',zonyTxt(['search','recommendations'].filter(p=>(r.pl||[]).includes(p))),'поиск / полки — переключить','zony'):'')   /* 17.11 Андрей: переключение «Поиск / Полки», как в Марпле */
     +til('Остаток бюджета',r.bud==null?'—':rub(r.bud),low?(r.bud<=0?'пусто — пополнить':'мало — пополнить'):'пополнить','dep','','',low?' low':'');
   h+=ol&&ol.on?til('Лимит дня',f0(ol.sum)+' ₽',spent+(limHm(r)?' · выбран в '+limHm(r):'')+((lu=>lu?' · выбран в '+lu.hm+', поднял сам до '+lu.to+(lu.n>1?' ('+lu.n+' раза)':''):'')(limUp(r)))+(m.lim?' · и лимит Марплы '+f0(m.lim.max)+' ₽':''),'lim','o')
@@ -8652,7 +8652,7 @@ const ozAuTxt=(u,r)=>u?(u.low?`<b class="ctmin" style="color:#f5a524;white-space
    В плитках — только главное: ставка (конкурентная коротко, красным если наша ниже), бюджет (потрачено и % аукционов). Даты недели — в плитке «Остаток недели»,
    суммы для 90/100% и дата конкурентной — в листах по нажатию (там уже были). */
 const ozAuKr=u=>u?`<b class="ctmin"${u.low?' style="color:#f5a524"':''}><span class="sep"> · </span>${u.p}% аукционов</b>`:'';
-const ozCmpKr=(r,nm,bid)=>{const cb=ozCmpR(r,nm);if(!cb)return '';const lo=bid!=null&&bid-cb<-0.005;return ' · '+(lo?'<span class="bad">':'')+'конкур. '+rub2(cb)+(lo?'</span>':'')};
+const ozCmpKr=(r,nm,bid)=>{const cb=ozCmpR(r,nm);if(!cb)return '';const lo=bid!=null&&bid-cb<-0.005;return ' · '+(lo?'<span class="bad">':'')+'конкурентная '+rub2(cb)+(lo?'</span>':'')};
 const ozWeek=r=>{const o=r&&r.oz;if(!o||!o.wk)return null;return {from:OZWD[o.wk[0]]||'',to:OZWD[o.wk[1]]||'',sp:+o.wsp||0,d0:o.d0||''}};
 const ozBidR=(r,nm)=>{const e=r&&r.nm[nm],v=e&&e.b?Object.values(e.b):[];return v.length?v[0]/100:null};   // ставка за клик, ₽
 const ozMinR=(r,nm)=>{const e=r&&r.nm&&r.nm[nm],m=e&&e.min&&Object.values(e.min)[0];return m?m/100:(r&&r.oz&&r.oz.mn)||null};   // 29.11 Маркетолог К: минимум — метод Озона по месту («Поиск» CPC_TOP = ЛК, проверено 12 ₽), запасной — выученный по отказам   // 28.11 [8]: только минимум, выученный по отказам Озона (rk_strazh_state min<id>); /min/sku — не минимум кампании (показал 7 ₽, Озон 7 не принял)
@@ -8798,7 +8798,7 @@ function ozPsDay(t,i){const f=t&&t.f;if(!isOz()||!f||!f.vs||!((f.vs[i]||0)>0))re
    «Все товары» — Озон даёт выбрать одну из трёх ставок (кабинет 16.12: 6, 8 или 10 %), текущую API не отдаёт — снята с кабинета (дата в подписи);
    «Выбранные товары» — минимум свой у каждого товара (метод Озона, в кабинете та же цифра в «Ставке»), без товаров — по всем товарам магазина */
 function ozCpoMnTil(o,til){const m=o&&o.cm;if(!m||!m.mn)return '';
-  if(o.k==='all')return til('Ставка',m.b?ozPc(m.b)+' %':'—',`<b class="ctmin">мин. ${ozPc(m.mn)} %</b><span class="sep"> · </span>Озон даёт ${m.var.map(ozPc).join(', ')} %${m.t?' · по кабинету на '+dm(m.t):''}`);
+  if(o.k==='all')return til('Ставка',m.b?ozPc(m.b)+' %':'—',`<b class="ctmin">мин. ставка ${ozPc(m.mn)} %</b><span class="sep"> · </span>Озон даёт ${m.var.map(ozPc).join(', ')} %${m.t?' · по кабинету на '+dm(m.t):''}`);
   return til('Мин. ставка',(m.mx>m.mn?ozPc(m.mn)+'–'+ozPc(m.mx):ozPc(m.mn))+' %',(m.vse?'для любого товара магазина':m.n>1?'у '+m.n+' товаров кампании':'у товара кампании')+' · ниже Озон не примет')}
 function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nolk',key=r.id+'|'+nm,cpc=r.pay==='cpc',w=ozWeek(r);
   const til=(l,v,sub,act,cls)=>act?`<button class="ctt press${cls||''}${lk}" type="button" data-act="${act}" data-rk="${key}"><span class="l"><span>${l}</span></span><b class="num">${v}</b><small class="num">${sub||'&nbsp;'}</small></button>`
@@ -8807,7 +8807,7 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
   if(cpc){const sv=o.str||'';   // 29.11 [9]: у «Целевого расхода» и «Вывода в топ» ставку ставит Озон — вместо неё цель расхода и место (d_oz2.js)
     if(sv==='целевой расход')h+=oz2Til('Цель расхода',e.cir?ozPc(e.cir)+' %':'—','доля расходов от заказов · ставку подбирает Озон','cir',key,lk);
     else if(sv==='вывод в топ')h+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
-    else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+ozCmpKr(r,nm,bid)+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ${rub2(mn)}</b>`:''),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
+    else h+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+ozCmpKr(r,nm,bid)+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:''),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
     h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽':'изменить')+((p=>p?' · с '+dm(p.d)+' → '+f0(p.wb)+' ₽':'')(ozBplWait(r)[0]))+ozAuKr(ozAu(r)),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
     const lowB=r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'';
     h+=ozKnTil(r,w,til,lowB)||til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
