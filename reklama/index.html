@@ -4145,13 +4145,24 @@ function grNazv(v){const s=String(v||'').trim();if(!s||/^(нет|выкл|сня
 /* 23.11 Андрей (кадр «История изменений» лимита: десять «Пауза до завтра» подряд): «не нужно столько сообщений, одного достаточно».
    Одинаковая автоматика (пауза по лимиту, новый день — запуск и т.п.) одной кампании — одна строка: последняя запись и «N раз с ДД.ММ».
    Записи с раскрываемым списком (det) и ручные правки не сворачиваем */
-function evSvern(L){const M=new Map(),out=[];for(const z of L){if(!z.avto||(z.det&&z.det.length)){out.push(z);continue}
-    const k=(z.cid||'')+'|'+(z.cid?'':z.nm||'')+'|'+evShort(z).ch.replace(/\d+/g,'#'),g=M.get(k);
-    if(g){g._n++;g._d0=z.t.slice(0,10)}else{const y=Object.assign({},z,{_n:1,_d0:z.t.slice(0,10)});M.set(k,y);out.push(y)}}
+/* 18.12 Андрей (кадр листа «Ставка» СПС ПОЛКИ Средство_септик: девять «Ставка, рекомендации» подряд): «единый стиль всех историй, а повторяющиеся
+   объединять, чтобы бороды не было». Одна функция на все истории всех площадок (журнал «Ещё», листы разделов, «Что меняли», «Сегодня», цена ВБ/Озона/Маркета):
+   • одинаковая автоматика без «было → стало» (пауза по лимиту, запуск в новый день…) — одна строка на весь список, как с 23.11;
+   • смены одного значения (ставка, цена, бюджет, лимит) одного объекта одним автором за один день — одна строка: самое раннее «было» → последнее «стало»;
+   • у свёрнутой строки «N раз» и стрелка: нажатие раскрывает каждую смену (время · было → стало · причина). Записи со своим списком (det) не трогаем.
+   Было до 18.12: ручные и сервисные смены не сворачивались, у Озона и Маркета цену сворачивал отдельный prSvern — только одинаковые «было → стало» */
+function evSvern(L){const M=new Map(),out=[];
+  for(const z of L){if((z.det&&z.det.length)||z.kto==='заметка'){out.push(z);continue}
+    const e=evShort(z),val=!!(e.by&&e.st);if(!val&&!z.avto){out.push(z);continue}
+    const k=(z.cid||'')+'|'+(z.cid?'':z.nm||'')+'|'+(z.kto||'')+'|'+e.ch.replace(/\d+/g,'#')+(val?'|'+String(z.t).slice(0,10):''),g=M.get(k);
+    if(g){g._n++;g._d0=z.t.slice(0,10);if(val)g._by=e.by;g._sv.push(z)}
+    else{const y=Object.assign({},z,{_n:1,_d0:z.t.slice(0,10),_val:val,_by:e.by,_sv:[z]});M.set(k,y);out.push(y)}}
   return out}
+const razN=n=>n+(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?' раза':' раз');
 function evHtml(z,full,bez){const w=WHO[z.kto]||['',z.kto||''],t=z.nm&&TOV[z.nm],r=z.cid&&RK[z.cid],e=evShort(z),sv=z.kto==='сервис';
+  if(z._n>1&&z._val){e.by=z._by;e.tl=''}   // свёрнутые смены: самое раннее «было» → последнее «стало», причины — в раскрытии (evX)
   const ch=e.by&&e.st?` <span class="muted">${esc(e.by)}</span> → <b>${esc(e.st)}</b>`:e.st?` <b>${esc(e.st)}</b>`:e.by?` <span class="muted">${esc(e.by)}</span>`:'';
-  return `<div class="ev"><time>${full?dm(z.t.slice(0,10))+'<br>':''}${z.bt?'':z.t.slice(11,16)}</time><div class="w">${bez||sv?'':`<span class="who ${w[0]}">${w[1]}</span>`}${full||!t?'':`<b>${esc(t.art)}</b> — `}${esc(e.ch)}${ch}${e.tl?` <small class="muted">${esc(e.tl)}</small>`:''}${z._n>1?` <small class="muted">· ${z._n} раз с ${dm(z._d0)}</small>`:''}${z.tag?` <span class="pill">${esc(z.tag)}</span>`:''}${typeof ozAuEv==='function'?ozAuEv(z):''}${r&&!bez?`<small class="rkn">${esc(r.name)}</small>`:''}</div></div>`}   // 03.12 Озон: % аукционов на момент правки бюджета (d_oz.js)
+  return `<div class="ev"><time>${full?dm(z.t.slice(0,10))+'<br>':''}${z.bt?'':z.t.slice(11,16)}</time><div class="w">${bez||sv?'':`<span class="who ${w[0]}">${w[1]}</span>`}${full||!t?'':`<b>${esc(t.art)}</b> — `}${esc(e.ch)}${ch}${e.tl?` <small class="muted">${esc(e.tl)}</small>`:''}${z._n>1?` <small class="muted">· ${razN(z._n)}${z._d0!==String(z.t).slice(0,10)?' с '+dm(z._d0):''}</small>`:''}${z.tag?` <span class="pill">${esc(z.tag)}</span>`:''}${typeof ozAuEv==='function'?ozAuEv(z):''}${r&&!bez?`<small class="rkn">${esc(r.name)}</small>`:''}</div></div>`}   // 03.12 Озон: % аукционов на момент правки бюджета (d_oz.js)
 /* ───────── Ещё ───────── */
 const NST_DEF={on:false,bud:{on:true,v:150},   // как в strazh.py: пока человек не включил — бот молчит
 lim:{on:true},stop:{on:true},pos:{on:true,v:10},drr:{on:true,v:30,min:500},klik:{on:true,v:60},lk:{on:false},ak:{on:true},tok:{on:true}};
@@ -4712,6 +4723,10 @@ function chgBlock(nm,cid){const L=istOf(nm,cid,0).filter(chgReal),key=(nm||0)+'|
    Список пишет сборщик в поле det (sbor.py, с 14.11); у старых записей его нет — так и пишем. Запись журнала рисует evHtml (d_views.js), тут только обёртка */
 const EVX=new Set(),EVRX=/^(ставки кластеров: изменено|минус-фразы: (добавлено|убрано)|акция «.*»: (вошли|вышли))/;
 function evX(z,full){const d=z.det&&z.det.length?z.det:null,ch=z.chto||'',n=parseInt((ch.match(/(\d+)\D*$/)||[])[1])||0,ak=/^акция/.test(ch);
+  /* 18.12 свёрнутые повторы (evSvern): нажатие раскрывает каждую смену — когда · причина · было → стало */
+  if(!d&&z._sv&&z._sv.length>1){const k=z.t+'|'+(z.cid||'')+'|'+(z.nm||'')+'|'+ch+'|sv';
+    const b=z._sv.map(x=>{const e=evShort(x),tm=String(x.t);return `<div class="evdr"><span>${dm(tm.slice(0,10))} ${tm.slice(11,16)}${e.tl?` <small class="muted">${esc(e.tl)}</small>`:''}</span><em class="num">${e.by&&e.st?`${esc(e.by)} → <b>${esc(e.st)}</b>`:`<b>${esc(e.st||e.by||'')}</b>`}</em></div>`}).join('');
+    return `<div class="evx${EVX.has(k)?' on':''}" data-evx="${esc(k)}">${evHtml(z,full)}<div class="evd">${b}</div></div>`}
   /* старые записи минус-фраз без списка: до 6 фраз и так видны в самой записи — раскрывать нечего */
   if(!d&&(!EVRX.test(ch)||(/^минус/.test(ch)&&n<=6)))return evHtml(z,full);
   const k=z.t+'|'+(z.cid||'')+'|'+(z.nm||'')+'|'+ch,num=v=>typeof v==='number';
@@ -7733,8 +7748,8 @@ function actLim(id,nm){if(!need())return;const r=RK[id],ol=ourLim(r),cpc=r.pay==
    начало журнала — по самой ранней записи. ВБ — как было (evSvern) */
 function prSvern(L){const M=new Map(),o=[];for(const z of L){if(!z.avto){o.push(z);continue}const k=(z.chto||'')+'|'+(z.bylo||'')+'|'+(z.stalo||''),g=M.get(k);
     if(g){g._n++;g._d0=z.t.slice(0,10)}else{const y=Object.assign({},z,{_n:1,_d0:z.t.slice(0,10)});M.set(k,y);o.push(y)}}return o}
-function prHist(nm,inl){const L0=(D.ist||[]).filter(z=>z.kab===S.kab&&String(z.nm)===String(nm)&&!z.cid&&z.kto!=='заметка'&&/^цена/i.test(z.chto||'')),mpo=isOz()||isYm(),L=mpo?prSvern(L0):evSvern(L0);
-  const t=TOV[nm],first=L0.length?(mpo?L0.reduce((m,z)=>z.t<m?z.t:m,L0[0].t):L[L.length-1].t).slice(0,10):D.today,pd=((t&&t.pd)||[]).filter(x=>D.days[x[0]]&&D.days[x[0]]<first).reverse(),all=!!S.prAll,n=L.length+pd.length;
+function prHist(nm,inl){const L0=(D.ist||[]).filter(z=>z.kab===S.kab&&String(z.nm)===String(nm)&&!z.cid&&z.kto!=='заметка'&&/^цена/i.test(z.chto||'')),mpo=isOz()||isYm(),L=evSvern(L0);   // 18.12 Андрей «единый стиль всех историй»: и у Озона с Маркетом общий evSvern — повторы за день одной строкой с раскрытием, разные смены не теряются
+  const t=TOV[nm],first=L0.length?L0.reduce((m,z)=>z.t<m?z.t:m,L0[0].t).slice(0,10):D.today,pd=((t&&t.pd)||[]).filter(x=>D.days[x[0]]&&D.days[x[0]]<first).reverse(),all=!!S.prAll,n=L.length+pd.length;
   /* 03.12 Андрей (кадр «История цены» Лопаты раскрыта, стрелка от заголовка вправо): «Свернуть сверху» — у раскрытой истории кнопка «Свернуть» и в шапке блока,
      не только в самом низу длинного списка (ВБ и Озон, лист товара и лист «Изменить цену») */
   const big=L.length>15||pd.length,top=all&&big?`<button type="button" class="pill press${inl?'':' prtop'}" ${inl?'data-act="prallin"':''} aria-expanded="true" style="margin-left:auto;cursor:pointer">Свернуть ▴</button>`:'';
