@@ -763,7 +763,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='952c8b15c9';
+const VER='34c1a7bb95';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -1197,7 +1197,7 @@ function rHist(V,G,P,ptot){
 function rMes(V){
   const M=V.mes,C=RV.col,H=132,REF=100/7,n=M.dni.length;
   const tot=M.dni.map((_,i)=>M.gr.reduce((s,g)=>s+(g.dni[i]||0),0)),mx=Math.max(...tot,REF)*1.04,sum=tot.reduce((a,b)=>a+b,0);
-  const TOP=M.gr.slice(0,6),cl=g=>C[g.k]||'var(--s0)',t=(V.at||'').slice(0,5);
+  const TOP=M.gr.filter(g=>C[g.k]&&C[g.k]!=='var(--s0)').slice(0,6),cl=g=>TOP.includes(g)?C[g.k]:'var(--s0)',t=(V.at||'').slice(0,5);
   const cols=M.dni.map((d,i)=>{let ost=Math.max(tot[i]-TOP.reduce((s,g)=>s+(g.dni[i]||0),0),0);
     let parts=TOP.map(g=>[g.dni[i]||0,cl(g)]).filter(x=>{if(x[0]/mx*H<3){ost+=x[0];return false}return true});
     if(ost/mx*H>=1)parts.push([ost,'var(--s0)']);
@@ -1209,7 +1209,7 @@ function rMes(V){
   const rows=M.gr.filter(g=>g.v>=0.005),top=rows.length?rows[0].v:1;
   return `<div class="rd-card"><div class="rd-ch"><div><b>Сколько потратили по дням</b><span>% недельного лимита · 30 дней, ${esc(M.dni[0])} – ${esc(M.dni[n-1])}</span></div><div class="tot"><b>${f1(sum/(n/7))}%</b><span>в среднем за неделю</span></div></div>
     <div class="rd-hist mes">${cols}<i class="rd-ref" style="bottom:${(41+REF/mx*H).toFixed(1)}px"></i></div>
-    <div class="rd-leg">${TOP.map(g=>`<span><i style="background:${cl(g)}"></i>${esc(rnm(g.k))}</span>`).join('')}${M.gr.length>6?'<span><i style="background:var(--s0)"></i>остальные</span>':''}</div>
+    <div class="rd-leg">${TOP.map(g=>`<span><i style="background:${cl(g)}"></i>${esc(rnm(g.k))}</span>`).join('')}${M.gr.length>TOP.length?'<span><i style="background:var(--s0)"></i>остальные</span>':''}</div>
     <p class="rd-hint">Больше всего — ${WD[ddate(M.dni[mxd]).getDay()]} ${esc(M.dni[mxd])}: ${fp(tot[mxd])}%. Выше пунктира (${f1(REF)}% в день) — ${hi} ${pl(hi,DNI)} из ${n}.</p>
     <p class="rd-hint">Прошлые недели пересчитаны в % по нынешней мерке — примерно. Подробно по темам — кнопки «Сегодня» … «Неделя».</p></div>
   <div class="rd-card rd-list"><div class="rd-ch"><div><b>Кто тратил за месяц</b><span>% недельного лимита, всего ${fp(sum)}%</span></div></div>
