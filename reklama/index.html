@@ -2565,8 +2565,8 @@ details.ozsvdt .seg{margin:0 0 8px}
 .zch .trzw{margin:0}
 
 /* 19.12 «тянут вниз» при «Заказах»: табличка переходы | заказы (d_trafik.js trDg) */
-.trf .trtopw .trdg{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px 8px;align-items:center;font-size:12px;margin-top:2px}
-.trf .trtopw .trdg>span{white-space:nowrap}.trf .trtopw .trdg b{font-size:14px}
+.trf .trtopw .trdg{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:3px 6px;align-items:center;font-size:12px;margin-top:2px}
+.trf .trtopw .trdg>span{white-space:normal;line-height:1.35}.trf .trtopw .trdg>span.muted:first-child,.trf .trtopw .trdg .zpl,.trf .trtopw .trdg b{white-space:nowrap}.trf .trtopw .trdg b{font-size:14px}
 .trf .trtopw .trdg .zpl{font-size:10px;padding:1px 5px;margin-left:2px}
 
 /* 24.11 ключи в названии и описании карточки (d_txk.js) */
@@ -10832,17 +10832,17 @@ function trWeek(src,mps,S0,DN,nm,fM){const td=D.today,tra=S0.tra||{},at=tra.at||
      Было — d_trafik.js.bak_20261219_trfz */
   const sh=!P&&mi===3,dgP=(a,b)=>{if(!b)return '';const d=a-b,up=d>=0,q=Math.round(Math.abs(100*d/b));return `<span class="zpl ${up?'up':'dn'}">${up?'▲':'▼'}${q}%</span>`},
     dgV=(v,ok)=>ok?ve(v):'—',
-    trDg=(isT,R,O)=>{const rk=R.T>0||R.A>0||R.Y>0;
-      return `<div class="trdg num"><span></span><span class="muted">переходы</span><span class="muted">заказы</span>`+
-        `<span class="muted">${isT?'сегодня':'за день'}</span><span><b>${dgV(Math.round(R.T),rk)}</b></span><span><b>${ve(Math.round(O.T))}</b></span>`+
-        `<span class="muted">ср. 3 дн.</span><span>${dgV(R.A,rk)} ${rk?dgP(R.T,R.A):''}</span><span>${ve(O.A)} ${dgP(O.T,O.A)}</span>`+
-        `<span class="muted">${isT?'вчера':'днём раньше'}</span><span>${dgV(R.Y,rk)} ${rk?dgP(R.T,R.Y):''}</span><span>${ve(O.Y)} ${dgP(O.T,O.Y)}</span></div>`};
+    trDg=(isT,R,O)=>{const rk=R.T>0||R.A>0||R.Y>0,Q=R.S||{T:0,A:0,Y:0},sk=Q.T>0||Q.A>0||Q.Y>0;   // 19.12 Андрей «Показы надо ещё» — первым столбцом показы
+      return `<div class="trdg num"><span></span><span class="muted">показы</span><span class="muted">переходы</span><span class="muted">заказы</span>`+
+        `<span class="muted">${isT?'сегодня':'за день'}</span><span><b>${dgV(Math.round(Q.T),sk)}</b></span><span><b>${dgV(Math.round(R.T),rk)}</b></span><span><b>${ve(Math.round(O.T))}</b></span>`+
+        `<span class="muted">ср. 3 дн.</span><span>${dgV(Math.round(Q.A),sk)} ${sk?dgP(Q.T,Q.A):''}</span><span>${dgV(R.A,rk)} ${rk?dgP(R.T,R.A):''}</span><span>${ve(O.A)} ${dgP(O.T,O.A)}</span>`+
+        `<span class="muted">${isT?'вчера':'днём раньше'}</span><span>${dgV(Math.round(Q.Y),sk)} ${sk?dgP(Q.T,Q.Y):''}</span><span>${dgV(R.Y,rk)} ${rk?dgP(R.T,R.Y):''}</span><span>${ve(O.Y)} ${dgP(O.T,O.Y)}</span></div>`};
   const dnFor=dd=>{const isT=dd===td,d3=[-3,-2,-1].map(k=>trDay(dd,k)),c=[],sH=h=>h.reduce((a,b)=>a+(b||0),0),fd=(e,d,k)=>{const r=e[d];return r?+r[k]||0:0};
     for(const x of trTopSrc(DN))for(const n of Object.keys(x.L)){if(n==='_')continue;const e=x.L[n];
       if(!isT){if(![dd].concat(d3).some(d=>e[d]))continue;const tv=k=>fd(e,dd,k),pv=(d,k)=>fd(e,d,k);
         const val=f=>{if(!P)return {v:f(mi),b:1e9};const dn=f(P[1]);return {v:trRat(f(P[0]),dn),b:dn}};
         const T=val(tv),Y=val(k=>pv(d3[2],k)),A3=val(k=>(pv(d3[0],k)+pv(d3[1],k)+pv(d3[2],k))/3);
-        if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df,R:sh?{T:tv(1),A:(pv(d3[0],1)+pv(d3[1],1)+pv(d3[2],1))/3,Y:pv(d3[2],1)}:null});continue}
+        if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df,R:sh?{T:tv(1),A:(pv(d3[0],1)+pv(d3[1],1)+pv(d3[2],1))/3,Y:pv(d3[2],1),S:{T:tv(0),A:(pv(d3[0],0)+pv(d3[1],0)+pv(d3[2],0))/3,Y:pv(d3[2],0)}}:null});continue}
       const H=x.ym?{}:trSum([x.trn],n),
         hY=H[d3[2]],tH=H[td]||(hY?TRM.concat([0]).map(()=>Array(24).fill(0)):null);   // часы вчера есть, сегодня нет — сегодня по нулям
       const tv=k=>x.ym?(e[td]?+e[td][k]||0:null):tH?sH(tH[k]):null,
@@ -10850,7 +10850,7 @@ function trWeek(src,mps,S0,DN,nm,fM){const td=D.today,tra=S0.tra||{},at=tra.at||
       if(tv(0)==null&&tv(1)==null)continue;
       const val=f=>{if(!P)return {v:f(mi),b:1e9};const dn=f(P[1]);return {v:trRat(f(P[0]),dn),b:dn}};
       const T=val(k=>tv(k)||0),Y=val(k=>pv(d3[2],k)),A3=val(k=>(pv(d3[0],k)+pv(d3[1],k)+pv(d3[2],k))/3);
-      if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df,R:sh?{T:tv(1)||0,A:(pv(d3[0],1)+pv(d3[1],1)+pv(d3[2],1))/3,Y:pv(d3[2],1)}:null})}
+      if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df,R:sh?{T:tv(1)||0,A:(pv(d3[0],1)+pv(d3[1],1)+pv(d3[2],1))/3,Y:pv(d3[2],1),S:{T:tv(0)||0,A:(pv(d3[0],0)+pv(d3[1],0)+pv(d3[2],0))/3,Y:pv(d3[2],0)}}:null})}
     return c.sort((a,b)=>a.df-b.df).slice(0,3).map(({x,n,T,A,Y,R})=>{const t=(x.tov||[]).find(z=>String(z.nm)===n),oy=x.mp==='oz'||x.mp==='ym';
       const fu=t&&t.foto?t.foto:(oy?'':fotoNm(n)),fb=t&&t.foto?fotoBig(t):fu.replace(/\/images\/c\d+x\d+\//,'/images/big/'),fs=fu?zmMal(fu):'',
         go=oy?(t&&t.art?x.mp+'|'+t.art:''):x.mp+'|'+n,art=t&&t.art?t.art:n,pl=(a,b)=>P?trPill(a,b):zPill(Math.round(a),Math.round(b),u);
