@@ -3676,6 +3676,11 @@ const dPlus=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()
 const akVis=x=>!!x&&x.e>=D.today&&(!x.s||x.s<=dPlus(D.today,isOz()?14:3));
 const akSort=(x,y)=>akFut(x)-akFut(y)||y.uch-x.uch||(y.plan||0)-(x.plan||0);
 const akFutHd=(a,i,x)=>akFut(x)&&(i===0||!akFut(a[i-1]))?'<div class="muted" style="padding:10px 2px 4px;font-size:12px">'+(isOz()?'<b>Ещё не начались</b> · у Озона войти можно заранее':'<b>Скоро — в ближайшие 3 дня</b> · войти ценой можно и сейчас, цена снизится сразу')+'</div>':'';   // 28.11 Озон: будущие акции бывают и через неделю, вход — заранее
+/* 19.12 Андрей (кадр акций 20х20 белый: «Нужно сроки и какой бустинг»): под названием акции — сроки и бустинг.
+   ВБ: ступени x.rg [[% наших товаров в акции, буст]], x.pp — наш % сейчас (sbor.akcii_api); Озон: бустинг уже в строке статуса, здесь только сроки */
+const akBu=x=>{const R=(x.rg||[]).filter(r=>r[1]!=null).sort((a,b)=>a[0]-b[0]);if(isOz()||!R.length)return '';const p=x.pp||0,c=R.filter(r=>p>=r[0]).pop(),n=R.find(r=>p<r[0]);
+  return (c?'бустинг '+c[1]+'%':'бустинг '+R[0][1]+'% от '+R[0][0]+'% товаров')+(c&&n?' · при '+n[0]+'% товаров — '+n[1]+'% (у нас '+p+'%)':'')};
+const akSrok=x=>{const d=x.s&&x.s>D.today?'с '+dm(x.s)+' до '+dm(x.e):x.e?'до '+dm(x.e):'',b=akBu(x);return d||b?'<div class="muted" style="font-size:12px">'+[d,b].filter(Boolean).join(' · ')+'</div>':''};
 const akSt=(nm,x)=>akFut(x)?'<i>'+(isOz()||x.s>dPlus(D.today,1)?'с '+dm(x.s):'с завтра')+' · </i>'+akSt0(nm,x):akSt0(nm,x);
 /* 08.12 ВБ: до скольки можно поднять цену и остаться во всех идущих акциях — наименьшая плановая среди тех, где участвуем */
 const akUpT=t=>{if(!t||isOz())return null;const L=(t.ak||[]).filter(a=>a.uch&&a.plan&&(!a.s||a.s<=D.today)&&a.e>=D.today);return L.length?Math.min(...L.map(a=>Math.floor(a.plan))):null};
@@ -5416,7 +5421,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
       +prcBlock(t,nm,cx)   // 11.12 Озон: в акции цена ниже нынешней — серой строкой
       +`<div class="akl">`
       +aks.sort(akSort).map((x,i,a)=>{const lo=x.plan&&Math.round(P-x.plan)>=1,mm=   /* разница меньше рубля — не «ниже на 0 ₽ (−0%)» (кадр 14.11) */lo?m2(x.plan):null;if(mm!=null)anyM=true;
-        return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,P):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
+        return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div>${akSrok(x)}<div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,P):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
 }
   {const akH=h;h=h0;const nI=aks.filter(x=>x.uch&&x.s<=D.today).length,nF=aks.filter(akFut).length,tx=akTx(nI,aks.length-nF,nF);
    h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+akH+'</div>':''))}
@@ -5453,7 +5458,7 @@ function akNet(){return `<div class="akst b">АКЦИЙ НЕТ</div>`+(K.lk?'':'
 const akTx=(nI,nT,nF)=>(nI?`<span class="akon">участвуем ${nI}</span>`+`<span class="akof"> из ${Math.max(nT,nI)}</span>`:nT?`<span class="akof">не участвуем · идёт ${nT}</span>`:'<span class="akof">акций нет</span>')+(nF?`<span class="akof"> · скоро ${nF}</span>`:'');
 function rkCenaAk(t,nm,cx,e,nohd){if(!t||!t.pr)return '';const aks=(t.ak||[]).filter(akVis),inA=aks.filter(x=>x.uch&&x.s<=D.today),pb=prcBlock(t,nm,cx);
   let h=(nohd?'<div style="margin-top:8px"></div>':`<div class="hrw akh"><h3>Цены и акции ${MPN()}</h3></div>`)+(aks.length?'':akNet())+pb;
-  if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,t.pr.f):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
+  if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div>${akSrok(x)}<div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,t.pr.f):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
   return h}
 /* 04.12 Андрей «Сортировка по лучшей конверсии и на ВБ тоже везде»: кампании товара — по конверсии клик→заказ за период;
    нет кликов за период — по цифрам кабинета за всё время (Озон, rkVs) или за все дни в данных; мало данных — ниже надёжных */
