@@ -2564,6 +2564,11 @@ details.ozsvdt .seg{margin:0 0 8px}
 .trf .trtopw .trdn0{font-size:12px;padding:4px 0 2px}
 .zch .trzw{margin:0}
 
+/* 19.12 «тянут вниз» при «Заказах»: табличка переходы | заказы (d_trafik.js trDg) */
+.trf .trtopw .trdg{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px 8px;align-items:center;font-size:12px;margin-top:2px}
+.trf .trtopw .trdg>span{white-space:nowrap}.trf .trtopw .trdg b{font-size:14px}
+.trf .trtopw .trdg .zpl{font-size:10px;padding:1px 5px;margin-left:2px}
+
 /* 24.11 ключи в названии и описании карточки (d_txk.js) */
 .txk{font-weight:600}
 small.txk{display:block;font-size:11px;margin-top:2px;opacity:.9}
@@ -10682,7 +10687,7 @@ function trProd(nm){if(isYm()){const DN=trDn(null,nm),e=DN&&K.trd[String(nm)];if
 function trSwap(){const y=scrollY;document.querySelectorAll('.trf[data-trsrc]').forEach(el=>{const src=el.dataset.trsrc,tp=document.createElement('template');
   tp.innerHTML=src==='z'?trMain(zMpSeg()):trBlock(src,'');const nw=tp.content.querySelector('.trf');if(!nw)return;
   const sl=q=>{const a=el.querySelector(q);return a?a.scrollLeft:null},ms=sl('.trms'),sc=sl('.trsc'),h0=el.offsetHeight;
-  el.replaceWith(nw);const m=nw.querySelector('.trms');if(m&&ms!=null)m.scrollLeft=ms;
+  el.replaceWith(nw);if(src==='z')trTopRest();const m=nw.querySelector('.trms');if(m&&ms!=null)m.scrollLeft=ms;
   const c=nw.querySelector('.trsc');if(c&&sc!=null&&sc>0){c.dataset.done=1;c.scrollLeft=sc}
   const h1=nw.offsetHeight;if(h0&&h1!==h0&&!(typeof ZRM!=='undefined'&&ZRM)){nw.style.height=h0+'px';nw.style.overflow='hidden';nw.offsetHeight;
     nw.style.transition='height .32s cubic-bezier(.32,.72,0,1)';nw.style.height=h1+'px';setTimeout(()=>{nw.style.height='';nw.style.overflow='';nw.style.transition=''},340)}});
@@ -10707,13 +10712,16 @@ function trZchTpl(){const mp=zMp(),DN=trDn(mp,null);if(!DN)return '';const S0=DN
 /* 19.12 Андрей («К», кадр раскрытого дня «Заказов» Озона): «Когда вошёл, потом назад — и не сюда…» — раскрытый день недели (под «Заказами» и в «Трафике»)
    помним, пока его не закрыли сами (✕ или тот же день ещё раз): перерисовалась главная (свежие данные, «назад» из товара) — день раскрывается снова,
    без анимации и подкрутки, место на экране держит render. TRRS — идёт такое восстановление. Было — d_trafik.js.bak_20261219_nazad */
+/* 19.12 вечер Андрей («К»): «зайдёшь в товар, назад — по трафику блок скрыт опять». Кнопки «Трафика» в листе товара (метрика, День/Неделя)
+   перерисовывали и главный блок (trSwap) без раскрытого дня, а закрытие дня в листе стирало память главной. Теперь trSwap раскрывает день главной снова,
+   память стирает только закрытие на главной, в «Дне» (нет кнопок недели) память не стирается. Было — d_trafik.js.bak_20261219_nazad2 */
 let TRRS=0,TRTOP=null;
 function trTopRest(){if(!TRTOP)return;const w=[...document.querySelectorAll('#view .trf[data-trsrc]')].find(x=>x.dataset.trsrc===TRTOP.src);if(!w)return;
-  const c=w.querySelector('.trtopw');if(!c||c.firstChild)return;const b=w.querySelector('.trc.trw[data-dd="'+TRTOP.dd+'"]');if(!b){TRTOP=null;return}
+  const c=w.querySelector('.trtopw');if(!c||c.firstChild)return;const b=w.querySelector('.trc.trw[data-dd="'+TRTOP.dd+'"]');if(!b){if(w.querySelector('.trc.trw'))TRTOP=null;return}
   TRRS=1;try{b.click()}finally{TRRS=0}}
 function trDrOpen(c){if(TRRS||!c.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const h=c.offsetHeight;c.style.overflow='hidden';
   c.animate([{height:'0px',opacity:0},{height:h+'px',opacity:1}],{duration:320,easing:trEZ}).onfinish=()=>{c.style.overflow=''}}
-function trTopCl(w){if(!TRRS){if(w.closest&&w.closest('.zch'))ZTOP=null;else TRTOP=null}const c=w.querySelector('.trtopw'),r=w.querySelector('.trpk');w.querySelectorAll('.trc.sel').forEach(x=>x.classList.remove('sel'));if(r)r.innerHTML='';
+function trTopCl(w){if(!TRRS&&w.closest&&w.closest('#view')){if(w.closest('.zch'))ZTOP=null;else TRTOP=null}const c=w.querySelector('.trtopw'),r=w.querySelector('.trpk');w.querySelectorAll('.trc.sel').forEach(x=>x.classList.remove('sel'));if(r)r.innerHTML='';
   if(!c||!c.firstChild)return;const fin=()=>{c.innerHTML='';c.style.overflow=''};
   if(!c.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return fin();c.style.overflow='hidden';
   const an=c.animate([{height:c.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,.2,1)'});an.onfinish=fin;an.oncancel=fin}
@@ -10816,12 +10824,23 @@ function trWeek(src,mps,S0,DN,nm,fM){const td=D.today,tra=S0.tra||{},at=tra.at||
   /* 19.12 Андрей («К», кадр «Заказы» · Неделя): «В недельном надо нажать на любой день и увидеть тоже это» — «тянут вниз» на каждый день недели:
      сегодня — к этому часу (как было), прошлый день — целиком против среднего 3 дней до него и дня раньше (итоги дней). Тот же раскрывающийся
      список — под «Заказами» (d_zch.js → trZchTpl, показатель «Заказы»). Было — d_trafik.js.bak_20261219_den */
+  /* 19.12 Андрей («К», кадр «Заказы» · Неделя, «тянут вниз», обвёл пустое справа): «Если это данные по трафику и продажам, то какой трафик —
+     это основа раздела, продажи второе» — когда показатель «Заказы», у каждого товара табличка: первым столбцом трафик (переходы в карточку),
+     вторым заказы; строки — день, ср. 3 дн., день раньше, у сравнений — % к дню. Порядок списка — по просадке заказов, как был.
+     Было — d_trafik.js.bak_20261219_trfz */
+  const sh=!P&&mi===3,dgP=(a,b)=>{if(!b)return '';const d=a-b,up=d>=0,q=Math.round(Math.abs(100*d/b));return `<span class="zpl ${up?'up':'dn'}">${up?'▲':'▼'}${q}%</span>`},
+    dgV=(v,ok)=>ok?ve(v):'—',
+    trDg=(isT,R,O)=>{const rk=R.T>0||R.A>0||R.Y>0;
+      return `<div class="trdg num"><span></span><span class="muted">переходы</span><span class="muted">заказы</span>`+
+        `<span class="muted">${isT?'сегодня':'за день'}</span><span><b>${dgV(R.T,rk)}</b></span><span><b>${ve(O.T)}</b></span>`+
+        `<span class="muted">ср. 3 дн.</span><span>${dgV(R.A,rk)} ${rk?dgP(R.T,R.A):''}</span><span>${ve(O.A)} ${dgP(O.T,O.A)}</span>`+
+        `<span class="muted">${isT?'вчера':'днём раньше'}</span><span>${dgV(R.Y,rk)} ${rk?dgP(R.T,R.Y):''}</span><span>${ve(O.Y)} ${dgP(O.T,O.Y)}</span></div>`};
   const dnFor=dd=>{const isT=dd===td,d3=[-3,-2,-1].map(k=>trDay(dd,k)),c=[],sH=h=>h.reduce((a,b)=>a+(b||0),0),fd=(e,d,k)=>{const r=e[d];return r?+r[k]||0:0};
     for(const x of trTopSrc(DN))for(const n of Object.keys(x.L)){if(n==='_')continue;const e=x.L[n];
       if(!isT){if(![dd].concat(d3).some(d=>e[d]))continue;const tv=k=>fd(e,dd,k),pv=(d,k)=>fd(e,d,k);
         const val=f=>{if(!P)return {v:f(mi),b:1e9};const dn=f(P[1]);return {v:trRat(f(P[0]),dn),b:dn}};
         const T=val(tv),Y=val(k=>pv(d3[2],k)),A3=val(k=>(pv(d3[0],k)+pv(d3[1],k)+pv(d3[2],k))/3);
-        if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df});continue}
+        if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df,R:sh?{T:tv(1),A:(pv(d3[0],1)+pv(d3[1],1)+pv(d3[2],1))/3,Y:pv(d3[2],1)}:null});continue}
       const H=x.ym?{}:trSum([x.trn],n),
         hY=H[d3[2]],tH=H[td]||(hY?TRM.concat([0]).map(()=>Array(24).fill(0)):null);   // часы вчера есть, сегодня нет — сегодня по нулям
       const tv=k=>x.ym?(e[td]?+e[td][k]||0:null):tH?sH(tH[k]):null,
@@ -10829,11 +10848,11 @@ function trWeek(src,mps,S0,DN,nm,fM){const td=D.today,tra=S0.tra||{},at=tra.at||
       if(tv(0)==null&&tv(1)==null)continue;
       const val=f=>{if(!P)return {v:f(mi),b:1e9};const dn=f(P[1]);return {v:trRat(f(P[0]),dn),b:dn}};
       const T=val(k=>tv(k)||0),Y=val(k=>pv(d3[2],k)),A3=val(k=>(pv(d3[0],k)+pv(d3[1],k)+pv(d3[2],k))/3);
-      if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df})}
-    return c.sort((a,b)=>a.df-b.df).slice(0,3).map(({x,n,T,A,Y})=>{const t=(x.tov||[]).find(z=>String(z.nm)===n),oy=x.mp==='oz'||x.mp==='ym';
+      if(P&&(T.b<30||A3.b<30))continue;const df=T.v-A3.v;if(df<0&&A3.v>0)c.push({x,n,T:T.v,A:A3.v,Y:Y.v,df,R:sh?{T:tv(1)||0,A:(pv(d3[0],1)+pv(d3[1],1)+pv(d3[2],1))/3,Y:pv(d3[2],1)}:null})}
+    return c.sort((a,b)=>a.df-b.df).slice(0,3).map(({x,n,T,A,Y,R})=>{const t=(x.tov||[]).find(z=>String(z.nm)===n),oy=x.mp==='oz'||x.mp==='ym';
       const fu=t&&t.foto?t.foto:(oy?'':fotoNm(n)),fb=t&&t.foto?fotoBig(t):fu.replace(/\/images\/c\d+x\d+\//,'/images/big/'),fs=fu?zmMal(fu):'',
         go=oy?(t&&t.art?x.mp+'|'+t.art:''):x.mp+'|'+n,art=t&&t.art?t.art:n,pl=(a,b)=>P?trPill(a,b):zPill(Math.round(a),Math.round(b),u);
-      return `<div class="trtp"><div class="trtn"><button type="button" class="trph"${fs?` data-zm="${esc(fb||fs)}" data-zms="${esc(fs)}"`:''} title="Фото товара">${fs?`<img src="${esc(fs)}" loading="lazy" decoding="async" alt="">`:''}</button><div class="trti"><b class="trar${go?' press':''}"${go?` data-zgo="${esc(go)}" role="button" tabindex="0"`:''}>${esc(art)}${go?' <span class="trgo">›</span>':''}</b>${DN.np?`<span class="muted">${esc(mpNm(x.mp))}</span>`:''}<div class="trtv"><span class="num">${isT?'сегодня':'за день'} <b>${ve(T)}${u}</b></span></div><div class="trtv num"><span class="muted">ср. 3 дн.${isT?'':' до него'} ${ve(A)}${u}</span>${pl(T,A)}</div><div class="trtv num"><span class="muted">${isT?'вчера':'днём раньше'} ${ve(Y)}${u}</span>${pl(T,Y)}</div></div></div></div>`}).join('')};
+      return `<div class="trtp"><div class="trtn"><button type="button" class="trph"${fs?` data-zm="${esc(fb||fs)}" data-zms="${esc(fs)}"`:''} title="Фото товара">${fs?`<img src="${esc(fs)}" loading="lazy" decoding="async" alt="">`:''}</button><div class="trti"><b class="trar${go?' press':''}"${go?` data-zgo="${esc(go)}" role="button" tabindex="0"`:''}>${esc(art)}${go?' <span class="trgo">›</span>':''}</b>${DN.np?`<span class="muted">${esc(mpNm(x.mp))}</span>`:''}${R?trDg(isT,R,{T,A,Y}):`<div class="trtv"><span class="num">${isT?'сегодня':'за день'} <b>${ve(T)}${u}</b></span></div><div class="trtv num"><span class="muted">ср. 3 дн.${isT?'':' до него'} ${ve(A)}${u}</span>${pl(T,A)}</div><div class="trtv num"><span class="muted">${isT?'вчера':'днём раньше'} ${ve(Y)}${u}</span>${pl(T,Y)}</div>`}</div></div></div>`}).join('')};
   const dnS=nm!=null?'':dA.map(dd=>{const isT=dd===td,L=dnFor(dd);return `<div class="trdn" data-d="${dd}" hidden><div class="trshh trshv"><span class="muted">тянут вниз ${isT?'сегодня'+(at?' к '+at:''):wdL(dd)+', '+dmL(dd)} · ${esc(nmL)} · против среднего 3 дней ${isT?'и вчера к тому же часу':'до него и дня раньше'}</span></div>${L||'<div class="muted trdn0">ниже среднего 3 дней никого нет</div>'}</div>`}).join('');
   const tplI=`<div class="trshh"><b class="trshd"></b><span class="muted">${topH?'топ-3 по заказам за неделю · '+esc(nmL):''}</span><button type="button" class="trshx" aria-label="Закрыть">✕</button></div>${topH}${dnS}`;
   if(fM)return topH||dnS?tplI:'';
