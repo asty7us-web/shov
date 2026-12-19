@@ -10599,7 +10599,10 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   const mx=Math.max(1,...A,...B),ht=v=>v>0?Math.max(2,100*v/mx).toFixed(1):0;
   /* 14.12 Андрей (кадр «Трафик», обвёл строку под графиком и пустое место справа от итога): «Писанину убери, а данные по трафику цифру выводим справа,
      когда я нажимаю на столбик» — строка под графиком убрана, у нажатого столбика справа от итога: час/день, цифра выбранного показателя и сравнение. Было — .bak_20261214_pisan */
-  const rd=i=>{if(i>nowH)return `<span class="muted">${i}:00–${i+1}:00</span><b class="num">—</b><span class="muted">ещё не наступил</span>`;if(T&&i<stH&&!isAd(m))return `<span class="muted">${i}:00–${i+1}:00</span><b class="num">—</b><span class="muted">замеров не было</span>`;
+  /* 19.12 Андрей (ПультК, кадр «Трафик» в 17:45, часы 17–20 пустые с подписью «ещё не наступил»): «?». Час уже идёт, а данных нет — ВБ сам обновляет
+     воронку раз в 1,5–2,5 ч (замеры 19.12: 12:11, 14:14, 16:28; сборщик спрашивает каждые 10 мин). Такой час — «площадка ещё не прислала», не «не наступил» */
+  const curH=past?23:+(String(D.at||'').slice(11,13)||(new Date()).getHours()),wbLag=S0.oz!==1&&!(S0.oz===2&&D.mp&&D.mp.oz_tra&&D.mp.oz_tra.at===at);
+  const rd=i=>{if(i>nowH)return i<=curH?`<span class="muted">${i}:00–${i+1}:00</span><b class="num">—</b><span class="muted">${wbLag?'ВБ':'Озон'} ещё не прислал, есть к ${at||'—'}${wbLag?' · ВБ обновляет раз в 1,5–2,5 ч':''}</span>`:`<span class="muted">${i}:00–${i+1}:00</span><b class="num">—</b><span class="muted">ещё не наступил</span>`;if(T&&i<stH&&!isAd(m))return `<span class="muted">${i}:00–${i+1}:00</span><b class="num">—</b><span class="muted">замеров не было</span>`;
     const t=T||hH(td),c=cmpH,one=k=>`${TRM.find(x=>x[0]===k)[1].toLowerCase()} <b>${isAd(k)&&i>=raH||!isAd(k)&&T&&i<stH?'—':ve(t[TRI[k]][i])+(k==='rs'?' ₽':'')}</b> <span class="muted">(${ve(c[TRI[k]][i])})</span>`;
     /* 12.12 Андрей (кадр «Трафик»): «Очень много написано не понимаю как смотреть» — в строке часа только выбранный показатель: сегодня и для сравнения */
     const v1=isAd(m)&&i>=raH||!isAd(m)&&T&&i<stH?'—':ve(A[i])+u;return `<span class="muted">${i}:00–${i+1}:00</span><b class="num">${v1}</b><span class="muted">${cmpN} ${ve(B[i])}${u}</span>`};
@@ -10632,8 +10635,17 @@ function trProd(nm){if(isYm()){const DN=trDn(null,nm),e=DN&&K.trd[String(nm)];if
   return typeof gfBlk==='function'?gfBlk('trf','Трафик по дням',r?`${f0(r[1])} перех. · ${f0(r[3])} зак.`:'сегодня пока нет','',trBlock('p:'+nm,'')):''}
   const s=trSrc(null,nm);if(!s.tra||!Object.keys(s.H).length)return '';const b=trBlock('p:'+nm,'');
   return typeof gfBlk==='function'?gfBlk('trf',trDn(null,nm)?'Трафик: часы и неделя':'По часам: трафик',trHint(s),'',b):`<div class="hrw"><h3>Трафик по часам</h3></div>`+b}
-function trSwap(){document.querySelectorAll('.trf[data-trsrc]').forEach(el=>{const src=el.dataset.trsrc,tp=document.createElement('template');
-  tp.innerHTML=src==='z'?trMain(zMpSeg()):trBlock(src,'');const nw=tp.content.querySelector('.trf');if(nw)el.replaceWith(nw)})}
+/* 19.12 Андрей («ПультК», кадр «Трафик → Переходы»): «При нажатии кнопок дергается». Блок менялся целиком: ряд кнопок метрик
+   прыгал в начало, график — к последнему дню, высота блока скакала и с ней страница. Теперь прокрутка ряда и графика остаётся,
+   высота перетекает плавно, страница на месте. Было — d_trafik.js.bak_20261219_dergaet */
+function trSwap(){const y=scrollY;document.querySelectorAll('.trf[data-trsrc]').forEach(el=>{const src=el.dataset.trsrc,tp=document.createElement('template');
+  tp.innerHTML=src==='z'?trMain(zMpSeg()):trBlock(src,'');const nw=tp.content.querySelector('.trf');if(!nw)return;
+  const sl=q=>{const a=el.querySelector(q);return a?a.scrollLeft:null},ms=sl('.trms'),sc=sl('.trsc'),h0=el.offsetHeight;
+  el.replaceWith(nw);const m=nw.querySelector('.trms');if(m&&ms!=null)m.scrollLeft=ms;
+  const c=nw.querySelector('.trsc');if(c&&sc!=null&&sc>0){c.dataset.done=1;c.scrollLeft=sc}
+  const h1=nw.offsetHeight;if(h0&&h1!==h0&&!(typeof ZRM!=='undefined'&&ZRM)){nw.style.height=h0+'px';nw.style.overflow='hidden';nw.offsetHeight;
+    nw.style.transition='height .32s cubic-bezier(.32,.72,0,1)';nw.style.height=h1+'px';setTimeout(()=>{nw.style.height='';nw.style.overflow='';nw.style.transition=''},340)}});
+  if(Math.abs(scrollY-y)>1)scrollTo(0,y)}
 if(typeof SEGCB==='object'){SEGCB.trp=v=>{S.trp=v;S.trpK=perKey();trSwap()};SEGCB.trm=v=>{S.trm=v;RS.set('trm',v);trSwap()};SEGCB.trc=v=>{S.trc=v;RS.set('trc',v);trSwap()}}
 /* 13.12 Андрей («К»): «чтобы не менялось, не дёргалось при переключении недели, дня» — у «Дня» и «Недели» одни строки: дата, итог, две строки CR,
    график, строка под ним (место на 4 строки), пометка. В «Неделе» нажатый день пишется на место итога недели, второе нажатие — снова итог. Было — d_trafik.js.bak_20261213_dergan */
