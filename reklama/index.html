@@ -1422,6 +1422,8 @@ html,body{overscroll-behavior-y:contain}
 button.kcc{border:0;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
 .kcc.kcmy{box-shadow:inset 0 0 0 2px var(--acc,#8b7cff)}
 .kcc.kcmy .kci em{background:var(--acc,#8b7cff)}
+/* 19.12 заказы за 28 дней под ценой (kcZk) */
+.kcc u.kczk{text-decoration:none;font-size:10.5px;margin-top:2px;white-space:nowrap;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 
 /* 16.12 значки других площадок под ценой и оценкой в шапке листа (d_mpj.js) и отклик переключения площадки */
 .shh .rkphw .mpjw{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:2px}
@@ -5572,15 +5574,20 @@ const kcPs=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d=
    Фото у конкурента нет — карточка остаётся ссылкой, как было */
 const tovUrl=(t,nm)=>isYm()?(t&&t.ym&&t.ym.mod&&t.ym.sku?`https://market.yandex.ru/product/${encodeURIComponent(t.ym.mod)}?sku=${encodeURIComponent(t.ym.sku)}`:'')
   :isOz()?`https://www.ozon.ru/product/${nm}/`:`https://www.wildberries.ru/catalog/${nm}/detail.aspx`;
-function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v,L=k.L.slice(0,5),x0=k.d&&k.at&&k.d[k.at],hd=L.some(x=>x[8])||k.dm;
-  const mu=t.foto||fotoNm(t.nm),my=`<button type="button" class="kcc kcmy press" style="--d:0ms"${mu?` data-zm="${esc(fotoBig(t))}" data-zms="${esc(mu)}"`:''}${t.fotos&&t.fotos.length>1?` data-zl="${esc(JSON.stringify(t.fotos))}"`:''} data-zu="${esc(tovUrl(t,nm))}" data-zc="${esc('Мы'+(o?' · '+f0(Math.round(o))+' ₽':''))}" title="Наш товар — фото и слайды"><span class="kci">${mu?`<img src="${esc(mu)}" loading="lazy" decoding="async" alt="">`:''}<em>мы</em></span><b class="num">${o?rub(o):'—'}</b><i class="muted">наша</i>${hd?kcDv(k.dm,k.dm):''}</button>`;
-  const kart=(x,i)=>{const in_=`<span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}${hd?kcDv(x[8],k.dm):''}`,
+/* 19.12 Андрей (ПультК, кадр топ-2 «тетрис3», обвёл карточку конкурента): «Кол-во продаж то надо видеть». Под ценой — заказы за 28 дней:
+   у конкурента из «Конкурентов» (sbor.konk_ceny x[6] = cnt28, нет — cnt7×4), у нас — заказы карточки за 28 полных дней до сегодня (t.f.o, нет счёта — t.o.q) */
+const kcZk=v=>v==null?'<u class="kczk muted">— зак</u>':`<u class="kczk">${v>=10000?Math.round(v/1000)+'к':f0(v)} зак</u>`;
+const kcMyZ=t=>{if(!t)return null;const ix=[];for(let i=Math.max(0,T-28);i<T;i++)ix.push(i);if(!ix.length)return null;
+  const z=ix.reduce((s,i)=>s+(t.f&&t.f.has&&t.f.has[i]?(t.f.o[i]||0):t.o&&t.o.q?(t.o.q[i]||0):0),0);return t.f||t.o?z:null};
+function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v,L=k.L.slice(0,5),x0=k.d&&k.at&&k.d[k.at],hd=L.some(x=>x[8])||k.dm,hz=L.some(x=>x[6]>0);
+  const mu=t.foto||fotoNm(t.nm),my=`<button type="button" class="kcc kcmy press" style="--d:0ms"${mu?` data-zm="${esc(fotoBig(t))}" data-zms="${esc(mu)}"`:''}${t.fotos&&t.fotos.length>1?` data-zl="${esc(JSON.stringify(t.fotos))}"`:''} data-zu="${esc(tovUrl(t,nm))}" data-zc="${esc('Мы'+(o?' · '+f0(Math.round(o))+' ₽':''))}" title="Наш товар — фото и слайды"><span class="kci">${mu?`<img src="${esc(mu)}" loading="lazy" decoding="async" alt="">`:''}<em>мы</em></span><b class="num">${o?rub(o):'—'}</b><i class="muted">наша</i>${hz?kcZk(kcMyZ(t)):''}${hd?kcDv(k.dm,k.dm):''}</button>`;
+  const kart=(x,i)=>{const in_=`<span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}${hz?kcZk(x[6]):''}${hd?kcDv(x[8],k.dm):''}`,
       tt=esc((x[1]?x[1]+' · ':'')+(x[2]||'')),st=`style="--d:${(i+1)*70}ms"`;
     return x[5]?`<button type="button" class="kcc press" ${st} data-zm="${esc(fotoBig({foto:x[5]}))}" data-zms="${esc(x[5])}" data-zu="${esc(x[4]||'')}" data-zc="${esc((i+1)+(x[3]?' · '+f0(x[3])+' ₽':'')+(x[1]?' · '+x[1]:''))}" title="${tt}">${in_}</button>`
       :`<a class="kcc" ${st} href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${tt}">${in_}</a>`};
   return `<div class="kct"><div class="kcth"><b>Топ-${L.length} конкурентов</b><span class="muted num">${o?(oo.b?'мы ':'наша цена ')+'<b>'+rub(o)+'</b>':''}${x0&&x0[1]?' · медиана '+rub(x0[1]):''}</span></div>`
     +`<div class="kcg" style="grid-template-columns:repeat(${L.length+1},minmax(58px,1fr))">`+my+L.map(kart).join('')+`</div>`
-    +`<div class="abacts kcgen"><button class="btn gray press full" type="button" data-act="abkgopen" data-n="${esc(nm)}">🎨 Главное по конкуренту</button></div>`+`<div class="kcf muted">% — их цена к нашей · нажми фото — слайды и ссылка${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
+    +`<div class="abacts kcgen"><button class="btn gray press full" type="button" data-act="abkgopen" data-n="${esc(nm)}">🎨 Главное по конкуренту</button></div>`+`<div class="kcf muted">% — их цена к нашей${hz?' · зак — заказы за 28 дней':''} · нажми фото — слайды и ссылка${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
 /* 13.12 Андрей (кадр топ-5 Стика Озона) «+со время доставки добавь вставь»: под % — срок доставки конкурента (sbor.konk_ceny x[8] = [текст, дней]);
    быстрее нас — красным, дольше — зелёным, как у нас — серым; нашего срока нет — просто серым. ВБ и Озон — в Москву, Маркет — как видит браузер */
 function kcDv(v,m){if(!v)return '<s class="kcdv muted">🚚 —</s>';const c=m&&m[1]!=null&&v[1]!=null?(v[1]<m[1]?'bad':v[1]>m[1]?'good':'muted'):'muted';return `<s class="kcdv ${c}">🚚 ${esc(v[0])}</s>`}
@@ -7480,7 +7487,7 @@ function runRes(cmd,k,msg){if(/database is locked/i.test(String(msg)))msg='Не 
      нажатие или смахивание (вбок, вверх — swOff в c_core.js) убирает сразу; итог есть — плашка хода внизу (#runp) этой команды тоже уходит сразу */
   const key=k+'|'+(RUNNM[cmd.k]||'')+'|'+sub+'|'+msg;el.dataset.k=key;for(const o of [...w.children])if(o.dataset.k===key)o.remove();
   let gone=false;const off=()=>{if(gone)return;gone=true;el.classList.remove('on');setTimeout(()=>el.remove(),300)};swOff(el,false,off);   /* 06.12: плашка внизу — смахивается вниз */
-  const ask=cmd.k!=='voprk'&&cmd.k!=='_ptr';if(ask)askAdd(el.lastChild,{vid:'итог команды',zag:(RUNNM[cmd.k]||'Команда')+(sub?' · '+sub:''),msg,ck:cmd.k,cid:cmd.cid,nm:cmd.nm,kab:cmd.kab,
+  const ask=k!=='g'&&cmd.k!=='voprk'&&cmd.k!=='_ptr';if(ask)askAdd(   /* 19.12 Андрей «Зачем тут кнопка если зеленое»: на успешном итоге кнопки «Спросить «К»» нет */el.lastChild,{vid:'итог команды',zag:(RUNNM[cmd.k]||'Команда')+(sub?' · '+sub:''),msg,ck:cmd.k,cid:cmd.cid,nm:cmd.nm,kab:cmd.kab,
     det:(()=>{try{const o={};for(const x in cmd)if(!['id','ts','dev'].includes(x))o[x]=cmd[x];return JSON.stringify(o).slice(0,600)}catch(e){return ''}})()});
   w.prepend(el);while(w.children.length>3)w.lastChild.remove();requestAnimationFrame(()=>el.classList.add('on'));setTimeout(off,ask&&k!=='g'?20000:Math.max(6500,Math.min(12000,String(msg).length*70)));
   wqDraw()}
