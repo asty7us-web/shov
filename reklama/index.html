@@ -3517,7 +3517,18 @@ function limGoNet(r){if(!r||r.st!==9||isYm())return false;if(isOz())return r.pay
    такую не прячем в «На паузе», она в общем списке со своей причиной */
 const PZK={'сервис':'с сайта','кабинет':'в кабинете ВБ','марпла':'Марплой','чат':'чатом К'};
 const pzk=k=>k==='кабинет'?'в кабинете '+MPN():PZK[k];
+/* 19.12 Андрей (кадр «СПС Мешочки», ПультК) «спустя день два надо вернуться к товару решать запускать ли… сделай фильтр РК остановлены более 2+ дней тобой»:
+   avtoStop — кампанию остановило правило (ВБ: «остановлена по правилу 12%», Озон: «выключена по правилу 3 дней» / «сам: Андрей не ответил»),
+   и с тех пор её не запускали. Возвращает {t, why} последней такой остановки или null. */
+const AVSRX=/по правилу|сам: /;
+function avtoStop(r){if(!r||rkSt(r).w)return null;
+  const L=(D.ist||[]).filter(x=>String(x.cid)===String(r.id)&&/пауз|запуск|стоп|останов|включ/i.test(x.chto||''));if(!L.length)return null;
+  const z=L[0];if(!/останов|выключ/i.test(z.chto)||/^запуск|^РК .*» включена|включена —/i.test(z.chto))return null;
+  const m=String(z.t).slice(0,16),R=L.find(x=>String(x.t).slice(0,16)===m&&AVSRX.test(x.chto)&&/останов|выключ/i.test(x.chto));if(!R)return null;
+  const w=/12%/.test(R.chto)?'правило 12%':/3 дней/.test(R.chto)?'правило 3 дней':/сам: /.test(R.chto)?'страж без ответа':'правило';
+  return {t:String(R.t),why:w}}
 function pzWhy(r){if(!r||r.st!==11||rkSt(r).w)return '';
+  {const a=avtoStop(r);if(a)return 'остановило '+a.why+' '+a.t.slice(8,10)+'.'+a.t.slice(5,7)+' в '+a.t.slice(11,16)}
   if(r.bud!=null&&r.bud<=0)return isOz()?'кончился бюджет недели':'кончился бюджет';
   if(isOz()&&r.oz&&r.oz.as)return 'Озон остановил сам: '+esc(r.oz.as);
   const z=(D.ist||[]).find(x=>x.cid===r.id&&/пауз|запуск|стоп|останов|включ/i.test(x.chto||''));   // 04.12: «выключена» тоже (журнал Озона пишет так)
@@ -5083,7 +5094,8 @@ function frSwitch(f){const kw=$('#rkkw'),k=FR.key.split('|'),sb=$('#sbody');if(F
 /* 17.11 Андрей: «раздел такой сделай … забытых и сделай чтобы можно было выбирать параметры забытости» — дни подряд (S.rkf.zd) и потолок трат в день (S.rkf.zl) выбираются в разделе; по умолчанию 5 дней и 100 ₽, как у отчёта 02:00 */
 const ZDN=[3,5,7,10,14],ZLM=[30,50,100,200,300,500];
 function zasD(){const d=Math.max(1,+S.per||5);return Math.min(d,Math.max(1,T))}   /* 07.12 Андрей (кадр, обвёл «дней 5») «Убери так как регулировка сверху»: дни фильтра — по периоду сверху (вчера = 1, 3/7/14/30 дн.), полные дни до вчера; свой выбор дней убран */
-function rkVnim(){const z={bud:new Set(),zas:new Set(),zsq:new Set(),ost:new Set()};const ZD=zasD(),ZL=+S.rkf.zl||100;if(!K)return z;
+function rkVnim(){const z={bud:new Set(),zas:new Set(),zsq:new Set(),ost:new Set(),avs:new Set()};const ZD=zasD(),ZL=+S.rkf.zl||100;if(!K)return z;
+  {const g2=D.days[Math.max(0,T-2)];for(const r of K.rk){const a=avtoStop(r);if(a&&a.t.slice(0,10)<=g2)z.avs.add(r.id)}}   // 19.12 Андрей «РК остановлены более 2+ дней тобой»: правило остановило 2+ дня назад и не запускали — вернуться к товару
   /* 05.12 Андрей «нужно показывать вариант с остатками но рекл откл»: ost — остановленная кампания, а её товар есть на складах (ФБО факт + свой склад).
      Пары «кампания|товар»: в кампании Озона и Маркета товаров много — в список идут только товары с остатком. Завершённые (запустить нельзя) — только если
      у товара других остановленных нет, одна самая свежая. Товары совсем без рекламы — в «Товарах», кнопка «Без рекламы» */
@@ -5103,7 +5115,7 @@ function rkVnim(){const z={bud:new Set(),zas:new Set(),zsq:new Set(),ost:new Set
     const ost=Object.keys(r.nm).some(nm=>{const t=TOV[nm];return !t||((fboR(t)||0)+(t.fbs||0))>0});   // 19.11 Андрей «тут не все такие»: бюджет 0 (своя кнопка «Бюджет 0») и товара нет ни на одном складе — не вхолостую
     if(st&&st<edge&&(r.st===9||on>=Math.ceil(ZD*0.6))&&s5/ZD<=ZL&&!ruki.has(r.id)&&r.bud!==0&&ost)(q5>0?z.zsq:z.zas).add(r.id)}   // 19.11 Андрей «ок»: фильтр на две кнопки — без заказов / с заказами, но мало трат
   return z}
-const VNL={bud:'Бюджет 0',zas:'Вхолостую: без заказов',zsq:'Мало трат, но есть заказы',ost:'Товар есть, реклама стоит'};const ZSK=k=>k==='zas'||k==='zsq';
+const VNL={bud:'Бюджет 0',zas:'Вхолостую: без заказов',zsq:'Мало трат, но есть заказы',ost:'Товар есть, реклама стоит',avs:'Остановил я, стоят 2+ дня'};const ZSK=k=>k==='zas'||k==='zsq';
 function rkRows(){const ix=PI(),q=(S.q||'').toLowerCase(),vn=VNL[S.rkf.vn]?rkVnim()[S.rkf.vn]:null;let L=[];
   for(const r of K.rk){const w=rkLive(r);
     for(const nm in r.nm){const t=TOV[nm],a=rkAgg(r,nm,ix),o=sum(t&&t.o&&t.o.r,ix);L.push({r,nm,t,a,w,oq:sum(t&&t.o&&t.o.q,ix),drr:o?100*a.s/o:(a.s?Infinity:null)})}}
@@ -5137,7 +5149,7 @@ function vRk(){if(typeof SEGCB==='object'){SEGCB.zasd=v=>{S.rkf.zd=+v;RS.set('za
   let h=fresh();
   const zsub=`живые, но ${zasD()} ${zasD()%10===1&&zasD()%100!==11?'день':zasD()%10>=2&&zasD()%10<=4&&(zasD()%100<10||zasD()%100>=20)?'дня':'дней'} тратят до ${f0(+S.rkf.zl||100)} ₽ в день`;
   if(K){const vr=(k,sub)=>VN[k].size||S.rkf.vn===k||ZSK(k)?`<button class="vnr ${k} press" type="button" data-act="rkvn" data-v="${k}" aria-pressed="${S.rkf.vn===k}"><b class="num">${VN[k].size}</b><span><b>${VNL[k]}</b><small>${sub}</small></span><i>${S.rkf.vn===k?'✕':'›'}</i></button>`:'';
-    h+=`<div class="vnm"><div class="vnh">Требуют внимания</div>${vr('bud',isOz()?'бюджет недели выбран, реклама стоит до новой недели':'реклама шла, а денег в кампании нет')}${vr('zas',zsub+', заказов нет')}${vr('zsq',zsub+', а заказы есть — дать денег')}${vr('ost','кампания стоит, а товар на складе есть')}</div>`}
+    h+=`<div class="vnm"><div class="vnh">Требуют внимания</div>${vr('bud',isOz()?'бюджет недели выбран, реклама стоит до новой недели':'реклама шла, а денег в кампании нет')}${vr('zas',zsub+', заказов нет')}${vr('zsq',zsub+', а заказы есть — дать денег')}${vr('ost','кампания стоит, а товар на складе есть')}${vr('avs','остановило правило, с тех пор 2+ дня — посмотреть цену, остатки, заказы и решить, запускать ли')}</div>`}
   h+=`<div class="tiles c4"><div class="tile"><div class="l">Работает</div><div class="v num">${nW} <small>из ${K.rk.length}</small></div></div>
     <div class="tile"><div class="l">Расход</div><div class="v num">${kr(tot.s)} <small>₽</small></div></div>
     <div class="tile"><div class="l">Заказы РК</div><div class="v num">${f0(tot.q)}</div></div>
