@@ -3891,7 +3891,7 @@ function vcStep(tok,chk){if(tok!==VCT||!D)return;
   const T=document.createElement('template');T.innerHTML='<div class="view" data-v="'+t+'" style="animation:none">'+b+'</div>';   // в шаблоне картинки не грузятся, пока раздел не показан
   VC.set(t,{el:T.content.firstElementChild,body:b,sig});vcIdle(()=>vcStep(tok,false),2000)}
 function render(keep){const an=keep&&keep!=='y'&&scrollY>0?(()=>{const C=document.querySelectorAll('#view .card, #view .pc, #view .rk'),cy=innerHeight*.45;for(let k=0;k<C.length;k++){const r=C[k].getBoundingClientRect();if(r.top<=cy&&r.bottom>cy){let b=[k,r.top,null],bd=Math.abs(r.top-cy);for(const tr of C[k].querySelectorAll('tr[data-nm]')){const q=tr.getBoundingClientRect(),dd=Math.abs(q.top-cy);if(dd<bd){bd=dd;b=[k,q.top,tr.dataset.nm]}}return b}}for(let k=0;k<C.length;k++){const r=C[k].getBoundingClientRect();if(r.bottom>90)return [k,r.top,null]}return null})():null,y=scrollY,q=document.activeElement&&document.activeElement.id==='q',tw=$('#view .tws'),ty=tw?[tw.scrollTop,tw.scrollLeft]:null,twk=el=>el.dataset.tbl+'|'+(el.dataset.grp||''),tx=new Map([...document.querySelectorAll('#view [data-tbl]')].filter(e=>e.scrollLeft>0).map(e=>[twk(e),e.scrollLeft]));   // 02.12 Андрей «при нажатии сбрасывало» (столбец в таблице склейки): у каждой таблицы своя прокрутка вбок — после перерисовки та же
-  const body=VBODY();$('#view').innerHTML=`<div class="view" data-v="${S.tab}"${keep||document.documentElement.dataset.vt?' style="animation:none"':''}>`+body+'</div>';twFit();
+  const body=VBODY();$('#view').innerHTML=`<div class="view" data-v="${S.tab}"${keep||document.documentElement.dataset.vt?' style="animation:none"':''}>`+body+'</div>';twFit();if(typeof zTopRest==='function'){zTopRest();trTopRest()}   // 19.12 раскрытый день «Заказов» / «Трафика» — снова раскрыт (d_zch.js)
   VCUR={tab:S.tab,sig:vcSig(),body};if(!VGO)VC.clear();vcLater();
   if(keep){scrollTo(0,y);const t2=$('#view .tws');if(t2&&ty){t2.scrollTop=ty[0];t2.scrollLeft=ty[1]}if(tx.size)document.querySelectorAll('#view [data-tbl]').forEach(e=>{const v=tx.get(twk(e));if(v)e.scrollLeft=v});
     /* 15.11 Андрей «если сроки менять дёргается»: первая видимая карточка остаётся на том же месте экрана (порядок при смене срока держит FRZ) */
@@ -6327,8 +6327,14 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 /* 19.12 Андрей («К», кадр «Заказы» · Неделя): «В недельном надо нажать на любой день и увидеть тоже это» — нажал день недели в «Заказах»:
    снизу раскрывается, как в «Трафике», топ-3 по заказам за неделю и 3 товара, что тянут вниз в этот день (d_trafik.js → trZchTpl);
    повторное нажатие того же дня или ✕ — закрыть. Было — d_zch.js.bak_20261219_den */
+/* 19.12 раскрытый день «Заказов» помним (ZTOP), пока его не закрыли сами: перерисовка блока или страницы раскрывает его снова (zTopRest; TRTOP — d_trafik.js) */
+let ZTOP=null;
+function zTopRest(){if(!ZTOP)return;const w=document.querySelector('#view .zch');if(!w)return;const z=w.querySelector('.trzw .trtopw'),row=w.querySelector('.zrow.wk');
+  if(!z||!row||ZTOP.mp!==zMp()||(ZTOP.mp==='wb'&&ZTOP.kab!==S.kab)){ZTOP=null;return}if(z.firstChild)return;
+  const i=Math.round((new Date(ZTOP.dd+'T12:00:00')-new Date(D.today+'T12:00:00'))/864e5)+(+row.dataset.now),b=row.querySelector('.zc[data-i="'+i+'"]');if(!b||b.dataset.fut){ZTOP=null;return}
+  TRRS=1;try{b.click()}finally{TRRS=0}}
 function zTopDn(w,b,cl){const z=w.querySelector('.trzw'),c=z&&z.querySelector('.trtopw');if(!c||typeof trZchTpl!=='function')return;
-  if(cl){trTopCl(z);return}const row=b.closest('.zrow'),dd=trDay(D.today,+b.dataset.i-(+row.dataset.now)),was=!!c.firstChild;
+  if(cl){trTopCl(z);return}const row=b.closest('.zrow'),dd=trDay(D.today,+b.dataset.i-(+row.dataset.now)),was=!!c.firstChild;if(w.closest('#view'))ZTOP={dd,mp:zMp(),kab:S.kab};
   if(!was){const h=trZchTpl();if(!h)return;c.innerHTML=h}
   const hd=c.querySelector('.trshd');if(hd)hd.textContent=b.dataset.dl||'';trDnSel(c,dd);c.querySelectorAll('.trc2').forEach(x=>x.classList.toggle('sel',x.dataset.dd===dd));
   if(!was)trDrOpen(c)}
@@ -6484,7 +6490,7 @@ function zchSwap(id){const sel=id==='zlt'?'.zlt':'.zch',old=document.querySelect
   const parts=id==='zlt'?['.zlbody']:['.zdt','.zbig','.zcm','.zwr','.zrd','.zno'];
   const h0=old.offsetHeight;
   const go=()=>{delete old.dataset.d0;delete old.dataset.b0;delete old.dataset.c0;parts.forEach(q=>{const a=old.querySelector(q),b=nw.querySelector(q);if(a&&b)a.replaceWith(b);else if(a&&!b)a.remove()});
-    if(id!=='zlt'){const a=old.querySelector('.trzw'),b=nw.querySelector('.trzw');if(a&&b)a.replaceWith(b);else if(a)a.remove();else if(b){const r=old.querySelector('.zrd');if(r)r.after(b)}}   // 19.12 раскрывашка дня недели (zTopDn) — только в «Неделе» «Заказов»
+    if(id!=='zlt'){const a=old.querySelector('.trzw'),b=nw.querySelector('.trzw');if(a&&b)a.replaceWith(b);else if(a)a.remove();else if(b){const r=old.querySelector('.zrd');if(r)r.after(b)}zTopRest()}   // 19.12 раскрывашка дня недели (zTopDn) — только в «Неделе» «Заказов»
     if(id!=='zlt'){const s=old.querySelector('.zft .muted'),s2=nw.querySelector('.zft .muted');if(s&&s2)s.textContent=s2.textContent;zchScroll()}
     if(id==='zlt'){const e=old.querySelector('.zle'),e2=nw.querySelector('.zle');old.classList.remove('all');if(e&&!e2)e.style.visibility='hidden';else if(e){e.style.visibility='';e.textContent='Ещё'}}
     if(ZRM)return;const h1=old.offsetHeight;
@@ -7300,10 +7306,13 @@ function shNav(dir,fn){const sh=$('#sheet'),go=shMove()&&$('#shw').classList.con
    садился низко, а над ним сквозь затемнение была видна главная с товарами — казалось, что кампания закрылась; касание этого затемнения и правда
    закрывало всё. Теперь лист действия поверх другого листа не ниже листа под ним (mh — его высота; на компьютере — обычный лист сбоку, не окно
    посередине), а затемнение листы не закрывает (ниже, «события») */
-function sheet(fn,mid,nav){const was=SHS.length,k=SWK,sh=$('#sheet'),mh=was&&!WIDE()?Math.round(sh.getBoundingClientRect().height):0;if(was&&!k)shKeep(SHS[was-1]);
+/* 19.12 Андрей («К», кадр раскрытого дня «Заказов»): «Когда вошёл, потом назад — и не сюда…» — главная под листом стоит на месте; если за это время
+   она всё же сдвинулась (перерисовка, телефон), при закрытии последнего листа возвращаем её туда, где открыли (тот же раздел и кабинет). Было — .bak_20261219_nazad */
+let SHY=null;
+function sheet(fn,mid,nav){if(!SHS.length)SHY={y:scrollY,tab:S.tab,kab:S.kab};const was=SHS.length,k=SWK,sh=$('#sheet'),mh=was&&!WIDE()?Math.round(sh.getBoundingClientRect().height):0;if(was&&!k)shKeep(SHS[was-1]);
   SHS.push({fn,mid:!!mid,nav:nav||null,adr:SHMK,mh:mh?Math.max(mh,SHS[was-1].mh||0):0});SHMK=null;if(was||k)shNav(k==='shb'?'b':'f',()=>drawSheet());else{drawSheet();K3.call('zoom',true)}}
 function drawSheet(keep){const top=SHS[SHS.length-1],w=$('#shw');shSave();if(WQ.length)setTimeout(wqDraw,0);
-  if(!top){w.classList.remove('on');document.body.style.overflow='';$('#sheet').style.minHeight='';return}
+  if(!top){w.classList.remove('on');document.body.style.overflow='';$('#sheet').style.minHeight='';if(SHY){const o=SHY;SHY=null;if(o.tab===S.tab&&o.kab===S.kab&&Math.abs(scrollY-o.y)>40)scrollTo(0,o.y)}return}
   const sv=keep?null:top.sc,tw=keep?$$('#sbody .tws').map(e=>[e.scrollTop,e.scrollLeft]):sv?sv.tw:[],o=top.fn(),st=keep?$('#sbody').scrollTop:sv?sv.y:0,one=SHS.length<2;top.sc=null;
   $('#sheet').classList.toggle('mid',top.mid&&one);$('#sheet').style.minHeight=!one&&top.mh&&!WIDE()?top.mh+'px':'';
   $('#shh').innerHTML=`<button class="bk press" type="button" data-act="back" aria-label="${one?'Закрыть':'Назад'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button>`
@@ -10695,9 +10704,16 @@ function trDnSel(c,dd){c.querySelectorAll('.trdn').forEach(x=>{x.hidden=x.datase
    есть только заказы; выкупов по товарам по дням нет — у «Выкупов» списка нет). d_zch.js → zTopDn. */
 function trZchTpl(){const mp=zMp(),DN=trDn(mp,null);if(!DN)return '';const S0=DN.ym?{tra:(D.mp&&D.mp.ym_tra)||{},oz:0}:trSrc(mp);
   try{return trWeek('z','',S0,DN,null,'o')}catch(e){console.warn('trZchTpl',e);return ''}}
-function trDrOpen(c){if(!c.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const h=c.offsetHeight;c.style.overflow='hidden';
+/* 19.12 Андрей («К», кадр раскрытого дня «Заказов» Озона): «Когда вошёл, потом назад — и не сюда…» — раскрытый день недели (под «Заказами» и в «Трафике»)
+   помним, пока его не закрыли сами (✕ или тот же день ещё раз): перерисовалась главная (свежие данные, «назад» из товара) — день раскрывается снова,
+   без анимации и подкрутки, место на экране держит render. TRRS — идёт такое восстановление. Было — d_trafik.js.bak_20261219_nazad */
+let TRRS=0,TRTOP=null;
+function trTopRest(){if(!TRTOP)return;const w=[...document.querySelectorAll('#view .trf[data-trsrc]')].find(x=>x.dataset.trsrc===TRTOP.src);if(!w)return;
+  const c=w.querySelector('.trtopw');if(!c||c.firstChild)return;const b=w.querySelector('.trc.trw[data-dd="'+TRTOP.dd+'"]');if(!b){TRTOP=null;return}
+  TRRS=1;try{b.click()}finally{TRRS=0}}
+function trDrOpen(c){if(TRRS||!c.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const h=c.offsetHeight;c.style.overflow='hidden';
   c.animate([{height:'0px',opacity:0},{height:h+'px',opacity:1}],{duration:320,easing:trEZ}).onfinish=()=>{c.style.overflow=''}}
-function trTopCl(w){const c=w.querySelector('.trtopw'),r=w.querySelector('.trpk');w.querySelectorAll('.trc.sel').forEach(x=>x.classList.remove('sel'));if(r)r.innerHTML='';
+function trTopCl(w){if(!TRRS){if(w.closest&&w.closest('.zch'))ZTOP=null;else TRTOP=null}const c=w.querySelector('.trtopw'),r=w.querySelector('.trpk');w.querySelectorAll('.trc.sel').forEach(x=>x.classList.remove('sel'));if(r)r.innerHTML='';
   if(!c||!c.firstChild)return;const fin=()=>{c.innerHTML='';c.style.overflow=''};
   if(!c.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return fin();c.style.overflow='hidden';
   const an=c.animate([{height:c.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,.2,1)'});an.onfinish=fin;an.oncancel=fin}
@@ -10708,8 +10724,8 @@ document.addEventListener('click',ev=>{const x=ev.target.closest&&ev.target.clos
   const w=b.closest('.trf'),r=w.querySelector('.trpk'),tt=w.querySelector('template.trtopT'),c=w.querySelector('.trtopw');
   if(b.classList.contains('trw')&&b.classList.contains('sel')){trTopCl(w);return}
   w.querySelectorAll('.trc.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');if(r)r.innerHTML=b.dataset.r;
-  if(!tt||!c)return;const was=!!c.firstChild;if(!was)c.innerHTML=tt.innerHTML;trTopDay(c,b);if(was)return;
-  if(!c.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!tt||!c)return;if(b.classList.contains('trw')&&w.closest('#view')&&w.dataset.trsrc!=null)TRTOP={src:w.dataset.trsrc,dd:b.dataset.dd};const was=!!c.firstChild;if(!was)c.innerHTML=tt.innerHTML;trTopDay(c,b);if(was)return;
+  if(TRRS||!c.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const h=c.offsetHeight;c.style.overflow='hidden';c.animate([{height:'0px',opacity:0},{height:h+'px',opacity:1}],{duration:320,easing:trEZ}).onfinish=()=>{c.style.overflow=''};
   /* раскрытое ушло ниже экрана — плавно подкрутить, чтобы было видно (верх графика не уводим) */
   const sc=trScrl(w),vb=sc===document.scrollingElement||sc===document.documentElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect(),
