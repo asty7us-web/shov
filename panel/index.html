@@ -759,6 +759,10 @@ mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
 .tb.m .ph{width:22px;height:29px;border-radius:5px}.tb.m .tn{gap:4px}
 .pc .h .ph{width:36px;height:48px}
 .row>.ph{width:30px;height:40px}
+/* 20.12 фото товара в шапке листа — как в «Рекламе» (40×52, скругление 10) */
+.shh .shph{flex:none;display:flex;align-items:center;align-self:flex-start}
+.shh .shph .ph{width:40px;height:52px;border-radius:10px;box-shadow:0 0 0 .5px var(--line,rgba(127,127,127,.25))}
+.shh .shphs .ph+.ph{margin-left:-26px;box-shadow:0 0 0 1.5px var(--card)}
 /* выбор столбцов и подтверждение скачивания */
 .tg{flex:none;width:44px;height:27px;border-radius:14px;background:var(--bar);position:relative;transition:background-color .25s var(--ease)}
 .tg::after{content:"";position:absolute;left:2px;top:2px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .32s var(--out)}
@@ -1679,6 +1683,10 @@ const gv=(it,key)=>key==='salesP'?(it.p?it.pm.sales:null):key==='avgP'?(it.p?it.
 const imS=u=>u.indexOf('wbbasket.ru')>0?u.replace('/c246x328/','/tm/'):u.indexOf('ozone.ru')>0?u.replace(/\/wc\d+\//,'/wc100/'):u.indexOf('avatars.mds.yandex.net')>0?u.replace(/\/\d+x\d+$/,'/100x100'):u;
 const pic=(u,st)=>u?`<img class="ph" src="${esc(imS(u))}" data-f="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"${st?` style="${st}"`:''}>`:'';
 const imOf=it=>{for(const x of crd(it))if(x.r&&x.r.im)return x.r.im;return ''};
+/* 20.12 Андрей в «К» (кадр листа «уплотнитель 5х8 18м бежевый»): «Представленность как в рекламе сделай с картинкой везде» — фото товара
+   в шапке каждого листа товара, как в «Рекламе»: лист карточки, товар на всех площадках, склейка (до 3 фото веером). Нет фото — шапка прежняя */
+const shPh=u=>u?`<span class="shph">${pic(u)}</span>`:'';
+const shPhs=a=>a.length>1?`<span class="shph shphs">${a.map((u,i)=>pic(u,'z-index:'+(9-i))).join('')}</span>`:shPh(a[0]);
 function sklIms(s,n){const out=[];for(const x of s.its.slice().sort((a,b)=>b.m.sales-a.m.sales))if(x.r.im&&out.indexOf(x.r.im)<0){out.push(x.r.im);if(out.length>=n)break}return out}   // фото склейки — её самые продаваемые карточки
 const phs=(s,n)=>{if(s.key==='-')return '';const a=sklIms(s,n);return a.length?`<span class="phs">${a.map((u,i)=>pic(u,'z-index:'+(9-i))).join('')}</span>`:''};
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||!t.classList||!t.classList.contains('ph'))return;const f=t.dataset.f;if(f&&t.getAttribute('src')!==f){t.dataset.f='';t.src=f}else t.style.visibility='hidden'},true);
@@ -1939,7 +1947,7 @@ function prodSheet(mp,i){
   const sp=sppOf(mp,i,g,k),sd=sppDays(mp,i,30),bs=sppIdx(mp)[i],last=bs&&bs.v.length?bs.v[bs.v.length-1]:null;
   // тот же товар на других площадках и в других карточках — по справочнику товаров (код МойСклада), не по названию
   const P=TOV[r._k],same=P?P.rows.filter(x=>!(x.mp===mp&&x.i===i)).map(x=>({o:x.mp,j:x.i,x:D.mp[x.mp].rows[x.i],mm:met(aggr(x.mp,g,k)[x.i])})):[];
-  return {h:`<h2>${mpi(mp)}${esc(r.a)}<small>${[MPN[mp],kabT(r,mp),esc(r.c),naprOf(r.c)!==r.c?esc(naprOf(r.c)):''].filter(Boolean).join(' · ')}${r.ms?'<br>МойСклад: '+esc(r.ms):''}</small></h2>`,
+  return {h:`${shPh(r.im)}<h2>${mpi(mp)}${esc(r.a)}<small>${[MPN[mp],kabT(r,mp),esc(r.c),naprOf(r.c)!==r.c?esc(naprOf(r.c)):''].filter(Boolean).join(' · ')}${r.ms?'<br>МойСклад: '+esc(r.ms):''}</small></h2>`,
   b:`${perBar([mp],g,k,nt)}
 ${kv4(m,itDelta(it,g,k,fS),g,k,rekHref([it]))}
 ${rubCard(m,pm,g,k,pk)}
@@ -1963,7 +1971,7 @@ function tovSheet(key){
   const crow=(x,inn)=>`<button class="row${inn?' in':''}" data-open="${x.mp}:${x.i}"><div class="nm"><b>${mpi(x.mp)}${esc(x.r.a)}</b><small>${[MPN[x.mp],kabT(x.r,x.mp)].filter(Boolean).join(' · ')} · ДРР ${fp(x.m.drr)}</small></div><div class="rv"><b class="num">${fm(x.m.sales)}</b><small class="num ${x.m.profit<0?'dn':''}">${fm(x.m.profit)} · ${fp(x.m.mProfit)}</small></div>${CHEV}<i class="shr" style="width:calc(${Math.max(0,x.m.sales)/tot*100}% - 32px)"></i></button>`;
   const bl=P.mps.map(mp=>{const xs=its.filter(x=>x.mp===mp).sort((a,b)=>b.m.sales-a.m.sales);if(xs.length<2)return xs.map(x=>crow(x)).join('');const mm=met(vsum(xs.map(x=>x.v)));
     return `<div class="row sum"><div class="nm"><b>${mpi(mp)}${MPN[mp]}</b><small>${plr(xs.length,W_KAR)} · ${fp(Math.max(0,mm.sales)/tot)} продаж · ДРР ${fp(mm.drr)}</small></div><div class="rv"><b class="num">${fm(mm.sales)}</b><small class="num ${mm.profit<0?'dn':''}">${fm(mm.profit)} · ${fp(mm.mProfit)}</small></div></div>`+xs.map(x=>crow(x,1)).join('')}).join('');
-  return {h:`<h2>${P.mps.map(mpi).join('')}${esc(P.t)}<small>${[plr(its.length,W_KAR)+': '+P.mps.map(x=>MPN[x]).join(', '),esc(r0.c),naprOf(r0.c)!==r0.c?esc(naprOf(r0.c)):''].filter(Boolean).join(' · ')}${P.ms?'<br>МойСклад: '+esc(P.ms):''}</small></h2>`,
+  return {h:`${shPh((its.slice().sort((a,b)=>b.m.sales-a.m.sales).find(x=>x.r.im)||{r:{}}).r.im)}<h2>${P.mps.map(mpi).join('')}${esc(P.t)}<small>${[plr(its.length,W_KAR)+': '+P.mps.map(x=>MPN[x]).join(', '),esc(r0.c),naprOf(r0.c)!==r0.c?esc(naprOf(r0.c)):''].filter(Boolean).join(' · ')}${P.ms?'<br>МойСклад: '+esc(P.ms):''}</small></h2>`,
   b:`${perBar(P.mps,g,k,nt)}
 ${kv4(m,setDelta(its,g,k,fS),g,k,rekHref(its))}
 <div class="card"><h3 class="ct">По площадкам <small>карточки этого товара</small></h3><div class="rows">${bl}</div>${none.length?`<div class="note" style="margin-top:16px">За этот период в панели нет данных: ${none.join(', ')}.</div>`:''}</div>
@@ -1984,7 +1992,7 @@ function sklBody(key){
     return `<div class="row sum"><div class="nm"><b>${mpi(mp)}${MPN[mp]}</b><small>${has?fp(Math.max(0,mm.sales)/(Math.max(0,m.sales)||1))+' продаж · ДРР '+fp(mm.drr):'за этот период в панели пусто'}</small></div><div class="rv"><b class="num">${has?fm(mm.sales):'—'}</b><small class="num ${mm.profit<0?'dn':''}">${has?fm(mm.profit)+' · '+fp(mm.mProfit):''}</small></div></div>`}).join('')}</div></div>`:'';
   const how=s.gs&&s.gs.length?`<div class="card"><h3 class="ct">Как склеено на площадках</h3><div class="rows">${s.gs.map(([mp,gi])=>{const x=((D.mp[mp]||{}).skl||[])[gi];
     return x?`<div class="row sum"><div class="nm"><b>${mpi(mp)}${esc(x.t)}</b><small>${MPN[mp]}${x.k?' · Каб '+x.k:''} · в кабинете ${plr(x.n,W_KAR)}</small></div></div>`:''}).join('')}</div></div>`:'';
-  return {h:`<h2>${S.mp==='all'&&!none?s.mps.map(mpi).join(''):''}${esc(s.t)}<small>${none?'Товары, которые ни с чем не склеены':'Склейка'+(s.gs?' · общая для площадок':s.k?' · ВБ Каб '+s.k:s.mps.length===1?' · '+MPN[s.mps[0]]:'')} · ${plr(cnt,W_TOV)}${s.act<cnt?', с продажами '+s.act:''}</small></h2>`,
+  return {h:`${none?'':shPhs(sklIms(s,3))}<h2>${S.mp==='all'&&!none?s.mps.map(mpi).join(''):''}${esc(s.t)}<small>${none?'Товары, которые ни с чем не склеены':'Склейка'+(s.gs?' · общая для площадок':s.k?' · ВБ Каб '+s.k:s.mps.length===1?' · '+MPN[s.mps[0]]:'')} · ${plr(cnt,W_TOV)}${s.act<cnt?', с продажами '+s.act:''}</small></h2>`,
   b:`${perBar(s.mps,g,k,nt)}
 ${kv4(m,setDelta(rows,g,k,fS),g,k,rekHref(rows))}
 <div class="card"><h3 class="ct">${none?'Товары':'Товары в склейке'} <button class="more" data-sklgo="${esc(key)}">Все столбцы</button></h3>${pr.length?`<div class="rows">${pr.slice(0,40).map(prow).join('')}${pr.length>40?`<button class="row" data-sklgo="${esc(key)}"><div class="nm"><b style="color:var(--acc);font-weight:600">Ещё ${pr.length-40} — открыть в «Товарах»</b></div>${CHEV}</button>`:''}</div>`:'<div class="lbl" style="margin-top:6px">За этот период продаж не было.</div>'}</div>
