@@ -1429,6 +1429,12 @@ button.kcc{border:0;font:inherit;cursor:pointer;-webkit-appearance:none;appearan
 .kcc u.kcsm{text-decoration:none;font-size:10.5px;margin-top:1px;white-space:nowrap;letter-spacing:-.3px;font-weight:600;font-variant-numeric:tabular-nums}
 .kcc{padding:4px 3px 6px}
 
+/* 20.12 Андрей («К»): статус «Конкурентов» на кнопке «🥊 Конкуренты» (konkLnk, d_novoe.js): точка — выбраны / не выбраны / товара нет */
+.rklk.kst .kstd{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 5px 1px 7px;vertical-align:middle;background:var(--ink3);flex:none}
+.rklk.kst.g .kstd{background:var(--good)}
+.rklk.kst.w .kstd{background:var(--warn)}
+.rklk.kst.n{opacity:.8}
+
 /* 16.12 значки других площадок под ценой и оценкой в шапке листа (d_mpj.js) и отклик переключения площадки */
 .shh .rkphw .mpjw{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:2px}
 .mpj{position:relative;display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:9px;border:1px solid var(--line,rgba(255,255,255,.14));background:var(--card2,rgba(255,255,255,.06));cursor:pointer}
@@ -2494,6 +2500,10 @@ details.ozsvdt summary .good,details.ozsvdt summary .bad{margin-left:6px}
 .ozsvb.u>.num{color:var(--ink3)}
 .ozsvd{font-size:12.5px;margin-top:4px}
 details.ozsvdt .seg{margin:0 0 8px}
+/* 20.12 «Ещё сравнение с вчера надо везде»: строка «Вчера к ЧЧ:ММ» и «к вчера ▲ %» под главным процентом */
+.ozsvc small{display:block;font-size:12px;color:var(--ink3);text-align:right;margin-top:2px}.ozsvc small b{margin-left:2px}
+.ozsvb.y>i>b{background:var(--ink3);opacity:.45}
+.ozsvb.y>.num{color:var(--ink3)}
 
 /* 09.12 «Трафик по часам» (d_trafik.js) — как столбики «Заказы | Выкупы» */
 .trf .trhd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
@@ -4712,7 +4722,15 @@ function vBl(){const b=K.bally;
    Озон — ведёт «Маркетолог К» (просьба в reklama_ozon/VEDU.md) */
 /* 03.12 VEDU п.30 Маркетолог К: Озон — та же кнопка, #sku=<SKU Озона>&mp=oz, только у товаров из «Конкурентов» Озона (OZD.konk из oz_sbor):
    незнакомый SKU сайт «Конкурентов» подменяет первым товаром списка */
-const konkLnk=nm=>isYm()?((t=>t&&t.kc&&t.ym&&t.ym.sku?`<a class="pill rklk press" href="../konkurenty/#sku=${encodeURIComponent(t.ym.sku)}&mp=ym">🥊 Конкуренты ↗</a>`:'')(TOV[nm])):isOz()?((OZD&&OZD.konk||[]).includes(String(nm))?`<a class="pill rklk press" href="../konkurenty/#sku=${encodeURIComponent(nm)}&mp=oz">🥊 Конкуренты ↗</a>`:''):(S.kab==='kab1'&&(TOV[nm]&&(TOV[nm].kk||TOV[nm].kc)||!Object.values(TOV).some(x=>x&&x.kk)))?`<a class="pill rklk press" href="../konkurenty/#sku=${encodeURIComponent(nm)}&mp=wb">🥊 Конкуренты ↗</a>`:'';   // 20.12 Андрей «Попадаешь не на свой товар»: у ВБ — только товары из «Конкурентов» (kk из sbor)
+/* 20.12 Андрей («К»): «чтобы я понимал… он будет статус иметь по конкурентам выбраны не выбраны… приводить должен сразу туда» — кнопка у ВСЕХ
+   товаров всех площадок и обоих кабинетов, подпись — статус из «Конкурентов» (t.ks, reklama_wb\konk_st.py: [s, взято, ждут, sku в «Конкурентах», подобрано]):
+   «выбраны N» — зелёная точка; «не выбраны» (+ «ждут N» / «подбираю») — жёлтая; «товара нет» — серая, ведёт в «Конкуренты» этой площадки, там сказано,
+   когда товар появится (остаток, закупка или новая карточка — konkurenty_mp\zaveden.py). Каб 2 ВБ — тот же артикул в «Конкурентах» Каб 1.
+   Нет t.ks (данные до 20.12) — просто «Конкуренты ↗». txt — своя надпись (лист «А/Б»: «Выбрать других в «Конкурентах»») */
+const konkLnk=(nm,txt)=>{const t=TOV[nm]||{},k=t.ks,mp=isYm()?'ym':isOz()?'oz':'wb',sku=(k&&k[3])||(mp==='ym'?(t.ym&&t.ym.sku)||nm:nm);
+  const st=!k?null:k[0]===2?['g','выбраны '+k[1]]:k[0]===1?['w','не выбраны'+(k[2]?' · ждут '+k[2]:!k[4]?' · подбираю':'')]:['n','товара нет'];
+  const ttl=!st?'':st[0]==='g'?`В «Конкурентах» выбрано конкурентов: ${k[1]}`+(k[2]?`, ждут решения ещё ${k[2]}`:''):st[0]==='w'?(k[2]?`Конкуренты не выбраны: ждут решения ${k[2]}`:!k[4]?'Товар в «Конкурентах», конкурентов ещё подбираю':'Товар в «Конкурентах», конкуренты не выбраны'):'Товара в «Конкурентах» пока нет — появится сам после остатка, закупки или новой карточки';
+  return `<a class="pill rklk press${st?' kst '+st[0]:''}" href="../konkurenty/#sku=${encodeURIComponent(sku)}&mp=${mp}${t.art?'&a='+encodeURIComponent(t.art):''}"${ttl?` title="${ttl}"`:''}>🥊 ${txt||'Конкуренты'}${st?`<i class="kstd" aria-hidden="true"></i>${st[1]}`:''} ↗</a>`};
 /* 12.12 Андрей (кадр листа кампании Озона, обвёл место за «Конкуренты ↗»): «кнопку на склад этот товар, фильтр по товарам, галочка заказ стоит» —
    «📦 Склад ↗» в листах товара и кампании всех площадок и кабинетов: «Учёт» → «Склад» → «По товарам», поиск по артикулу продавца, «Что закупить» включено
    (адрес /uchet/#skl/tv/zk/<артикул>, разбор в svoy_servis/ekrany/src/e_start.js) */
@@ -7156,7 +7174,7 @@ async function abkgLoad(nm){const t=TOV[nm];if(!t)return;const o=ABKG[abkgId(nm)
 /* 16.12 Андрей «тут возможность пойти в конкуренты и выбрать не эти, которые оттуда пришли, а другие, и обновить кнопка»:
    «Конкуренты» открываются отдельно (мастер не сбрасывается), там «Взять / Убрать / + Добавить»; «⟳ Обновить» перечитывает список
    (решения доходят до 10 минут, «Убрать» не показываем, «Взять» — первыми, ab_konk.konk_spisok) */
-const abkgNav=nm=>{const l=(typeof konkLnk==='function'?konkLnk(nm):'').replace('<a ','<a target="_blank" rel="noopener" ').replace('🥊 Конкуренты ↗','🥊 Выбрать других в «Конкурентах» ↗');
+const abkgNav=nm=>{const l=(typeof konkLnk==='function'?konkLnk(nm,'Выбрать других в «Конкурентах»'):'').replace('<a ','<a target="_blank" rel="noopener" ').replace('🥊 Конкуренты ↗','🥊 Выбрать других в «Конкурентах» ↗');
   return `<div class="abkgnav">${l}<button class="pill press" type="button" data-act="abkgre" data-n="${esc(nm)}">⟳ Обновить</button></div>`+(l?'<div class="muted abcnt">Там нажмите «Взять» или «+ Добавить» у нужных, потом «Обновить» здесь — выбор доходит до 10 минут.</div>':'')};
 function abkgBlock(nm){const o=ABKG[abkgId(nm)];
   let h='<div id="abkg"><div class="abh">От конкурентов <span class="muted">· выберите одно — сделаю 2 главных в его духе</span></div>';
@@ -8637,7 +8655,7 @@ function ozPrep(){if(!OZD||!OZD.kab||!D)return;
   const al=a=>Array.isArray(a)?M.map(j=>j==null?0:(+a[j]||0)):a,aln=a=>Array.isArray(a)?M.map(j=>j==null||a[j]==null?null:a[j]):a;
   const Kz=JSON.parse(JSON.stringify(OZD.kab));
   for(const r of Kz.rk||[])for(const nm in r.nm||{}){const d=r.nm[nm].d;if(d)for(const k in d)d[k]=al(d[k])}
-  for(const t of Kz.tov||[]){if(t.o)for(const k in t.o)if(k!=='hn')t.o[k]=al(t.o[k]);if(t.f)for(const k in t.f)t.f[k]=k==='pos'?aln(t.f[k]):al(t.f[k]);
+  for(const t of Kz.tov||[]){if(t.o)for(const k in t.o)if(k!=='hn'&&k!=='hy')t.o[k]=al(t.o[k]);if(t.f)for(const k in t.f)t.f[k]=k==='pos'?aln(t.f[k]):al(t.f[k]);
     if(t.pd)t.pd=t.pd.map(x=>{const i=im[x[0]];return i==null?null:[i].concat(x.slice(1))}).filter(Boolean);
     if(t.pan&&t.pan.dd)t.pan.dd=aln(t.pan.dd)}   // 09.12: панель по дням → дни ВБ
   OZK=Kz;
@@ -10210,17 +10228,23 @@ function ozSvodBlock(){if(!K||!K.tov||!D||T<8)return '';const OZ=ozOn();
   const ch=(v,u)=>u>0?Math.round((v/u-1)*100):null,chT=c=>c==null?'':`<b class="${c>=0?'good':'bad'}">${c>=0?'▲':'▼'} ${Math.abs(c)}%</b>`;
   const at=HN||(OZ?ozAt():String(D.at||'').replace('T',' ')).slice(11,16),cR=ch(rS,rU),uL=HN?'Обычно к '+HN:'Обычный день';
   const rX=t=>hT(t)?t.o.hn[3]:(t.o&&t.o.r&&t.o.r[X])||0,rUu=t=>HN?(t.o&&t.o.hn?t.o.hn[1]:0):sum(t.o&&t.o.r,p7)/7;   // 19.12 Андрей («ПультК», кадр сводки): «Продажи добавь» — заказы товара в ₽
-  const R=top.map(t=>{const v=qX(t),u=uQ(t);return {t,v,u,c:ch(v,u),a1:pAgg(t,tod),a7:pAgg(t,l7),rv:rX(t),ru:rUu(t)}}),mx=Math.max(1,...R.map(x=>Math.max(x.v,x.u)));
+  /* 20.12 Андрей («К», кадр сводки Озона): «Ещё сравнение с вчера надо везде» — третья строка «Вчера к ЧЧ:ММ»: сегодня — вчера к той же минуте
+     (сбор: t.o.hy = [шт, ₽], ВБ оба кабинета, Озон, Маркет); на «Вчера» — позавчера целиком. Сбор ещё не положил hy — строки нет, а не «вчера целиком» */
+  const yOK=X<T||!HN||K.tov.some(t=>t.o&&t.o.hy),yL=X<T?'Позавчера':HN?'Вчера к '+HN:'Вчера весь день',yl=yL.toLowerCase();
+  const yQ=t=>X<T||!HN?(t.o&&t.o.q&&t.o.q[X-1])||0:(t.o&&t.o.hy?t.o.hy[0]:0),yR=t=>X<T||!HN?(t.o&&t.o.r&&t.o.r[X-1])||0:(t.o&&t.o.hy?t.o.hy[1]:0);
+  let rY=0;if(yOK)for(const t of K.tov)rY+=yR(t);const cY=yOK?ch(rS,rY):null;
+  const R=top.map(t=>{const v=qX(t),u=uQ(t),y=yOK?yQ(t):0;return {t,v,u,y,c:ch(v,u),cy:yOK?ch(v,y):null,a1:pAgg(t,tod),a7:pAgg(t,l7),rv:rX(t),ru:rUu(t),ry:yOK?yR(t):0}}),mx=Math.max(1,...R.map(x=>Math.max(x.v,x.u,x.y)));
   const sk=t=>{const fa=t.fa!=null?t.fa:fboR(t),fb=fa>0?`ФБО: ${OZ&&t.fk?t.fk+' рег. · ':''}${f0(fa)} шт`:'<span class="bad">ФБО: нет</span>',fs=t.fbs>0?`ФБС: ${f0(t.fbs)} шт`:'<span class="bad">ФБС: нет</span>';return fb+' · '+fs};
   const dr=a=>a.s>0||a.or>0?`<b class="${dcls(a.drr)}">${drrT(a.drr)}</b>`:'<b>—</b>';
   const rows=R.map(x=>`<button class="ozsvr press" type="button" data-nm="${x.t.nm}">
-    <div class="ozsvh"><span class="nm">${esc(x.t.art)}</span><span class="ozsvc num">${x.c==null?'':chT(x.c)}</span></div><div class="ozsvo">${sk(x.t)}</div>
+    <div class="ozsvh"><span class="nm">${esc(x.t.art)}</span><span class="ozsvc num">${x.c==null?'':chT(x.c)}${yOK?`<small>${X<T?'к позавчера':'к вчера'} ${x.cy==null?(x.v>0?'<b class="good">новое</b>':'—'):chT(x.cy)}</small>`:''}</span></div><div class="ozsvo">${sk(x.t)}</div>
     <div class="ozsvb"><span>${X===T?'Сегодня':'Вчера'}</span><i><b style="width:${Math.max(2,x.v/mx*100).toFixed(1)}%"></b></i><b class="num">${f0(x.v)} шт</b></div>
     <div class="ozsvb u"><span>${uL}</span><i><b style="width:${Math.max(2,x.u/mx*100).toFixed(1)}%"></b></i><span class="num">${f1(x.u)} шт</span></div>
-    <div class="ozsvd muted">продажи ${X===T?'сегодня':'вчера'} <b>${rub(x.rv)}</b> · ${HN?'обычно к '+HN:'обычный день'} ${rub(x.ru)}</div>
+    ${yOK?`<div class="ozsvb y"><span>${yL}</span><i><b style="width:${Math.max(2,x.y/mx*100).toFixed(1)}%"></b></i><span class="num">${f1(x.y)} шт</span></div>`:''}
+    <div class="ozsvd muted">продажи ${X===T?'сегодня':'вчера'} <b>${rub(x.rv)}</b> · ${HN?'обычно к '+HN:'обычный день'} ${rub(x.ru)}${yOK?` · ${yl} ${rub(x.ry)}`:''}</div>
     <div class="ozsvd muted">доля рекламы ${X===T?'сегодня':'вчера'} ${dr(x.a1)} · 7 дней ${dr(x.a7)}</div></button>`).join('');
-  return `<details class="abdt ozsvdt"${OZSVO?' open':''}><summary>Сводка ${X===T?'дня':'вчера'} · заказы ${rub(rS)} ${cR==null?'':chT(cR)}</summary>
-    ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · ${HN?`обычно к ${HN} — ${rub(rU)}: среднее 7 прошлых дней к этому же времени`:`обычный день ${rub(rU)} — среднее 7 прошлых дней`} · топ-15 по заказам за ${X===T?'сегодня':'вчера'}, штук</div>
+  return `<details class="abdt ozsvdt"${OZSVO?' open':''}><summary>Сводка ${X===T?'дня':'вчера'} · заказы ${rub(rS)} ${cR==null?'':chT(cR)}${yOK&&cY!=null?` · ${X<T?'к позавчера':'к вчера'} ${chT(cY)}`:''}</summary>
+    ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · ${HN?`обычно к ${HN} — ${rub(rU)}: среднее 7 прошлых дней к этому же времени`:`обычный день ${rub(rU)} — среднее 7 прошлых дней`}${yOK?` · ${yl} — ${rub(rY)}`:''} · топ-15 по заказам за ${X===T?'сегодня':'вчера'}, штук</div>
     <div class="ozsvl">${rows}</div>
     <div class="muted tnote">Доля рекламы — вся реклама товара к его заказам; зелёная — ниже цели ${NORMA}%. ${OZ?'ФБО — регионов со складом Озона и штук к продаже.':'ФБО — штук к продаже на складах ВБ.'} Нажмите товар — откроется его лист.</div></details>`}
 
@@ -10248,7 +10272,7 @@ function ymPrep(){if(!YMD||!YMD.kab||!D)return;
   const al=a=>Array.isArray(a)?M.map(j=>j==null?0:(+a[j]||0)):a;
   const Kz=JSON.parse(JSON.stringify(YMD.kab));
   for(const r of Kz.rk||[])for(const nm in r.nm||{}){const d=r.nm[nm].d;if(d)for(const k in d)d[k]=al(d[k])}
-  for(const t of Kz.tov||[])if(t.o)for(const k in t.o)if(k!=='hn')t.o[k]=al(t.o[k]);   // 09.12 hn — «обычно к этому часу» [шт, ₽], не по дням (d_ozsvd.js)
+  for(const t of Kz.tov||[])if(t.o)for(const k in t.o)if(k!=='hn'&&k!=='hy')t.o[k]=al(t.o[k]);   // 09.12 hn — «обычно к этому часу» [шт, ₽], не по дням (d_ozsvd.js)
   YMK=Kz;D.ist=(D.ist||[]).filter(z=>z.kab!=='ym').concat(YMD.ist||[]).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);ymPmem();
   /* 16.12 «А/Б» Маркета: тесты из ym.enc.json (ym_ab.py) — в общий список D.ab с kab 'ym'; ответ сторожа новее — оставляем его */
   {D.ab=D.ab&&Array.isArray(D.ab.tests)?D.ab:{tests:[]};const L=D.ab.tests;
