@@ -183,9 +183,6 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 @media (prefers-reduced-motion:reduce){.svc-ptr,.svc-ptr svg{transition:none!important;animation:none!important}html.svc-ptrin body>main{animation:none}}
 /* 03.12 Андрей «единый механизм везде, как в рекламе, этих всплывает»: всплывающие сообщения внизу убираются нажатием и смахиванием */
 #toast,#snk,.snk,.toast{touch-action:none}
-/* 15.12 Андрей (кадр «Поиск» в «Рекламе», клавиатура закрыла строку и список): «Чтобы не уходило ниже клавы» — пока открыта клавиатура,
-   слой листов (.shw) занимает только видимую часть экрана над ней (JS ниже ставит svc-kb), лист садится на клавиатуру и не выше этой части */
-.shw.svc-kb .sheet{max-height:calc(100% - 8px)!important;min-height:0!important}
 /*/SVC:CSS*/
 .ctx{flex:1;min-width:0;display:flex;align-items:center;gap:8px;opacity:0;transform:translateY(6px);transition:opacity .3s var(--ease),transform .4s var(--out);pointer-events:none}
 .top.mini .ctx{opacity:1;transform:none;pointer-events:auto}
@@ -1229,12 +1226,6 @@ const end=e=>{const q=z;z=null;if(!q||!q.on)return;if(e.cancelable)e.preventDefa
     q.o.style.background=`rgba(${q.c},0)`;setTimeout(()=>{shut(q.o);if(q.o.id!=='zoom')rst(q.o)},220)}
   else{q.el.style.transition=tr;q.o.style.transition=bg;q.el.style.transform='';q.o.style.background='';setTimeout(()=>rst(q.o),240)}};
 document.addEventListener('touchend',end,{passive:false,capture:true});document.addEventListener('touchcancel',end,{passive:false,capture:true})})();
-(()=>{   // 15.12 листы над клавиатурой (servisy\svc.py — править там)
-const v=window.visualViewport;if(!v)return;let on=false;
-const f=()=>{const kb=innerHeight-v.height-v.offsetTop,k=kb>120&&Math.abs((v.scale||1)-1)<.02;if(!k&&!on)return;   // клавиатура, а не увеличение пальцами
-  document.querySelectorAll('.shw').forEach(w=>{if(k){w.classList.add('svc-kb');w.style.top=Math.max(0,v.offsetTop)+'px';w.style.bottom='auto';w.style.height=v.height+'px'}
-    else{w.classList.remove('svc-kb');w.style.top=w.style.bottom=w.style.height=''}});on=k};
-v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 /*/SVC:JS*/</script>
 <div class="topsp" id="topsp"></div>
 <div id="spWrap"></div>
@@ -2889,9 +2880,11 @@ function start(d){D=d;PHO=d.pho||{};mpWarm();if(Object.keys(rgGet()).length)setT
   try{const c=JSON.parse(sessionStorage.getItem('konk.art')||'null');sessionStorage.removeItem('konk.art');   // сменили площадку — тот же товар по артикулу продавца, если он здесь есть
     if(c&&c.a&&Date.now()-c.t<60000){const n=s=>String(s||'').trim().toLowerCase(),p=D.products.find(x=>x.offer_id===c.a)||D.products.find(x=>n(x.offer_id)===n(c.a));if(p)S.sku=p.sku}}catch(e){}
   const hs=location.hash.slice(1);let pend=false,pick=false;
-  if(hs.startsWith('sku=')){const [s,...f]=hs.slice(4).split('&');S.sku=s;S.t='konk';pick=f.includes('pick')}else if(hs==='pend'){const p=D.products.find(x=>pendN(x));if(p){S.sku=p.sku;S.t='konk';pend=true}}
+  let nety=false;   // 20.12 Андрей («Попадаешь не на свой товар»): товара по ссылке нет в «Конкурентах» — открывался первый попавшийся без слова
+  if(hs.startsWith('sku=')){const [s,...f]=hs.slice(4).split('&');if(D.products.some(x=>String(x.sku)===s)){S.sku=s;S.t='konk';pick=f.includes('pick')}else nety=true}else if(hs==='pend'){const p=D.products.find(x=>pendN(x));if(p){S.sku=p.sku;S.t='konk';pend=true}}
   if(hs==='pend'||hs.startsWith('sku='))history.replaceState(null,'',location.pathname+location.search);
   render(false);if(pend)setTimeout(()=>pendSheet(P),500);
+  if(nety)$('#view').insertAdjacentHTML('afterbegin','<div class="empty" style="margin-bottom:12px">Этого товара в «Конкурентах» пока нет: его ещё не собрали или кончился остаток. Ниже — другой товар.</div>');
   if(Object.keys(rgGet()).length)rgLoop();   // 11.11: после перезагрузки страницы полоса раньше не проверялась и висела
   if(pick&&P.sku===S.sku)setTimeout(()=>pendN(P)?pendSheet(P):otherSheet(P),500);
   // 26.10 Андрей: «обновление возвращает на главную» — страница строится после расшифровки данных, браузер не успевал вернуть прокрутку: возвращаем сами
