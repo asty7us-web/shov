@@ -3037,6 +3037,18 @@ html.dash .ozsvr{cursor:default}
 tr.dop>td{background:var(--acc-soft)}tr.dop .dar{color:var(--acc)}
 button[data-act=prallin][aria-expanded=true]{background:var(--acc-soft)}
 
+/* 20.12 Андрей в «ПультК» (кадр листа кампании): «слева и справа место непродуктивно используется, эргономичности прибавь».
+   «Назад» — маленькая круглая кнопка в начале названия (e_sheets.js drawSheet), отдельного столбца слева нет; поля по краям уже */
+.shh .tt>.bk{float:left;width:30px;height:30px;margin:1px 8px 2px 0;align-self:auto}
+.shh .tt>.bk svg{width:16px;height:16px}
+@media (max-width:899px){.shh{padding-left:10px;padding-right:10px;gap:8px}}
+/* «Вот что если меняешь» (кадр с открытой цифровой клавиатурой): пока вводишь число в листе, шапка сжимается —
+   остаются фото, название и «назад», плашки, цены и периоды прячутся, таблице больше места */
+body.kbd .shh .rkphw>:not(.shph),body.kbd .shh .tt>span,body.kbd .shh .tt b .tti,body.kbd .shh>.pseg{display:none}
+body.kbd .shh .rkphw{width:auto}
+body.kbd .shh .rkphw>.shph{width:36px;height:48px}
+body.kbd .shh .tt b{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
 </style>
 </head>
 <body>
@@ -5887,7 +5899,8 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
     :`<span class="shph"><span class="ph"${foto({nm})}></span></span>`;
   /* 15.11 Андрей «несуразно получилось, картинка уменьшилась, писанины больше, сделай читабельно чётко»: одна короткая серая строка + плашки одной строкой (мелкие), фото крупнее */
   /* 15.11 Андрей «писанина лишняя» (обвёл «2 из 2 · листайте вбок · № … · с … · запуск …»): в шапке кампании только плашки */
-  const rkHead=`<span class="rkchips">${t?((t.oh||t.fkl||t.ed||(t.ym&&t.ym.sk&&Object.keys(t.ym.sk).length))?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)):''}${t?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул">⧉ ${esc(t.art)}</button>`:''}${isOz()||isYm()?'':`<button type="button" class="pill rkcp press${UPR?'':' nolk'}" id="rkrefb" data-act="rkref" data-rk="${id}|${nm}"${RKREF===r.id?' disabled':''} title="Перечитать кампанию из ВБ">${RKREF===r.id?'<span class="sp"></span>Перечитываю…':'⟳ '+(r.ref?esc(r.ref):'Обновить')}</button>`}${isYm()?(t&&t.ym&&t.ym.sku?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${t.ym.sku}" title="Скопировать SKU Маркета">⧉ ${t.ym.sku}</button>`:''):`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>`}${isYm()?ymRkLnk(r):isOz()?`<a class="pill rklk press" href="https://seller.ozon.ru/app/advertisement/product/${r.oz&&r.oz.k==='sel'?'cpo/selected':r.oz&&r.oz.k==='all'?'cpo/all':'cpc/'+id}" target="_blank" rel="noopener" title="Кампания в кабинете Озона">${OZL}РК ↗</a>`:`<a class="pill rklk press" href="https://cmp.wildberries.ru/campaigns/edit/${id}" target="_blank" rel="noopener"><b class="rkw" aria-hidden="true"></b>РК ↗</a>`}${t?tovLnk(nm)+konkLnk(nm)+sklLnk(nm):''}</span>`;
+  /* 20.12 Андрей в «ПультК» (кадр листа кампании, зачеркнул «⟳ Обновить»): «Это удалить» — кнопки перечитать кампанию в шапке больше нет (данные и так обновляются сами) */
+  const rkHead=`<span class="rkchips">${t?((t.oh||t.fkl||t.ed||(t.ym&&t.ym.sk&&Object.keys(t.ym.sk).length))?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)):''}${t?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул">⧉ ${esc(t.art)}</button>`:''}${isYm()?(t&&t.ym&&t.ym.sku?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${t.ym.sku}" title="Скопировать SKU Маркета">⧉ ${t.ym.sku}</button>`:''):`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>`}${isYm()?ymRkLnk(r):isOz()?`<a class="pill rklk press" href="https://seller.ozon.ru/app/advertisement/product/${r.oz&&r.oz.k==='sel'?'cpo/selected':r.oz&&r.oz.k==='all'?'cpo/all':'cpc/'+id}" target="_blank" rel="noopener" title="Кампания в кабинете Озона">${OZL}РК ↗</a>`:`<a class="pill rklk press" href="https://cmp.wildberries.ru/campaigns/edit/${id}" target="_blank" rel="noopener"><b class="rkw" aria-hidden="true"></b>РК ↗</a>`}${t?tovLnk(nm)+konkLnk(nm)+sklLnk(nm):''}</span>`;
   /* 24.11 Андрей (кадр, стрелки от «✎» и «⧉ Название» к концу названия): «перенеси сразу после названия рк карандашик и копия, только значки, слова не надо, сократим бороду» */
   return {ph,t:esc(r.name)+`<span class="tti">${isOz()||isYm()?'':`<button type="button" class="tti1 press${UPR?'':' nolk'}" data-act="rename" data-rk="${id}|${nm}" title="Переименовать кампанию" aria-label="Переименовать кампанию"></button>`}<button type="button" class="tti1 press" data-act="rkcopy" data-rk="${id}|${nm}" title="Скопировать название кампании" aria-label="Скопировать название кампании"></button><button type="button" class="tti1 tfav press${rkFav(r.id)?' on':''}" data-act="rkfav" data-rk="${id}|${nm}" aria-pressed="${rkFav(r.id)}" title="${rkFav(r.id)?'Убрать из избранного':'В избранное'}" aria-label="${rkFav(r.id)?'Убрать из избранного':'В избранное'}"></button></span>`,s:rkHead+(r.nov?'<span class="pill a nov rknov rknovp">новая · цифры через ~30 мин</span>':''),h,
     after:()=>{if(!isOz()&&!KL&&(srch||zon))loadKl().then(()=>{const x=$('#rkkw');if(x)x.innerHTML=frBlock(id,nm);const z=$('#rkzon');if(z)z.innerHTML=zonBlock(id,nm);const mp=$('#rkmp');if(mp)mp.outerHTML=rkMesto(id,nm)}).catch(()=>{})}}}
@@ -7342,9 +7355,12 @@ function drawSheet(keep){const top=SHS[SHS.length-1],w=$('#shw');shSave();if(WQ.
   if(!top){w.classList.remove('on');document.body.style.overflow='';$('#sheet').style.minHeight='';if(SHY){const o=SHY;SHY=null;if(o.tab===S.tab&&o.kab===S.kab&&Math.abs(scrollY-o.y)>40)scrollTo(0,o.y)}return}
   const sv=keep?null:top.sc,tw=keep?$$('#sbody .tws').map(e=>[e.scrollTop,e.scrollLeft]):sv?sv.tw:[],o=top.fn(),st=keep?$('#sbody').scrollTop:sv?sv.y:0,one=SHS.length<2;top.sc=null;
   $('#sheet').classList.toggle('mid',top.mid&&one);$('#sheet').style.minHeight=!one&&top.mh&&!WIDE()?top.mh+'px':'';
-  $('#shh').innerHTML=`<button class="bk press" type="button" data-act="back" aria-label="${one?'Закрыть':'Назад'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button>`
+  /* 20.12 Андрей в «ПультК» (кадр листа кампании, галка у пустого места слева): «слева и справа место непродуктивно используется, эргономичности прибавь» —
+     «назад» больше не отдельный столбец слева, а маленькая кнопка в начале названия (обтекается текстом); фото и цены встают к краю */
+  const bkB=`<button class="bk press" type="button" data-act="back" aria-label="${one?'Закрыть':'Назад'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button>`;
+  $('#shh').innerHTML=''
     /* 14.11 (утро, четвёртый заход) Андрей: «Всегда картинка должна быть» — o.ph: фото товара в шапке листа (листы кампании и товара), шапка не уезжает при прокрутке */
-    +(o.ph||'')+`<div class="tt"><b>${o.t}</b>${o.s?(shTovNm(o,top)?`<span><button class="shtov press" type="button" data-shtov="${esc(String(shTovNm(o,top)))}">${o.s}<i>›</i></button></span>`:`<span>${o.s}</span>`):''}</div><button class="x" type="button" data-act="close" aria-label="Закрыть" tabindex="-1" hidden></button>`;
+    +(o.ph||'')+`<div class="tt">${bkB}<b>${o.t}</b>${o.s?(shTovNm(o,top)?`<span><button class="shtov press" type="button" data-shtov="${esc(String(shTovNm(o,top)))}">${o.s}<i>›</i></button></span>`:`<span>${o.s}</span>`):''}</div><button class="x" type="button" data-act="close" aria-label="Закрыть" tabindex="-1" hidden></button>`;
   $('#sbody').innerHTML=o.h;{/* 15.11 Андрей «выбор периода тоже удобно» (стрелка на снимке): кнопки периода — в шапке листа под плашками, не прилипают поверх содержимого */const ps=$('#sbody>.pseg');if(ps){$('#shh').appendChild(ps);const b=ps.querySelector('[aria-pressed="true"]'),q=b&&b.parentNode;if(q&&q.scrollWidth>q.clientWidth+2)q.scrollLeft=Math.max(0,b.offsetLeft-(q.clientWidth-b.offsetWidth)/2)}}$('#sbody').scrollTop=st;$$('#sbody .tws').forEach((e,i)=>{if(tw[i]){e.scrollTop=tw[i][0];e.scrollLeft=tw[i][1]}});w.classList.add('on');document.body.style.overflow='hidden';if(o.after)o.after()}
 /* 15.12 Андрей в «ПультК» (кадр листа акции Озона «Новогодний супербустинг · Теплолента 60мм»): «Чтобы можно было войти в карточку».
    Любой лист действия, у которого под заголовком название товара (акция, цена, новая кампания, баллы, заметка — ВБ, Озон, Маркет),
@@ -8508,6 +8524,10 @@ hashKey();boot();
    вместо вечной заготовки пишем, что долго, и даём «Повторить». Пришли данные позже — render() всё равно перерисует экран */
 setTimeout(()=>{const v=$('#view');if(!D&&v&&v.querySelector('.sk')&&$('#lock').hidden)v.innerHTML='<div class="empty"><b>Долго грузится</b>Данные не пришли за 25 секунд — обычно это сеть или VPN на телефоне.<br><br><button class="btn sm gray press" type="button" onclick="location.reload()">Повторить</button></div>'},25000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/shov/sw.js').catch(()=>{});
+/* 20.12 Андрей в «ПультК» (кадр: цифровая клавиатура закрыла пол-экрана, шапка листа — вторую половину): «Вот что если меняешь» —
+   на телефоне, пока поле ввода в листе в фокусе, шапка сжимается (body.kbd, стили a_css_zzz_shapka.css) */
+document.addEventListener('focusin',e=>{const t=e.target;if(!WIDE()&&t&&t.closest&&t.closest('#sbody')&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&!/^(checkbox|radio|button|range)$/.test(t.type||''))document.body.classList.add('kbd')});
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!(a&&a.closest&&a.closest('#sbody')&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))document.body.classList.remove('kbd')},120));
 
 /* 02.12 VEDU п.22 (Маркетолог К). Андрей: «Когда происходит несоответствие и надо вмешаться пусть будет уведомление как тг на сайте сверху как шторка
    зайти и путь удобный решить». Шторка сверху, как уведомление Телеграма: что разошлось, «Вернуть как ставил» (лист правки с прежним значением —
