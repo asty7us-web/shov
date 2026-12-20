@@ -2881,10 +2881,13 @@ function start(d){D=d;PHO=d.pho||{};mpWarm();if(Object.keys(rgGet()).length)setT
     if(c&&c.a&&Date.now()-c.t<60000){const n=s=>String(s||'').trim().toLowerCase(),p=D.products.find(x=>x.offer_id===c.a)||D.products.find(x=>n(x.offer_id)===n(c.a));if(p)S.sku=p.sku}}catch(e){}
   const hs=location.hash.slice(1);let pend=false,pick=false;
   let nety=false;   // 20.12 Андрей («Попадаешь не на свой товар»): товара по ссылке нет в «Конкурентах» — открывался первый попавшийся без слова
-  if(hs.startsWith('sku=')){const [s,...f]=hs.slice(4).split('&');if(D.products.some(x=>String(x.sku)===s)){S.sku=s;S.t='konk';pick=f.includes('pick')}else nety=true}else if(hs==='pend'){const p=D.products.find(x=>pendN(x));if(p){S.sku=p.sku;S.t='konk';pend=true}}
+  let nArt='';   // 20.12 Андрей («К»): из «Рекламы» ссылка несёт и артикул (&a=) — нет такого SKU (Каб 2 ВБ, другой номер) — ищем тот же артикул продавца
+  if(hs.startsWith('sku=')){const [s,...f]=hs.slice(4).split('&');const a=(f.find(x=>x.startsWith('a='))||'').slice(2);try{nArt=decodeURIComponent(a)}catch(e){nArt=a}
+    const nn=v=>String(v||'').trim().toLowerCase().replace(/ё/g,'е'),pa=nArt?D.products.find(x=>nn(x.offer_id)===nn(nArt)):null;
+    if(D.products.some(x=>String(x.sku)===s)){S.sku=s;S.t='konk';pick=f.includes('pick')}else if(pa){S.sku=pa.sku;S.t='konk'}else nety=true}else if(hs==='pend'){const p=D.products.find(x=>pendN(x));if(p){S.sku=p.sku;S.t='konk';pend=true}}
   if(hs==='pend'||hs.startsWith('sku='))history.replaceState(null,'',location.pathname+location.search);
   render(false);if(pend)setTimeout(()=>pendSheet(P),500);
-  if(nety)$('#view').insertAdjacentHTML('afterbegin','<div class="empty" style="margin-bottom:12px">Этого товара в «Конкурентах» пока нет: его ещё не собрали или кончился остаток. Ниже — другой товар.</div>');
+  if(nety)$('#view').insertAdjacentHTML('afterbegin','<div class="empty" style="margin-bottom:12px">'+(nArt?'«'+esc(nArt)+'»':'Этого товара')+' в «Конкурентах» '+M.g+' пока нет. Он появится сам, как только у него будет остаток '+M.na+', закупка или новая карточка: проверяю '+(OZ?'в 06:30, 13:00, 17:00 и 21:00':'в 06:30, 11:00, 15:00 и 19:00')+' МСК, конкурентов подбираю в тот же прогон. Ниже — другой товар.</div>');
   if(Object.keys(rgGet()).length)rgLoop();   // 11.11: после перезагрузки страницы полоса раньше не проверялась и висела
   if(pick&&P.sku===S.sku)setTimeout(()=>pendN(P)?pendSheet(P):otherSheet(P),500);
   // 26.10 Андрей: «обновление возвращает на главную» — страница строится после расшифровки данных, браузер не успевал вернуть прокрутку: возвращаем сами
