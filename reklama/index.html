@@ -1297,6 +1297,7 @@ html,body{overscroll-behavior-y:contain}
 .askk{display:block;width:max-content;max-width:100%;margin-top:8px;padding:6px 11px;border-radius:12px;background:rgba(127,127,127,.18);font:600 13px/1.25 var(--f);color:inherit;cursor:pointer}
 .askk.ok{background:rgba(52,199,89,.22)}
 .toast .askk{margin:8px auto 0}
+.toast.bad{background:color-mix(in srgb,var(--bad) 55%,rgba(28,28,30,.9));box-shadow:0 0 0 1px color-mix(in srgb,var(--bad) 60%,transparent)}   /* 19.12 «Только красное надо»: сообщение о сбое — красное, только у него «Спросить «К»» */
 
 /* 14.11 Андрей в «К»: «тему космоса в рекламе не полноценно, ниче не движется, аффирмаций нет, надо как везде».
    «Космос» как в Склейках и Юнитке (код перенесён из skleykipp.html): по фону мерцают звёзды и пролетают метеоры (#spDeco),
@@ -1952,7 +1953,9 @@ button.rkpr i,.prbtn i{font-style:normal;font-size:.7em;opacity:.55}
 /* 24.11 Андрей «карандашик и копия сразу после названия, только значки»: значки в конце названия листа кампании/товара */
 .shh .tt b .tti{display:inline-flex;gap:4px;margin-left:6px;vertical-align:.12em;white-space:nowrap}
 .shh .tt b .tti1{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;padding:0;border:0;border-radius:8px;font:600 14px/1 var(--fb,inherit);color:var(--ink2,var(--ink));background:var(--card2,var(--fill));box-shadow:0 0 0 .5px var(--line);cursor:pointer}
-.shh .tt b .tti1::before{content:'⧉'}.shh .tt b .tti1[data-act=rename]::before{content:'✎'}   /* значок рисуется стилем: в тексте названия его нет (копирование/проверки берут чистое название) */
+.shh .tt b .tti1::before{content:'⧉'}.shh .tt b .tti1[data-act=rename]::before{content:'✎'}
+.shh .tt b .tti1.tfav::before{content:'☆';font-size:16px}.shh .tt b .tti1.tfav.on::before{content:'★';color:#f5b301}   /* 19.12 Андрей «избранное в рк»: ☆ / ★ после названия кампании (rkFav в d_novoe.js) */
+.rkfavc[aria-pressed=true]{color:#f5b301}   /* значок рисуется стилем: в тексте названия его нет (копирование/проверки берут чистое название) */
 
 /* 01.12 «Ещё купили по рекламе» / «Купили после рекламы других товаров» — список товаров в раскрытой строке */
 .drl{display:flex;flex-direction:column;gap:6px}
@@ -3789,7 +3792,10 @@ function swOff(el,up,off){if(!el||el.dataset.sw)return;el.dataset.sw='1';el.styl
     else{el.style.transition='translate .2s ease-out,opacity .2s ease-out';el.style.translate='';el.style.opacity='';setTimeout(clr,220)}};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 let toastT=0;function toastOff(){const e=$('#toast');if(!e)return;clearTimeout(toastT);e.classList.remove('on')}
-function toast(t){const e=$('#toast');swOff(e,false,toastOff);e.textContent=t;const ask=String(t).length>30&&typeof askAdd==='function';   // 19.12: длинное сообщение — с «❓ Спросить «К»» (askAdd в e_sheets.js)
+/* 19.12 Андрей (кадр «Отправил в бота, фраз: 3…» с кнопкой «Спросить «К»», обвёл): «Только красное надо» — кнопка «❓ Спросить «К»» только у сообщения о сбое;
+   такое сообщение теперь и само красное (.toast.bad), обычное («Отправил», «Скопировал», «Сохранил») — без кнопки. Сбой узнаём по словам (TOASTBAD). */
+const TOASTBAD=/(^|[\s«(—:,.!])(не\s+(удал|вышл|получ|загруз|сохран|отправ|найд|ответ|дал|даёт|дает|открыл|прошл|смог|прочит|принял|сработ|успел|записал|поменял|применил|встал)|нет\s+связи|ошибк|сбой|сбоя|отказ|не\s+хватает|недоступ|занят)/i;
+function toast(t){const e=$('#toast');swOff(e,false,toastOff);e.textContent=t;const bad=TOASTBAD.test(String(t)),ask=bad&&typeof askAdd==='function';e.classList.toggle('bad',bad);   // 19.12: сбой — красный и с «❓ Спросить «К»» (askAdd в e_sheets.js)
   if(ask)askAdd(e,{vid:'сообщение внизу экрана',msg:String(t).slice(0,600)});e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(toastOff,ask?15000:Math.max(2600,Math.min(7000,String(t).length*55)))}   // длинное сообщение (ответ «обновить РК») висит дольше; то же сообщение второй раз — заменяет первое (одно место)
 function seg(id,items,cur,cls){return `<div class="seg ${cls||''}" data-seg="${id}">`+items.map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('')+'</div>'}
 const themeCycle=()=>{const o=['auto','light','dark'],c=RS.get('theme','auto'),n=o[(o.indexOf(c)+1)%3];RS.set('theme',n);
@@ -4703,7 +4709,7 @@ const TABS=['tov','rk','skl','ceny','ak','bl','ab','esh'];   // 27.11: «А/Б»
 const LITE=document.documentElement.dataset.lite==='1';   // компьютер без видеокарты (ставит скрипт в шапке) — без переходов и без движения сцены
 if(!TABS.includes(S.tab))S.tab='tov';
 if(!RS.get('crdef1',0)){const s0=RS.get('tb.rk',null)||{};if(s0.sort!=='cr'){s0.sort2=s0.sort||'s';s0.dir2=-1}s0.sort='cr';s0.dir=-1;RS.set('tb.rk',s0);RS.set('rks','cr');RS.set('crdef1',1)}   // 04.12 Андрей: по лучшей конверсии — один раз переставить и тем, у кого сортировка уже сохранена
-S.rkf={f:RS.get('rkf','w'),vid:RS.get('rkvid',''),pust:!!+RS.get('ympust',0),sort:RS.get('rks','cr'),zd:+RS.get('zasd',5)||5,zl:+RS.get('zasl',100)||100};S.rkv=RS.get('rkv','table');S.skls=RS.get('skls','s');S.sklb=RS.get('sklb','');S.blf='on';S.chgOpen='';S.kw.sort='f';S.ist.k='all';S.ist.cid=0;
+S.rkf={f:RS.get('rkf','w'),vid:RS.get('rkvid',''),fav:!!+RS.get('rkfavf',0),pust:!!+RS.get('ympust',0),sort:RS.get('rks','cr'),zd:+RS.get('zasd',5)||5,zl:+RS.get('zasl',100)||100};S.rkv=RS.get('rkv','table');S.skls=RS.get('skls','s');S.sklb=RS.get('sklb','');S.blf='on';S.chgOpen='';S.kw.sort='f';S.ist.k='all';S.ist.cid=0;
 let PEND=null,LASTA=null,SWK=null;
 
 /* плавная смена: разделы и листы уезжают вбок; на слабом компьютере, на широком экране и при «меньше движения» — сразу */
@@ -5141,7 +5147,7 @@ function rkRows(){const ix=PI(),q=(S.q||'').toLowerCase(),vn=VNL[S.rkf.vn]?rkVni
   for(const r of K.rk){const w=rkLive(r);
     for(const nm in r.nm){const t=TOV[nm],a=rkAgg(r,nm,ix),o=sum(t&&t.o&&t.o.r,ix);L.push({r,nm,t,a,w,oq:sum(t&&t.o&&t.o.q,ix),drr:o?100*a.s/o:(a.s?Infinity:null)})}}
   if(FRZ.rk){const m=new Map(L.map(x=>[x.r.id+'|'+x.nm,x]));return FRZ.rk.map(k=>m.get(k)).filter(Boolean)}   // период сменили — кампании остаются на своих местах
-  L=L.filter(x=>(vn?(vn.has(x.r.id)||vn.has(x.r.id+'|'+x.nm)):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q))&&(!S.rkf.vid||rkVidZ(x.r)===S.rkf.vid));   // 16.12 Андрей «виды кампаний удобно выбрать в каждом МП»: отбор по виду (rkVidRow); 16.12 «делить спс на полки… зоны» — у ВБ вид вместе с местом показа (rkTypeZ)
+  L=L.filter(x=>(vn?(vn.has(x.r.id)||vn.has(x.r.id+'|'+x.nm)):(S.rkf.f==='all'||(S.rkf.f==='w')===!!x.w))&&(!q||(x.r.name+' '+(x.t?x.t.art:'')+' '+x.r.id).toLowerCase().includes(q))&&(!S.rkf.vid||rkVidZ(x.r)===S.rkf.vid)&&(!S.rkf.fav||rkFav(x.r.id)));   // 19.12 Андрей «фильтр избранное в рк»: только отмеченные ★   // 16.12 Андрей «виды кампаний удобно выбрать в каждом МП»: отбор по виду (rkVidRow); 16.12 «делить спс на полки… зоны» — у ВБ вид вместе с местом показа (rkTypeZ)
   /* 05.12 Андрей (про 19 пустых кампаний Маркета): «Если они не нужны, то как-то скрыть, чтобы достать можно было, но не особо» — пустые кампании кабинета
      (0 товаров, трат за период нет) убраны из списка в одну строку внизу «Пустые кампании · N», нажатие показывает их (ymPust, d_ym.js) */
   YMPN=0;if(isYm()&&!S.rkf.pust&&!vn&&S.rkf.f==='all'){const n0=L.length;L=L.filter(x=>!(ymPust(x.r)&&!x.a.s));YMPN=n0-L.length}else if(isYm()&&!vn&&S.rkf.f==='all')YMPN=L.filter(x=>ymPust(x.r)&&!x.a.s).length;
@@ -5158,12 +5164,19 @@ function rkCard(x){const r=x.r,e=r.nm[x.nm]||{},a=x.a,g=ourGr(r);
    «за клик · за заказ» (Озон), «буст продаж» (Маркет) — виды берутся из самих кампаний кабинета (rkType), числа — с учётом «Работают / Остановлены / Все».
    Вида нет в этом кабинете (переключили площадку) — отбор снимается сам. */
 /* 16.12 Андрей «делить спс на полки… зоны»: вид ВБ вместе с местом показа (за клик · поиск / полки); единая ставка всегда поиск и полки — без приписки */
+/* 19.12 Андрей (кадр листа кампании Озона, обвёл место после названия): «Сделать фильтр избранное в рк и значку при нажатии туда» —
+   ★ после названия кампании (рядом с ⧉) отмечает кампанию, в списке кампаний кнопка «★ Избранное» показывает только отмеченные.
+   Хранится на устройстве (localStorage rek.rkfav), отдельно по площадке и кабинету: ключ «кабинет|номер кампании». На всех площадках одинаково. */
+const rkFavL=()=>RS.get('rkfav',[]),rkFav=id=>rkFavL().includes(S.kab+'|'+id);
+function rkFavTog(id){const k=S.kab+'|'+id,L=rkFavL(),i=L.indexOf(k);if(i<0)L.push(k);else L.splice(i,1);RS.set('rkfav',L);return i<0}
+const rkFavN=()=>K&&K.rk?K.rk.filter(r=>rkFav(r.id)).length:0;
+const rkFavChip=()=>{const n=rkFavN();if(!n&&S.rkf.fav){S.rkf.fav=false;RS.set('rkfavf',0)}return `<button class="chip press rkfavc" type="button" data-act="rkfavf" aria-pressed="${!!S.rkf.fav}" title="${n?'Показать только избранные кампании':'Избранных пока нет: нажмите ☆ после названия кампании'}">★ Избранное · <span class="num">${n}</span></button>`};
 const rkVidZ=r=>{const t=rkType(r);return t==='единая ставка'?t:rkTypeZ(r)};
 function rkVidy(){const m=new Map();for(const r of K.rk){if(S.rkf.f!=='all'&&(S.rkf.f==='w')!==!!rkLive(r))continue;const t=rkVidZ(r);m.set(t,(m.get(t)||0)+1)}
   for(const r of K.rk){const t=rkVidZ(r);if(!m.has(t))m.set(t,0)}return [...m].sort((a,b)=>b[1]-a[1])}
-function rkVidRow(){if(!K)return '';const V=rkVidy();if(S.rkf.vid&&!V.some(v=>v[0]===S.rkf.vid))S.rkf.vid='';if(V.length<2)return '';
+function rkVidRow(){if(!K)return '';const V=rkVidy();if(S.rkf.vid&&!V.some(v=>v[0]===S.rkf.vid))S.rkf.vid='';if(V.length<2)return `<div class="zasf vidf">${rkFavChip()}</div>`;
   const all=V.reduce((z,v)=>z+v[1],0),up=t=>t.charAt(0).toUpperCase()+t.slice(1);
-  return `<div class="zasf vidf"><span class="vidl">Вид</span><button class="chip press" type="button" data-act="rkvid" data-v="" aria-pressed="${!S.rkf.vid}">Все · <span class="num">${all}</span></button>${V.map(([t,n])=>`<button class="chip press" type="button" data-act="rkvid" data-v="${esc(t)}" aria-pressed="${S.rkf.vid===t}">${esc(up(t))} · <span class="num">${n}</span></button>`).join('')}</div>`}
+  return `<div class="zasf vidf">${rkFavChip()}<span class="vidl">Вид</span><button class="chip press" type="button" data-act="rkvid" data-v="" aria-pressed="${!S.rkf.vid}">Все · <span class="num">${all}</span></button>${V.map(([t,n])=>`<button class="chip press" type="button" data-act="rkvid" data-v="${esc(t)}" aria-pressed="${S.rkf.vid===t}">${esc(up(t))} · <span class="num">${n}</span></button>`).join('')}</div>`}
 function vRk(){if(typeof SEGCB==='object'){SEGCB.zasd=v=>{S.rkf.zd=+v;RS.set('zasd',+v);unfz();render(true)};SEGCB.zasl=v=>{S.rkf.zl=+v;RS.set('zasl',+v);unfz();render(true)}}
   const VN=rkVnim();if(S.rkf.vn&&!ZSK(S.rkf.vn)&&!(VN[S.rkf.vn]&&VN[S.rkf.vn].size))S.rkf.vn='';
   const rows=rkRows(),nW=K.rk.filter(r=>rkLive(r)).length,tot=rows.reduce((z,x)=>{z.s+=x.a.s;z.q+=x.a.q;return z},{s:0,q:0});
@@ -5876,7 +5889,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   /* 15.11 Андрей «писанина лишняя» (обвёл «2 из 2 · листайте вбок · № … · с … · запуск …»): в шапке кампании только плашки */
   const rkHead=`<span class="rkchips">${t?((t.oh||t.fkl||t.ed||(t.ym&&t.ym.sk&&Object.keys(t.ym.sk).length))?`<button type="button" class="osbt rkos press${S.ostOpen?' on':''}" data-act="osth" aria-expanded="${S.ostOpen?'true':'false'}" aria-label="Остатки по дням">${ostPills(t)}<span class="pill osar">${S.ostOpen?'▴':'▾'}</span></button>`:ostPills(t)):''}${t?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${esc(t.art)}" title="Скопировать артикул">⧉ ${esc(t.art)}</button>`:''}${isOz()||isYm()?'':`<button type="button" class="pill rkcp press${UPR?'':' nolk'}" id="rkrefb" data-act="rkref" data-rk="${id}|${nm}"${RKREF===r.id?' disabled':''} title="Перечитать кампанию из ВБ">${RKREF===r.id?'<span class="sp"></span>Перечитываю…':'⟳ '+(r.ref?esc(r.ref):'Обновить')}</button>`}${isYm()?(t&&t.ym&&t.ym.sku?`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${t.ym.sku}" title="Скопировать SKU Маркета">⧉ ${t.ym.sku}</button>`:''):`<button type="button" class="pill rkcp press" data-act="cpy" data-v="${nm}" title="Скопировать артикул ${MPN()}">⧉ ${nm}</button>`}${isYm()?ymRkLnk(r):isOz()?`<a class="pill rklk press" href="https://seller.ozon.ru/app/advertisement/product/${r.oz&&r.oz.k==='sel'?'cpo/selected':r.oz&&r.oz.k==='all'?'cpo/all':'cpc/'+id}" target="_blank" rel="noopener" title="Кампания в кабинете Озона">${OZL}РК ↗</a>`:`<a class="pill rklk press" href="https://cmp.wildberries.ru/campaigns/edit/${id}" target="_blank" rel="noopener"><b class="rkw" aria-hidden="true"></b>РК ↗</a>`}${t?tovLnk(nm)+konkLnk(nm)+sklLnk(nm):''}</span>`;
   /* 24.11 Андрей (кадр, стрелки от «✎» и «⧉ Название» к концу названия): «перенеси сразу после названия рк карандашик и копия, только значки, слова не надо, сократим бороду» */
-  return {ph,t:esc(r.name)+`<span class="tti">${isOz()||isYm()?'':`<button type="button" class="tti1 press${UPR?'':' nolk'}" data-act="rename" data-rk="${id}|${nm}" title="Переименовать кампанию" aria-label="Переименовать кампанию"></button>`}<button type="button" class="tti1 press" data-act="rkcopy" data-rk="${id}|${nm}" title="Скопировать название кампании" aria-label="Скопировать название кампании"></button></span>`,s:rkHead+(r.nov?'<span class="pill a nov rknov rknovp">новая · цифры через ~30 мин</span>':''),h,
+  return {ph,t:esc(r.name)+`<span class="tti">${isOz()||isYm()?'':`<button type="button" class="tti1 press${UPR?'':' nolk'}" data-act="rename" data-rk="${id}|${nm}" title="Переименовать кампанию" aria-label="Переименовать кампанию"></button>`}<button type="button" class="tti1 press" data-act="rkcopy" data-rk="${id}|${nm}" title="Скопировать название кампании" aria-label="Скопировать название кампании"></button><button type="button" class="tti1 tfav press${rkFav(r.id)?' on':''}" data-act="rkfav" data-rk="${id}|${nm}" aria-pressed="${rkFav(r.id)}" title="${rkFav(r.id)?'Убрать из избранного':'В избранное'}" aria-label="${rkFav(r.id)?'Убрать из избранного':'В избранное'}"></button></span>`,s:rkHead+(r.nov?'<span class="pill a nov rknov rknovp">новая · цифры через ~30 мин</span>':''),h,
     after:()=>{if(!isOz()&&!KL&&(srch||zon))loadKl().then(()=>{const x=$('#rkkw');if(x)x.innerHTML=frBlock(id,nm);const z=$('#rkzon');if(z)z.innerHTML=zonBlock(id,nm);const mp=$('#rkmp');if(mp)mp.outerHTML=rkMesto(id,nm)}).catch(()=>{})}}}
 
 /* ── фраза: места по дням и все замеры, ставка фразы, минус ── */
@@ -5989,6 +6002,8 @@ function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk
   else if(a==='istavto'){S.ist.avto=!S.ist.avto;redraw()}
   else if(a==='istall'){S.ist.k='all';S.ist.q='';openIst()}
   else if(a==='blnew'){S.blf='no';S.q='';sync();render()}
+  else if(a==='rkfav'){const on=rkFavTog(+rk[0]);for(const b of document.querySelectorAll('.tfav[data-rk="'+ds.rk+'"]')){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.title=on?'Убрать из избранного':'В избранное';b.setAttribute('aria-label',b.title)}toast(on?'★ В избранном — в списке кампаний кнопка «Избранное»':'Убрал из избранного');render(true)}   // 19.12 ★ (rkFav)
+  else if(a==='rkfavf'){S.rkf.fav=!S.rkf.fav;RS.set('rkfavf',S.rkf.fav?1:0);unfz();render(true)}   // 19.12 фильтр «★ Избранное»
   else if(a==='rkvid'){S.rkf.vid=S.rkf.vid===ds.v?'':(ds.v||'');RS.set('rkvid',S.rkf.vid);unfz();render(true)}   // 16.12 вид кампании (rkVidRow)
   else if(a==='rkvn'){S.rkf.vn=S.rkf.vn===ds.v?'':(ds.v||'');unfz();render(true)}   // «Требуют внимания»: показать только эти кампании / снова все
   else if(a==='adinfo')openAdInfo(rk);   // 15.11 Андрей «Автопополнение не реагирует кнопка»: было всплывающее сообщение внизу — теперь лист, как у других плиток
@@ -9885,6 +9900,8 @@ function ozKw(r,nm){ozSelKey(r,nm);if(!(r.pl||[]).includes('search'))return ozMs
    (oz_sbor chastota_oz: свежую частоту Озон даёт только с «Премиум Плюс»), у кампаний «Поиск» ещё показы, клики, CTR, ≈ расход. «▸ что влияет» —
    строкой под запросом. Было: переключатель «Место сейчас / Показы и клики | Места по дням» (ozKwD) — d_ozkw.js.bak_20261209_odna */
 const OZQ_ST=['v','c','ctr','s'];
+/* 20.12 Андрей (кадр фраз Озона: «На всех должно как на ВБ ссылку открыть»): у каждого запроса — кнопка-значок выдачи Озона, как wbq у фраз ВБ (новая вкладка, строка не раскрывается) */
+const ozqL=q=>`<a class="wbq press" href="https://www.ozon.ru/search/?text=${encodeURIComponent(q)}&from_global=true" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Выдача Озона по запросу «${esc(q)}»" aria-label="Открыть выдачу Озона по запросу">${OZL}<i aria-hidden="true">↗</i></a>`;
 function ozQTbl(){if(!TBL.ozq)TBL.ozq={nosort:1,sort:['p',1],cols:[{k:'q',l:'Фраза'},{k:'p',l:'Место сейчас',t:'место товара в поиске Озона (Москва), последний замер; нажмите на место — снять заново'},
   {k:'dn',l:'Места по дням',t:'6 прошлых дней: последний замер дня, под местом — время'},
   {k:'f',l:'Частота',t:'сколько покупателей искали запрос на Озоне за 28 дней до 01.12 — свежее Озон даёт только с подпиской «Премиум Плюс»'},
@@ -9895,9 +9912,17 @@ function ozQTbl(){if(!TBL.ozq)TBL.ozq={nosort:1,sort:['p',1],cols:[{k:'q',l:'Ф�
 function ozQT(nm,rows,o){ozQTbl();o=o||{};const fc=tblCols('ozq').map(c=>c.k).filter(k=>k!=='q'&&(o.st||o.nost||!OZQ_ST.includes(k))),dn=fc.includes('dn'),nost=o.nost&&fc.some(k=>OZQ_ST.includes(k));
   const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},FQ=((OZD&&OZD.frq)||{})[String(nm)]||{},days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
   const td0=D.days[T]||'',dmy=d=>d.slice(8,10)+'.'+d.slice(5,7),ncol=1+fc.filter(k=>k!=='dn').length+(dn?days.length-1:0),TT=Object.fromEntries(TBL.ozq.cols.map(c=>[c.k,c.t||'']));
+  /* 20.12 Андрей (кадр «Фразы и места» Озона: «Где сортировка как на ВБ унифицируй»): нажатие на заголовок столбца сортирует — те же FR.sort/FR.dir и обработчик [data-fs],
+     что у фраз ВБ (второе нажатие — обратный порядок, прошлый столбец решает при равных). «Прочие запросы» — всегда последней строкой. Было — d_ozkw.js.bak_20261220_sort */
+  const osn=k=>FR.sort2&&FR.sort2!==FR.sort?(FR.sort===k?'<i class="sn">1</i>':FR.sort2===k?'<i class="sn">2</i>':''):'';
+  const okq=x=>String(x.q).toLowerCase().trim(),ofq=(x,j)=>{const v=(FQ[okq(x)]||[])[j];return v==null?null:+v};
+  const OK={t:x=>okq(x),p:x=>{const m=MS[okq(x)];if(m&&m[0]!=null)return +m[0]||null;const d=MD[okq(x)]||{};for(const i of days){const v=d[D.days[i]];if(v)return +v[0]||null}return null},
+    f:x=>ofq(x,0),o:x=>ofq(x,1),cv:x=>ofq(x,2),v:x=>x.v||null,c:x=>x.c==null?null:x.c,ctr:x=>x.v?x.c/x.v:null,s:x=>o.cpc!=null&&x.c?x.c*o.cpc:null};
+  const ocmp=(a,b,d)=>a==null?(b==null?0:1):b==null?-1:(a<b?-1:a>b?1:0)*d,k1=OK[FR.sort],k2=FR.sort2&&FR.sort2!==FR.sort?OK[FR.sort2]:null;
+  if(k1)rows=rows.map((x,i)=>({x,i,a:x.pr||x.kat?null:k1(x),b:k2&&!(x.pr||x.kat)?k2(x):null})).sort((u,w)=>(!!u.x.pr-!!w.x.pr)||ocmp(u.a,w.a,FR.dir)||(k2?ocmp(u.b,w.b,FR.dir2):0)||u.i-w.i).map(u=>u.x);
   const LB={p:dmy(td0)||'Сейчас',f:'Частота',o:'Заказы',v:'Показы',c:'Клики',ctr:'CTR',s:'Траты, ₽',cv:'Конв.'};
-  let h=`<div class="chips" style="margin:0 0 6px">${tblBtn('ozq')}</div><div class="tw tws frw" data-tbl="ozq"><table class="fr ozmx ozq"><thead><tr><th class="q"><div class="qw">${ozCkAll()}<span class="fsq">Фраза</span></div></th>`
-    +fc.map(k=>k==='dn'?days.slice(1).map(i=>`<th class="dh">${dmy(D.days[i])}</th>`).join(''):`<th title="${esc(TT[k])}">${LB[k]}</th>`).join('')+'</tr></thead><tbody>';
+  let h=`<div class="chips" style="margin:0 0 6px">${tblBtn('ozq')}</div><div class="tw tws frw" data-tbl="ozq"><table class="fr ozmx ozq"><thead><tr><th class="q"><div class="qw">${ozCkAll()}<span data-fs="t" class="fsq">Фраза${FR.sort==='t'?(FR.dir<0?' ▾':' ▴'):FR.sort2==='t'?(FR.dir2<0?' ▿':' ▵'):''}${osn('t')}</span></div></th>`
+    +fc.map(k=>k==='dn'?days.slice(1).map(i=>`<th class="dh">${dmy(D.days[i])}</th>`).join(''):`<th data-fs="${k}" title="${esc(TT[k])}"${FR.sort===k?` aria-sort="${FR.dir<0?'descending':'ascending'}"`:FR.sort2===k?` data-s2="${FR.dir2<0?'d':'a'}"`:''}>${LB[k]}${osn(k)}</th>`).join('')+'</tr></thead><tbody>';
   const nmb=v=>`<td class="ozn num">${v}</td>`;
   for(const x of rows){const k=String(x.q).toLowerCase().trim(),noM=x.pr||x.kat,m=noM?null:MS[k],d=noM?{}:(MD[k]||{}),fq=noM?null:FQ[k];
     const cs=days.map(i=>{const v=d[D.days[i]];return v?{v:v[0],hm:v[1]}:null}),pv=j=>{for(let t=j+1;t<cs.length;t++)if(cs[t])return cs[t];return null};
@@ -9906,7 +9931,7 @@ function ozQT(nm,rows,o){ozQTbl();o=o||{};const fc=tblCols('ozq').map(c=>c.k).fi
     const dC=cs.slice(1).map((c,j)=>'<td>'+cellIn(c,pv(j+1))+(c?`<small class="num mhm">${esc(c.hm||'')}</small>`:'')+'</td>').join('');
     const val={f:fq&&fq[0]!=null?f0(fq[0]):'—',o:fq&&fq[1]!=null?f0(fq[1]):'—',cv:fq&&fq[2]!=null?f1(fq[2])+'%':'—',v:x.v==null?'—':f0(x.v),c:x.c==null?'—':f0(x.c),
       ctr:x.v&&!x.pr?f1(100*x.c/x.v)+'%':'—',s:o.cpc!=null&&x.c?f0(x.c*o.cpc)+' ₽':'—'};
-    h+=`<tr${FR.selQ.has(x.q)?' class="sel"':x.kat?' class="x"':''}><td class="q"><div class="ozqq">${x.pr?'':ozCk(x.q)}<div class="qt"><b>${esc(x.q)}</b>${x.tx?(typeof txkTag==='function'?txkTag(nm,x.q):ozTxk(nm,x.q)):''}</div>${x.pr?'':ozVlTag(nm,x.q)}</div></td>`
+    h+=`<tr${FR.selQ.has(x.q)?' class="sel"':x.kat?' class="x"':''}><td class="q"><div class="ozqq">${x.pr?'':ozCk(x.q)}<div class="qt"><b>${esc(x.q)}</b>${x.tx?(typeof txkTag==='function'?txkTag(nm,x.q):ozTxk(nm,x.q)):''}</div>${x.pr||x.kat?'':ozqL(x.q)}${x.pr?'':ozVlTag(nm,x.q)}</div></td>`
       +fc.map(k=>k==='p'?pC:k==='dn'?dC:nmb(val[k])).join('')+'</tr>'+(x.pr?'':ozVlRow(nm,x.q,ncol))}
   return h+'</tbody></table></div>'+(nost?'<div class="muted tnote">Показы, клики, CTR и траты по запросам Озон даёт только у кампаний «Поиск». У «Поиск+рек» и «за заказ» их нет, поэтому в этих столбцах прочерк.</div>':'')+(Object.keys(FQ).length&&(fc.includes('f')||fc.includes('o'))?'<div class="muted tnote">«Частота» и «Заказы» — последние цифры Озона за 28 дней до 01.12: свежие Озон даёт только с подпиской «Премиум Плюс».</div>':'')}
 
