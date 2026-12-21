@@ -1867,7 +1867,7 @@ function cmini(c,i,p){
   // добавленный вручную (hand / _add) до подбора — без фото и цифр, подпись говорит, что будет дальше
   const sub=c._q?(c._add?'добавлен':'взят')+(c._sent?' · отправлено':' · в очереди')
    :c.hand&&!c.photo&&!ok(c.price)?'добавлен · ждёт цифр'
-   :(sal7(c)||(c.hand?'добавлен вручную':'из выдачи'))+(!OZ&&c.seg==='dump'?' · дешёвый':'')+((c.j||{}).v==='almost'?' · почти такой же':'');
+   :(sal7(c)||(c.hand?'добавлен вручную':'из выдачи'))+(!OZ&&c.seg==='dump'?' · дешёвый':'')+((c.j||{}).v==='almost'?' · почти такой же':'')+(ok(c.reviews)?' · '+fi(c.reviews)+' отз.':'');   // 21.12 Андрей «кол-во отзывов ещё надо писать везде»
   return `<button class="card cm press${c.status==='pending'?' pend':''} reveal" data-comp="${c.sku}"><div class="ph">${c.photo?img(c.photo):'<span class="np"></span>'}<span class="n">${i+1}</span>${c.status==='yes'?`<span class="st ok">${IC.check}</span>`:c.status==='pending'?`<span class="st wait">${IC.clock}</span>`:''}</div>
    <div style="min-width:0"><b>${esc(cnm(c))}</b><div class="p num">${fr(c.price)}${d!=null?`<span class="${d<0?'dn':'up'}">${d>0?'+':'−'}${NF.format(Math.abs(d)*100)}%</span>`:''}</div><div class="s">${sub}</div></div></button>`;
 }
@@ -2177,7 +2177,7 @@ const REJ0='2026-12-03';
 function pick(p,c){
   const q=qOf(p,c.sku),v=c.v||(c.j||{}).v,why=c.why||((c.j||{}).diff||(c.j||{}).why)||'';
   return `<div class="card pk${q&&q.d==='n'?' gone':''}" data-pk="${c.sku}"><button class="pkm press" data-comp="${c.sku}">${img(c.photo)}<div style="min-width:0"><b>${esc(cnm(c))}</b>
-   <div class="s">${sal7(c)||(ok(c.sum7)?fk(c.sum7)+' за 7 дн':'продажи не видны')}${ok(c.price)?' · '+fr(c.price):''}</div>
+   <div class="s">${sal7(c)||(ok(c.sum7)?fk(c.sum7)+' за 7 дн':'продажи не видны')}${ok(c.price)?' · '+fr(c.price):''}${ok(c.reviews)?' · '+fi(c.reviews)+' отз.':''}</div>
    <div class="w">${c.since?`В списке с ${ddmm(c.since)}${c.since===REJ0?' или раньше':''}. `:''}${!v&&why==='не проверен'?`<b>Не сверяли по фото.</b> Модель сравнивает новых с нашим раз в 21 день${(p.pick||{}).at?`, последний раз ${ddmm(p.pick.at)}`:''}.`:(v==='same'?'<b>Тот же.</b> ':v==='almost'?'<b>Почти такой же.</b> ':v==='other'?'<b>Другой.</b> ':'')+esc(why.slice(0,140))}</div></div></button>${qBtns(p,c)}</div>`;
 }
 function zakup(p){
@@ -2194,7 +2194,7 @@ function resNote(p){
   const who=a=>[...new Set(a.map(x=>cnm(x)).filter(s=>s&&s!=='—'))].map(esc).join(', ');
   let h='';
   if(ex.length)h+=`<div class="note" style="margin:2px 2px 0">в запасе ${ex.length} ${plur(ex.length,'согласованный','согласованных','согласованных')}${who(ex)?` (${who(ex)})`:''} — встанут, если кто-то из пятёрки упадёт по продажам</div>`;
-  if(ns.length)h+=`<div class="note" style="margin:2px 2px 0">в запасе ${ns.length} ${plur(ns.length,'согласованный','согласованных','согласованных')} — <b>продаж нет</b> за 28 дней${who(ns)?` (${who(ns)})`:''}: в пятёрку не ставим, вернутся, когда начнут продавать</div>`;
+  if(ns.length)h+=`<div class="note" style="margin:2px 2px 0">в запасе ${ns.length} ${plur(ns.length,'согласованный','согласованных','согласованных')} — <b>продаж нет</b> за 7 дней${who(ns)?` (${who(ns)})`:''}: в пятёрку не ставим, вернутся, когда начнут продавать</div>`;
   return h;
 }
 /* «Найти заново» (Андрей 01.11: «нет ни похожих, ни новых — нет кнопки обновить, надо же понимать по каждому товару»):
@@ -2362,6 +2362,7 @@ function vKonk(p){
   ${refRow(p)}
   ${cs.length||rj?`<div class="rail2" style="--n:${Math.max(5,cs.length+(rj?1:0))}">${cs.map((c,i)=>cmini(c,i,p)).join('')}${rj?`<button class="card cm more press reveal" id="rej"><div class="ph">+${rj}</div><div style="min-width:0"><b>Другие из топа</b><div class="s">взять или убрать</div></div></button>`:''}</div>`:''}
   ${cs.length?'':'<div class="card pad mut reveal">Похожих конкурентов пока нет. «Найти заново» — подбор '+(OZ?'по топу категории, поиску по названию и выдаче по ключам':'по выдаче по ключам и поиску по названию')+', с проверкой фото.</div>'}
+  ${p.bez_prodazh?`<div class="note" style="margin:2px 2px 0">не показываем ${p.bez_prodazh} ${plur(p.bez_prodazh,'похожего','похожих','похожих')} с 0 продаж за 7 дней — вернутся, когда начнут продавать</div>`:''}
   ${resNote(p)}
   <div class="sec"><h2>Мы против топа</h2><span class="vt2 sgm" id="cv"><button class="${S.cv!=='bars'?'on':''}" data-cv="tab">Таблица</button><button class="${S.cv==='bars'?'on':''}" data-cv="bars">Полоски</button></span></div>
   <div id="cmpbox">${cmpBlock(p)}</div>
