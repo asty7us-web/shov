@@ -3695,7 +3695,8 @@ const fboR=t=>t?(t.ff??t.fbo):null;   // 27.11 Андрей: ФБО факт —
    t.ed из общего источника edet\edet.json: «едет N» — в поставках на эту площадку, ещё не принято; «на ФФ» — лежит на наших складах; «заказ» — заказано у поставщика */
 const edPill=t=>{const e=t&&t.ed;if(!e)return '';const mp=isOz()?'Озон':isYm()?'Маркет':'ВБ',sm=(a,i)=>(a||[]).reduce((s,x)=>s+(+x[i]||0),0),q=sm((e.p||[]).filter(p=>p[0]===mp&&!p[6]),3),ff=sm(e.ff,1),z=sm(e.z,0),pl=(e.pl||[]).reduce((s,x)=>s+(+((x.k||{})[mp])||0),0);
   /* 12.12 Андрей (кадр «Уплотнитель 4х7 15м», Озон): «сначала факт, потом что фиктивно, укажи везде мп» — на ФФ · едет · заказ · план, FBS — последней (ostPills) */
-  return (ff?`<span class="pill num" title="на наших складах ФФ, ещё не отправлено на площадки">на ФФ: ${f0(ff)} шт</span>`:'')+(q?`<span class="pill num a" title="в поставках на ${mp}, ещё не принято">едет: ${f0(q)} шт</span>`:'')+(z?`<span class="pill num" title="заказано у поставщика, ещё не пришло">заказ: ${f0(z)} шт</span>`:'')+(pl?`<span class="pill num" title="по плану закупки из «Календаря» на ${mp}, примерно">план: ~${f0(pl)} шт</span>`:'')};
+  /* 21.12 Андрей в «К1» (кадр «Космонавт»: FBO 0, FBS 12 000): «Где остатки по ФФ какие» — «на ФФ» всегда, и 0 тоже (красным): FBS — выставлено, на ФФ — факт по учёту */
+  return `<span class="pill num${ff?'':' b'}" title="на наших складах ФФ по учёту, ещё не отправлено на площадки; по складам — нажмите ▾">на ФФ: ${f0(ff)} шт</span>`+(q?`<span class="pill num a" title="в поставках на ${mp}, ещё не принято">едет: ${f0(q)} шт</span>`:'')+(z?`<span class="pill num" title="заказано у поставщика, ещё не пришло">заказ: ${f0(z)} шт</span>`:'')+(pl?`<span class="pill num" title="по плану закупки из «Календаря» на ${mp}, примерно">план: ~${f0(pl)} шт</span>`:'')};
 /* 12.12 Андрей (кадр листа товара Маркета, обвёл «Заказы, шт»): «Указать во всех МП кол-во фбо и фбс» — заказы со складов площадки (o.wb) и с нашего склада;
    L — товары, ix — дни; нет разбивки у всех товаров — пусто */
 const fbQ=(L,ix)=>{L=L.filter(t=>t&&t.o);if(!L.length||L.some(t=>!t.o.wb))return '';const q=L.reduce((s,t)=>s+sum(t.o.q,ix),0),w=L.reduce((s,t)=>s+sum(t.o.wb,ix),0);return `FBO <b>${f0(w)}</b> · FBS <b>${f0(Math.max(0,q-w))}</b>`};   // 12.12: без « · » впереди — в плитке «Заказы» это теперь вся строка
@@ -4440,7 +4441,7 @@ TBL.tov={sort:['drr',-1],cols:[
   {k:'ybid',mp:'ym',l:'Ставка API',t:'ставка «Кампании (API)», % от цены; «—» — товара в ней нет',v:x=>x.t&&x.t.ym?x.t.ym.bid:null,h:x=>x.t&&x.t.ym&&x.t.ym.bid?ymPct(x.t.ym.bid):'—'},
   {k:'ofbo',mp:'oz',l:'Склады Озона, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
   {k:'dz',mp:'oz',l:'Дней запаса',sub:'ФБО',t:'склады Озона ÷ заказы в день за последние 14 дней (без сегодня)',v:x=>ozX(x).dz,h:x=>{const v=ozX(x).dz;return v==null?'<span class="muted">нет продаж</span>':v===0?'<b class="bad">0</b>':f0(v)},cls:x=>{const v=ozX(x).dz;return v==null?'':v<7?'bad':v<14?'warnc':''}},
-  {k:'fbs',l:'Свой склад, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
+  {k:'fbs',l:'FBS выставлено, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
   {k:'pr',l:'Цена наша, ₽',def:0,v:x=>x.t.pr?x.t.pr.f:null,h:x=>x.t.pr?f0(x.t.pr.f):'—'},
   {k:'prb',l:'У покупателя, ₽',def:0,v:x=>{const b=buyer(x.t);return b?b.v:null},h:x=>{const b=buyer(x.t);return b?(b.calc?'≈ ':'')+f0(b.v):'—'}},
   {k:'ix',mp:'oz',l:'Индекс цены',sub:'Озон · др. площ. · наша др.',t:'индекс цен Озона: итог и три части — против конкурентов на Озоне, на других площадках и нашей цены там; больше 1,05 — невыгодная. Сортировка по худшей части (07.12 Андрей «показывать все наши индексы озона актуальные»)',v:x=>ozIxMax(x.t),h:x=>ozIxCell(x.t)},
@@ -4473,7 +4474,7 @@ TBL.rk={sort:['cr',-1],cols:[   /* 04.12 Андрей «Сортировка п�
   {k:'ff',l:'Можно заказать, шт',v:x=>!x.t||typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(!x.t||typeof x.t.ff==='undefined'?null:x.t.ff)},
   {k:'yfbo',mp:'ym',l:'Склады Маркета, шт',t:'склад Маркета (FBY)',v:x=>x.t?x.t.fbo:null,h:x=>ostCell(x.t?x.t.fbo:null)},
   {k:'ybid',mp:'ym',l:'Ставка API',t:'ставка «Кампании (API)», % от цены; «—» — товара в ней нет',v:x=>x.t&&x.t.ym?x.t.ym.bid:null,h:x=>x.t&&x.t.ym&&x.t.ym.bid?ymPct(x.t.ym.bid):'—'},
-  {k:'fbs',l:'Свой склад, шт',v:x=>x.t?x.t.fbs:null,h:x=>ostCell(x.t?x.t.fbs:null)},
+  {k:'fbs',l:'FBS выставлено, шт',v:x=>x.t?x.t.fbs:null,h:x=>ostCell(x.t?x.t.fbs:null)},
   {k:'td',l:'Расход сегодня, ₽',def:0,v:x=>tdR(x).s,h:x=>f0(tdR(x).s),cls:x=>sbad(tdR(x).s,tdR(x).q)},
   {k:'bd',l:'Биддер',def:0,v:x=>{const e=x.r.nm[x.nm]||{};return bdOn(e.bd)&&e.bd.src==='svoi'?2:x.r.mar&&x.r.mar.bid&&x.r.mar.bid.length?1:0},
     h:x=>{const e=x.r.nm[x.nm]||{};return bdOn(e.bd)&&e.bd.src==='svoi'?(e.bd.mode==='sam'?'наш, сам':'наш, совет'):x.r.mar&&x.r.mar.bid&&x.r.mar.bid.length?'Марпла':'нет'}},
@@ -4492,7 +4493,7 @@ TBL.skl={sort:['or',-1],cols:[
   {k:'c',l:'Клики',def:0,v:x=>x.a.c,h:x=>f0(x.a.c)},
   {k:'fbo',l:'Склады ВБ, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
   {k:'ff',l:'Можно заказать, шт',v:x=>typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(typeof x.t.ff==='undefined'?null:x.t.ff)},
-  {k:'fbs',l:'Свой склад, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
+  {k:'fbs',l:'FBS выставлено, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
   {k:'pr',l:'Цена наша, ₽',def:0,v:x=>x.t.pr?x.t.pr.f:null,h:x=>x.t.pr?f0(x.t.pr.f):'—'}]};
 /* 17.11 Андрей (кадр раскрытой склейки): «тут надо больше наших параметров и кастомизация + сортировка внутри склейки удобно плавно» —
    товары в раскрытой карточке склейки: свои столбцы (кнопка «Столбцы»), сортировка нажатием на шапку (вторая — как у общих таблиц), строки переезжают плавно.
@@ -4524,7 +4525,7 @@ TBL.skc={sort:['or',-1],cols:[
   {k:'vk',l:'Выкуп',t:'«% выкупа» листа «SKU» панели за месяц',v:x=>pnv(x,4,'m'),h:x=>{const v=pnv(x,4,'m');return v==null?'—':pc(100*v)}},
   {k:'fbo',l:'Склады ВБ, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
   {k:'ff',l:'Можно заказать, шт',v:x=>typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(typeof x.t.ff==='undefined'?null:x.t.ff)},
-  {k:'fbs',l:'Свой склад, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
+  {k:'fbs',l:'FBS выставлено, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
   {k:'pr',l:'Цена, ₽',t:'наша цена на витрине',v:x=>x.t.pr?x.t.pr.f:null,h:x=>x.t.pr?f0(x.t.pr.f):'—'},
   {k:'q',l:'Заказы РК, шт',t:'заказы, которые ВБ отнёс к рекламе',def:0,v:x=>x.a.q,h:x=>f0(x.a.q)},
   {k:'drrk',l:'ДРР РК',t:'реклама ÷ сумма заказов с рекламы',def:0,v:x=>x.a.s?x.a.drrk:null,h:x=>x.a.s?`<b>${drrT(x.a.drrk)}</b>`:'—',cls:x=>dcls(x.a.drrk)},
@@ -5301,7 +5302,7 @@ function ostHist(t){const od=K.oh_d||[],ix=[],at={};od.forEach((d,k)=>{const i=D
      гистограммы «Склады Маркета» / «Свой склад» (ym_sbor копит ost_day с 13.12), ниже остаток поштучно по складам (t.ym.sk; склады Маркета — t.ym.fy) и «Что едет» */
   const ym=isYm(),ysk=ym&&t.ym&&t.ym.sk?Object.entries(t.ym.sk).filter(z=>z[1]>0).sort((a,b)=>b[1]-a[1]):[],yfy=new Set((t.ym&&t.ym.fy)||[]),
     ykl=(L,ttl)=>L.length?`<div class="hrw"><h3>${ttl}</h3><span class="muted num" style="font-size:12.5px">${L.length} скл. · ${f0(L.reduce((x,z)=>x+z[1],0))} шт</span></div><div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px">${L.map(z=>`<span class="pill num">${esc(z[0])}: ${f0(z[1])} шт</span>`).join('')}</div>`:'',
-    ykB=ym?ykl(ysk.filter(z=>yfy.has(z[0])),'Склады Маркета поштучно')+ykl(ysk.filter(z=>!yfy.has(z[0])),'Свои склады (FBS)'):'';
+    ykB=ym?ykl(ysk.filter(z=>yfy.has(z[0])),'Склады Маркета поштучно')+ykl(ysk.filter(z=>!yfy.has(z[0])),'Выставлено на Маркете со своих складов (FBS)'):'';
   const oz=isOz(),SK=oz?'Склады Озона':ym?'Склады Маркета':'Склады ВБ',kl=ykB||(oz&&t.fkl&&t.fkl.length?`<div class="hrw"><h3>Склады Озона по регионам</h3><span class="muted num" style="font-size:12.5px">${t.fkl.length} рег. · ${f0(t.fkl.reduce((x,z)=>x+z[1],0))} шт к продаже</span></div>`
     +`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px">${t.fkl.map(z=>`<span class="pill num">${esc(z[0])}: ${f0(z[1])} шт</span>`).join('')}</div>`:'');
   if(!ix.length)return (kl||t.ed)?`<div class="osh">${kl}${edBlk(t)}</div>`:'';
@@ -5309,8 +5310,8 @@ function ostHist(t){const od=K.oh_d||[],ix=[],at={};od.forEach((d,k)=>{const i=D
   const one=(j,ttl,cur,col)=>{const f=v(j,cur),fs=ix.map(f).filter(x=>x!=null),a=fs[0],b=fs[fs.length-1],dd=b-a;
     return `<div class="hrw"><h3>${ttl}, шт</h3><span class="muted num" style="font-size:12.5px">${fs.length?`сейчас ${f0(b)} · за ${ix.length>=14?'2 недели':ix.length+' дн.'} ${dd>0?'▲ +'+f0(dd):dd<0?'▼ '+f0(dd):'без изменений'}`:''}</span></div><div class="sal1">`
       +chart({ix,h:96,val:f,col:i=>f(i)?col:'var(--bad,#e5484d)',top:i=>{const x=f(i);return x==null?'':x>=1e4?(x/1e3).toFixed(0)+'к':x>=1e3?(x/1e3).toFixed(1).replace('.0','')+'к':x},
-        read:i=>`<b>${dlab(i)}${i===T?' (сейчас)':''}</b> · ${ttl===SK?SK.toLowerCase():'свой склад'}: <b>${f0(f(i)||0)} шт</b>`})+'</div>'};
-  return `<div class="osh">${one(0,SK,t.fbo,'var(--acc)')}${one(1,'Свой склад',t.fbs,'var(--acc2,var(--acc))')}${(oz||ym)&&ix.length<14?`<div class="muted tnote">У ${oz?'Озона':'Маркета'} истории остатков нет — копим сами с ${oz?'02.12':'13.12'}, дней пока ${ix.length}.</div>`:''}${kl}${edBlk(t)}</div>`}
+        read:i=>`<b>${dlab(i)}${i===T?' (сейчас)':''}</b> · ${ttl===SK?SK.toLowerCase():'выставлено FBS'}: <b>${f0(f(i)||0)} шт</b>`})+'</div>'};
+  return `<div class="osh">${one(0,SK,t.fbo,'var(--acc)')}${one(1,'FBS выставлено',t.fbs,'var(--acc2,var(--acc))')}${(oz||ym)&&ix.length<14?`<div class="muted tnote">У ${oz?'Озона':'Маркета'} истории остатков нет — копим сами с ${oz?'02.12':'13.12'}, дней пока ${ix.length}.</div>`:''}${kl}${edBlk(t)}</div>`}
 /* 04.12 Андрей в «К1»: «начиная с закупки … далее как поставка уже конкретика что куда сколько по всем мп» — что едет и где лежит, из edet\edet.json */
 function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'',r=[],row=(a,b)=>`<div class="edr"><span class="muted edk">${a}</span><span>${b}</span></div>`;
   /* 08.12 Андрей (кадр «Что едет» Теплоленты 40мм, Озон): «более читабельно… выделить. Указывать на какой ФФ едет. На какие склады в итоге уедет» —
@@ -5351,7 +5352,6 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
       +`<div class="muted edst2">запас на ${s.dn} дн. с учётом того, что лежит и едет${Object.keys(s.sp||{}).length?'<br>продаж в день: '+Object.entries(s.sp).map(([m,v])=>esc(m)+' '+String(v).replace('.',',')).join(' · '):''}</div></div>`)});
   if(!(e.z||[]).length&&!(e.pl||[]).length)r.push(row('Заказано у поставщика','<span class="muted">заказов поставщику в МойСкладе нет</span>'));
   if(e.s)r.push(row('На складе поставщика',`<b class="num">${f0(e.s)} шт</b>`));
-  if(e.ff&&e.ff.length)r.push(row('Лежит на наших ФФ',`<b class="num">${f0(e.ff.reduce((s,x)=>s+x[1],0))} шт</b>: ${e.ff.map(x=>'<b>'+esc(x[0])+'</b> '+f0(x[1])).join(' · ')}`));
   if(e.tr)r.push(row('Между складами',`<b class="num">${f0(e.tr)} шт</b> в пути`));
   /* 04.12 Андрей: «важно понимать прогноз когда на каком складе появится и что это + склад после прихода будет, а не пополнится»:
      p[7] ≈ дата на складе (по нашим поставкам), p[8] '' | mx (дольше обычного) | z (задерживается) | net (не отгружена, дата прошла), p[9] шт на этом складе сейчас,
@@ -5366,7 +5366,13 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
       +(odin&&pa[0]?`<div class="edgp">${pa[0]}</div>`:'')
       +a.map((x,i)=>`<div class="edgl"><span>→ ${esc(x[1]||'склад не указан')}</span> <b class="num">${f0(x[3])} шт</b> ${prB(x)}${!odin&&pa[i]?' · '+pa[i]:''} <span class="muted num edn">№${esc(x[5])}</span></div>`).join('')+'</div>')});
   if(!P.length)r.push(row('Поставки на площадки','<span class="muted">открытых поставок нет</span>'));
-  return `<div class="hrw" style="margin-top:10px"><h3>Что едет и где лежит</h3><span class="muted num" style="font-size:12.5px">все площадки · на ${esc((e.at||'').slice(11))}</span></div>${r.join('')}`}
+  /* 21.12 Андрей в «К1» (кадры «Космонавт»): «Где остатки по ФФ какие и при раскрытии понимать» — первым блоком наши ФФ поштучно (факт по учёту),
+     FBS в шапке — сколько выставлено на площадке, может не совпадать */
+  const FF=(e.ff||[]).filter(x=>x[1]>0),ffQ=FF.reduce((s,x)=>s+x[1],0),
+    ffB=`<div class="hrw" style="margin-top:10px"><h3>Наши ФФ — лежит по учёту</h3><span class="muted num" style="font-size:12.5px">${FF.length?FF.length+' скл. · '+f0(ffQ)+' шт':'0 шт'}</span></div>`
+      +(FF.length?`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px">${FF.map(x=>`<span class="pill num">${esc(x[0])}: ${f0(x[1])} шт</span>`).join('')}</div>`:'')
+      +`<div class="muted tnote">${FF.length?'':'На наших складах этого товара по учёту нет. '}FBS в шапке — сколько выставлено на площадке, это не остаток ФФ${t.fbs?' (сейчас '+f0(t.fbs)+' шт)':''}.</div>`;
+  return `${ffB}<div class="hrw" style="margin-top:10px"><h3>Что едет</h3><span class="muted num" style="font-size:12.5px">все площадки · на ${esc((e.at||'').slice(11))}</span></div>${r.join('')}`}
 /* 18.11 Андрей (кадр листа товара, обвёл «Продажи по дням» и «По дням: ДРР и заказы»): «пусть свёрнуты и будут каждый с раскрытием» — каждый график открывается своей строкой;
    открыто / закрыто помним до перезагрузки страницы (при смене периода и товара не схлопывается) */
 let PGF={drr:true};   // 12.12 Андрей (кадр листа 22х8, «По дням» с «Расход»): «По умолчанию откр» — «По дням: ДРР и заказы» открыт сразу; закрыл — закрыт до обновления страницы
@@ -6445,7 +6451,8 @@ let ZWB=null;function zKk(){if(S.zmp&&D.kab[S.zmp])return S.zmp;if(S.kab!=='oz'&
 function zK(){if(S.kab!=='oz'&&S.kab!=='ym')ZWB=S.kab;return D.kab[zKk()]}
 function zSel(){const mp=zMp();return mp==='wb'?zKk():mp}
 function zMpSeg(){return seg('zmp',[['all','Все'],...Object.keys(D.kab).map(k=>[k,WBL+esc(D.kab[k].name||k)]),['oz',OZL+'Озон'],['ym',YML+'Маркет']],zSel(),'sm zmp5')}
-function zZ(){const mp=zMp();return mp==='wb'?zK().zch:mp==='all'?zAll():(D.mp&&D.mp[mp+'_z'])}
+function zZ(){const mp=zMp();if(typeof shOn==='function'&&shOn())return shZ(mp);   // 21.12 «Шопс» — тот же вид, заказы с блогеров (d_shops.js)
+  return mp==='wb'?zK().zch:mp==='all'?zAll():(D.mp&&D.mp[mp+'_z'])}
 function zAt(){const mp=zMp();return mp==='wb'?D.at.slice(11,16):((D.mp&&D.mp.at)||'').slice(11,16)}
 /* 10.12 Андрей («ПультК», кадр «Неделя»): «Показывай какое кол-во заказов с блогеров» → «в недельный вид прямо на нем сверху» —
    над столбиком дня число заказов с блогеров (D.blg из blogery.py: 🟣 ВБ Каб 1 «Инфлюенс», 🔵 Озон «Внешнее продвижение»; по дням —
@@ -6490,11 +6497,10 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   /* 09.12 «Трафик» (d_trafik.js): третья кнопка — показы, переходы, корзины, заказы и реклама по часам */
   const trOk=typeof trHas==='function'&&trHas(mp),ZCM=typeof zcmOpts==='function'?zcmOpts(trOk,mp):trOk?[['o','Заказы'],['v','Выкупы'],['t','Трафик']]:[['o','Заказы'],['v','Выкупы']];   // 21.12 + «Шопс» (d_shops.js)
   if(S.zcm==='t'&&trOk)return trMain(zMpSeg())+(mp==='wb'||mp==='all'?zsvBlock():'')+zltBlock();
-  if(S.zcm==='s'&&typeof shHas==='function'&&shHas(mp))return shMain(zMpSeg())+zltBlock();
   if(mp==='wb'&&(!Z||!Z.o))return '';
   const mps=zMpSeg();
   if(!Z||!Z.o)return `<div class="card zch zmpn"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',ZCM,'o','sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div><div class="muted zdt">Данных по площадке пока нет</div><div class="zbig"></div><div class="zcm"></div><div class="zwr"></div><div class="zrd"></div><div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],S.zcp==='w'?'w':'d','sm')}<span class="muted"></span></div><div class="muted zno"></div></div>`;
-  const m=S.zcm==='v'&&Z.v?'v':'o',p=zPe(),z=Z[m],dd=p==='d';
+  const m=S.zcm==='v'&&Z.v?'v':'o',p=zPe(),z=Z[m],dd=p==='d',SH=!!Z.shp;
   const td=new Date(D.today+'T12:00:00'),d0=new Date(td);d0.setDate(td.getDate()-Z.wd);
   const sum=dd?z.t.reduce((a,b)=>a+b,0):z.ws,qn=dd?z.tq.reduce((a,b)=>a+b,0):z.wn,ps=dd?z.ys:z.ps,pn=dd?z.yn:z.pn;
   const pill=(a,b,u)=>{const d=a-b;if(!b&&!d)return '';const up=d>=0;return `<span class="zpl ${up?'up':'dn'} num">${up?'▲':'▼'} ${f0(Math.abs(d))}${u}${b?' · '+Math.round(Math.abs(100*d/b))+'%':''}</span>`};
@@ -6505,24 +6511,24 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   const ht=v=>v>0?Math.max(2,100*v/top).toFixed(1):0,per=i=>dd?i+':00–'+(i+1)+':00':wl(i);
   const dvOn=!dd&&m==='v',DVC={},DV=i=>{if(!dvOn||i>nowI)return null;if(!(i in DVC))DVC[i]=zDrv(i,d0);return DVC[i]};
   const ST=mp==='all'&&Z.src&&Z.src.length>1,PT=i=>ST?Z.src.map(([zz,,k])=>[k,+(((zz[m]||{})[dd?'t':'w']||[])[i])||0]):null;
-  const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&i<=nowI&&zBlg(i,d0,m==='v')>0?' · с блогеров '+f0(zBlg(i,d0,m==='v'))+' шт':''}${DV(i)?' · реклама '+rub(DV(i).s)+' · ДРР от выкупа <b>'+pc(DV(i).d)+'</b>':''}`;   // 14.12 Андрей «Лишнее»: доли площадок под графиком убраны, их видно цветом столбика
+  const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&!SH&&i<=nowI&&zBlg(i,d0,m==='v')>0?' · с блогеров '+f0(zBlg(i,d0,m==='v'))+' шт':''}${DV(i)?' · реклама '+rub(DV(i).s)+' · ДРР от выкупа <b>'+pc(DV(i).d)+'</b>':''}`;   // 14.12 Андрей «Лишнее»: доли площадок под графиком убраны, их видно цветом столбика
   const dlT=i=>{if(dd)return `${td.getDate()} ${ZMS[td.getMonth()]}, ${i}:00–${i+1}:00`;const x=new Date(d0);x.setDate(d0.getDate()+i);return `${ZWD[((Z.w0==null?0:Z.w0)+i)%7]}, ${x.getDate()} ${ZMS[x.getMonth()]}`};
-  const bgOn=!dd,BG=i=>bgOn&&i<=nowI?zBlg(i,d0,m==='v'):null,bgAny=bgOn&&[...Array(n).keys()].some(i=>BG(i)>0);
+  const bgOn=!dd&&!SH,BG=i=>bgOn&&i<=nowI?zBlg(i,d0,m==='v'):null,bgAny=bgOn&&[...Array(n).keys()].some(i=>BG(i)>0);
   const dvAny=dvOn&&[...Array(n).keys()].some(i=>DV(i)&&DV(i).d!=null);
   const GR=i=>bgOn&&i<=nowI?zBlgR(i,d0,m==='v'):null;
   /* итог в скобках: неделя — сумма дней, день — сегодня */
-  let gq=null,gr=null,grOk=true;{const ii=dd?[Z.wd]:[...Array(nowI+1).keys()];for(const i of ii){const q=zBlg(i,d0,m==='v');if(q==null)continue;gq=(gq||0)+q;const r=zBlgR(i,d0,m==='v');if(r==null)grOk=false;else gr=(gr||0)+r}if(!grOk)gr=null}
+  let gq=null,gr=null,grOk=true;if(!SH){const ii=dd?[Z.wd]:[...Array(nowI+1).keys()];for(const i of ii){const q=zBlg(i,d0,m==='v');if(q==null)continue;gq=(gq||0)+q;const r=zBlgR(i,d0,m==='v');if(r==null)grOk=false;else gr=(gr||0)+r}if(!grOk)gr=null}
   let cols='';for(let i=0;i<n;i++){const fut=i>nowI,a=A[i],b=B[i],col=a>=b?'var(--good)':'var(--bad)';const bg=BG(i);
     cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${bg!=null?` data-gq="${bg}"${GR(i)!=null?` data-gr="${GR(i)}"`:''}`:''}${fut?' data-fut="1"':''}>${dvOn?`<em class="zdr" title="ДРР от выкупа: реклама дня к заказам дня × % выкупа">${DV(i)&&DV(i).d!=null?pc(DV(i).d):''}</em>`:''}${bgOn?`<em class="zbl${bg?' on':''}" title="${m==='v'?'выкупы':'заказы'} с блогеров">${!bg?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':(z=>ST?mpBar(PT(i),a,ht(a),col,z):`<i style="height:${ht(a)}%;background:${col}">${z}</i>`)(bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:'')}${b?`<i class="g" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
   const ax=[top,top/2,0].map(v=>`<div class="zy" style="bottom:${(100*v/top).toFixed(1)}%"><span class="num">${v>=1e6?String(+(v/1e6).toFixed(1)).replace('.',',')+' млн':v?f0(v):'0'}</span></div>`).join('');
   setTimeout(zchScroll,0);
-  return `<div class="card zch${Z.v?'':' zmpn'}"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',ZCM,m,'sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div>
+  return `<div class="card zch${Z.v||SH?'':' zmpn'}${SH?' zshp':''}"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',ZCM,SH?'s':m,'sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div>
     <div class="muted zdt">${hd}</div>
     <div class="zbig"><div><b class="num">${f0(sum)} ₽</b>${m==='v'?zBr():zBr(gq,gr,'₽')}${pill(sum,ps,' ₽')}</div><div><b class="num">${f0(qn)} шт</b>${zBr(gq,gr,'шт')}${pill(qn,pn,' шт')}</div></div>
     <div class="muted zcm">${ps||pn?'Разница '+cmpT:''}</div>
     <div class="zwr zbg${m==='v'?' zdv':''}${dd?' zpd':''}"><div class="zsc"${dd?` data-h="${nowI}"`:''}><div class="zrow${dd?'':' wk'}" data-now="${nowI}">${cols}</div></div><div class="zax">${ax}</div></div>
-    <div class="zrd num${m==='v'?' z3':''}">${rdT(nowI)}</div>${!dd&&m==='o'&&typeof trZchTpl==='function'?'<div class="trf trzw"><div class="trtopw"></div></div>':''}
-    <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm')}<span class="muted">Данные на сегодня, ${zAt()}</span></div><div class="muted zno${m==='v'?' z3':''}">${ST?mpLeg(Z.src.map(x=>x[2])):''}${[dvAny?zDvNote():'',!dd&&bgAny?(ST?'Штриховка сверху':'Сверху')+' — '+(m==='v'?'выкупы':'заказы')+' с блогеров':'',z.dn?'Выкупы Озона — только по дням':''].filter(Boolean).join(' · ')}</div></div>`+(mp==='wb'||mp==='all'?zsvBlock():'')+zltBlock()}
+    <div class="zrd num${m==='v'?' z3':''}">${rdT(nowI)}</div>${!dd&&m==='o'&&!SH&&typeof trZchTpl==='function'?'<div class="trf trzw"><div class="trtopw"></div></div>':''}
+    <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm')}<span class="muted">Данные на сегодня, ${zAt()}</span></div><div class="muted zno${m==='v'?' z3':''}">${ST?mpLeg(Z.src.map(x=>x[2])):''}${[dvAny?zDvNote():'',!dd&&bgAny?(ST?'Штриховка сверху':'Сверху')+' — '+(m==='v'?'выкупы':'заказы')+' с блогеров':'',z.dn?(SH?'Заказы с блогеров площадки отдают только по дням':'Выкупы Озона — только по дням'):''].filter(Boolean).join(' · ')}</div></div>`+(!SH&&(mp==='wb'||mp==='all')?zsvBlock():'')+zltBlock()}
 /* 18.11 Андрей (скрин приложения ВБ «Лента заказов», «там 3 ряда ленты»): последние заказы / выкупы / отказы / возвраты —
    по 3 в столбике, следующий столбик видно справа, листается вбок; «Ещё» — весь список (до 30). Данные — sbor.zak_chas → K.zch.lt. */
 const ZMK=['янв','февр','марта','апр','мая','июня','июля','авг','сент','окт','нояб','дек'];
@@ -6530,17 +6536,17 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 function zltBlock(){const Z=zZ(),L=Z&&Z.lt;if(!L)return '';
   const tb=[['o','Заказы'],['v','Выкупы'],['c','Отказы'],['r','Возвраты']].filter(x=>L[x[0]]);
   const m=tb.some(x=>x[0]===S.zlt)?S.zlt:'o',it=L[m]||[];
-  const tm=w=>{const d=new Date(w.slice(0,10)+'T12:00:00');return isNaN(d)?esc(w):d.getDate()+' '+ZMK[d.getMonth()]+(m==='c'&&w.slice(11,16)==='00:00'?'':', '+w.slice(11,16))};
+  const tm=w=>{const d=new Date(w.slice(0,10)+'T12:00:00');return isNaN(d)?esc(w):d.getDate()+' '+ZMK[d.getMonth()]+((m==='c'&&w.slice(11,16)==='00:00')||w.length<16?'':', '+w.slice(11,16))};   // 21.12 «Шопс»: у Озона заказ с блогера — только день
   /* 01.12 Андрей (п.14 VEDU, повтор): «попадал в товар как на ВБ».
      02.12 Андрей (кадр: на Озоне нажал заказ ВБ «Теплолента для окон 50ммх10м»): «Нажимаю должен попадать на тот товар вб или озон» —
      раньше строка искала товар по артикулу продавца, а он на ВБ и Озоне одинаковый: заказ ВБ открывал товар Озона, заказ Каб 2 — не тот кабинет.
      Теперь у строки своё место: кабинет ВБ (data-zgo «кабинет|номер»), Озон (data-zgo «oz|артикул»), Маркет — не нажимается (листов Маркета нет). */
   const mp=zMp(),own=mp==='wb'?(S.kab!=='oz'&&S.kab!=='ym'?S.kab:(D.kab[ZWB]?ZWB:Object.keys(D.kab)[0])):mp;
-  const go=x=>{const k=x[6]||own;if(k==='oz'||k==='ym')return x[1]?k+'|'+x[1]:'';if(!D.kab[k])return '';return +x[0]?k+'|'+x[0]:''};
-  const row=x=>{const g=go(x);return `<div class="zli${g?' press':''}"${g?` data-zgo="${esc(g)}" role="button" tabindex="0"`:''}>${x[2]?`<img src="${esc(x[2])}" alt="" loading="lazy">`:'<span class="zlf"></span>'}<div class="zlt2"><b>${x[5]||''}${esc(x[1]||String(x[0]))}</b><span class="muted num">${tm(x[3])}${x[4]?' · '+rub(x[4]):''}</span></div></div>`}
+  const go=x=>{if(x[8])return '';const k=x[6]||own;if(k==='oz'||k==='ym')return x[1]?k+'|'+x[1]:'';if(!D.kab[k])return '';return +x[0]?k+'|'+x[0]:''};
+  const row=x=>{const g=go(x);return `<div class="zli${g?' press':''}"${g?` data-zgo="${esc(g)}" role="button" tabindex="0"`:''}>${x[2]?`<img src="${esc(x[2])}" alt="" loading="lazy">`:'<span class="zlf"></span>'}<div class="zlt2"><b>${x[5]||''}${esc(x[1]||String(x[0]))}</b><span class="muted num">${tm(x[3])}${x[7]>1?' · '+f0(x[7])+' шт':''}${x[4]?' · '+rub(x[4]):''}</span></div></div>`}
   const nm={o:'заказов',v:'выкупов',c:'отказов',r:'возвратов'}[m];
   let cols='';for(let i=0;i<it.length;i+=3)cols+=`<div class="zlc">${it.slice(i,i+3).map(row).join('')}</div>`;
-  return `<div class="card zlt"><div class="hrw zlh"><b>Лента заказов</b>${it.length>3?'<button type="button" class="chip press zle">Ещё</button>':''}</div>
+  return `<div class="card zlt"><div class="hrw zlh"><b>Лента заказов${Z.shp?' с блогеров':''}</b>${it.length>3?'<button type="button" class="chip press zle">Ещё</button>':''}</div>
     <div class="zlseg">${seg('zlt',tb,m,'sm')}</div>
     <div class="zlbody">${it.length?`<div class="zlsc">${cols}</div><div class="zlall">${it.map(row).join('')}</div>`:`<div class="muted" style="padding:10px 0">За последние дни ${nm} нет</div>`}</div>
     <div class="muted zlft">Данные на сегодня, ${zAt()}</div></div>`}
@@ -6560,7 +6566,7 @@ function zchSwap(id){const sel=id==='zlt'?'.zlt':'.zch',old=document.querySelect
     const sv=document.querySelector('.zsv'),bl=document.querySelector('.zbal');if(zMp()!=='wb'&&zMp()!=='all'){if(sv)sv.remove();if(bl)bl.remove()}else if(!sv){const ns=tp.content.querySelector('.zsv'),nb=tp.content.querySelector('.zbal');const at=nl||null;if(ns){(document.querySelector('.zlt')||old).before(ns);if(nb)ns.after(nb)}}
     old.classList.toggle('zmpn',nw.classList.contains('zmpn'));const sg=old.querySelector('[data-seg="zcm"]');if(sg){const v=nw.querySelector('[data-seg="zcm"] [aria-pressed="true"]');S.zcm=v?v.dataset.v:'o'}}
   // кнопки: подложка едет, остальное не трогаем
-  old.querySelectorAll('[data-seg]').forEach(sg=>{const v=sg.dataset.seg==='zmp'?zSel():sg.dataset.seg==='zcp'?zPe():sg.dataset.seg==='zcm'&&old.classList.contains('zmpn')?'o':String(S[sg.dataset.seg]);sg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));zThumb(sg,true)});
+  old.querySelectorAll('[data-seg]').forEach(sg=>{const v=sg.dataset.seg==='zmp'?zSel():sg.dataset.seg==='zcp'?zPe():sg.dataset.seg==='zcm'&&old.classList.contains('zmpn')&&!old.classList.contains('zshp')?'o':String(S[sg.dataset.seg]);sg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));zThumb(sg,true)});
   const parts=id==='zlt'?['.zlbody']:['.zdt','.zbig','.zcm','.zwr','.zrd','.zno'];
   const h0=old.offsetHeight;
   const go=()=>{delete old.dataset.d0;delete old.dataset.b0;delete old.dataset.c0;parts.forEach(q=>{const a=old.querySelector(q),b=nw.querySelector(q);if(a&&b)a.replaceWith(b);else if(a&&!b)a.remove()});
@@ -10963,34 +10969,32 @@ function trWeek(src,mps,S0,DN,nm,fM){const td=D.today,tra=S0.tra||{},at=tra.at||
     ${DN.ym&&!DN.yh?'':`<div class="hrw trft">${seg('trp',[['d','День'],['w','Неделя']],'w','sm')}</div>`}</div>`}
 
 /* ── 21.12 Андрей («К», кадр «Сводка дня», обвёл место справа от «Трафик»): «Тут надо кнопку шопс и товары его снизу».
-   «Шопс» — четвёртая кнопка в «Заказы | Выкупы | Трафик»: товары у блогеров (посты в ВК и др.) и что они дали, итоги за всё время.
-   🟣 ВБ Каб 1 — «Инфлюенс», итоги за всё время (blogery.py → tov_wb), 🔵 Озон — «Внешнее продвижение» за 30 дней (blogery.oz_tov → tov_oz;
-   больше 30 дней кабинет Озона не отдаёт).
-   Данные — sbor.py → data["shp"] {wb|oz: {at, t: [{nm, art, foto, st, bl, po, pr, pe, ko, za, vy, rub}]}}. Маркет — заданий блогерам нет.
-   Нажатие на товар — его лист (zGo). Только показывает. ── */
-function shSrc(mp){const H=D.shp||{},o=[];const kb=zSel();
-  if((mp==='all'||(mp==='wb'&&kb==='kab1'))&&H.wb&&(H.wb.t||[]).length)o.push(['kab1',H.wb]);
-  if((mp==='all'||mp==='oz')&&H.oz&&(H.oz.t||[]).length)o.push(['oz',H.oz]);return o}
-function shHas(mp){return !!(D&&D.shp)&&shSrc(mp).length>0}
+   21.12, на первый вид (список товаров у блогеров с публикациями и просмотрами): «Нет надо как вб … а лента заказов ВБ показывает также
+   а не бороду лишнюю» — «Шопс» теперь тот же блок, что «Заказы» (итог ₽ и шт, сравнение, столбики по дням), и ниже та же «Лента заказов»,
+   только заказы с блогеров. Список товаров убран (было — d_shops.js.bak_20261221_shopsz).
+   Данные: по дням — D.blg (blogery.py: 🟣 ВБ Каб 1 «kab1», 🔵 Озон «oz»), ₽ Озона — D.blgr.oz, ₽ ВБ — D.shp.dr; лента — D.shp.lt
+   [nm|sku, арт, фото, дата, ₽, кабинет, шт, 1 = товар не известен]. Озон считает заказы блогеров только по дням (часы дают 0), поэтому
+   вид всегда «Неделя» (как «Выкупы» Озона, флаг dn). Только показывает. ── */
+function shKeys(mp){if(!D||!D.blg)return [];if(mp==='all')return ['kab1','oz'].filter(k=>k==='oz'||D.kab[k]);if(mp==='oz')return ['oz'];if(mp==='wb'&&zKk()==='kab1')return ['kab1'];return []}
+function shHas(mp){return shKeys(mp).length>0}
 function zcmOpts(trOk,mp){const o=[['o','Заказы'],['v','Выкупы']];if(trOk)o.push(['t','Трафик']);if(shHas(mp))o.push(['s','Шопс']);return o}
-function shAt(s){return s?(s.slice(0,10)===D.today?'':+s.slice(8,10)+'.'+s.slice(5,7)+' ')+s.slice(11,16):''}
-function shN(v){v=+v||0;return v>=1e6?String(+(v/1e6).toFixed(1)).replace('.',',')+' млн':v>=1e4?String(+(v/1e3).toFixed(1)).replace('.',',')+' тыс.':f0(v)}
-function shMain(mps){const mp=zMp(),src=shSrc(mp),many=src.length>1;
-  const L=[];for(const [k,h] of src)for(const t of h.t)L.push({k,...t});
-  /* сначала те, у кого есть публикации и итог, потом остальные — по просмотрам */
-  L.sort((a,b)=>((+b.vy||0)+(+b.za||0))-((+a.vy||0)+(+a.za||0))||b.po-a.po||b.pr-a.pr||String(a.art).localeCompare(String(b.art),'ru'));
-  const sm=f=>L.reduce((s,x)=>s+(+x[f]||0),0),zaOk=L.some(x=>x.za!=null),vyOk=L.length>0&&L.every(x=>x.vy!=null);
-  const it=[['Товаров',L.length],['Публикаций',sm('po')],['Просмотров',sm('pr')],['Переходов',sm('pe')],zaOk?['Заказов',sm('za')]:null,vyOk?['Выкуплено',sm('vy')]:['Корзин',sm('ko')]].filter(Boolean);
-  const live=L.filter(x=>x.po>0||x.za>0||x.vy>0).length;   /* «без публикаций» свёрнуты внизу */
-  const row=x=>{const oz=x.k==='oz',go=oz?(x.art?'oz|'+x.art:''):(x.nm?x.k+'|'+x.nm:''),fu=x.foto||(oz?'':fotoNm(x.nm)),fs=fu&&typeof zmMal==='function'?zmMal(fu):fu;
-    const p=[x.bl?'👤 '+f0(x.bl):'',x.po?f0(x.po)+' публ.':'нет публикаций',x.pr?shN(x.pr)+' просм.':'',x.pe?f0(x.pe)+' перех.':'',x.ko?f0(x.ko)+' в корз.':'',x.za?'<b>'+f0(x.za)+' зак.</b>':'',x.vy?'<b>'+f0(x.vy)+' выкуп.</b>':''].filter(Boolean).join(' · ');
-    return `<div class="zli shli${go?' press':''}"${go?` data-zgo="${esc(go)}" role="button" tabindex="0"`:''}>${fs?`<img src="${esc(fs)}" alt="" loading="lazy">`:'<span class="zlf"></span>'}<div class="zlt2"><b>${many?(oz?OZL:WBL):''}${esc(x.art)}</b><span class="muted num">${p}</span></div></div>`};
-  const at=src.map(([k,h])=>(many?mpNm(k)+' ':'')+shAt(h.at)).filter(s=>s.trim()).join(', ');
-  return `<div class="card zch zshp"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',zcmOpts(typeof trHas==='function'&&trHas(mp),mp),'s','sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div>
-    <div class="muted zdt">Товары у блогеров · ${src.map(([k,h])=>(many?mpNm(k)+' ':'')+(h.d?'за '+h.d+' дн.':'за всё время')).join(', ')} · с публикациями ${f0(live)} из ${f0(L.length)}</div>
-    <div class="zbig shtot">${it.map(([n,v])=>`<div><b class="num">${shN(v)}</b><span class="muted">${n}</span></div>`).join('')}</div>
-    <div class="zwr shlist">${L.length?L.filter(x=>x.po>0||x.za>0||x.vy>0).map(row).join('')+(L.length>live?`<details class="shmore"><summary class="muted">Без публикаций — ${f0(L.filter(x=>!(x.po>0||x.za>0||x.vy>0)).length)}</summary>${L.filter(x=>!(x.po>0||x.za>0||x.vy>0)).map(row).join('')}</details>`:''):'<div class="muted" style="padding:10px 0">Товаров у блогеров нет</div>'}</div>
-    <div class="muted zno">${at?'Данные на '+at:''}</div></div>`}
+function shOn(){return S.zcm==='s'&&shHas(zMp())}
+function shDk(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+/* одна площадка/кабинет → {o:{…}} в формате «Заказов» (sbor.zak_chas): неделя = последние 7 дней, сравнение — прошлые 7 дней */
+function shOne(k){const td=new Date(D.today+'T12:00:00'),B=D.blg||{},R=k==='oz'?((D.blgr||{}).oz||{}):null,DR=(D.shp||{}).dr||{};
+  const day=i=>{const x=new Date(td);x.setDate(td.getDate()-6+i);const d=shDk(x),e=B[d]||{};return [+(R?R[d]:(DR[d]||{})[k])||0,+e[k]||0]};
+  const o={t:Array(24).fill(0),tq:Array(24).fill(0),y:Array(24).fill(0),yq:Array(24).fill(0),ys:0,yn:0,w:[],wq:[],pw:[],pwq:[],dn:1};
+  for(let i=0;i<7;i++){const a=day(i),b=day(i-7);o.w.push(a[0]);o.wq.push(a[1]);o.pw.push(b[0]);o.pwq.push(b[1])}
+  const s=a=>a.reduce((x,y)=>x+y,0);o.ws=s(o.w);o.wn=s(o.wq);o.ps=s(o.pw);o.pn=s(o.pwq);return {o}}
+let SHZ=null,SHZK='';
+function shZ(mp){const ks=shKeys(mp);if(!ks.length)return null;const key=mp+'|'+ks.join(',');if(SHZ&&SHZK===key&&SHZ._d===D)return SHZ;
+  const P=ks.map(k=>[shOne(k),k]),o={dn:1};
+  for(const f of ['t','tq','y','yq','w','wq','pw','pwq'])o[f]=P[0][0].o[f].map((_,i)=>P.reduce((a,[z])=>a+(z.o[f][i]||0),0));
+  for(const f of ['ys','yn','ws','wn','ps','pn'])o[f]=P.reduce((a,[z])=>a+z.o[f],0);
+  const td=new Date(D.today+'T12:00:00'),d0=new Date(td);d0.setDate(td.getDate()-6);
+  const many=ks.length>1,lt=((D.shp||{}).lt||[]).filter(x=>ks.includes(x[5])).map(x=>[x[0],x[1],x[2],x[3],x[4],many?(x[5]==='oz'?OZL:WBL):'',x[5],x[6],x[7]]);
+  const at=String((D.shp||{}).at||'');
+  SHZ={o,hm:at.slice(11,16)||'00:00',wd:6,w0:(d0.getDay()+6)%7,shp:1,lt:{o:lt},src:many?P.map(([z,k])=>[z,k==='oz'?OZL:WBL,k]):null,_d:D};SHZK=key;return SHZ}
 
 /* ───────── 09.12 Андрей («К», кадр верха «Товаров», обвёл): «Бондареву по его ключу оставь из рекламы только дашборд этот, остальное чтобы не видел».
    Открыли общим паролем сервисов — грузится только dash.enc.json (deploy.make_dash: без кампаний, ставок, фраз, истории, акций и цен), и экран один:
