@@ -332,6 +332,8 @@ main{max-width:1320px;margin:0 auto;padding:12px 12px calc(var(--tabh) + 34px + 
 .mpi{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:5px;font:800 9px/1 var(--f);color:#fff;flex:none;vertical-align:-3px;margin-right:6px;letter-spacing:-.02em}
 .mpi.wb{background:linear-gradient(135deg,#cb11ab,#7b2ff7)}.mpi.ozon{background:#005bff}.mpi.ym{background:#ffcc00;color:#231f00}
 .mpi+.mpi{margin-left:-3px}
+.blk{display:inline-block;font:700 10px/1 var(--f);color:#fff;background:#e5484d;border-radius:4px;padding:3px 5px;margin-right:6px;vertical-align:2px;font-style:normal}.blk.off{background:#8a8f98}
+.tb.m .blk{font-size:0;width:7px;height:7px;padding:0;border-radius:50%;margin-right:3px;vertical-align:1px}
 .row.sum{cursor:default}.row.sum:active{background:none}
 @media (hover:hover){.row.sum:hover{background:none}}
 .row.in{padding-left:30px}
@@ -1289,7 +1291,11 @@ const mpi=mp=>`<i class="mpi ${mp}">${MPL[mp]}</i>`;
 const kabT=(r,mp)=>mp==='wb'&&r.k?'Каб '+r.k:'';
 const hl=(s,q)=>{s=esc(s);if(!q)return s;const i=s.toLowerCase().indexOf(esc(q).toLowerCase());return i<0?s:s.slice(0,i)+'<mark>'+s.slice(i,i+esc(q).length)+'</mark>'+s.slice(i+esc(q).length)};
 const pid=it=>it.key||it.mp+':'+it.i;                       // карточка площадки 'wb:12' или товар на всех площадках 'ms:00010'
-const ico=it=>(it.mps||[it.mp]).map(mpi).join('');
+/* блок карточки ВБ (Бондарев 22.12 «Ок»): из отчёта «Блоки ВБ», D.bloki_wb {nm:[стадия, с какого дня, скрыт из отчёта]} */
+const BLKT={doc:['Нет документа','загрузить документ'],ne:['ВБ не принял документ','нужен другой документ'],wait:['Документ загрузили, ждём проверку ВБ','ничего, ждём ответ ВБ'],obr:['Обращение в поддержку','ждём ответ поддержки'],chz:['Честный знак','нужна маркировка']};
+const blkOf=(mp,r)=>mp==='wb'&&r&&r.id&&D&&D.bloki_wb?D.bloki_wb[r.id]||null:null;
+const blkI=it=>{const b=it&&!it.mps?blkOf(it.mp,it.r):null;return b?`<i class="blk${b[2]?' off':''}" title="${(BLKT[b[0]]||['блок'])[0]}">блок</i>`:''};
+const ico=it=>(it.mps||[it.mp]).map(mpi).join('')+blkI(it);
 const subT=it=>it.parts?it.mps.map(x=>MPN[x]).join(' + ')+' · '+plr(it.parts.length,W_KAR):[MPN[it.mp],kabT(it.r,it.mp)].filter(Boolean).join(' · ');
 const LINK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m9.6 14.4 4.8-4.8"/><path d="m11.2 6.9 1.1-1.1a4.2 4.2 0 0 1 5.9 5.9l-1.1 1.1M12.8 17.1l-1.1 1.1a4.2 4.2 0 0 1-5.9-5.9l1.1-1.1"/></svg>';
 function joinBtn(){return S.mp==='all'&&MPS.length>1?`<button class="tbtn press${S.join?' on':''}" id="joinBtn" aria-pressed="${!!S.join}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="7" width="10" height="10" rx="2.6"/><rect x="10.5" y="7" width="10" height="10" rx="2.6"/></svg><span class="lg">Площадки вместе</span><span class="sm">Вместе</span></button>`:''}
@@ -1944,11 +1950,13 @@ function sklRow(mp,r){   // строка «склейка» в листе тов
 /* карточка площадки */
 function prodSheet(mp,i){
   const [g,k,nt]=shG([mp]),B=D.mp[mp],r=B.rows[i],pk=prevK(g,k),v=aggr(mp,g,k)[i],p=pk!=null?aggr(mp,g,pk)[i]:null,m=met(v),pm=met(p),it={mp,i,r,v,p,ps:(aggrS(mp,g,k)||[])[i]||null,m,pm};
+  const bb=blkOf(mp,r),bt=bb?BLKT[bb[0]]||['Блок','']:null;
   const sp=sppOf(mp,i,g,k),sd=sppDays(mp,i,30),bs=sppIdx(mp)[i],last=bs&&bs.v.length?bs.v[bs.v.length-1]:null;
   // тот же товар на других площадках и в других карточках — по справочнику товаров (код МойСклада), не по названию
   const P=TOV[r._k],same=P?P.rows.filter(x=>!(x.mp===mp&&x.i===i)).map(x=>({o:x.mp,j:x.i,x:D.mp[x.mp].rows[x.i],mm:met(aggr(x.mp,g,k)[x.i])})):[];
   return {h:`${shPh(r.im)}<h2>${mpi(mp)}${esc(r.a)}<small>${[MPN[mp],kabT(r,mp),esc(r.c),naprOf(r.c)!==r.c?esc(naprOf(r.c)):''].filter(Boolean).join(' · ')}${r.ms?'<br>МойСклад: '+esc(r.ms):''}</small></h2>`,
   b:`${perBar([mp],g,k,nt)}
+${bb?`<div class="card"><div class="dl" style="margin-top:-8px"><div class="li"><span><i class="blk${bb[2]?' off':''}">блок</i>${esc(bt[0])} · ${bb[1].indexOf('до')===0?'ещё '+esc(bb[1]):'с '+esc(bb[1])}</span><b>${bb[2]?'документ не нужен':esc(bt[1])}</b></div></div></div>`:''}
 ${kv4(m,itDelta(it,g,k,fS),g,k,rekHref([it]))}
 ${rubCard(m,pm,g,k,pk)}
 ${dynCard(g,k,kk=>aggr(mp,g,kk)[i])}
