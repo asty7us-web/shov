@@ -803,9 +803,10 @@ td.t1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes abrot{to{transform:rotate(360deg)}}
 .abinf{font-size:12px;color:var(--ink3);line-height:1.4;margin:12px 2px 0}
 details.abdt{margin-top:12px;background:var(--card2);border-radius:14px;padding:0 12px}
-details.abdt>summary{min-height:48px;display:flex;align-items:center;font-weight:650;font-size:14.5px;cursor:pointer;list-style:none}
+/* 22.12 Андрей («К», кадр «Сводка вчера»): «Некрасиво во всех мп криво» — во флексе каждый кусок текста и каждое число становились отдельной колонкой и ломались столбиками; теперь строка обычным текстом, переносится между словами, стрелка справа */
+details.abdt>summary{position:relative;display:block;min-height:48px;padding:14px 24px 14px 0;line-height:1.4;font-weight:650;font-size:14.5px;cursor:pointer;list-style:none}
 details.abdt>summary::-webkit-details-marker{display:none}
-details.abdt>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg) translate(-2px,-2px);transition:transform .25s}
+details.abdt>summary::after{content:'';position:absolute;right:4px;top:50%;margin-top:-4px;width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg) translate(-2px,-2px);transition:transform .25s}
 details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .ablog ul,.vgdn ul{list-style:none;margin:0;padding:0 0 8px}
 .ablog li,.vgdn li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline;padding:7px 0;border-top:.5px solid var(--line);font-size:13px}
@@ -2175,7 +2176,7 @@ tr.ozvlr .ozvlt{margin-top:0}
 .ozsvr span{color:var(--ink3)}.ozsvr i{font-style:normal;text-align:center;opacity:.5}
 /* 01.12 VEDU п.9: «Разбор недели» Озона над таблицей товаров (d_ozrz.js) */
 details.ozrz{margin:10px 0 4px}
-details.ozrz>summary{min-height:56px;padding:6px 0}
+details.ozrz>summary{min-height:56px;padding:6px 24px 6px 0}
 .ozrzs{display:flex;flex-direction:column;gap:2px;min-width:0;padding-right:10px}
 .ozrzs small{font-size:12.5px;font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ozrzb{padding:0 0 12px;font-size:14px;line-height:1.45}
@@ -2500,6 +2501,8 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 
 /* 02.12 сводка дня Озона (d_ozsvd.js) — как картинка «топ-10 по заказам» сводки 22:00 */
 details.ozsvdt summary .good,details.ozsvdt summary .bad{margin-left:6px}
+/* 22.12 «криво»: куски сводки не рвутся внутри — «заказы 174 895 ₽ ▼ 2%» и «к позавчера ▲ 7%» переносятся целиком */
+details.ozsvdt summary .svdg{white-space:nowrap}
 .ozsvt{font-size:12.5px;line-height:1.35;margin:0 0 8px}
 .ozsvl{display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
 .ozsvr{display:block;width:100%;text-align:left;background:var(--card);border-radius:14px;padding:10px 12px;border:0;color:inherit;font:inherit}
@@ -4803,6 +4806,8 @@ const v2=x=>` <span style="font-size:.72em;opacity:.8;font-weight:600">/ ${x}</s
 /* 12.12 Андрей (кадр плитки «Заказы», зачеркнул «на … ₽ · с рекламы N», «ещё купили N шт ›», «с рекламы других N шт ›»): «Лишнее удали и размеры плашек и дрр
    по-моему не соразмерно» — в «Заказах» только штуки и FBO · FBS; списки «ещё купили / с рекламы других» из плитки убраны (третья цифра ДРР «РК с др. товарами» осталась);
    на телефоне три плитки в один ряд одного размера (класс kz, a_head.html), подпись ДРР короткая, вторая и третья цифры ДРР — строкой ниже */
+/* 21.12 Андрей (кадр листа кампании Озона, обвёл «/ с рекламы 0 зак.» и «0 / 9 шт»): «с рекламы смысл писать если рк указано, поменяй местами сделай больше всего справа» —
+   в ДРР вторая цифра без «с рекламы» («/ 0 зак.»); в заказах крупно все заказы, мелко — с рекламы, подпись «Заказы / РК» как у ДРР (так же в «Вся кампания», d_ozgr.js) */
 function kpi4(o){const ok=v=>v!=null&&isFinite(v),d=ok(o.drr)&&ok(o.pdrr)?o.drr-o.pdrr:null,inf=v=>v!=null&&!isFinite(v);
   const tl=(l,v,sub,vc,tc,at)=>`<div class="tile${tc||''}"${at||''}><div class="l">${l}</div><div class="v num ${vc||''}">${v}</div><div class="d num">${sub||'&nbsp;'}</div></div>`;
   /* 21.11 Андрей «нет заказов это 0 и дрр какой что не понятно + цвет 31 и зел»: вместо «нет заказов» — «0 заказов» с тратами; ДРР РК тоже красится по норме */
@@ -4810,7 +4815,7 @@ function kpi4(o){const ok=v=>v!=null&&isFinite(v),d=ok(o.drr)&&ok(o.pdrr)?o.drr-
   /* 24.11 Андрей (кадр «Теплолента для окон 50ммх10м», клетка «ДРР от всего 13% / 13%»): «у нас есть обозначение ДРР и ДРР РК, всё. Зачем тогда справа ещё одну клетку занимает» —
      отдельной клетки «ДРР РК» больше нет: ДРР РК — вторая цифра в клетке «ДРР от всего / РК» (с 21.11), клеток три; на телефоне ДРР во всю ширину, на компьютере три в ряд */
   /* 01.12 Андрей «дрр непонятно, должно быть 3 разных»: третья цифра — ДРР РК с заказами других наших товаров после этой рекламы (o.drrd = траты ÷ (заказы с рекламы + ещё купили), ₽) */
-  return `<div class="tiles k4 kz">`+tl('<span class="kzw">ДРР от всего <span style="font-size:.85em;opacity:.8">/ РК'+(ok(o.drrd)?' / РК с др. товарами':'')+'</span></span><span class="kzm">ДРР <span style="opacity:.8">/ РК'+(ok(o.drrd)?' / с др.':'')+'</span></span>',(inf(o.drr)?'заказов 0':pc(o.drr))+'<span class="kz2">'+(ok(o.drrk)?v2(`<span class="${dk(o.drrk)}">${pc(o.drrk)}</span>`):inf(o.drrk)?v2('<span class="bad">с рекламы 0 зак.</span>'):'')+(ok(o.drrd)?v2(`<span class="${dk(o.drrd)}">${pc(o.drrd)}</span>`):'')+'</span>',d==null?(o.pdrr!=null?perPr()+': '+(isFinite(o.pdrr)?'ДРР '+pc(o.pdrr):nz(o.ps)):'траты к заказам товара'):Math.abs(d)<0.5?'как '+perPr()+': '+pc(o.pdrr):`<b class="${d>0?'bad':'good'}">${d>0?'▲ дороже':'▼ дешевле'} на ${f0(Math.abs(d))}</b> · <span class="nw">было ${pc(o.pdrr)}</span>`,(inf(o.drr)?'bad tx':dcls(o.drr)),d==null||Math.abs(d)<0.5?'':d>0?' b':' g')
+  return `<div class="tiles k4 kz">`+tl('<span class="kzw">ДРР от всего <span style="font-size:.85em;opacity:.8">/ РК'+(ok(o.drrd)?' / РК с др. товарами':'')+'</span></span><span class="kzm">ДРР <span style="opacity:.8">/ РК'+(ok(o.drrd)?' / с др.':'')+'</span></span>',(inf(o.drr)?'заказов 0':pc(o.drr))+'<span class="kz2">'+(ok(o.drrk)?v2(`<span class="${dk(o.drrk)}">${pc(o.drrk)}</span>`):inf(o.drrk)?v2('<span class="bad">0 зак.</span>'):'')+(ok(o.drrd)?v2(`<span class="${dk(o.drrd)}">${pc(o.drrd)}</span>`):'')+'</span>',d==null?(o.pdrr!=null?perPr()+': '+(isFinite(o.pdrr)?'ДРР '+pc(o.pdrr):nz(o.ps)):'траты к заказам товара'):Math.abs(d)<0.5?'как '+perPr()+': '+pc(o.pdrr):`<b class="${d>0?'bad':'good'}">${d>0?'▲ дороже':'▼ дешевле'} на ${f0(Math.abs(d))}</b> · <span class="nw">было ${pc(o.pdrr)}</span>`,(inf(o.drr)?'bad tx':dcls(o.drr)),d==null||Math.abs(d)<0.5?'':d>0?' b':' g')
     +tl('Траты',rub(o.s),o.ps!=null?perPr()+': <span class="nw">'+rub(o.ps)+'</span>':'',sbad(o.s,o.z))
     +tl(o.ql||'Заказы, шт',f0(o.q)+(o.qa!=null?v2(f0(o.qa)):'')+' шт',o.qd||'')+'</div>'}
 function chgDays(nm,cid){const s=new Set(),ix={};D.days.forEach((d,i)=>{ix[d]=i});for(const z of istOf(nm,cid,0).filter(chgReal)){const i=ix[z.t.slice(0,10)];if(i!=null)s.add(i)}return s}
@@ -5823,7 +5828,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   const ozV=isOz()&&typeof ozRkVse==='function'?ozRkVse(r,nm):'';   // 15.12 Маркетолог К: многотоварная кампания Озона (ЦР) — блок «Вся кампания» со всеми товарами (d_ozgr.js)
   /* 16.12 Андрей (кадр листа кампании Озона, стрелка от «Показатели кампании» вверх): «Этот блок под панель везде везде» — показатели сразу под «По панели», до плашек, «Управления» и «Акций» */
   h+=`<div class="hrw"><h3>${ozV&&t?'Показатели · '+esc(t.art):'Показатели кампании'}</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
-  h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:a.q,z:a.q,ql:'<span class="kzw">Заказы с рекламы / всего</span><span class="kzm">С рекл. / всего</span>',qa:zp.oq,qd:fbQ([t],ix),drrd:drKpi('drk',drPo([id],ix),[],a.s,a.sp||0).drrd});
+  h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:zp.oq,z:a.q,ql:'<span class="kzw">Заказы всего / РК</span><span class="kzm">Заказы / РК</span>',qa:a.q,qd:fbQ([t],ix),drrd:drKpi('drk',drPo([id],ix),[],a.s,a.sp||0).drrd});
   if(t)h+=panBlock(t,a)||'';   // 18.12: «По панели» под показателями (было — над сроком)
   /* 15.12 VEDU (Андрей на кадр кабинета Озона «что ещё там есть нам лучше добавить»): как наши цифры называются в кабинете — сверено на плёнке 09–14.12:
      «ДРР» кабинета 7,7% = наш «ДРР от всего» (2 678 ÷ 34 998 ₽); «ДРР в продвижении» 19,4% ≈ наш «ДРР РК» 21,6% — Озон добавляет заказы похожих вариантов товара */
@@ -9833,7 +9838,7 @@ function ozRkVse(r,nm){if(!r||!isOz())return '';const L=Object.keys(r.nm);if(L.l
   return `<div class="hrw"><h3>Вся кампания · ${L.length} тов.</h3>${g?`<button class="chip press" type="button" data-ozg="${esc(g.k)}">группа «${esc(g.name)}» ›</button>`:`<span class="muted" style="font-size:12.5px">${perZa()}</span>`}</div>
     <div class="tiles c4"><div class="tile"><div class="l">ДРР · все товары</div><div class="v num ${dcls(dr)}">${drrT(dr)}</div></div>
       <div class="tile"><div class="l">Траты</div><div class="v num">${kr(a.s)} <small>₽</small></div></div>
-      <div class="tile"><div class="l">Заказы с рекл. / всего</div><div class="v num">${f0(a.q)} <small>/ ${f0(oq)}</small></div></div>
+      <div class="tile"><div class="l">Заказы всего / РК</div><div class="v num">${f0(oq)} <small>/ ${f0(a.q)}</small></div></div>
       <div class="tile"><div class="l">Клик → заказ</div><div class="v num">${a.c?ozGPct(a.q,a.c):'—'}</div></div></div>
     <div class="muted tnote" style="margin:6px 2px 4px">${ozGVor(a)}. ДРР — траты кампании ÷ все заказы её товаров. Ниже в листе — цифры только по одному товару.</div>
     <div class="ozvl">${top.map(row).join('')}${ost.length?`<details class="ozvd"><summary class="muted tnote press">Ещё ${ost.length} тов.${zr?' · без показов '+zr:''}</summary>${ost.map(row).join('')}</details>`:''}</div>`}
@@ -10267,7 +10272,7 @@ function ozSvodBlock(){if(!K||!K.tov||!D||T<8)return '';const OZ=ozOn();
     <div class="ozsvb u"><span>${uL}</span><i><b style="width:${Math.max(2,x.u/mx*100).toFixed(1)}%"></b></i><span class="num">${f1(x.u)} шт</span></div>
     <div class="ozsvd muted">продажи ${X===T?'сегодня':'вчера'} <b>${rub(x.rv)}</b> · ${HN?'обычно к '+HN:'обычный день'} ${rub(x.ru)}</div>
     <div class="ozsvd muted">доля рекламы ${X===T?'сегодня':'вчера'} ${dr(x.a1)} · 7 дней ${dr(x.a7)}</div></button>`).join('');
-  return `<details class="abdt ozsvdt"${OZSVO?' open':''}><summary>Сводка ${X===T?'дня':'вчера'} · заказы ${rub(rS)} ${cR==null?'':chT(cR)}${yOK&&cY!=null?` · ${X<T?'к позавчера':'к вчера'} ${chT(cY)}`:''}</summary>
+  return `<details class="abdt ozsvdt"${OZSVO?' open':''}><summary><span class="svdg">Сводка ${X===T?'дня':'вчера'}</span> · <span class="svdg">заказы ${rub(rS)}${cR==null?'':chT(cR)}</span>${yOK&&cY!=null?` · <span class="svdg">${X<T?'к позавчера':'к вчера'}${chT(cY)}</span>`:''}</summary>
     ${seg('ozsvd',[['t','Сегодня'],['v','Вчера']],X===T?'t':'v','sm')}<div class="ozsvt muted">${dm(D.days[X])}${idet?`, день не закончен, на ${at}`:''} · ${HN?`обычно к ${HN} — ${rub(rU)}: среднее 7 прошлых дней к этому же времени`:`обычный день ${rub(rU)} — среднее 7 прошлых дней`} · топ-15 по заказам за ${X===T?'сегодня':'вчера'}, штук</div>
     <div class="ozsvl">${rows}</div>
     <div class="muted tnote">Доля рекламы — вся реклама товара к его заказам; зелёная — ниже цели ${NORMA}%. ${OZ?'ФБО — регионов со складом Озона и штук к продаже.':'ФБО — штук к продаже на складах ВБ.'} Нажмите товар — откроется его лист.</div></details>`}
