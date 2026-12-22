@@ -487,8 +487,8 @@ main{max-width:1240px;margin:0 auto;padding:6px 14px calc(96px + env(safe-area-i
 .yucmp .l{font-size:12px;font-weight:600;color:var(--ink2)}
 .yucmp .v{font:700 20px/1.15 var(--fd);letter-spacing:-.02em;margin-top:3px}
 .yucmp .s{font-size:12px;color:var(--ink3);margin-top:2px}
-#yul .ckr .s{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#yul .ckr .vs{flex-wrap:wrap}
+#yul .ckr .s,#yukl .ckr .s{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#yul .ckr .vs,#yukl .ckr .vs{flex-wrap:wrap}
 #yumpb button,#yustat button{padding:8px 9px}
 
 /* наши товары */
@@ -1165,8 +1165,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-tip]');if
 
 /* ---------- лист снизу (тянется пальцем вниз) ---------- */
 const shw=$('#shw'),sheet=$('#sheet');
+let YUDIRTY=false;   // «Южка»: данные обновились, пока была открыта шторка или шёл ввод в поиске, — перерисовать, как только можно
 function openSheet(html,key,nid){const sb=$('#sbody');sb.dataset.key=key||'';sb.dataset.n=nid||'';sb.innerHTML=html;shw.classList.add('on');document.body.style.overflow='hidden';sb.scrollTop=0;thumbs(sb);reveal(sb)}
-function closeSheet(){shw.classList.remove('on');document.body.style.overflow='';sheet.style.transform='';$('#sbody').dataset.key=''}
+function closeSheet(){shw.classList.remove('on');document.body.style.overflow='';sheet.style.transform='';$('#sbody').dataset.key='';if(S.t==='yu'&&YUDIRTY)setTimeout(()=>YUDIRTY&&yuRedraw(),0)}
 $('#scrim').onclick=closeSheet;$('#sx').onclick=closeSheet;addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 /* фото во весь экран по нажатию; ВБ — большая версия картинки */
 const zoomSrc=s=>s.replace('/images/c516x688/','/images/big/').replace('/images/c246x328/','/images/big/').replace(/\/wc\d+\//,'/');
@@ -1782,11 +1783,15 @@ const yuWork=t=>{const s=t.sbor||{},r=t.ru||{},now=Date.now()/1e3;return (s.stat
 function yuWorkN(){return YU?YU.tovary.filter(yuWork).length+yuNewPend().length+(YU.kontakty||[]).filter(yuKwork).length+yuKNewPend().length:0}
 const yuNewPend=()=>yuPend().filter(p=>(p.k==='yu_new'||(p.k==='yu_foto'&&!p.n))&&!(((YU||{}).cmd||{})[p.id]||{}).n);
 const yuBusy=()=>yuPend().length>0||(YU&&(YU.tovary.some(yuWork)||(YU.kontakty||[]).some(yuKwork)));
-function yuRedraw(){if(S.t!=='yu'){renderTabs();return}if(shw.classList.contains('on'))return;
-  const a=document.activeElement;if(a&&a.closest&&a.closest('#view')&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
-  const y=scrollY;render(false);window.scrollTo(0,y)}
+/* Перерисовать раздел. Открыта шторка или человек печатает в поиске — не дёргаем, но помним (YUDIRTY): закроет шторку или придёт
+   следующий опрос — перерисуем (22.12: перемена, пришедшая при открытой шторке, пропадала — в списке оставалась «крутилка»).
+   force — после своей команды: на телефоне нажатие кнопки не снимает курсор с поля поиска. */
+function yuRedraw(force){if(S.t!=='yu'){renderTabs();return}
+  if(shw.classList.contains('on')){YUDIRTY=true;yuKFresh();return}
+  const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('#view')&&/^(INPUT|TEXTAREA)$/.test(a.tagName)){YUDIRTY=true;return}
+  YUDIRTY=false;const y=scrollY;render(false);window.scrollTo(0,y)}
 function yuPoll(now){clearTimeout(YPT);YPT=0;if(S.t!=='yu'&&!yuBusy())return;
-  YPT=setTimeout(async()=>{YPT=0;const ch=await loadYu();if(ch)yuRedraw();yuPoll(false)},now?3000:yuBusy()?15000:60000)}
+  YPT=setTimeout(async()=>{YPT=0;const ch=await loadYu();if(ch||YUDIRTY)yuRedraw();yuPoll(false)},now?3000:yuBusy()?15000:60000)}
 /* после любой отрисовки раздела: опрос идёт, пока раздел открыт (новые товары из чата появляются сами) */
 function yuTick(){if(S.t==='yu'&&YU&&!YPT)yuPoll(Date.now()-YU_AT>30000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(S.t==='yu'||yuBusy()))yuPoll(true)});
@@ -1979,7 +1984,7 @@ async function yuAddGo(btn){const foto=!!btn.dataset.foto,nazv=$('#yuAn').value.
   btn.disabled=true;btn.textContent='Отправляю…';
   try{if(foto){if(!YUFILE)throw new Error('фото не выбрано');await yuSendFoto(YUFILE,o);YUFILE=null}else{if(!await yuSend(Object.assign({k:'yu_new'},o)))throw new Error('нет связи')}}
   catch(e){btn.disabled=false;btn.textContent='Оценить';toast('Не отправилось: '+esc(e.message));return}
-  closeSheet();toast(foto?'Отправил — смотрю фото и цены, около трёх минут':'Отправил — смотрю цены, около двух минут');S.t='yu';S.yu=null;S.yuf='all';render(true);yuPoll(true)}
+  closeSheet();toast(foto?'Отправил — смотрю фото и цены, около трёх минут':'Отправил — смотрю цены, около двух минут');S.t='yu';S.yu=null;S.yuv='tov';ZS.set('yuv','tov');S.yuf='all';render(true);yuPoll(true)}
 function yuNastSheet(){const N=YU&&YU.nast;if(!N){toast('Параметры ещё не загрузились');return}
   const F=(g,k,l)=>`<div class="fl"><label for="yuN_${g}_${k}">${l}</label><input id="yuN_${g}_${k}" data-yung="${g}" data-yunk="${k}" inputmode="decimal" value="${esc(yv((N[g]||{})[k]))}" autocomplete="off"></div>`;
   openSheet(`<h3>Как считать</h3><div class="mut" style="font-size:13.5px;margin:2px 0 14px">Значения по умолчанию для всех товаров «Южки». У отдельного товара можно задать свои — в его расчёте.</div>
@@ -2071,7 +2076,7 @@ document.addEventListener('click',e=>{const t=e.target,la=t.closest('a');
    он заполняет сам. Комменты»). Данные — YU.kontakty; фото визиток — отдельными зашифрованными файлами yu/viz/<имя>.enc.json;
    команды: yu_viz (фото визитки → контакт, модель читает), yu_kon (вручную, правка, комментарий, архив), yu_set {kontakt} — точка товара. --- */
 S.yuv=ZS.get('yuv','tov');S.yukq='';S.yuka=false;
-let YUKO=null;   // какой контакт открыт в шторке
+let YUKO=null,YUKS='';   // какой контакт открыт в шторке и отпечаток его данных на момент показа
 const KP=[['nazv','Точка, фирма'],['imya','Кто'],['tel','Телефоны'],['mess','Мессенджеры'],['adres','Где: рынок, павильон'],['chto','Чем торгует'],['sayt','Сайт'],['pochta','Почта'],['prochee','Ещё']];
 const yuKwork=k=>{const s=k.sbor||{};return s.state==='work'&&Date.now()/1e3-(s.ts||0)<600};
 const yuKNewPend=()=>yuPend().filter(p=>(p.k==='yu_viz'||p.k==='yu_kon')&&!p.kn&&!(((YU||{}).cmd||{})[p.id]||{}).kn);
@@ -2079,7 +2084,7 @@ const yuKname=k=>k.nazv||k.imya||'Новый контакт';
 function yuKRow(k){const w=yuKwork(k),er=(k.sbor||{}).state==='err',nm=yuKname(k),ini=(nm.replace(/[«»"'\s]/g,'')[0]||'?').toUpperCase();
   return `<button class="card ckr press" data-yuk="${k.n}"><div class="ph yuki">${esc(ini)}</div><div style="min-width:0"><b>${esc(nm)}</b><div class="s">${w?'читаю визитку…':er?esc(k.sbor.err||''):esc([k.imya&&k.nazv?k.imya:'',(k.tel||[])[0]||'',k.adres||''].filter(Boolean).join(' · ')||'пока пусто')}</div>${k.chto&&!w&&!er?`<div class="s">${esc(k.chto)}</div>`:''}
     <div class="vs">${w?'<span class="vdot">в работе</span>':er?'<span class="vdot no">заполните вручную</span>':''}${(k.zametki||[]).length?`<span class="vdot">заметок: ${k.zametki.length}</span>`:''}${(k.tovary||[]).length?`<span class="vdot">товаров: ${k.tovary.length}</span>`:''}${(k.pohozh||[]).length?'<span class="vdot maybe">возможно, повтор</span>':''}</div></div>${w?'<div class="spin"></div>':`<span class="mut" style="font-size:12px">К${k.n}</span>`}</button>`}
-function yuKList(){const q=S.yukq.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+function yuKList(){const q=S.yukq.trim().toLowerCase(),qd=q.replace(/\D/g,'').replace(/^8(?=\d{6})/,'');   // телефон в базе — с +7, набирают и с 8
   return (YU.kontakty||[]).filter(k=>{if((k.status==='arhiv')!==S.yuka)return false;if(!q)return true;
     const t=(KP.map(([f])=>f==='tel'?(k.tel||[]).join(' '):(k[f]||'')).join(' ')+' к'+k.n+' '+(k.zametki||[]).map(z=>z.t).join(' ')).toLowerCase();
     return t.includes(q)||(qd.length>=4&&t.replace(/\D/g,'').includes(qd))})}
@@ -2092,7 +2097,7 @@ function vYuK(){const all=YU.kontakty||[],ar=all.filter(k=>k.status==='arhiv').l
   <div class="ckl" id="yukl">${yuKListHtml()}</div>
   <div class="note">Визитки и точки с рынка. Сфотографируйте визитку — поля заполнятся сами, останется сверить телефон. Фото визиток лежат на сайте зашифрованными.</div>`}
 const yuKF=(k,[f,l])=>`<div class="fl"><label for="yuK_${f}">${l}</label><input id="yuK_${f}" data-yukf="${f}" value="${esc(f==='tel'?(k.tel||[]).join(', '):(k[f]||''))}" autocomplete="off"${f==='tel'?' inputmode="tel"':''}></div>`;
-function yuKSheet(k){YUKO=k.n;const tel=k.tel||[],z=k.zametki||[],tv=(k.tovary||[]).filter(n=>YU.by[n]),w=yuKwork(k);
+function yuKSheet(k){YUKO=k.n;YUKS=JSON.stringify(k);const tel=k.tel||[],z=k.zametki||[],tv=(k.tovary||[]).filter(n=>YU.by[n]),w=yuKwork(k);
   openSheet(`<h3>${esc(yuKname(k))}</h3><div class="mut" style="font-size:13px;margin:2px 0 12px">К${k.n} · ${esc(k.at||'')}${k.kto?' · '+esc(k.kto):''}${k.status==='arhiv'?' · в архиве':''}</div>
    ${w?`<div class="yuw" style="margin-bottom:12px"><div class="spin"></div><b>Читаю визитку…</b></div>`:''}
    ${(k.sbor||{}).state==='err'?`<div class="alert end" style="margin-bottom:12px">${esc(k.sbor.err||'')}</div>`:''}
@@ -2106,6 +2111,12 @@ function yuKSheet(k){YUKO=k.n;const tel=k.tel||[],z=k.zametki||[],tv=(k.tovary||
    ${tv.length?`<h4>Товары этой точки</h4>${tv.map(n=>`<button class="btn ghost press" data-yun="${n}" style="width:100%;margin-bottom:8px;justify-content:flex-start">№${n} ${esc((YU.by[n].nazv||'').slice(0,40))}</button>`).join('')}`:''}
    <button class="btn ghost press" data-yukfoto="${k.n}" style="width:100%;margin-top:14px">${IC.cam} Ещё фото визитки (оборот)</button>
    <button class="btn ghost press" data-yukarh="${k.n}" style="width:100%;margin-top:8px">${k.status==='arhiv'?'Вернуть из архива':'Убрать в архив'}</button>`,'yukon')}
+/* Открытую карточку контакта обновить свежими данными (визитку дочитали, пока её смотрели) — только если данные контакта
+   изменились и человек в карточке ничего не начал править. */
+function yuKFresh(){const sb=$('#sbody'),k=YU&&YUKO!=null&&YU.kby[YUKO],a=document.activeElement;
+  if(sb.dataset.key!=='yukon'||!k||JSON.stringify(k)===YUKS||(a&&a.tagName==='INPUT'&&sb.contains(a)))return;
+  if($$('#sbody [data-yukf]').some(i=>i.value!==i.defaultValue)||($('#yuKz')||{}).value)return;
+  const y=sb.scrollTop;yuKSheet(k);sb.scrollTop=y}
 function yuKNewSheet(){YUKO=null;
   openSheet(`<h3>Новый контакт</h3><div class="mut" style="font-size:13.5px;margin:2px 0 14px">Без визитки: впишите, что знаете. Хватит названия или телефона.</div>
    ${KP.slice(0,6).map(x=>yuKF({},x)).join('')}
@@ -2140,19 +2151,24 @@ document.addEventListener('click',e=>{const t=e.target;if(t.closest('a')||!YU)re
       er=>{vg.disabled=false;vg.textContent='Прочитать и записать';toast('Не отправилось: '+esc(er.message))});return}
   const kn=t.closest('#yuKnew');if(kn){const o={k:'yu_kon'};$$('#sbody [data-yukf]').forEach(i=>{const x=i.value.trim();if(x)o[i.dataset.yukf]=x});const zz=$('#yuKz0').value.trim();if(zz)o.zametka=zz;
     if(!o.nazv&&!o.tel&&!o.imya){toast('Впишите название, имя или телефон');return}kn.disabled=true;
-    yuSend(o).then(id=>{if(!id){kn.disabled=false;return}closeSheet();toast('Записываю — появится через минуту');yuRedraw()});return}
+    yuSend(o).then(id=>{if(!id){kn.disabled=false;return}closeSheet();toast('Записываю — появится через минуту');yuRedraw(true)});return}
   const kg=t.closest('#yuKgo');if(kg){const k=YU.kby[kg.dataset.kn];if(!k)return;const o={k:'yu_kon',kn:k.n};let n=0;
-    $$('#sbody [data-yukf]').forEach(i=>{const f=i.dataset.yukf,x=i.value.trim(),was=f==='tel'?(k.tel||[]).join(', '):(k[f]||'');if(x!==was){o[f]=x;n++}});
+    /* шлём только то, что человек сам поменял в карточке (сравнение с тем, что в ней было показано): пока карточка открыта, сервер мог
+       дочитать визитку — сравнение со свежими данными отправляло нетронутые пустые поля как «стереть» */
+    $$('#sbody [data-yukf]').forEach(i=>{const x=i.value.trim();if(x!==i.defaultValue.trim()){o[i.dataset.yukf]=x;n++}});
     if(!n){toast('Ничего не менялось');return}kg.disabled=true;
-    yuSend(o).then(id=>{kg.disabled=false;if(!id)return;for(const f in o)if(f!=='k'&&f!=='kn'&&f!=='id')k[f]=f==='tel'?o[f].split(/[,;]/).map(s=>s.trim()).filter(Boolean):o[f];closeSheet();toast('Сохраняю — обновится через минуту');yuRedraw()});return}
+    yuSend(o).then(id=>{kg.disabled=false;if(!id)return;const k2=YU.kby[k.n]||k;for(const f of KP.map(x=>x[0]))if(f in o)k2[f]=f==='tel'?o[f].split(/[,;]/).map(s=>s.trim()).filter(Boolean):o[f];closeSheet();toast('Сохраняю — обновится через минуту');yuRedraw(true)});return}
   const kz=t.closest('[data-yukzam]');if(kz){const k=YU.kby[kz.dataset.yukzam],i=$('#yuKz'),tx=i?i.value.trim():'';if(!k)return;if(!tx){toast('Напишите комментарий');return}kz.disabled=true;
-    yuSend({k:'yu_kon',kn:k.n,zametka:tx}).then(id=>{kz.disabled=false;if(!id)return;(k.zametki=k.zametki||[]).push({at:'только что',t:tx});toast('Записал');yuKSheet(k)});return}
+    yuSend({k:'yu_kon',kn:k.n,zametka:tx}).then(id=>{kz.disabled=false;if(!id)return;const k2=YU.kby[k.n]||k;(k2.zametki=k2.zametki||[]).push({at:'только что',t:tx});toast('Записал');
+      /* карточку перерисовать с новым комментарием, не теряя начатые правки полей и место прокрутки; закрыли раньше ответа — не открывать заново */
+      const sb=$('#sbody');if(sb.dataset.key!=='yukon'||YUKO!==k2.n)return;
+      const y=sb.scrollTop,v=$$('#sbody [data-yukf]').map(i=>i.value!==i.defaultValue?i.value:null);yuKSheet(k2);$$('#sbody [data-yukf]').forEach((i,j)=>{if(v[j]!=null)i.value=v[j]});sb.scrollTop=y});return}
   const kf=t.closest('[data-yukfoto]');if(kf){yuPick('vizk',+kf.dataset.yukfoto);return}
   const kh=t.closest('[data-yukarh]');if(kh){const k=YU.kby[kh.dataset.yukarh];if(!k)return;const st=k.status==='arhiv'?'aktiv':'arhiv';
-    yuSend({k:'yu_kon',kn:k.n,status:st}).then(id=>{if(!id)return;k.status=st;closeSheet();toast(st==='arhiv'?'Убрал в архив':'Вернул из архива');yuRedraw()});return}
+    yuSend({k:'yu_kon',kn:k.n,status:st}).then(id=>{if(!id)return;(YU.kby[k.n]||k).status=st;closeSheet();toast(st==='arhiv'?'Убрал в архив':'Вернул из архива');yuRedraw(true)});return}
   const tk=t.closest('[data-yutk]');if(tk&&YU.by[tk.dataset.yutk]){yuTKSheet(YU.by[tk.dataset.yutk]);return}
   const ts=t.closest('[data-yutkset]');if(ts&&S.yu!=null&&YU.by[S.yu]){const T=YU.by[S.yu],k=+ts.dataset.yutkset;
-    yuSend({k:'yu_set',n:T.n,kontakt:k?String(k):''}).then(id=>{if(!id)return;if(k)T.kontakt=k;else delete T.kontakt;closeSheet();toast(k?'Привязал к точке':'Отвязал');yuRedraw()});return}
+    yuSend({k:'yu_set',n:T.n,kontakt:k?String(k):''}).then(id=>{if(!id)return;const T2=YU.by[T.n]||T;if(k)T2.kontakt=k;else delete T2.kontakt;closeSheet();toast(k?'Привязал к точке':'Отвязал');yuRedraw(true)});return}
 });
 
 /* ---------- помощь (29.10 Андрей: «как считаем — не особо понятно, как с ним работать») ---------- */
