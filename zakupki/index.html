@@ -1400,9 +1400,14 @@ function topBlock(n){
 
 /* ---------- проверка: товар по ссылке или ниша (Андрей 29.10: «проверяем товар или нишу — нужно и нишу по МП, и каждый товар отдельно») ---------- */
 const pendLocal=()=>ZS.get('pend',[]).filter(p=>!CK.checks.some(c=>c.id===p.id)&&Date.now()-p.t<30*60e3);
+/* 22.12: ntfy.sh стал отказывать запросам с сайта (403) — команда уходит сразу на два сервера, сторож берёт её один раз по метке _m
+   (как в «Рекламе»). Принял хотя бы один — отправлено. */
+const RELAYS=['https://ntfy.sh/','https://ntfy.adminforge.de/'];
 function relaySend(o){
   if(!D.relay||!D.relay.topic)return Promise.reject(new Error('нет адреса'));
-  return fetch('https://ntfy.sh/'+D.relay.topic,{method:'POST',body:JSON.stringify(o),keepalive:true}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status)});
+  const body=JSON.stringify(Object.assign({},o,{_m:Math.random().toString(36).slice(2,12)})),hs=(D.relay.hosts||RELAYS);
+  return new Promise((res,rej)=>{let left=hs.length,ok=false,err=null;
+    hs.forEach(h=>fetch(h+D.relay.topic,{method:'POST',body,keepalive:true}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);if(!ok){ok=true;res()}}).catch(e=>{err=e}).finally(()=>{if(!--left&&!ok)rej(new Error(err&&/HTTP/.test(err.message)?err.message:'нет связи с сервером'))})})});
 }
 async function startCheck(url,tid,label,quiet){
   url=(url||'').trim();if(!url)return;
@@ -1799,10 +1804,14 @@ async function yuSendFoto(file,extra){
   if(!D.relay||!D.relay.topic)throw new Error('нет адреса');
   const o=Object.assign({k:'yu_foto',id:yuId()},extra),b=await yuShrink(file);
   if(b.size>14e6)throw new Error('фото больше 14 МБ');
-  /* тело — файл, команда — параметром; тип text/plain, чтобы браузер не спрашивал разрешения отдельным запросом */
-  const r=await fetch('https://ntfy.sh/'+D.relay.topic+'?filename=f.jpg&message='+encodeURIComponent(JSON.stringify(o)),{method:'POST',body:new Blob([b],{type:'text/plain'})});
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  yuRemember(o);return o.id}
+  /* тело — файл, команда — параметром; тип text/plain, чтобы браузер не спрашивал разрешения отдельным запросом.
+     Серверы по очереди (файл большой — дважды не шлём): первым тот, что принимает фото с сайта; не принял — второй */
+  o._m=Math.random().toString(36).slice(2,12);
+  const q='?filename=f.jpg&message='+encodeURIComponent(JSON.stringify(o)),hs=(D.relay.hosts||RELAYS).slice().reverse();let err=null;
+  for(const h of hs){
+    try{const r=await fetch(h+D.relay.topic+q,{method:'POST',body:new Blob([b],{type:'text/plain'})});if(r.ok){yuRemember(o);return o.id}err=new Error('HTTP '+r.status)}
+    catch(e){err=e}}
+  throw new Error(err&&/HTTP/.test(err.message)?err.message:'нет связи с сервером')}
 const YUF=document.createElement('input');YUF.type='file';YUF.accept='image/*';YUF.hidden=true;document.body.appendChild(YUF);
 let YUFN=null,YUFILE=null;   // к какому товару фото (null — новый товар); выбранный файл
 function yuPick(n){YUFN=n||null;YUF.value='';YUF.click()}
