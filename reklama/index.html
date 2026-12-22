@@ -3584,7 +3584,7 @@ const pzk=k=>k==='кабинет'?'в кабинете '+MPN():PZK[k];
 /* 19.12 Андрей (кадр «СПС Мешочки», ПультК) «спустя день два надо вернуться к товару решать запускать ли… сделай фильтр РК остановлены более 2+ дней тобой»:
    avtoStop — кампанию остановило правило (ВБ: «остановлена по правилу 12%», Озон: «выключена по правилу 3 дней» / «сам: Андрей не ответил»),
    и с тех пор её не запускали. Возвращает {t, why} последней такой остановки или null. */
-const AVSRX=/по правилу|сам: /;
+const AVSRX=/(?:останов|выключ)\S*\s+по правилу|сам: /;   // 22.12: «выключена — Андрей 17.11 … (включал по правилу пары)» — это ручная остановка, не правило
 function avtoStop(r){if(!r||rkSt(r).w)return null;
   const L=(D.ist||[]).filter(x=>String(x.cid)===String(r.id)&&/пауз|запуск|стоп|останов|включ/i.test(x.chto||''));if(!L.length)return null;
   const z=L[0];if(!/останов|выключ/i.test(z.chto)||/^запуск|^РК .*» включена|включена —/i.test(z.chto))return null;
@@ -4756,7 +4756,7 @@ function vBl(){const b=K.bally;
    когда товар появится (остаток, закупка или новая карточка — konkurenty_mp\zaveden.py). Каб 2 ВБ — тот же артикул в «Конкурентах» Каб 1.
    Нет t.ks (данные до 20.12) — просто «Конкуренты ↗». txt — своя надпись (лист «А/Б»: «Выбрать других в «Конкурентах»») */
 const konkLnk=(nm,txt)=>{const t=TOV[nm]||{},k=t.ks,mp=isYm()?'ym':isOz()?'oz':'wb',sku=(k&&k[3])||(mp==='ym'?(t.ym&&t.ym.sku)||nm:nm);
-  const st=!k?null:k[0]===2?['g','выбраны '+k[1]]:k[0]===1?['w','не выбраны'+(k[2]?' · ждут '+k[2]:!k[4]?' · подбираю':'')]:['n','товара нет'];
+  const st=!k?null:k[0]===2?['g','выбраны '+k[1]]:k[0]===1?['w',k[2]?'ждут '+k[2]:!k[4]?'подбираю':'не выбраны']:['n','товара нет'];
   const ttl=!st?'':st[0]==='g'?`В «Конкурентах» выбрано конкурентов: ${k[1]}`+(k[2]?`, ждут решения ещё ${k[2]}`:''):st[0]==='w'?(k[2]?`Конкуренты не выбраны: ждут решения ${k[2]}`:!k[4]?'Товар в «Конкурентах», конкурентов ещё подбираю':'Товар в «Конкурентах», конкуренты не выбраны'):'Товара в «Конкурентах» пока нет — появится сам после остатка, закупки или новой карточки';
   return `<a class="pill rklk press${st?' kst '+st[0]:''}" href="../konkurenty/#sku=${encodeURIComponent(sku)}&mp=${mp}${t.art?'&a='+encodeURIComponent(t.art):''}"${ttl?` title="${ttl}"`:''}>🥊 ${txt||'Конкуренты'}${st?`<i class="kstd" aria-hidden="true"></i>${st[1]}`:''} ↗</a>`};
 /* 12.12 Андрей (кадр листа кампании Озона, обвёл место за «Конкуренты ↗»): «кнопку на склад этот товар, фильтр по товарам, галочка заказ стоит» —
@@ -5502,7 +5502,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
       +prcBlock(t,nm,cx)   // 11.12 Озон: в акции цена ниже нынешней — серой строкой
       +`<div class="akl">`
       +aks.sort(akSort).map((x,i,a)=>{const lo=x.plan&&Math.round(P-x.plan)>=1,mm=   /* разница меньше рубля — не «ниже на 0 ₽ (−0%)» (кадр 14.11) */lo?m2(x.plan):null;if(mm!=null)anyM=true;
-        return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div>${akSrok(x)}<div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,P):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
+        return akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b>${akSrok(x)}</div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,P):akSt(nm,x)}${akBz(x)}</small></div></button>`}).join('')+'</div>'+prHist(nm,1)
 }
   {const akH=h;h=h0;const nI=aks.filter(x=>x.uch&&x.s<=D.today).length,nF=aks.filter(akFut).length,tx=akTx(nI,aks.length-nF,nF);
    h=h.replace('AKROW',()=>`<button type="button" class="ctlt press${nI?' on':''}" data-act="akt" aria-expanded="${S.akOpen?'true':'false'}"><i></i><span>Акции</span><b>${tx}</b><span class="ar">${ARR}</span></button>`+(S.akOpen?'<div class="ctb">'+akH+'</div>':''))}
@@ -5539,7 +5539,7 @@ function akNet(){return `<div class="akst b">АКЦИЙ НЕТ</div>`+(K.lk?'':'
 const akTx=(nI,nT,nF)=>(nI?`<span class="akon">участвуем ${nI}</span>`+`<span class="akof"> из ${Math.max(nT,nI)}</span>`:nT?`<span class="akof">не участвуем · идёт ${nT}</span>`:'<span class="akof">акций нет</span>')+(nF?`<span class="akof"> · скоро ${nF}</span>`:'');
 function rkCenaAk(t,nm,cx,e,nohd){if(!t||!t.pr)return '';const aks=(t.ak||[]).filter(akVis),inA=aks.filter(x=>x.uch&&x.s<=D.today),pb=prcBlock(t,nm,cx);
   let h=(nohd?'<div style="margin-top:8px"></div>':`<div class="hrw akh"><h3>Цены и акции ${MPN()}</h3></div>`)+(aks.length?'':akNet())+pb;
-  if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b></div>${akSrok(x)}<div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,t.pr.f):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
+  if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b>${akSrok(x)}</div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,t.pr.f):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
   return h}
 /* 04.12 Андрей «Сортировка по лучшей конверсии и на ВБ тоже везде»: кампании товара — по конверсии клик→заказ за период;
    нет кликов за период — по цифрам кабинета за всё время (Озон, rkVs) или за все дни в данных; мало данных — ниже надёжных */
@@ -5793,7 +5793,8 @@ function rkCtl(r,nm){const e=r.nm[nm]||{},b=e.bd,m=r.mar||{},ol=ourLim(r),g=ourG
   /* 24.11 Андрей (кадр 05:38): «это вообще не то… там только ставка безопасная, а тот ВБ внутри как было оставь» — места ВБ из плитки убраны (recTile не зовём), они только кнопками в листе ставки */
   let h=til('Ставка',(bv.length?bv.map(v=>f2(v/100)).join(' / ')+' ₽':'—')+bzBadge(e,r.pay==='cpm'),(r.pay==='cpm'?'за 1000 показов':'за клик')+(mt?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${mt}</b>`:'')+recLine(e),'bid')   /* 16.12 [ВМ] одна строка мест ВБ (recLine, e_sheets.js). «·» виден только без стилей (текст листа читают тесты и сосед): строкой ниже его прячет a_css_n.css */
     +(typeof zonyMozhno==='function'&&zonyMozhno(r)?til('Где показ',zonyTxt(['search','recommendations'].filter(p=>(r.pl||[]).includes(p))),'поиск / полки — переключить','zony'):'')   /* 17.11 Андрей: переключение «Поиск / Полки», как в Марпле */
-    +til('Остаток бюджета',r.bud==null?'—':rub(r.bud),low?(r.bud<=0?'пусто — пополнить':'мало — пополнить'):'пополнить','dep','','',low?' low':'');
+    +til('Остаток бюджета',r.bud==null?'—':rub(r.bud),(low?(r.bud<=0?'пусто — пополнить':'мало — пополнить'):'пополнить')+(m.ad?' · авто +'+f0(m.ad.add)+' ₽ при <'+f0(m.ad.min)+' ₽ (Марпла)':S.kab==='kab1'?' · авто +1 000 ₽ при ≤205 ₽':''),'dep','','',low?' low':'');
+    /* 22.12 Андрей в «К»: «остаток бюджета на такой плитке расточительность» — автопополнение строкой в плитке остатка, отдельной плитки нет (лист openAdInfo остался в коде) */
   h+=ol&&ol.on?til('Лимит дня',f0(ol.sum)+' ₽',spent+(limHm(r)?' · выбран в '+limHm(r):'')+((lu=>lu?' · выбран в '+lu.hm+', поднял сам до '+lu.to+(lu.n>1?' ('+lu.n+' раза)':''):'')(limUp(r)))+(m.lim?' · и лимит Марплы '+f0(m.lim.max)+' ₽':''),'lim','o')
     :r.lw&&r.lw.on?til('Лимит дня',f0(r.lw.sum)+' ₽',spent,'lim','o','ВБ'):m.lim?til('Лимит дня',f0(m.lim.max)+' ₽',spent,'lim','m')
     :limGoNet(r)?til('Лимит дня','⚠ нет','⚠ не задан — может уйти весь бюджет · '+spent,'lim','','',' low'):til('Лимит дня','нет',spent,'lim');
@@ -5804,10 +5805,10 @@ function rkCtl(r,nm){const e=r.nm[nm]||{},b=e.bd,m=r.mar||{},ol=ourLim(r),g=ourG
   /* 17.11 Андрей «факт нужно и внутри»: в плитке рядом с целью — место сейчас по фразе биддера (bdFact, как в блоке «Биддер» ниже) */
   const nq=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase(),bq=b?(b.q||b.qs||''):'';
   const fk=(q,bb)=>{const f=typeof bdFact==='function'?bdFact(nm,q,bb):null;return f&&f.n!=null?' · факт '+f.v.replace(/ место$/,'').replace(/^глубже /,'>'):' · факт —'};
-  if(srch)h+=own?til('Биддер','цель '+b.cel+fk(bq,b),'до '+kop(b.max),'bidder','o',b.mode==='sam'?'свой, сам ставит':'свой, советует')
-    :mb?til('Биддер','цель '+mb.cel+fk(mb.kw||bq,b&&(!mb.kw||nq(bq)===nq(mb.kw))?b:null),'до '+kop(mb.max)+(mb.kw?' · '+esc(mb.kw):''),'bidder','m'):til('Биддер','выключен','включить','bidder');
+  /* 22.12 Андрей в «К» (кадр, обвёл плитку «Биддер»): «Биддеры всё выключи… убери кнопку эту смысла нет в ней» — все свои биддеры выключены
+     (kv bidder и bidder_kl, как было — reklama_wb\bidder_vse_bylo_20261222.json), плитки нет. Было: if(srch)h+=own?til('Биддер',…):mb?…:til('Биддер','выключен','включить','bidder') */
   /* 15.11 Андрей «не настроено автопополнение»: в Каб 1 пополняет наш wb_rk_popolnenie (каждые 5 мин идущие РК, остаток ≤ 205 ₽ → +1000) — плитка показывает его */
-  h+=m.ad?til('Автопополнение','+'+f0(m.ad.add)+' ₽','когда остаток ниже '+f0(m.ad.min)+' ₽','adinfo','m'):S.kab==='kab1'?til('Автопополнение','+1 000 ₽','когда остаток 205 ₽ и меньше','adinfo','o'):til('Автопополнение','нет','пополняется вручную','adinfo');
+  /* 22.12: плитка «Автопополнение» снята — её строка теперь в «Остатке бюджета». Было: h+=m.ad?til('Автопополнение','+'+f0(m.ad.add)+' ₽','когда остаток ниже '+f0(m.ad.min)+' ₽','adinfo','m'):S.kab==='kab1'?til('Автопополнение','+1 000 ₽','когда остаток 205 ₽ и меньше','adinfo','o'):til('Автопополнение','нет','пополняется вручную','adinfo'); */
   return `<div class="cts ${st.c}"><div class="s"><i></i><div><small>Кампания</small><b>${st.t}</b>${pzWhy(r)?`<small class="pzw">${pzWhy(r)}</small>`:''}</div></div>${run9?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:r.st===11&&st.lim?RKLIMB(key,lk,'ctgo'):`<button class="ctgo go press${lk}" type="button" data-act="st" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>Запустить</button>`}${r.st===11&&st.w?`<button class="ctgo pz press${lk}" type="button" data-act="st" data-to="stop" data-rk="${key}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</button>`:''}</div>
     <div class="ctg${r.st!==9&&!st.w?' dim':''}">${h}</div>${lcLine(r.id)}`}
 function openRk(id,nm,ctx){const r0=RK[id];if(!r0)return;nm=String(nm||Object.keys(r0.nm)[0]);const i=ctx?ctx.findIndex(x=>+x[0]===+id&&String(x[1])===nm):-1;
@@ -8927,9 +8928,9 @@ function ozCtlV(r,nm){const e=r.nm[nm]||{},o=r.oz||{},st=rkSt(r),lk=UPR?'':' nol
     if(sv==='целевой расход')hS+=oz2Til('Цель расхода',e.cir?ozPc(e.cir)+' %':'—','доля расходов от заказов · ставку подбирает Озон','cir',key,lk);
     else if(sv==='вывод в топ')hS+=oz2Til('Место в поиске',e.top?'топ-'+e.top:'—','ставку подбирает Озон','top',key,lk);
     else hS+=til('Ставка',bid==null?'—':rub2(bid),'за клик'+ozCmpKr(r,nm,bid)+(mn?`<b class="ctmin"><span class="sep"> · </span>мин. ставка ${rub2(mn)}</b>`:''),'bid')+ozSovTil(r,nm,til);   // 01.12 VEDU п.8: советник ставки (d_ozsov.js)
-    h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(w?'потрачено '+f0(w.sp)+' ₽':'изменить')+((p=>p?' · с '+dm(p.d)+' станет '+f0(p.wb)+' ₽':'')(ozBplWait(r)[0]))+ozAuKr(ozAu(r)),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
-    const lowB=r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'';
-    const hO=ozKnTil(r,w,til,lowB)||til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
+    const lowB=r.bud!=null&&o.b&&r.bud<Math.max(200,o.b*.05)?' low':'',hK=ozKnTil(r,w,til,lowB);   /* 22.12 Андрей в «К» «остаток бюджета на такой плитке расточительность», «На всех мп»: «Остаток недели» — строкой в «Бюджете недели» (плитка конца недели ozKnTil осталась) */
+    h+=til('Бюджет недели',o.b?f0(o.b)+' ₽':'не задан',(!hK&&r.bud!=null?'осталось '+rub(r.bud)+' · ':'')+(w?'потрачено '+f0(w.sp)+' ₽':'изменить')+((p=>p?' · с '+dm(p.d)+' станет '+f0(p.wb)+' ₽':'')(ozBplWait(r)[0]))+ozAuKr(ozAu(r)),'dep',o.b&&r.bud!=null&&r.bud<Math.max(200,o.b*.05)?' low':'');
+    const hO=hK;   /* 22.12: отдельной плитки «Остаток недели» нет — остаток строкой в «Бюджете недели». Было: ozKnTil(…)||til('Остаток недели', … */ const _was=()=>til('Остаток недели',r.bud==null?'—':rub(r.bud),w&&w.d0?'с '+dm(w.d0)+(o.b?' из '+f0(o.b)+' ₽':''):'','dep',lowB);   // 02.12 Андрей (кадр, обвёл обе) «Объединить»: «Остаток недели» + «Последний день недели» — одна плитка, нажатие → лист недели; без начала недели — старая плитка «Остаток»
     /* 19.12 Андрей в «ПультК» (кадр листа кампании, стрелки по кругу) «Да и выровнять, грамотно разместить инфу»: наверху бюджет недели и график показа,
        ниже ставка и остаток недели, стратегия — последней во всю ширину. Было: ставка, бюджет, остаток, график */
     h+=ozGrTil(r,til)+hS+hO;   // 01.12 VEDU п.7: свой график показа (вкл/выкл по часам — у Озона расписания нет)
