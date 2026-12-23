@@ -735,7 +735,7 @@ const KI={
   prihod:'<path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'};
 const ic=c=>'<span class="ic" style="background:'+(KC[c]||KC.prochee)+'"><svg viewBox="0 0 24 24">'+(KI[c]||KI.prochee)+'</svg></span>';
 const KN=()=>D.kat||{};
-const SRC={get pk(){return (D&&D.pkn)||'основной календарь'},k1:'закупка К1',nalog:'налог',ruchn:'добавлен вручную',prog:'прогноз приходов по дням недели'};
+const SRC={get pk(){return (D&&D.pkn)||'основной календарь'},k1:'закупка К1',nalog:'налог',ruchn:'добавлен вручную',prog:'прогноз приходов по дням недели',zprog:'прогноз закупок'};
 
 /* ───────── правки: свои (ещё не дошли до компьютера) поверх данных ───────── */
 let PEND=PS.get('pend',[]);       // [{cid,op,id,ch|ev,ts}]
@@ -804,7 +804,7 @@ const app=$('#app');
 const navSave=()=>{try{sessionStorage.setItem('pk.nav',JSON.stringify({wk:S.wk,per:S.per,off:S.off||0}))}catch(e){}};
 addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')navSave();else verCheck()});
 /* новая версия страницы: «Обновить» и возврат в приложение подтягивают её сами (30.11) */
-const VER='55648d1cd9';
+const VER='d5fa3ecf67';
 async function verCheck(){try{if(VER.length<8||VER.indexOf('_')>=0)return false;const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'})).text();
   const m=t.match(/const VER='([0-9a-f]{8,})'/);if(!m||m[1]===VER||sessionStorage.getItem('pk.ver')===m[1])return false;
   sessionStorage.setItem('pk.ver',m[1]);navSave();location.reload();return true}catch(e){return false}}
@@ -950,6 +950,7 @@ function bdgs(x){
   if(x.cat==='nalog'&&x.src==='nalog')b.push('<span class="bdg nl">'+(x.tochno?'налог':'налог, расчёт')+'</span>');
   if(x.src==='ruchn')b.push('<span class="bdg me">добавлен</span>');
   if(x.src==='prog')b.push('<span class="bdg">прогноз</span>');
+  if(x.src==='zprog')b.push('<span class="bdg">прогноз</span>');
   if(x.o_d)b.push('<span class="bdg mv">перенос с '+dl(x.o_d)+'</span>');
   if(x.o_kop!=null)b.push('<span class="bdg mv">было '+rubk(x.o_kop)+'</span>');
   if(x.paid)b.push(x.ver?'<span class="bdg ok" title="сверено по скрину банка">✓ оплачено</span>':'<span class="bdg ok">оплачено</span>');
@@ -1264,6 +1265,7 @@ function evSheet(id){
     ((x.o_d||x.o_kop!=null||x.o_cat||x.o_t||x.o_prim!=null||x.o_sht!=null||x.paid||x.off||x.note)?'<button class="btn sec" id="bBack" type="button">Вернуть как в календаре</button>':'')+
     '<button class="btn dng" id="bOff" type="button">'+(x.off?'Вернуть в план':'Убрать из плана')+'</button>'+
     (x.src==='pk'?'<p class="note">Строка в таблице-источнике не меняется: правка живёт в сервисе и видна всем, кто его открывает.</p>':'')+
+    (x.src==='zprog'?'<p class="note">Прогноз закупки: сервис ставит сам по товарам, которые закупали в календаре, — когда к приходу останется меньше запаса. Пересчитывается при каждом обновлении. Сумму и дату можно поправить или убрать из плана — правка держится.</p>':'')+
     (x.src==='prog'?'<p class="note">'+(x.mp==='wb'?'Прогноз ВБ по заявкам: заявка каждое воскресенье, приход через 23 дня; сумма — из кабинета, отчёта ВБ или по продажам.':'Прогноз: средний приход этого дня недели.')+' Сумму и дату можно поправить — правка держится, пока прогноз не пересчитают.</p>':'');
   openSheet(h,()=>{
     const save=$('#bSave'),dirty=()=>{const k=Math.round(parseFloat(($('#nk').value||'').replace(/\s/g,'').replace(',','.'))*100);
