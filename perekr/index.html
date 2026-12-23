@@ -674,7 +674,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='4871cd48d6';
+const VER='040b7d5e1d';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('pe.'),SH=LS('shov.');
@@ -702,7 +702,7 @@ async function openKey(enc,pass){
     let p=SH.get('pass','');if(!p){try{p=JSON.parse(localStorage.getItem('unitka.pass')||'""')}catch(e){p=''}}
     if(!p)throw new Error('NEED_PASS');pass=p;
   }
-  for(const slot of enc.keys){const key=await pbk(pass,slot.salt,enc.iter),dk=await unwrap(key,slot);
+  for(const slot of enc.keys){if(slot.raw)continue;const key=await pbk(pass,slot.salt,enc.iter),dk=await unwrap(key,slot);
     if(dk){SH.set('pass',pass);try{SH.set('kc',{salt:slot.salt,k:u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))})}catch(e){}return dk}}
   throw new Error('BAD_PASS');
 }
@@ -712,7 +712,10 @@ async function fetchEnc(){let last;for(let i=1;i<=3;i++){const ac=new AbortContr
   catch(e){clearTimeout(t);last=e}}throw new Error(last&&last.name==='AbortError'?'Сеть не отвечает — обновите страницу':(last&&last.message)||'Данные не загрузились')}
 async function decFile(enc,dk){let plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(enc.iv)},await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']),b64u8(enc.ct)));
   if(enc.z)plain=await gunzip(plain);return JSON.parse(new TextDecoder().decode(plain))}
-async function load(pass){ENC=await fetchEnc();const dk=await openKey(ENC,pass);let d;try{d=await decFile(ENC,dk)}catch(e){PS.del('dk');throw new Error('BAD_PASS')}
+/* 23.12 внутри «Отклика»: ключ менеджера приходит от страницы Отклика (его вход), открывает только «Перекрытия» */
+async function openMan(enc,k){const s=enc.keys.find(x=>x.r==='man');if(!s)throw new Error('BAD_PASS');
+  const dk=await unwrap(await crypto.subtle.importKey('raw',b64u8(k),'AES-GCM',false,['decrypt']),s);if(!dk)throw new Error('BAD_PASS');return dk}
+async function load(pass,mk){ENC=await fetchEnc();const dk=mk?await openMan(ENC,mk):await openKey(ENC,pass);let d;try{d=await decFile(ENC,dk)}catch(e){PS.del('dk');throw new Error('BAD_PASS')}
   PS.set('dk',{id:ENC.kid,k:u8b64(dk)});DKC=dk;return d}
 
 /* ───────── состояние экрана ───────── */
@@ -1107,7 +1110,15 @@ function lockScreen(err){$('#fab').hidden=true;
 function start(){cleanPend();render();resend();poll();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
   setInterval(()=>{if(!document.hidden)refresh(true)},120000)}
-(async()=>{try{D=await load();start()}catch(e){if(e.message==='NEED_PASS'||e.message==='BAD_PASS')lockScreen();else $('#app').innerHTML='<div class="empty"><b>Не загрузилось</b>'+esc(e.message)+'</div>'}})();
+const OTK='https://andress8286-cpu.github.io',VOTK=EMB&&window.parent!==window;
+let MK_WAIT=null;
+if(VOTK)addEventListener('message',async e=>{if(e.origin!==OTK||!e.data||e.data.pe!=='key')return;
+  if(!e.data.k){if(MK_WAIT){clearTimeout(MK_WAIT);MK_WAIT=null;lockScreen('Вход «Отклика» не открыл «Перекрытия». Можно ввести пароль сервисов')}return}
+  if(D)return;if(MK_WAIT){clearTimeout(MK_WAIT);MK_WAIT=null}
+  try{D=await load(null,e.data.k);start()}catch(x){lockScreen(x.message==='BAD_PASS'?'Ключ «Отклика» не подошёл. Можно ввести пароль сервисов':x.message)}});
+function askKey(){if(!VOTK)return false;$('#app').innerHTML='<div class="empty"><b>Открываю…</b></div>';
+  MK_WAIT=setTimeout(()=>{MK_WAIT=null;if(!D)lockScreen()},15000);parent.postMessage({pe:'need'},OTK);return true}
+(async()=>{try{D=await load();start()}catch(e){if(e.message==='NEED_PASS'||e.message==='BAD_PASS'){if(!askKey())lockScreen()}else $('#app').innerHTML='<div class="empty"><b>Не загрузилось</b>'+esc(e.message)+'</div>'}})();
 })();
 </script>
 </body>
