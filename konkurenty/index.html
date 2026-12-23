@@ -1809,6 +1809,8 @@ function pokup(p){
     if(!ok(r.us)&&ok(snapPr(p,p.sku))){r.us=snapPr(p,p.sku);r.den=((p.snap||{}).at||'').slice(0,10);cs.forEach(c=>put(c,snapPr(p,c.sku)))}
     r.our=o.price}
   else{r.us=MP==='wb'?(ok(p.price)&&p.price>0?p.price:null):snapPr(p,p.sku);r.den=String((MP==='wb'?D.updated:(p.snap||{}).at)||'').slice(0,10);cs.forEach(c=>put(c,c.price));r.our=o.price_seller}
+  // замер старше 3 дней от данных (Озон: стик — 12.12 при данных на 23.12) — цена могла уйти: не показываем как нынешнюю, дата — в подсказке
+  const u=String(D.updated||'').slice(0,10);if(ok(r.us)&&r.den&&u&&(Date.parse(u)-Date.parse(r.den))/864e5>3){r.old=[r.den,r.us];r.us=null;r.cs={}}
   r.n=Object.keys(r.cs).length;r.mid=med(Object.values(r.cs));return r}
 function cenaAng(p,so){
   const pk=pokup(p),n=(p.comps||[]).length,d=ok(pk.us)&&ok(pk.mid)&&pk.mid?pk.us/pk.mid-1:null;
@@ -1816,7 +1818,7 @@ function cenaAng(p,so){
   const gde=OZ?'на сайте Озона в Москве':MP==='wb'?'на витрине ВБ в Москве':'на нашей плитке в выдаче Маркета';
   const kab=OZ?'Наша средняя цена продажи за 7 дней, до скидки Озона':MP==='wb'?'Наша цена до скидки ВБ, середина по заказам за 7 дней':'Наша цена в кабинете Маркета, до его скидок';
   const t=(ok(pk.us)?`Цена для покупателя ${gde}${pk.den?' на '+ddmm(pk.den):''}: мы ${fr(pk.us)}, середина топа ${fr(pk.mid)}${n&&pk.n<n?' (цена есть у '+pk.n+' из '+n+')':''}.`
-    :`Нашей цены для покупателя нет: ${MP==='wb'?'витрина ВБ её не показала':OZ?'в выдаче по нашим ключам нас нет':'на первой странице выдачи Маркета по нашим запросам нас нет'}.`)+(ok(pk.our)?` ${kab}: ${fr(pk.our)}.`:'');
+    :`Нашей цены для покупателя нет: ${MP==='wb'?'витрина ВБ её не показала':OZ?'в выдаче по нашим ключам нас нет':'на первой странице выдачи Маркета по нашим запросам нас нет'}${pk.old?' с '+ddmm(pk.old[0])+' (тогда было '+fr(pk.old[1])+')':''}.`)+(ok(pk.our)?` ${kab}: ${fr(pk.our)}.`:'');
   const pc=d==null?null:Math.round(d*100)||0;   // без «-0%» в «Сводке»
   return {k:'Цена',st:d==null?'mut':Math.abs(d)<=0.1?'good':d>0.1&&so==='bad'?'bad':'warn',v:fr(pk.us),c:pc==null?'—':(pc>0?'+':'')+NF.format(pc)+'%',s,s2:ok(pk.our)?'наша '+fr(pk.our):'',t}}
 /* ситуация с шести сторон — одна функция и для товара, и для «Сводки» (Андрей 25.10: «на ладони под разным углом») */
