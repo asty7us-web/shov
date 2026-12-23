@@ -913,6 +913,8 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .abav span{display:grid;gap:2px}.abav small{font-size:12.5px;color:var(--ink2)}
 .abkgnav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.abkgnav .pill{font-size:13px;padding:7px 12px}
 
+.abub>summary{cursor:pointer;list-style:none}.abub>summary::-webkit-details-marker{display:none}.abub>summary::after{content:' ▾';opacity:.6}.abub[open]>summary::after{content:' ▴'}.abub .abgr{opacity:.75}
+
 /* 18.11 «Когда работает реклама» (d_chasy.js): вывод фразой и таблица по частям дня */
 .chv{font-size:15px;line-height:1.4;margin:2px 4px 10px;color:var(--ink)}
 .chv b.good,.chq .pr.good{color:var(--good)}.chv b.bad,.chq .pr.bad{color:var(--bad)}
@@ -6860,6 +6862,8 @@ const abAll=()=>(D&&D.ab&&Array.isArray(D.ab.tests)?D.ab.tests:[]).concat(D&&D.a
 const abList=()=>abAll().filter(x=>x&&(!x.kab||x.kab===S.kab));
 const abGet=id=>abAll().find(x=>x&&String(x.id)===String(id))||null;
 const abLive=x=>!!x&&(x.status==='running'||x.status==='paused');
+const abSkr=x=>!!(x&&x.set&&x.set.skryt);   // 23.12 тест убран из списка (лежит в «Убранные», ничего не удалено)
+const abHideBtn=(x,live)=>{const t=esc(x.id);return abSkr(x)?`<button class="btn gray press full" type="button" data-act="abhide" data-on="0" data-t="${t}">Вернуть в список</button>`:live?'':`<button class="btn gray press full" type="button" data-act="abhide" data-on="1" data-t="${t}">Убрать из списка</button>`};
 /* 16.12 (Андрей «в Марпле всё работало… отдельным тестом»): тест главного и тест воронки идут на одной карточке вместе — мешает только тест того же вида (и тест главного, начатый без воронки, — для новой воронки) */
 const abBusy=v=>abAll().filter(x=>abLive(x)&&(!x.kab||x.kab===S.kab)&&(v?(x.tip==='vor'||!(x.set&&x.set.sovm)):x.tip!=='vor'));
 const abVis=x=>((x&&x.variants)||[]).filter(v=>!v.excl);
@@ -6905,8 +6909,10 @@ function vAb(){const L=abList(),oth=abAll().length-L.length;
   let h=`<button class="btn abnew press" type="button" data-act="abnew"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Новый тест</button>`;
   h+=abBst();   // 04.12 свой бустер CTR (buster.py)
   if(!L.length)return h+`<div class="empty abempty"><b>Тестов пока нет</b>Нажмите «Новый тест». ${abDay()?'Каждый день в 00:10 МСК сервис ставит главным следующее фото из галереи карточки и считает, какое чаще открывают'+(isYm()?' (показы и переходы в карточку).':' (показы и клики рекламы за клик).'):'Главное фото: сервис по очереди ставит фото главным в поисковой кампании и считает, какое чаще открывают. Воронка: две галереи карточки по суткам — где чаще кладут в корзину и заказывают.'}${oth?`<br><br>В другом кабинете тестов: ${oth}.`:''}</div>`;
-  const G=[['Нужно решение',L.filter(x=>x.status==='done'||x.status==='error')],['Идут',L.filter(abLive)],['Завершённые за 30 дней',L.filter(x=>x.status==='stopped'||x.status==='win')]];
-  for(const [t,a] of G)if(a.length)h+=`<div class="abgh">${t} · ${a.length}</div><div class="abgr">`+a.sort((p,q)=>(q.started||0)-(p.started||0)).map(x=>abIsV(x)?abvCard(x):abCard(x)).join('')+'</div>';
+  const V=L.filter(x=>!abSkr(x)||abLive(x)),U=L.filter(x=>abSkr(x)&&!abLive(x)),srt=a=>a.sort((p,q)=>(q.started||0)-(p.started||0)).map(x=>abIsV(x)?abvCard(x):abCard(x)).join('');   // 23.12 Андрей «удалить ненужные, но в истории чтобы было» — убранные внизу, свёрнуто
+  const G=[['Нужно решение',V.filter(x=>x.status==='done'||x.status==='error')],['Идут',V.filter(abLive)],['Завершённые за 30 дней',V.filter(x=>x.status==='stopped'||x.status==='win')]];
+  for(const [t,a] of G)if(a.length)h+=`<div class="abgh">${t} · ${a.length}</div><div class="abgr">`+srt(a)+'</div>';
+  if(U.length)h+=`<details class="abub"><summary class="abgh">Убранные · ${U.length}</summary><div class="abgr">`+srt(U)+'</div></details>';
   if(oth)h+=`<div class="muted abkab">В другом кабинете тестов: ${oth}</div>`;
   return h}
 /* 04.12 свой бустер CTR главного фото (buster.py, BUSTER.md; Андрей 03.12 «где он… бустер в разделе, управлять — реклама Озон, ВБ»):
@@ -7002,6 +7008,7 @@ function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<
   if(x.status==='error')B.push(`<button class="btn red press full" type="button" data-act="abstop" data-t="${tid}">Вернуть исходные фото</button>`);
   if(live||x.status==='done')B.push(`<button class="btn press full${sg.win||x.status==='done'?' hl':''}" type="button" data-act="abwin" data-t="${tid}">Поставить победителя</button>`);
   if(live||x.status==='done'||x.status==='error')B.push(`<button class="btn gray press full abrf" type="button" data-act="abref" data-t="${tid}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Обновить</button>`);
+  {const hb=abHideBtn(x,live);if(hb)B.push(hb)}
   if(B.length)h+='<div class="abacts">'+B.join('')+'</div>';
   if(abOz(x)&&(x.dni||[]).length){const DL=x.dni.slice().reverse();   // 01.12: по дням — какое фото стояло и как кликали
     h+=`<details class="abdt" open><summary>По дням · ${DL.length}</summary><div class="card"><table class="ozsv"><thead><tr><th>День</th><th>Фото</th><th>Показы</th><th>${x.kab==='ym'?'Переходы':'Клики'}</th><th>CTR</th></tr></thead><tbody>`
@@ -7139,6 +7146,7 @@ async function abUpload(files){if(!ABW||!files.length)return;if(!need())return;c
   if(ABW){ABW.upBusy='';abRedraw(W2);if(ok)toast(ok>1?'Загружено фото: '+ok:'Фото загружено')}}
 
 /* ── действия листа теста ── */
+function abHide(x,on){on=on!=='0';sheet(()=>({t:on?'Убрать тест из списка?':'Вернуть тест в список?',s:abArt(x),h:`<div class="note">${on?'Тест уйдёт вниз, в «Убранные»: фото, цифры и журнал сохранятся, открыть его можно в любой момент. Карточку сервис не трогает.':'Тест снова будет в своём разделе списка.'}</div>${RUNBOX(on?'Убрать':'Вернуть')}`,after:()=>{$('#okBtn').onclick=()=>run(abCmd('abhide',x,{on:on?1:0}))}}),true)}
 const abCmd=(k,x,o)=>Object.assign({k,kab:x.kab||S.kab,tid:x.id,nm:+x.nm||undefined},o||{});
 function abPause(x){sheet(()=>({t:'Поставить тест на паузу?',s:abArt(x),h:`<div class="cmp abcmp"><div><small>Сейчас</small><b>идёт, главное — ${abLbl(abVar(x,x.cur))}</b></div><div class="ar">→</div><div><small>Станет</small><b>пауза, главное — исходное</b></div></div><div class="note">Показы на паузе не считаются. Продолжить можно в любой момент.</div>${RUNBOX('Поставить на паузу')}`,after:()=>{$('#okBtn').onclick=()=>run(abCmd('abpause',x))}}),true)}
 function abGo(x){sheet(()=>({t:'Продолжить тест?',s:abArt(x),h:`<div class="cmp abcmp"><div><small>Сейчас</small><b>пауза</b></div><div class="ar">→</div><div><small>Станет</small><b>идёт, следующий круг</b></div></div><div class="note">${abOz(x)?'Следующее фото встанет в 00:10 МСК, счёт дней продолжится.':'Главным встанет следующее фото по очереди, счёт показов продолжится.'}</div>${RUNBOX('Продолжить')}`,after:()=>{$('#okBtn').onclick=()=>run(abCmd('abgo',x))}}),true)}
@@ -7179,6 +7187,7 @@ function abAct(a,ds){const x=ds.t!=null?abGet(ds.t):null;
   else if(!x)toast('Тест не найден — обновите данные');
   else if(a==='abref')abRef(x,document.querySelector('#sbody [data-act=abref]'));
   else if(!need())return;
+  else if(a==='abhide')abHide(x,ds.on);
   else if(abIsV(x)){if(a==='abpause')abvPause(x);else if(a==='abgo')abvGo(x);else if(a==='abstop')abvStop(x);else if(a==='abwin'){if(ds.v)abvWin(x,ds.v);else abvWinPick(x)}}
   else if(a==='abpause')abPause(x);else if(a==='abgo')abGo(x);else if(a==='abstop')abStop(x);
   else if(a==='abexcl')abExcl(x,ds.v);
@@ -7317,6 +7326,7 @@ function abvBody(x){abvKrup(x.id);   // 16.12 крупные фото галер
   if(live)B.push(`<button class="btn red press" type="button" data-act="abstop" data-t="${tid}">Стоп</button>`);
   if(x.status==='error')B.push(`<button class="btn red press full" type="button" data-act="abstop" data-t="${tid}">Вернуть исходную галерею</button>`);
   if(live||x.status==='done')B.push(`<button class="btn press full${sg.win||x.status==='done'?' hl':''}" type="button" data-act="abwin" data-t="${tid}">Поставить победителя</button>`);
+  {const hb=abHideBtn(x,live);if(hb)B.push(hb)}   // 23.12 убрать из списка / вернуть
   if(live||x.status==='done'||x.status==='error')B.push(`<button class="btn gray press full abrf" type="button" data-act="abref" data-t="${tid}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Обновить</button>`);
   if(B.length)h+='<div class="abacts">'+B.join('')+'</div>';
   h+=`<div class="abinf">Цифры — воронка карточки ВБ по суткам, как в кабинете: переходы в карточку, корзины, заказы. Сутки засчитываются галерее, если она встала до 03:00.${x.started?' Запущен '+abTm(x.started)+'.':''}${x.ended?' Закончен '+abTm(x.ended)+'.':''}</div>`;
