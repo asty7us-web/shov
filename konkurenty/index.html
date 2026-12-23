@@ -1856,7 +1856,7 @@ function anglesMp(p){
    t:`Рейтинг: мы ${ok(rt)?N1.format(rt):'—'}, середина топа ${ok(mr)?N1.format(mr):'—'}. Отзывов: мы ${fi(rv)}, топ ${fi(mv)}${ok(pc0)?'. Фото в карточке: мы '+pc0+', топ '+fi(mpc):''}${ok(o.cv_card_cart)?'. Из открывших карточку кладут в корзину '+fp(o.cv_card_cart):''}`});
   const NAV=[{h:'Заказы, шт',t:'konk',g:'sales',f:'m:Штук за 7 дней'},{h:'Цена к топу',t:'konk',g:'price',f:'m:Цена на витрине'},{h:'Реклама',t:'konk',g:'ads',f:ym?'m:Реклама в выдаче':'rk'},
    {h:'Место в поиске',t:'keys',f:'heat'},{h:'Склады',t:'sklad',f:'skl'},{h:'Карточка',t:'konk',g:'funnel',f:'m:Рейтинг'}];
-  A.forEach((a,i)=>Object.assign(a,NAV[i]));return A}
+  A.forEach((a,i)=>Object.assign(a,{tip:a.t},NAV[i]));return A}   // 23.12: t у NAV — раздел для перехода, он затирал подсказку плитки; подсказка — в tip
 function angles(p){
   if(!OZ)return anglesMp(p);
   const o=p.our||{},cs=p.comps||[],A=[];
@@ -1880,7 +1880,7 @@ function angles(p){
   // куда ведёт клетка «Сводки» и плитка товара: раздел, группа таблицы и что подсветить (Андрей 25.10)
   const NAV=[{h:'Заказы, шт',t:'konk',g:'sales',f:'m:Штук за 7 дней'},{h:'Цена к топу',t:'konk',g:'price',f:'m:Средняя цена продажи'},{h:'ДРР',t:'konk',g:'ads',f:'m:ДРР'},
    {h:'Место в поиске',t:'keys',f:'heat'},{h:'Склады, дней',t:'sklad',f:'clusters'},{h:'Карточка → корзина',t:'konk',g:'funnel',f:'m:Карточка → корзина'}];
-  A.forEach((a,i)=>Object.assign(a,NAV[i]));
+  A.forEach((a,i)=>Object.assign(a,{tip:a.t},NAV[i]));   // 23.12: подсказка плитки — в tip (t затирал раздел из NAV)
   return A;
 }
 const goAttr=(p,a)=>`data-go="${p.sku}" data-gt="${a.t}"${a.g?` data-gg="${a.g}"`:''} data-gf="${esc(a.f)}"`;
@@ -1889,7 +1889,7 @@ function hero(p){
   const o=p.our||{};
   return `<div class="card hero sm reveal">${img(pphoto(p))}<div style="min-width:0"><h1>${esc(p.offer_id)}</h1><p><span class="mpn">${mpi(MP,'sm')}${M.full}</span> · ${esc(p.type_name||'')}${!OZ?'':o.rank?` · ${o.rank}-е место в категории по заказам`:' · ниже 200-го места в категории'}</p>
    <div class="tags">${pendN(p)?`<span class="tag wait">${IC.clock}${pendN(p)} ${plur(pendN(p),'ждёт','ждут','ждут')} согласования</span>`:''}${skladBad(p)?`<span class="tag bad">${IC.warn}кончается на складе</span>`:''}<a class="tag acc" href="${esc(OZ?'https://www.ozon.ru/product/'+p.sku+'/':(p.our||{}).link||M.link(p.sku))}" target="_blank" rel="noopener">${M.btn} ${IC.ext}</a></div></div></div>
-  <div class="ang">${angles(p).map(a=>`<button class="card an press ${a.st} reveal" ${goAttr(p,a)} title="${esc(a.t)}"><div class="l"><i></i>${a.k}</div><div class="v">${a.v}</div><div class="s">${esc(a.s)||'&nbsp;'}</div>${a.s2?`<div class="s s2">${esc(a.s2)}</div>`:''}</button>`).join('')}</div>`;
+  <div class="ang">${angles(p).map(a=>`<button class="card an press ${a.st} reveal" ${goAttr(p,a)} title="${esc(a.tip||'')}"><div class="l"><i></i>${a.k}</div><div class="v">${a.v}</div><div class="s">${esc(a.s)||'&nbsp;'}</div>${a.s2?`<div class="s s2">${esc(a.s2)}</div>`:''}</button>`).join('')}</div>`;
 }
 /* маленькая карточка конкурента: фото, продавец, цена, штуки — не закрывает экран */
 /* 21.12 Андрей (ПультК) «Ок» на «отмечать конкурентов с допуском и показывать списком «взяты, но размер другой»»:
@@ -1947,7 +1947,7 @@ const salPk=c=>OZ||!ok(c.cnt7)||c.cnt7>0?sal7(c):c.cnt28>0?(MP==='ym'||c.est===f
 const cnm=c=>c.seller?short(c.seller):c.name?String(c.name).slice(0,22).trim()+'…':'SKU '+c.sku;   // 10.11 Бондарев: без продавца было «—» — теперь начало названия   // у добавленного вручную до подбора продавца ещё нет
 /* таблица «мы против топа»: телефон — строки продавцы, столбцы цифры раздела; компьютер — вся таблица как в первой версии */
 const SH={'Заказано за 7 дней':'₽ за 7 дн','Штук за 7 дней':'шт 7 дн','Динамика к прошлой неделе':'к прошлой нед.','Штук за 28 дней':'шт 28 дн','Продаж в день, шт':'шт в день',
- 'Средняя цена продажи':'цена','Скидка от медианной цены':'скидка','Доля заказов по акциям':'по акциям','Дней в акциях из 7':'дн. в акциях',
+ 'Средняя цена продажи':'ср. цена','Скидка от медианной цены':'скидка','Доля заказов по акциям':'по акциям','Дней в акциях из 7':'дн. в акциях',
  'Показы всего':'показы','Показы в поиске':'в поиске','Посещения карточки':'визиты','Показ → заказ':'показ → заказ','Поиск → корзина':'поиск → корз.','Карточка → корзина':'карт. → корз.','Доля выкупа':'выкуп',
  'ДРР':'ДРР','Расход на рекламу в день':'₽ в день','Дней с оплатой за клик из 7':'реклама, дн','Ставка за клик, главный ключ':'ставка','Позиция по главному ключу':'место','Рейтинг':'рейтинг','Отзывов':'отзывы',
  'Остаток на конец недели':'остаток','Цена на витрине':'цена','Цена до скидки':'до скидки','Новых отзывов за 7 дней':'отз. 7 дн','Открытий карточки':'открытий','Корзина → заказ':'корз. → заказ','Ключей в первой сотне':'ключей в 100','Остаток':'остаток','Срок доставки в Москву, дней':'срок, дн','Срок доставки, дней':'срок, дн','Купили, счётчик Маркета':'купили','Оценок':'оценки','Позиция по главному запросу':'место','Реклама в выдаче':'реклама','Дней без остатка из 28':'дн. без ост.','Упущенные продажи':'упущено','Городов с доставкой за 1–2 дня':'быстрая дост.'};
@@ -2578,7 +2578,7 @@ const ozq=q=>`<a class="ozq" href="${esc(M.q(q))}" target="_blank" rel="noopener
 /* ---------- раздел «Сводка»: все товары на одном экране ---------- */
 function vAll(){
   const ps=D.products,H=angles(ps[0]).map(a=>a.h);
-  const rows=ps.map(p=>{const A=angles(p),pn=pendN(p);return `<tr data-sv="${p.sku}"><td><button class="who press" data-go="${p.sku}"${pn?` title="${pn} ${plur(pn,'кандидат ждёт','кандидата ждут','кандидатов ждут')} решения"`:''}>${img(pphoto(p))}${pn?'<i class="pd"></i>':''}<b>${esc(p.offer_id)}</b></button></td>${A.map(a=>`<td><button class="pc press ${stc(a.st)}" ${goAttr(p,a)} title="${esc(p.offer_id+' · '+a.h+': '+a.t)}">${a.c}</button></td>`).join('')}</tr>`}).join('');
+  const rows=ps.map(p=>{const A=angles(p),pn=pendN(p);return `<tr data-sv="${p.sku}"><td><button class="who press" data-go="${p.sku}"${pn?` title="${pn} ${plur(pn,'кандидат ждёт','кандидата ждут','кандидатов ждут')} решения"`:''}>${img(pphoto(p))}${pn?'<i class="pd"></i>':''}<b>${esc(p.offer_id)}</b></button></td>${A.map(a=>`<td><button class="pc press ${stc(a.st)}" ${goAttr(p,a)} title="${esc(p.offer_id+' · '+a.h+': '+(a.tip||''))}">${a.c}</button></td>`).join('')}</tr>`}).join('');
   const first=ps.map(p=>({p,a:((p.advice||{}).items||[])[0]})).filter(x=>x.a);
   return `<h1 class="lt reveal">${mpi(MP,'big')}Сводка</h1><p class="sub reveal">${M.full}: все ${ps.length} ${plur(ps.length,'товар','товара','товаров')} против своего топа. Нажмите клетку — откроется нужный раздел, нужное место подсветится.</p>
   <div class="svq reveal">${sfBox('svq','Найти товар в сводке',SQ.q)}<div id="svf">${sfChips('data-sf',SQ.f,pfList())}</div><div class="sfn" id="svn"></div></div>
