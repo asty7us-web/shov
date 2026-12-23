@@ -697,6 +697,9 @@ table.cmpd{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
 .refr .btn{flex:none;padding:7px 12px;font-size:13px;border-radius:11px}
 .refr .btn svg{width:16px;height:16px}
 .refr .btn[disabled]{opacity:.6;cursor:default}
+.refr.w2{flex-wrap:wrap}
+.refr .rb{display:flex;gap:6px;flex:none;margin-left:auto}
+.refr #refs{color:var(--bad)}
 /* «Убран: … · Отменить» — над плашкой решений и над листом */
 .snk{position:fixed;left:50%;bottom:calc(136px + env(safe-area-inset-bottom,0px));z-index:66;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;
   background:var(--ink);color:var(--bg);font-size:14px;box-shadow:var(--sh2);max-width:calc(100vw - 24px);white-space:nowrap;
@@ -1321,6 +1324,7 @@ const IC={
  warn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8 1.6 20.5h20.8zM11 9h2v6h-2zm0 7.6h2v2h-2z"/></svg>',
  ext:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
  redo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5A8 8 0 1 0 17.6 17"/><path d="M20 4.5v7h-7"/></svg>',
+ stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.6"/></svg>',
  find:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>',
  x:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".6"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8" fill="none" style="stroke:var(--card)" stroke-width="2.2" stroke-linecap="round"/></svg>'
 };
@@ -1898,11 +1902,15 @@ function cmini(c,i,p){
   // добавленный вручную (hand / _add) до подбора — без фото и цифр, подпись говорит, что будет дальше
   const sub=c._q?(c._add?'добавлен':'взят')+(c._sent?' · отправлено':' · в очереди')
    :c.hand&&!c.photo&&!ok(c.price)?'добавлен · ждёт цифр'
-   :(sal7(c)||(c.hand?'добавлен вручную':'из выдачи'))+(!OZ&&c.seg==='dump'?' · дешёвый':'')+((c.j||{}).v==='almost'?' · почти такой же':'')+(razm(p,c).length?' · ⚠️ размер другой':'')+(ok(c.reviews)?' · '+fi(c.reviews)+' отз.':'');   // 21.12 Андрей «кол-во отзывов ещё надо писать везде»
+   :(salPk(c)||(c.hand?'добавлен вручную':'из выдачи'))+(!OZ&&c.seg==='dump'?' · дешёвый':'')+((c.j||{}).v==='almost'?' · почти такой же':'')+(razm(p,c).length?' · ⚠️ размер другой':'')+(ok(c.reviews)?' · '+fi(c.reviews)+' отз.':'');   // 21.12 Андрей «кол-во отзывов ещё надо писать везде»
   return `<button class="card cm press${c.status==='pending'?' pend':''} reveal" data-comp="${c.sku}"><div class="ph">${c.photo?img(c.photo):'<span class="np"></span>'}<span class="n">${i+1}</span>${c.status==='yes'?`<span class="st ok">${IC.check}</span>`:c.status==='pending'?`<span class="st wait">${IC.clock}</span>`:''}</div>
    <div style="min-width:0"><b>${esc(cnm(c))}</b><div class="p num">${fr(c.price)}${d!=null?`<span class="${d<0?'dn':'up'}">${d>0?'+':'−'}${NF.format(Math.abs(d)*100)}%</span>`:''}</div><div class="s">${sub}</div></div></button>`;
 }
 const sal7=c=>MP==='ym'?(ok(c.cnt7)?fi(c.cnt7)+' шт за 7 дн':ok(c.bought)?'купили '+fi(c.bought):''):ok(c.cnt7)?(OZ||c.est===false?'':'≈ ')+fi(c.cnt7)+' шт за 7 дн':'';   // ВБ — оценка по отзывам, Маркет — счётчик «купили»
+/* 23.12 Андрей (кадр «Других из топа»: «≈ 0 шт за 7 дн» у КЛОМБЭК): «Как такое туда попало» — в списке держим тех, у кого есть продажи за 28 дней
+   (23.11, deploy_mp.py), а подпись была только за 7 дней: на ВБ это оценка по новым отзывам, неделя без отзыва — ноль. За неделю ноль —
+   пишем продажи за 28 дней (ВБ) или счётчик «купили» (Маркет); Озон как был */
+const salPk=c=>OZ||!ok(c.cnt7)||c.cnt7>0?sal7(c):c.cnt28>0?(MP==='ym'||c.est===false?'':'≈ ')+fi(c.cnt28)+' шт за 28 дн':c.bought>0?'купили '+fi(c.bought):sal7(c);
 const cnm=c=>c.seller?short(c.seller):c.name?String(c.name).slice(0,22).trim()+'…':'SKU '+c.sku;   // 10.11 Бондарев: без продавца было «—» — теперь начало названия   // у добавленного вручную до подбора продавца ещё нет
 /* таблица «мы против топа»: телефон — строки продавцы, столбцы цифры раздела; компьютер — вся таблица как в первой версии */
 const SH={'Заказано за 7 дней':'₽ за 7 дн','Штук за 7 дней':'шт 7 дн','Динамика к прошлой неделе':'к прошлой нед.','Штук за 28 дней':'шт 28 дн','Продаж в день, шт':'шт в день',
@@ -2197,7 +2205,7 @@ function pendSheet(p,keep){
 function otherSheet(p,keep){
   const rs=(p.rejected||[]).filter(r=>!qOf(p,r.sku)).sort((a,b)=>(b.sum7||0)-(a.sum7||0));   // решённые уже ушли из списка (вернуть — «Отменить»)
   const [hd,cls]=kqHead('Другие из топа','oq',rs,keep);
-  openSheet(`<div class="note" style="margin:0 0 10px">Топ категории и выдачи по продажам за 7 дней, кого не взяли в конкуренты. Под каждым — почему. Нужен — «Взять», мешает — «✖», уйдёт из списка.</div>
+  openSheet(`<div class="note" style="margin:0 0 10px">Топ категории и выдачи по продажам за 7 дней${MP==='wb'?' (за неделю ноль — пишем за 28 дней)':''}, кого не взяли в конкуренты. Под каждым — почему. Нужен — «Взять», мешает — «✖», уйдёт из списка.</div>
    <div class="adv">${rs.map(c=>pick(p,Object.assign({},c,{status:'other'}))).join('')||'<div class="mut">Список пуст.</div>'}</div>`,hd,cls);
   $('#sbody').dataset.other=p.sku;kqWire('oq',rs);
 }
@@ -2208,7 +2216,7 @@ const REJ0='2026-12-03';
 function pick(p,c){
   const q=qOf(p,c.sku),v=c.v||(c.j||{}).v,why=c.why||((c.j||{}).diff||(c.j||{}).why)||'';
   return `<div class="card pk${q&&q.d==='n'?' gone':''}" data-pk="${c.sku}"><button class="pkm press" data-comp="${c.sku}">${img(c.photo)}<div style="min-width:0"><b>${esc(cnm(c))}</b>
-   <div class="s">${sal7(c)||(ok(c.sum7)?fk(c.sum7)+' за 7 дн':'продажи не видны')}${ok(c.price)?' · '+fr(c.price):''}${ok(c.reviews)?' · '+fi(c.reviews)+' отз.':''}</div>
+   <div class="s">${salPk(c)||(ok(c.sum7)?fk(c.sum7)+' за 7 дн':'продажи не видны')}${ok(c.price)?' · '+fr(c.price):''}${ok(c.reviews)?' · '+fi(c.reviews)+' отз.':''}</div>
    <div class="w">${c.since?`В списке с ${ddmm(c.since)}${c.since===REJ0?' или раньше':''}. `:''}${!v&&why==='не проверен'?`<b>Не сверяли по фото.</b> Модель сравнивает новых с нашим раз в 21 день${(p.pick||{}).at?`, последний раз ${ddmm(p.pick.at)}`:''}.`:(v==='same'?'<b>Тот же.</b> ':v==='almost'?'<b>Почти такой же.</b> ':v==='other'?'<b>Другой.</b> ':'')+esc(why.slice(0,140))+(razm(p,c).length?' <b>⚠️ Размер другой:</b> '+esc(rzTxt(razm(p,c))):'')}</div></div></button>${qBtns(p,c)}</div>`;
 }
 function zakup(p){
@@ -2236,7 +2244,8 @@ const refAt=p=>{const t=(KS.get('refr',{})||{})[p.sku],a=(p.pick||{}).at||'';if(
 function refRow(p){
   const pk=p.pick||{},t=refAt(p);
   const how=pk.checked?`Подбор${pk.at?' '+ddmm(pk.at):''}: проверено по фото ${pk.checked}, подошли ${pk.matched}`:'Подбор ещё не делали';
-  return `<div class="refr reveal"><span>${how}</span><button class="btn ghost press" id="refr"${t?' disabled':''}>${IC.redo}${t?'Ищу заново…':'Найти заново'}</button></div>
+  // 23.12 Андрей (кадр кнопки «Ищу заново…»): «Чтобы мог остановить поиск» — пока ищем, рядом «Остановить» (refStop)
+  return `<div class="refr reveal${t?' w2':''}"><span>${how}</span>${t?`<span class="rb"><button class="btn ghost press" id="refr" disabled>${IC.redo}Ищу заново…</button><button class="btn ghost press" id="refs">${IC.stop}Остановить</button></span>`:`<button class="btn ghost press" id="refr">${IC.redo}Найти заново</button>`}</div>
    ${t?`<div class="note" style="margin:2px 2px 8px">Запрос отправлен ${new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}. Подбор займёт 15–40 минут (если идёт плановый сбор — после него), страница обновится сама; новые кандидаты появятся в «Ждут решения».</div>`:''}`;
 }
 async function refSend(p){
@@ -2250,7 +2259,35 @@ async function refSend(p){
     await api('editMessageReplyMarkup',{chat_id:T.chat,message_id:j.result.message_id,reply_markup:{inline_keyboard:[[{text:'🔄 Ищу заново…',callback_data:'ko:x:'+j.result.message_id+':'}]]}}).catch(()=>{});
     const R=KS.get('refr',{})||{};R[p.sku]=Date.now();KS.set('refr',R);
     const y=scrollY;render(false);window.scrollTo(0,y);snack('🔄 Ищу конкурентов заново: <b>'+esc(p.offer_id)+'</b>');
-  }catch(e){toast('Не отправилось: '+e.message)}
+  }catch(e){toast('Не отправилось: '+e.message);const b=$('#refr');if(b)b.disabled=false}
+}
+/* «Остановить» (Андрей 23.12, кадр кнопки «Ищу заново…»: «Чтобы мог остановить поиск»): решение «s» по нашему товару — сразу на три сервера ntfy
+   (запускальщик подбора слушает их и гасит свой сборщик за секунды, konkurenty_ozon\stop_poisk.py); ни один не принял — сообщением в «Отчеты К»,
+   Куратор прочтёт его за 10 минут (soglas.py watch). Запрос «найти заново», который ещё не взят, после стопа не запустится.
+   Данные на странице остаются как были: сборщик пишет итог одним разом в конце */
+async function refStop(p){
+  const T=D.tg||{},R=D.relay||{},sku=String(p.sku),NHS=['https://ntfy.sh','https://ntfy.envs.net','https://ntfy.adminforge.de'];
+  const tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+  const back=m=>{toast(m);const b=$('#refs');if(b)b.disabled=false};
+  let fast=0;
+  if(R.topic){
+    const body=JSON.stringify({items:[['s',(OZ?'':MP+':')+sku,sku]]});
+    fast=await Promise.any(NHS.map(hh=>fetch(hh+'/'+R.topic,{method:'POST',body,keepalive:true,signal:tmo(8000)}).then(r=>{if(!r.ok)throw 0;return 1}))).catch(()=>0);
+  }
+  if(!fast){
+    if(!T.token||!T.chat)return back('Нет связи с ботом');
+    const api=(m,b)=>fetch('https://api.telegram.org/bot'+T.token+'/'+m,{method:'POST',headers:{'Content-Type':'application/json'},signal:tmo(10000),body:JSON.stringify(b)}).then(r=>r.json());
+    try{
+      const j=await api('sendMessage',{chat_id:T.chat,parse_mode:'HTML',disable_web_page_preview:true,
+        text:`⏹ Конкуренты — остановить поиск${OZ?'':' · '+M.n}\n<a href="${esc(koUrl('s',p.sku,p.sku,(p.our||{}).link))}">${esc(p.offer_id)}</a>`});
+      if(!j.ok)throw new Error(j.description||'ошибка');
+      // номер сообщения бота — в кнопку: Куратор применит стоп и удалит сообщение (soglas.py watch)
+      await api('editMessageReplyMarkup',{chat_id:T.chat,message_id:j.result.message_id,reply_markup:{inline_keyboard:[[{text:'⏹ Останавливаю…',callback_data:'ko:x:'+j.result.message_id+':'}]]}}).catch(()=>{});
+    }catch(e){return back('Не отправилось: нет связи. Нажмите ещё раз')}
+  }
+  const X=KS.get('refr',{})||{};delete X[p.sku];KS.set('refr',X);
+  const y=scrollY;render(false);window.scrollTo(0,y);
+  snack((fast?'⏹ Поиск остановлен: ':'⏹ Поиск остановится за 10 минут: ')+'<b>'+esc(p.offer_id)+'</b>');
 }
 /* «+ Добавить конкурента» (Андрей 01.11: «возможность добавить самому конкурента»): ссылка на товар Озона или SKU → в очередь решений
    (d:'a', как «Взять») → уходит само (13.12) → Куратор раз в 10 минут берёт его (soglas.py watch, ссылка ko=a-<наш sku>) и подтягивает фото и цифры */
@@ -2859,6 +2896,7 @@ function after(){
   $$('#view #rej').forEach(b=>b.onclick=()=>otherSheet(P));
   const ac=$('#addc');if(ac)ac.onclick=()=>addSheet(P);
   const rf=$('#refr');if(rf)rf.onclick=()=>{rf.disabled=true;refSend(P)};
+  const rfs=$('#refs');if(rfs)rfs.onclick=()=>{rfs.disabled=true;refStop(P)};
   const sq=$('#svq');if(sq){sq.oninput=()=>{SQ.q=sq.value;svFilter()};
     sq.onkeydown=e=>{if(e.key==='Escape'&&sq.value){e.preventDefault();e.stopPropagation();sq.value='';sq.dispatchEvent(new Event('input'))}if(e.key==='Enter'){e.preventDefault();sq.blur()}};
     $('#svf').onclick=e=>{const b=e.target.closest('[data-sf]');if(!b)return;SQ.f=b.dataset.sf;$$('#svf [data-sf]').forEach(x=>x.classList.toggle('on',x.dataset.sf===SQ.f));svFilter()};
