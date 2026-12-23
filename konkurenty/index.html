@@ -519,6 +519,7 @@ main{max-width:1240px;margin:0 auto;padding:6px 14px calc(96px + env(safe-area-i
 .an .v{font:700 18px/1.15 var(--fd);letter-spacing:-.02em;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an .s{font-size:11.5px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an .s2{margin-top:1px;color:var(--ink2)}   /* 23.12: под ценой для покупателя — наша цена в кабинете */
+.an .s.sw{white-space:normal;line-height:1.3}   /* 24.12: «у покупателя · −16% к топу» / «до скидки Озона 6 796 ₽» — влезает в строку, иначе перенос по «·» и после «до скидки» */
 /* топ-5 (Андрей 01.11: «листание не нужно, да, топ-5»): на телефоне сетка по две карточки, без листания вбок; на компьютере — в ряд */
 .rail2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px 0 8px}
 @media (max-width:959.98px){.rail2 .cm{width:auto;min-width:0;padding:8px;grid-template-columns:46px minmax(0,1fr);gap:8px}.rail2 .cm .ph,.rail2 .cm .ph img{width:46px;height:46px}}
@@ -1813,14 +1814,17 @@ function pokup(p){
   const u=String(D.updated||'').slice(0,10);if(ok(r.us)&&r.den&&u&&(Date.parse(u)-Date.parse(r.den))/864e5>3){r.old=[r.den,r.us];r.us=null;r.cs={}}
   r.n=Object.keys(r.cs).length;r.mid=med(Object.values(r.cs));return r}
 function cenaAng(p,so){
-  const pk=pokup(p),n=(p.comps||[]).length,d=ok(pk.us)&&ok(pk.mid)&&pk.mid?pk.us/pk.mid-1:null;
-  const s=!ok(pk.us)?(MP==='wb'?'нет на витрине':'нет в выдаче'):d!=null?(Math.abs(d)<=0.1?'как у топа':(d>0?'дороже':'дешевле')+' на '+NF.format(Math.abs(d)*100)+'%'):n?'у топа цены нет':'';
+  const pk=pokup(p),n=(p.comps||[]).length,d=ok(pk.us)&&ok(pk.mid)&&pk.mid?pk.us/pk.mid-1:null,pc=d==null?null:Math.round(d*100)||0,nb='\u00a0';
+  // 24.12 Андрей «Подпиши коротко аккуратно» (было «дешевле на 16%» — кого? и «наша 6 796 ₽» — обе наши): строка 2 «у покупателя · −16% к топу»,
+  // строка 3 «до скидки Озона 6 796 ₽» (ВБ, Маркета). Неразрывные пробелы — чтобы на узкой плитке телефона переносилось только по «·» и после «до скидки»
+  const kt=pc==null?'':(pc>0?'+':pc<0?'−':'')+NF.format(Math.abs(pc)).replace(/\s/g,nb)+'%'+nb+'к'+nb+'топу';
+  const s=!ok(pk.us)?(MP==='wb'?'нет на витрине':'нет в выдаче'):'у'+nb+'покупателя'+(kt?nb+'· '+kt:n?nb+'· у'+nb+'топа цены нет':'');
+  const s2=ok(pk.our)?'до'+nb+'скидки '+(OZ?'Озона':MP==='wb'?'ВБ':'Маркета')+' '+NF.format(pk.our).replace(/\s/g,nb)+nb+'₽':'';
   const gde=OZ?'на сайте Озона в Москве':MP==='wb'?'на витрине ВБ в Москве':'на нашей плитке в выдаче Маркета';
   const kab=OZ?'Наша средняя цена продажи за 7 дней, до скидки Озона':MP==='wb'?'Наша цена до скидки ВБ, середина по заказам за 7 дней':'Наша цена в кабинете Маркета, до его скидок';
   const t=(ok(pk.us)?`Цена для покупателя ${gde}${pk.den?' на '+ddmm(pk.den):''}: мы ${fr(pk.us)}, середина топа ${fr(pk.mid)}${n&&pk.n<n?' (цена есть у '+pk.n+' из '+n+')':''}.`
     :`Нашей цены для покупателя нет: ${MP==='wb'?'витрина ВБ её не показала':OZ?'в выдаче по нашим ключам нас нет':'на первой странице выдачи Маркета по нашим запросам нас нет'}${pk.old?' с '+ddmm(pk.old[0])+' (тогда было '+fr(pk.old[1])+')':''}.`)+(ok(pk.our)?` ${kab}: ${fr(pk.our)}.`:'');
-  const pc=d==null?null:Math.round(d*100)||0;   // без «-0%» в «Сводке»
-  return {k:'Цена',st:d==null?'mut':Math.abs(d)<=0.1?'good':d>0.1&&so==='bad'?'bad':'warn',v:fr(pk.us),c:pc==null?'—':(pc>0?'+':'')+NF.format(pc)+'%',s,s2:ok(pk.our)?'наша '+fr(pk.our):'',t}}
+  return {k:'Цена',st:d==null?'mut':Math.abs(d)<=0.1?'good':d>0.1&&so==='bad'?'bad':'warn',v:fr(pk.us),c:pc==null?'—':(pc>0?'+':'')+NF.format(pc)+'%',s,s2,sw:1,t}}   // c — «Сводка» (pc без «-0%»)
 /* ситуация с шести сторон — одна функция и для товара, и для «Сводки» (Андрей 25.10: «на ладони под разным углом») */
 function anglesMp(p){
   const o=p.our||{},cs=p.comps||[],A=[],ym=MP==='ym',sv=c=>ym?c.bought:c.cnt7;
@@ -1889,7 +1893,7 @@ function hero(p){
   const o=p.our||{};
   return `<div class="card hero sm reveal">${img(pphoto(p))}<div style="min-width:0"><h1>${esc(p.offer_id)}</h1><p><span class="mpn">${mpi(MP,'sm')}${M.full}</span> · ${esc(p.type_name||'')}${!OZ?'':o.rank?` · ${o.rank}-е место в категории по заказам`:' · ниже 200-го места в категории'}</p>
    <div class="tags">${pendN(p)?`<span class="tag wait">${IC.clock}${pendN(p)} ${plur(pendN(p),'ждёт','ждут','ждут')} согласования</span>`:''}${skladBad(p)?`<span class="tag bad">${IC.warn}кончается на складе</span>`:''}<a class="tag acc" href="${esc(OZ?'https://www.ozon.ru/product/'+p.sku+'/':(p.our||{}).link||M.link(p.sku))}" target="_blank" rel="noopener">${M.btn} ${IC.ext}</a></div></div></div>
-  <div class="ang">${angles(p).map(a=>`<button class="card an press ${a.st} reveal" ${goAttr(p,a)} title="${esc(a.tip||'')}"><div class="l"><i></i>${a.k}</div><div class="v">${a.v}</div><div class="s">${esc(a.s)||'&nbsp;'}</div>${a.s2?`<div class="s s2">${esc(a.s2)}</div>`:''}</button>`).join('')}</div>`;
+  <div class="ang">${angles(p).map(a=>`<button class="card an press ${a.st} reveal" ${goAttr(p,a)} title="${esc(a.tip||'')}"><div class="l"><i></i>${a.k}</div><div class="v">${a.v}</div><div class="s${a.sw?' sw':''}">${esc(a.s)||'&nbsp;'}</div>${a.s2?`<div class="s s2${a.sw?' sw':''}">${esc(a.s2)}</div>`:''}</button>`).join('')}</div>`;
 }
 /* маленькая карточка конкурента: фото, продавец, цена, штуки — не закрывает экран */
 /* 21.12 Андрей (ПультК) «Ок» на «отмечать конкурентов с допуском и показывать списком «взяты, но размер другой»»:
