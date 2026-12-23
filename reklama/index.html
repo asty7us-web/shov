@@ -5164,6 +5164,7 @@ function actFrBid(id,nm){if(!need())return;const all=frAll(id,nm)||[],qs=[...FR.
   if(!qs.length){toast('Среди выбранных нет фраз с показами');return}
   const curOf=q=>(all.find(x=>x.t===q)||{}).b||0;
   sheet(()=>({t:qs.length===1?'Ставка фразы':'Ставка для '+qs.length+' фраз',s:esc(r.name),h:`<label class="fld"><span>Ставка, ₽ за 1000 показов · общая ставка кампании ${kop(base)}</span><input class="inp num" id="kv" inputmode="numeric" value="${Math.round((curOf(qs[0])||base||0)/100)}"></label>
+     <div class="chips">${BIDSTEP('kv')}</div>
      <div class="kbl">${qs.map(q=>`<div><span>${esc(q)}</span><b class="num">${curOf(q)?f0(curOf(q)/100):'общая'} → <i class="kbn">—</i></b></div>`).join('')}</div>
      <div id="runbox"><div class="acts" style="grid-template-columns:1fr 1fr 1.4fr"><button class="btn gray press" type="button" data-act="back">Отмена</button><button class="btn gray press" type="button" id="kdel"${qs.some(curOf)?'':' disabled'}>Снять свои</button><button class="btn press" type="button" id="okBtn">Поставить</button></div></div>`,
     after:()=>{const up=()=>{const v=numv('kv'),ok=isFinite(v)&&v>=1&&v<=29999;document.querySelectorAll('.kbn').forEach(x=>x.textContent=ok?f0(Math.round(v)):'—');$('#okBtn').disabled=!ok};$('#kv').oninput=up;up();
@@ -7857,7 +7858,7 @@ function actBid(id,nm){if(!need())return;const r=RK[id],e=r.nm[nm]||{},pls=Objec
     return {t:'Ставка',s:esc(r.name),h:`${pls.length>1?seg('bidpl',pls.map(p=>[p,PLN[p]||p]),pl,'sm'):''}
      ${mn!=null?`<div class="mnl">мин. ставка <b class="num">${kop(mn)}</b><span>${cpm?'за 1000 показов':'за клик'}${cur<=mn?' · ставка сейчас такая':''}</span></div>`:''}
      <label class="fld"><span>Новая ставка · сейчас ${kop(cur)}</span><input class="inp num" id="bv" inputmode="decimal" value="${f2(cur/100).replace(/\s/g,'')}"></label>
-     ${cur!=null&&!cpm?`<div class="chips">${[-200,-100,30,40,50,60,100,200].map(k=>`<button class="chip press" type="button" data-bp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:k/100+' ₽')}</button>`).join('')}</div>`:''}<!-- 15.11 Андрей «Добавь варианты 30 40 50 60 1р + к ставке»: прибавка к ставке сейчас; 30.11 Андрей «-1 -2 тоже добавь» -->
+     ${cur!=null?`<div class="chips">${cpm?BIDSTEP('bv'):[-200,-100,30,40,50,60,100,200].map(k=>`<button class="chip press" type="button" data-bp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:k/100+' ₽')}</button>`).join('')}</div>`:''}<!-- 15.11 Андрей «Добавь варианты 30 40 50 60 1р + к ставке»: прибавка к ставке сейчас; 30.11 Андрей «-1 -2 тоже добавь» -->
      <div class="chips">${mn!=null?`<button class="chip press mnc" type="button" data-bv="${mn}"><span style="opacity:.65">мин. ставка</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${kop(mn)}</b></button><button class="chip press mnc" type="button" data-bv="${mn+(cpm?100:100)}">мин. + 1 ₽</button>`:''}${recHints(e).map(x=>`<button class="chip press" type="button" data-bv="${x.v}" title="Подсказка ВБ"><span class="wbc" aria-hidden="true"></span><span style="opacity:.65">${x.lab}</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${kop(x.v)}</b></button>`).join('')}<!-- 24.11 Андрей (кадр «места 11–34 31,5 ₽»): «много цифр вместе сливаются» — места бледнее, точка, ставка жирно; порядок 1–2 → 3–10 → 11–34 --></div><!-- 16.11 Андрей «помечай значком такое»: подсказки ставки самого ВБ — со значком ВБ -->
      ${bzBox(e,cur,cpm,mn,nm)}
      <div class="cmp"><div><small>Было</small><b class="num">${kop(cur)}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="bnew">${kop(cur)}</b></div></div>
@@ -7981,6 +7982,11 @@ function ozCalc(P,Dc,v,dF){if(Dc<=0&&dF==null)return {up:v>P?1:0,p:0,d:0,f:v,exa
   if(v>P*(100-Dc)/100&&dF==null)return {up:1,p:Math.round(v*100/(100-Dc)),d:Dc,f:v,exact:true};
   /* вниз: наименьший целый процент, при котором цена до скидки не ниже прежней (как ozon_svodka/blizko_snizit.py) — ровную цену ВБ искать не нужно */
   const dmin=Math.max(Dc,Math.ceil(100*(1-v/P)-1e-9)),d=Math.min(95,dF!=null?Math.max(dmin,dF):dmin);return {up:0,p:Math.round(v*100/(100-d)),d,f:v,exact:true,dmin}}
+/* 23.12 Андрей (кадр листа «Ставка» кампании за показы — под полем только «мин. ставка» и «мин. + 1 ₽»): «А где +100 и прочее».
+   Кнопки ± были только у ставки за клик (копейки, 15.11). У ставки за 1000 показов — целые рубли: лист «Ставка» (bv), «Новая кампания» (cb),
+   ставка запроса и фраз (kv). Сколько раз нажал — столько прибавилось (data-lp). Лист биддера не трогал: 22.12 кнопка биддера убрана */
+const CPMSTEP=[-100,-50,-30,-10,10,30,50,100];
+const BIDSTEP=id=>CPMSTEP.map(k=>`<button class="chip press" type="button" data-lp="${k}" data-lpi="${id}">${k>0?'+ ':'− '}${Math.abs(k)} ₽</button>`).join('');
 const PRSTEP=id=>[-100,-50,-10,10,50,100].map(k=>`<button class="chip press" type="button" data-lp="${k}" data-lpi="${id}">${k>0?'+ ':'− '}${Math.abs(k)} ₽</button>`).join('');   // 07.12 кнопки ± к цене: лист цены (pv) и цена в акции Озона (ozav)
 function actPrice(nm,target,ak,out,akUp){if(!need())return;const t=TOV[nm];if(!t||!t.pr)return;const P=t.pr.p,Dc=t.pr.d,cur=t.pr.f;let dF=null,tg=target||Math.round(cur);
   let mnOk=false;const oz=isOz(),mnp=oz?(+t.pr.mn||0):0,akNow=oz?(t.ak||[]).filter(a=>a.uch&&a.s<=D.today):[];
@@ -8077,13 +8083,13 @@ function actCreate(nm){if(!need())return;const t=TOV[nm];if(!t)return;const b=K.
           :b.loc?'Минимум ВБ по сбору данных'+(BMQ?' — уточняю у ВБ…':BMERR?' (ВБ сейчас не ответил — мог измениться)':'')
           :'Минимум ВБ на '+esc(b.t)+(b.art?' — по товару того же предмета «'+esc(b.art)+'», у этого может отличаться':'');
       return `<label class="fld"><span>Ставка, ₽ ${u}${m?' · минимум ВБ '+kop(m):''}</span><input class="inp num" id="cb" inputmode="decimal" placeholder="${m?'не ниже '+f2(m/100):'пусто — минимальная ВБ'}" value="${esc(o.bid)}"></label>
-       ${!cpmQ()?`<div class="chips">${[-200,-100,30,40,50,60,100,200].map(k=>`<button class="chip press" type="button" data-cbp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:k/100+' ₽')}</button>`).join('')}</div>`:''}
+       <div class="chips">${cpmQ()?CPMSTEP.map(k=>`<button class="chip press" type="button" data-cbp="${k*100}">${k>0?'+ ':'− '}${Math.abs(k)} ₽</button>`).join(''):[-200,-100,30,40,50,60,100,200].map(k=>`<button class="chip press" type="button" data-cbp="${k}">${k<0?'− '+(-k/100)+' ₽':'+ '+(k<100?'0,'+k:k/100+' ₽')}</button>`).join('')}</div>
        ${ch.length?`<div class="chips">${ch.map(z=>`<button class="chip press mnc" type="button" data-cbk="${z[1]}">${z[2]?`<span style="opacity:.65">${z[0]}</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${kop(z[1])}</b>`:z[0]}</button>`).join('')}</div>`:''}
        <div class="hint">${src}${all?': '+all:''}.${o.typ==='poisk'&&o.pl==='both'?' Ставка — для поиска, на полках останется минимальная ВБ.':''}${own?' Своя «'+esc(own.name)+'» сейчас '+kop(ob)+'.':''}</div>`},
     bindBid=()=>{const i=$('#cb');if(!i)return;i.oninput=()=>{o.bid=i.value;o.bidT=true;if(UPC)UPC()};
       document.querySelectorAll('#cbw [data-cbk]').forEach(x=>x.onclick=()=>{o.bid=rs(+x.dataset.cbk);o.bidT=true;i.value=o.bid;if(UPC)UPC()});
       document.querySelectorAll('#cbw [data-cbp]').forEach(x=>x.onclick=()=>{const v=numv('cb'),b0=isFinite(v)&&i.value.trim()?Math.round(v*100):(mn()||0);   // как в «Ставке»: сколько раз нажал — столько прибавилось
-        o.bid=rs(Math.max(1,b0+(+x.dataset.cbp)));o.bidT=true;i.value=o.bid;if(UPC)UPC()})};
+        o.bid=rs(Math.max(cpmQ()?100:1,b0+(+x.dataset.cbp)));o.bidT=true;i.value=o.bid;if(UPC)UPC()})};
   const bk=S.kab+'|'+nm,had=BMIN[bk],goBm=!bmKat()&&!(had&&Date.now()-had.at<30*60e3);BMQ=goBm?1:0;BMERR=0;fillBid();
   sheet(()=>({t:'Новая кампания',s:esc(t.art),h:`${seg('crt',[['sps','СПС'],['poisk','ПОИСК'],['avto','АВТО']],o.typ,'sm')}
      ${o.typ==='avto'?'':`<div class="hint" style="margin-bottom:4px">Где показывать</div>${seg('crpl',[['search','Поиск'],['recommendations','Полки']].concat(o.typ==='poisk'?[['both','Поиск и полки']]:[]),o.pl,'sm')}`}
@@ -8130,6 +8136,7 @@ function actMinus(cid,nm,q){if(!need())return;const z=(((KL.kab[S.kab]||{}).k||{
 function actKlBid(cid,nm,q){if(!need())return;const z=(((KL.kab[S.kab]||{}).k||{})[cid+'|'+nm]||{q:[]}).q.find(x=>x.t===q),cur=z&&z.b,r=RK[cid],base=(r.nm[nm]||{b:{}}).b.search;
   sheet(()=>({t:'Ставка запроса',s:esc(q),h:`<div class="hint" style="margin-top:0">Своя ставка одного запроса. Без неё действует общая ставка кампании: ${kop(base)}.</div>
      <label class="fld"><span>Ставка, ₽ за 1000 показов · сейчас ${cur?kop(cur):'общая'}</span><input class="inp num" id="kv" inputmode="numeric" value="${Math.round((cur||base||0)/100)}"></label>
+     <div class="chips">${BIDSTEP('kv')}</div>
      <div class="cmp"><div><small>Было</small><b class="num">${cur?kop(cur):'общая'}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="knew">—</b></div></div>
      <div id="runbox"><div class="acts" style="grid-template-columns:1fr 1fr 1.4fr"><button class="btn gray press" type="button" data-act="back">Отмена</button><button class="btn gray press" type="button" id="kdel"${cur?'':' disabled'}>Снять</button><button class="btn press" type="button" id="okBtn">Поставить</button></div></div>`,
      after:()=>{const up=()=>{const v=numv('kv');$('#knew').textContent=isFinite(v)?kop(Math.round(v)*100):'—';$('#okBtn').disabled=!(isFinite(v)&&v>=1&&v<=29999)};$('#kv').oninput=up;up();
