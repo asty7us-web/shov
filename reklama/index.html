@@ -6277,8 +6277,13 @@ const chSel=()=>Array.isArray(S.chs)&&S.chs.length?S.chs.slice():[S.chz||'s'];
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-chz]');if(!b)return;const k=b.dataset.chz,L=chSel(),i=L.indexOf(k);
   if(i>=0){if(L.length>1)L.splice(i,1)}else L.push(k);S.chs=L;S.chz=L[0];redraw()});
 const CHCAST=[[0,4,'Ночь'],[4,8,'Раннее утро'],[8,12,'Утро'],[12,16,'День'],[16,20,'Вечер'],[20,24,'Поздний вечер']];
-function chasBlock(r,nm){const e=(r.nm||{})[nm]||{},z=e.ch,T='Когда работает реклама';
-  const hd=x=>`<div class="hrw"><h3>${T}</h3>${x||''}</div>`;
+/* 23.12 Андрей («Фаб», кадр блока «СПС Теплолента 50мм от 03.09.2026» за «Сегодня»: внизу «Это один день, вывод может поменяться»): «Сегодня данные
+   сможем показывать? И обновить кнопку». Цифры за сегодня в блоке были, но подписывались как прошлый день: заголовок звался T и прятал общий T (сегодня),
+   поэтому «сегодня» не узнавалось — теперь «Сегодня, день ещё идёт». И кнопка «⟳ Обновить» в шапке блока (ВБ): сторож перечитывает кампанию (rkref)
+   и сразу кладёт свежий замер «с начала дня» — сегодняшние часы дорисовываются до этой минуты (worker.do_rkref → nm.ch), обычный сбор — раз в 30 мин */
+const chRef=(r,nm)=>`<button type="button" class="pill press${UPR?'':' nolk'}" id="rkrefb" data-act="rkref" data-rk="${r.id}|${nm}" style="margin-left:auto;cursor:pointer;display:inline-flex;align-items:center;gap:6px">${RKREF===r.id?'<span class="sp"></span>Читаю ВБ…':'⟳ Обновить'}</button>`;
+function chasBlock(r,nm){const e=(r.nm||{})[nm]||{},z=e.ch,TTL='Когда работает реклама';
+  const hd=x=>`<div class="hrw" style="align-items:center">${'<h3>'+TTL+'</h3>'}${x||''}${chRef(r,nm)}</div>`;
   if(!z)return hd('')+`<div class="muted tnote">Копим данные по часам: сервис каждые 30 минут запоминает, сколько кампания потратила с начала дня. Первая картинка — через сутки, судить — через 5–7 дней.</div>`;
   /* 23.11 Андрей («история накопилась, сделать периоды к общим»): свой переключатель «За 7 дней | Сегодня» убран — блок берёт период из общих кнопок
      (сегодня, вчера, позавчера, 3/7/14/30 дн) и складывает часы по дням из «dd». Дней с замерами меньше, чем в периоде, — так и пишем. */
