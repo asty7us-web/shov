@@ -745,7 +745,7 @@ td.t1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .abph{flex:none;width:72px;height:96px;border-radius:12px;background:var(--fill) center/cover no-repeat;box-shadow:0 0 0 .5px var(--line)}
 .abm{flex:1;min-width:0;display:grid;gap:5px;align-content:start}
 .abt{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
-.abt b{font-size:16px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.abt b{font-size:16px;font-weight:700;min-width:0;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* 23.12 с телефона артикул целиком, до 2 строк */
 .abm small{display:block;font-size:12.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .abm small.abpl{white-space:normal;color:var(--ink2)}
 .pill.abs{flex:none}
@@ -6895,10 +6895,16 @@ const abName=x=>esc(x.name||(abTov(x)||{}).tt||'');
 
 /* сколько показов набрано из нужного и сколько примерно осталось (по скорости с начала теста) */
 function abProg(x){if(abOz(x)){const N=+(x.set&&x.set.dni)||4,L=abVis(x);let got=0;for(const v of L)got+=Math.min(N,v.krugi||0);const need=N*L.length;
-    return {got,need,p:need?Math.min(1,got/need):0,left:x.status==='running'&&need>got?'≈ '+(need-got)+' дн':'',dn:1}}
+    const run=x.status==='running'&&need>got;   // 23.12 Андрей «понятнее с телефона»: вместо «осталось ≈ N дн» — дата итога (end), у главного — какой день идёт (den)
+    const cv=abVar(x,x.cur),den=cv&&!cv.excl?Math.min(N,(cv.krugi||0)+1):0;
+    return {got,need,p:need?Math.min(1,got/need):0,left:run?'≈ '+(need-got)+' дн':'',end:run?abTm(abNow()+(need-got)*86400).slice(0,5):'',den,N,dn:1}}
   const P=abSet(x).pokazy,L=abVis(x);let got=0;for(const v of L)got+=Math.min(P,v.v||0);const need=P*L.length;
-  let left='';const el=(x.upd||abNow())-(x.started||0);if(x.status==='running'&&got>0&&got<need&&el>600)left=abDur((need-got)*el/got);
-  return {got,need,p:need?Math.min(1,got/need):0,left}}
+  let left='',end='';const el=(x.upd||abNow())-(x.started||0);if(x.status==='running'&&got>0&&got<need&&el>600){const s=(need-got)*el/got;left=abDur(s);end=s<86400?'сегодня-завтра':abTm(abNow()+s).slice(0,5)}
+  return {got,need,p:need?Math.min(1,got/need):0,left,end}}
+/* 23.12 строки карточки теста простыми словами (Андрей «Сделай более понятное… с телефона»): что главное сейчас и дата итога */
+const abSeych=(x,pr)=>{const v=abVar(x,x.cur);if(x.status!=='running'||!v)return '';return `<div class="ablead">Сейчас главное <b>${esc(v.label||v.id)}</b>${v.base?' (прежнее)':''}${pr.den?' · '+pr.den+'-й день из '+pr.N:''}</div>`};
+const abHod=(x,pr)=>x.status==='done'?(pr.dn?'Все фото отстояли свои дни':'Все фото набрали показы')+' — выберите, какое ставить':abLive(x)?'Пройдено '+f0(pr.got)+' из '+f0(pr.need)+(pr.dn?' '+abWord(pr.need,'дня','дней','дней'):' показов')+(pr.end?' · итог примерно '+pr.end:''):'';
+const abLeadW=(x,top,W,ok,c)=>{const k=abCtr(top);return `${W?'Победитель':abLive(x)?'Лучше всех':ok?'Победитель по цифрам':'Лучше всех'} <b>${esc(top.label||top.id)}</b>${k!=null?' — '+(x.kab==='ym'?'переходят ':'кликают ')+pc(k):''}${!W&&c!=null?' · уверенность '+Math.round(100*c)+'%':''}`};
 function abConfH(x,big){const c=x.conf,L=abVar(x,x.leader);
   if(c==null||!L)return `<div class="abcf"><div class="abcft"><span>Насколько уверены</span><b class="muted">пока рано</b></div><div class="abbar"><i style="width:0"></i></div>${big?'<small>Нужно больше показов — тогда станет видно, какое фото открывают чаще.</small>':''}</div>`;
   const p=Math.round(100*c),k=c>=.95?'g':c>=.8?'w':'';
@@ -6919,8 +6925,8 @@ function vAb(){const L=abList(),oth=abAll().length-L.length;
 /* 04.12 свой бустер CTR главного фото (buster.py, BUSTER.md; Андрей 03.12 «где он… бустер в разделе, управлять — реклама Озон, ВБ»):
    кто отстаёт по CTR (сигнал считает сбор) → «Тест» открывает тот же мастер с включённым «автоматом бустера» */
 function abBst(){if(isYm())return '';const B=abDay()?D.bsto:D.buster;if(!B)return '';const L=(B.tov||[]).filter(z=>(z.kab||'')===S.kab&&TOV[z.nm]),ok=B.ok||{},n=L.filter(z=>!z.test&&!z.skl).length;   /* 21.12 skl — в склейке идёт тест соседа: новый тест после него; 21.12 Андрей «Попадать в товар»: фото и название открывают лист товара (data-nm2) */
-  let h=`<details class="abbst"${n?' open':''}><summary><b>🚀 Бустер</b><span class="muted">${L.length?'отстают по CTR: '+L.length:'отстающих по CTR нет'}</span></summary>`;
-  h+=L.map(z=>{const t=TOV[z.nm];return `<div class="abbr"><i class="tph press" data-nm2="${z.nm}" title="Открыть товар"${foto(t)}></i><div class="abbm press" data-nm2="${z.nm}" title="Открыть товар"><b>${esc(t.art)} ›</b>${(z.prich||[]).map(p=>`<small>${esc(p)}</small>`).join('')}${z.ctr7!=null?`<small class="muted">CTR рекламы ${pc(z.ctr7)} ← было ${pc(z.ctrp)} · ${abKs(z.v7)} пок. за 7 дн</small>`:''}</div>${z.test?'<span class="pill">тест идёт</span>':z.skl?'<span class="pill">после теста в склейке</span>':`<button class="btn press abbtn" type="button" data-act="abbst" data-n="${z.nm}">Тест</button>`}</div>`}).join('');
+  let h=`<details class="abbst"><summary><b>🚀 Бустер</b><span class="muted">${L.length?'отстают по CTR: '+L.length:'отстающих по CTR нет'}</span></summary>`;
+  h+=L.map(z=>{const t=TOV[z.nm];return `<div class="abbr"><i class="tph press" data-nm2="${z.nm}" title="Открыть товар"${foto(t)}></i><div class="abbm press" data-nm2="${z.nm}" title="Открыть товар"><b>${esc(t.art)} ›</b>${(z.prich||[]).map(p=>`<small>${esc(p)}</small>`).join('')}${z.ctr7!=null?`<small class="muted">CTR рекламы ${pc(z.ctr7)} ← было ${pc(z.ctrp)} · ${abKs(z.v7)} пок. за 7 дн</small>`:''}${z.test?'<small class="good">тест уже идёт</small>':''}</div>${z.test||z.skl?'':`<button class="btn press abbtn" type="button" data-act="abbst" data-n="${z.nm}">Тест</button>`}</div>`}).join('');
   h+=`<div class="muted abbn">Сигнал: CTR рекламы за 7 дней упал на 15% и больше к 14 дням до них при тех же показах${abDay()?'':', или CTR карточки ниже середины конкурентов из «Сравнения карточек»'}. Тест бустера сам снимает явно слабое фото и ставит победителя при уверенности от 95%. В тест — только одобренные фото${ok.vsego?' (одобрено '+ok.da+' из '+ok.vsego+')':''}.</div></details>`;
   return h}
 /* 02.12 Маркетолог К — карточка теста Озона без открытия (Андрей 01.12: «первый победитель… чтобы не приходилось открывать, что там важно —
@@ -6930,16 +6936,16 @@ const abKs=n=>n==null?'—':n>=1e4?f0(n/1e3)+' тыс':n>=1e3?(Math.round(n/100)
 function abOzCard(x,st,pr){const W=abVar(x,x.winner),L=abVar(x,x.leader),c=x.conf,top=W||L,N=+(x.set&&x.set.dni)||1;
   const V=(x.variants||[]).slice().sort((p,q)=>(top&&p.id===top.id?-1:top&&q.id===top.id?1:0)||((p.excl?1:0)-(q.excl?1:0))||((abCtr(q)||0)-(abCtr(p)||0)));
   const t0=x.started||0,t1=abLive(x)?abNow():(x.ended||x.upd||abNow()),dn=Array.isArray(x.dni)&&x.dni.length?x.dni.length:Math.max(1,Math.round((t1-t0)/86400));
-  const srok=(t0?abTm(t0).slice(0,5)+(abLive(x)?' → сейчас':'–'+abTm(t1).slice(0,5)):'')+' · '+dn+' '+abWord(dn,'день','дня','дней')+' в счёте · фото '+(N===1?'каждый день':'раз в '+N+' дн');
+  const srok=abLive(x)?'По очереди, по '+(N===1?'1 дню':N+' '+abWord(N,'день','дня','дней'))+' на фото, смена в 00:10'+(t0?' · с '+abTm(t0).slice(0,5):''):(t0?'Шёл '+abTm(t0).slice(0,5)+'–'+abTm(t1).slice(0,5)+' · '+dn+' '+abWord(dn,'день','дня','дней'):'');
   const ok=top&&(W||(c!=null&&c>=.95));
-  const pl=x.status==='done'?'все фото набрали дни — выберите победителя':abLive(x)?f0(pr.got)+' из '+f0(pr.need)+' дней'+(pr.left?' · осталось '+pr.left:''):'';
+  const pl=abHod(x,pr);
   let h=`<button class="abc abcoz press" type="button" data-act="abopen" data-t="${esc(x.id)}"><div class="abm">
     <div class="abt"><b>${abArt(x)}${x.set&&x.set.avto?' 🚀':''}</b><span class="pill abs ${st[1]}">${st[0]}</span></div>
-    <small class="abpl absrok">${esc(srok)}</small><div class="abvz">`;
+    ${abSeych(x,pr)}<small class="abpl absrok">${esc(srok)}</small><div class="abvz">`;
   V.forEach((v,i)=>{const k=abCtr(v),f=i===0&&top&&v.id===top.id;
     h+=`<div class="abvzi${f?(ok?' top g':' top'):''}${v.excl?' x':''}"><i${abBg(v.img)}></i><b>${esc(v.label||v.id)} ${k!=null?pc(k):'—'}</b><small>${v.excl?'снят':abKs(v.v)+' пок.'}</small></div>`});
   h+='</div>';
-  if(top)h+=`<div class="ablead">${W?'Победитель':ok?'Победитель по цифрам':'Лидер'} <b>${esc(top.label||top.id)}</b>${!W&&c!=null?' · уверенность '+Math.round(100*c)+'%':''}</div>`+(!W&&c!=null?`<div class="abbar sm ${c>=.95?'g':c>=.8?'w':''}"><i style="width:${Math.round(100*c)}%"></i></div>`:'');
+  if(top)h+=`<div class="ablead">${abLeadW(x,top,W,ok,c)}</div>`+(!W&&c!=null?`<div class="abbar sm ${c>=.95?'g':c>=.8?'w':''}"><i style="width:${Math.round(100*c)}%"></i></div>`:'');
   else h+='<div class="ablead muted">Лидера пока нет — мало показов</div>';
   if(pl)h+=`<div class="abbar"><i style="width:${Math.round(100*pr.p)}%"></i></div><small class="abpl">${pl}</small>`;
   if(x.wait)h+='<div class="abwait"><span class="sp"></span>ставлю фото в карточку… до нескольких минут</div>';
@@ -6949,21 +6955,21 @@ function abCard(x){const st=AB_ST[x.status]||[x.status||'—',''],pr=abProg(x),L
   if(abOz(x))return abOzCard(x,st,pr);
   const rk=x.rk||(RK[x.cid]||{}).name||'';
   let line='';
-  if(x.status==='win'&&W)line=`<div class="ablead">Победитель <b>${esc(W.label||W.id)}</b>${abCtr(W)!=null?' · CTR '+pc(abCtr(W)):''}</div>`;
-  else if(L)line=`<div class="ablead">Лидер <b>${esc(L.label||L.id)}</b>${abCtr(L)!=null?' · CTR '+pc(abCtr(L)):''}${c!=null?' · уверенность '+Math.round(100*c)+'%':''}</div>`+(c!=null?`<div class="abbar sm ${c>=.95?'g':c>=.8?'w':''}"><i style="width:${Math.round(100*c)}%"></i></div>`:'');
+  if(x.status==='win'&&W)line=`<div class="ablead">${abLeadW(x,W,W,true,c)}</div>`;
+  else if(L)line=`<div class="ablead">${abLeadW(x,L,null,false,c)}</div>`+(c!=null?`<div class="abbar sm ${c>=.95?'g':c>=.8?'w':''}"><i style="width:${Math.round(100*c)}%"></i></div>`:'');
   else line='<div class="ablead muted">Лидера пока нет — мало показов</div>';
-  const pl=x.status==='done'?(pr.dn?'все фото набрали дни':'все фото набрали показы')+' — выберите победителя':f0(pr.got)+' из '+f0(pr.need)+(pr.dn?' дней':' показов')+(pr.left?' · осталось '+pr.left:'');
+  const pl=abHod(x,pr);
   /* 04.12 Маркетолог К (Андрей «Кто посему» на карточке 20х20): как у Озона — плитки всех фото с CTR и показами без открытия,
      первым победитель/лидер, дальше по CTR; срок теста; почему остановлен */
   const top=W||L,ok=top&&(W||(c!=null&&c>=.95)),t0=x.started||0,t1=abLive(x)?abNow():(x.ended||x.upd||abNow());
   const V=(x.variants||[]).slice().sort((p,q)=>(top&&p.id===top.id?-1:top&&q.id===top.id?1:0)||((p.excl?1:0)-(q.excl?1:0))||((abCtr(q)||0)-(abCtr(p)||0)));
-  const srok=t0?abTm(t0).slice(0,5)+(abLive(x)?' → сейчас':'–'+abTm(t1).slice(0,5))+(abSet(x).pokazy?' · на фото '+f0(abSet(x).pokazy)+' пок.':''):'';
+  const srok=abLive(x)?'По очереди, по '+f0(abSet(x).pokazy)+' показов на фото'+(t0?' · с '+abTm(t0).slice(0,5):''):(t0?'Шёл '+abTm(t0).slice(0,5)+'–'+abTm(t1).slice(0,5):'');
   let pz='';if(V.length)pz='<div class="abvz">'+V.map((v,i)=>{const k=abCtr(v),f=i===0&&top&&v.id===top.id;
     return `<div class="abvzi${f?(ok?' top g':' top'):''}${v.excl?' x':''}"><i${abBg(v.img)}></i><b>${esc(v.label||v.id)} ${k!=null?pc(k):'—'}</b><small>${v.excl?'снят':(v.base?'было · ':'')+abKs(v.v)+' пок.'}</small></div>`}).join('')+'</div>';
   const why=x.status==='stopped'&&x.err?`<small class="muted">Остановлен: ${esc(x.err.charAt(0).toLowerCase()+x.err.slice(1))}</small>`:'';
   return `<button class="abc press" type="button" data-act="abopen" data-t="${esc(x.id)}"><i class="abph"${abBg(abImg(x))}></i><div class="abm">
     <div class="abt"><b>${abArt(x)}${x.set&&x.set.avto?' 🚀':''}</b><span class="pill abs ${st[1]}">${st[0]}</span></div>
-    ${abName(x)?`<small>${abName(x)}</small>`:''}${rk?`<small>${abOz(x)?'':'РК: '}${esc(rk)}</small>`:''}${srok?`<small class="abpl absrok">${esc(srok)}</small>`:''}${pz}
+    ${abName(x)?`<small>${abName(x)}</small>`:''}${rk?`<small>${abOz(x)?'':'РК: '}${esc(rk)}</small>`:''}${abSeych(x,pr)}${srok?`<small class="abpl absrok">${esc(srok)}</small>`:''}${pz}
     ${abLive(x)||x.status==='done'?`<div class="abbar"><i style="width:${Math.round(100*pr.p)}%"></i></div><small class="abpl">${pl}</small>`:''}
     ${x.wait?'<div class="abwait"><span class="sp"></span>ставлю фото в карточку… до нескольких минут</div>':''}${line}${why}${x.status==='error'?`<div class="aberr">${esc(x.err||'Сбой — тест остановлен, исходное фото возвращено')}</div>`:''}</div></button>`}
 
@@ -6987,7 +6993,7 @@ function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<
     h+=`<div class="note abnow">Сейчас главное — <b>${abLbl(v)}</b>. Круг: ${f0(x.krug_v||0)} из ${f0(set.krug)} показов${mn!=null?', идёт '+mn+' мин из '+set.minut:''}.</div>`}
   else if(x.status==='paused')h+='<div class="note abnow">На паузе главным стоит исходное фото, показы не считаются.</div>';
   else if(x.status==='done')h+='<div class="note abnow">Все фото набрали показы. Главным сейчас стоит исходное — выберите победителя или оставьте как есть.</div>';
-  if(live||x.status==='done')h+=`<div class="abpr2"><div class="abcft"><span>${pr.dn?'Дни':'Показы'}</span><b>${f0(pr.got)} из ${f0(pr.need)}</b></div><div class="abbar"><i style="width:${Math.round(100*pr.p)}%"></i></div>${pr.left?`<small>осталось ${pr.left} (примерно, по скорости с начала)</small>`:''}</div>`;
+  if(live||x.status==='done')h+=`<div class="abpr2"><div class="abcft"><span>${pr.dn?'Дни':'Показы'}</span><b>${f0(pr.got)} из ${f0(pr.need)}</b></div><div class="abbar"><i style="width:${Math.round(100*pr.p)}%"></i></div>${pr.end?`<small>итог примерно ${pr.end}${pr.dn?'':' (по скорости с начала)'}</small>`:''}</div>`;
   h+=abConfH(x,true);
   if(live||x.status==='done'){
     if(sg.win){const v=abVar(x,sg.win);if(v)h+=`<div class="absg g"><b>${esc(v.label||v.id)} уверенно лучше</b><span>Можно ставить победителем — главное фото станет этим.</span><button class="btn sm press" type="button" data-act="abwin" data-t="${esc(x.id)}" data-v="${esc(v.id)}">Поставить ${esc(v.label||v.id)}</button></div>`}
