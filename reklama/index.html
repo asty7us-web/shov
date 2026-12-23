@@ -2872,7 +2872,7 @@ th .ths{display:block;margin-top:2px;font-size:10px;font-weight:600;letter-spaci
 #view .list>.card{min-width:0}
 
 /* 04.12 вечер: Маркет — четвёртый кабинет в общих разделах (d_ym.js); скрыты разделы, которых у Маркета нет */
-html[data-mp="ym"] #tabs [data-tab="skl"],html[data-mp="ym"] #tabs [data-tab="ceny"],html[data-mp="ym"] #tabs [data-tab="ak"],html[data-mp="ym"] #tabs [data-tab="bl"]{display:none}
+html[data-mp="ym"] #tabs [data-tab="ceny"],html[data-mp="ym"] #tabs [data-tab="ak"],html[data-mp="ym"] #tabs [data-tab="bl"]{display:none}
 /* лесенка Маркета «ставка → доля показов» в листах товара и кампании */
 .ymtb{margin-top:8px;font-size:13px}
 .ymr{display:grid;gap:6px;padding:5px 0;border-top:1px solid rgba(127,127,127,.15);align-items:center}
@@ -4667,7 +4667,7 @@ function sklSolo(){const ix=PI(),n=new Map();for(const t of K.tov)if(t.imt)n.set
   return K.tov.filter(t=>!(t.imt&&n.get(t.imt)>1)&&(!q||(t.art+' '+t.nm).toLowerCase().includes(q))).map(t=>({t,a:pAgg(t,ix),w:wrk(t).length,sh:null}))}
 function vSkl(){const rows=sklRows();let h=fresh();
   /* 14.11 Андрей: «снизу куча текста непонятного» — пояснение одной строкой; «Остаток: склады ВБ · свой склад» под каждой карточкой убрано — это теперь название столбца */
-  h+='<div class="muted tnote" style="margin:0 3px 2px">Реклама одной карточки ведёт на всю склейку — здесь реклама и заказы всех её товаров вместе.</div>';
+  h+=`<div class="muted tnote" style="margin:0 3px 2px">${isYm()?'Склейка Маркета — группа вариантов в кабинете. Здесь реклама и заказы всех её товаров вместе.':'Реклама одной карточки ведёт на всю склейку — здесь реклама и заказы всех её товаров вместе.'}</div>`;
   const solo=sklSolo();
   h+=`<div style="margin:8px 0 2px">${seg('sklb',[['','Склейки · '+rows.length],['1','Без склейки · '+solo.length]],S.sklb||'','sm')}</div>`;
   if(S.sklb==='1'){h+=`<div class="hrw"><h3>Товары без склейки · ${solo.length}</h3>${tblBtn('skb')}</div>`;
@@ -4779,8 +4779,8 @@ const konkLnk=(nm,txt)=>{const t=TOV[nm]||{},k=t.ks,mp=isYm()?'ym':isOz()?'oz':'
    «📦 Склад ↗» в листах товара и кампании всех площадок и кабинетов: «Учёт» → «Склад» → «По товарам», поиск по артикулу продавца, «Что закупить» включено
    (адрес /uchet/#skl/tv/zk/<артикул>, разбор в svoy_servis/ekrany/src/e_start.js) */
 /* 23.12 Андрей в «К» (кадр шапки товара «мешочки льняные комплект 5шт», обвёл «Конкуренты · выбраны 7»): «Если он в склейке добавить склейку» —
-   плашка «🧩 Склейка · N» в шапке товара и кампании (ВБ, Озон; у Маркета склеек в «Рекламе» нет): товар склеен ещё с кем-то в этом кабинете → открывает лист склейки (openSkl, как блок «Склейка» ниже) */
-const sklChip=nm=>{const t=TOV[nm];if(!t||!t.imt||isYm())return '';const n=K.tov.filter(z=>z.imt===t.imt).length;
+   плашка «🧩 Склейка · N» в шапке товара и кампании (ВБ, Озон; с 23.12 вечер и Маркет — группа вариантов, Андрей «Да»): товар склеен ещё с кем-то в этом кабинете → открывает лист склейки (openSkl, как блок «Склейка» ниже) */
+const sklChip=nm=>{const t=TOV[nm];if(!t||!t.imt)return '';const n=K.tov.filter(z=>z.imt===t.imt).length;
   return n>1?`<a class="pill rklk press" role="button" tabindex="0" data-skl="${esc(String(t.imt))}" title="Товар в склейке: ${n} товаров вместе — открыть склейку" style="cursor:pointer">🧩 Склейка · ${n}</a>`:''};
 const sklLnk=nm=>{const t=TOV[nm];return t&&t.art?`<a class="pill rklk press" href="/uchet/#skl/tv/zk/${encodeURIComponent(t.art)}">📦 Наш склад ↗</a>`:''};
 /* 23.12 Андрей («Фаб»): «И карантин обязательно показать если есть и вывести мочь + авто вывод оттуда галочка у всех по умолчанию вкл. На всех мп».
@@ -5371,7 +5371,9 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
   (e.z||[]).forEach(z=>r.push(row('Заказано у поставщика',`<b class="num">${f0(z[0])} шт</b> · ${z[4]?'придёт на '+ffN(z[4])+(z[1]?' <b class="num">'+dd(z[1])+'</b>':''):z[1]?'придёт '+dd(z[1])+' <span class="muted">· ФФ в заказе не указан</span>':'дата прихода не указана'}${z[2]?' · '+esc(z[2]):''}${z[3]&&Object.keys(z[3]).length?`<div class="muted">на площадке ${pr(z[3])}</div>`:''}`)));
   /* 08.12 Андрей: «Андрей [Бондарев] будет писать всё, а ты распределить сразу, до прихода на ФФ отразить» — раскладка заказа (edet raskl_part):
      z[5].u — уже в поставках с этого ФФ, .p — ещё предлагаю [площадка, кластер, шт], .ff — останется на ФФ под ФБС, .dn — запас дней, .sp — продажи в день */
-  (e.z||[]).forEach(z=>{const s=z[5];if(!s)return;const g={};(s.p||[]).forEach(x=>{(g[x[0]]=g[x[0]]||[]).push(x)});
+  /* 24.12 Андрей в «К1» («уже завтра поедут распределены мешки, а в рекламе нет ничего что куда едет… статус то другой уже»): тот же блок —
+     и для раскладки товара, который уже на ФФ (e.rp: приход / остатки из raskl_state, sbor._ed_raskl_prih) */
+  const rsB=(ttl,ffn,s)=>{const g={};(s.p||[]).forEach(x=>{(g[x[0]]=g[x[0]]||[]).push(x)});
     const uq=(s.u||[]).reduce((a,x)=>a+x[2],0);
     const st=s.st||{},dt_=x=>x?x.slice(8,10)+'.'+x.slice(5,7)+' '+x.slice(11,16):'';  /* 09.12 Андрей «Бондарева дожать до ок… потом поставки»: статус из edet raskl_bond.py */
     /* 12.12 Андрей (кадр с телефона): «непонятно много написано… структурировать под читабельность с телефона» — заголовок короткий,
@@ -5382,16 +5384,19 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
       stP=st.s==='zhdu'?`<span class="pill w">ждём «ок» Бондарева</span> <span class="muted">с ${dt_(st.sent)}</span>`
         :st.s==='ok'?`<span class="pill">одобрено</span> <span class="muted">${dt_(st.ok)} · согласую с ФФ даты и делаю поставки</span>`
         :otl?`<span class="pill w">${esc(cap(i0>0?pt.slice(0,i0):pt))}</span>${st.post_d?` <span class="muted">${dt_(st.post_d)}</span>`:''}`
+        :st.s==='postavki'&&/ловл/i.test(pt)?`<span class="pill w">поставки создаются</span>${st.post_d?` <span class="muted">${dt_(st.post_d)}</span>`:''}`
         :st.s==='postavki'?`<span class="pill g">поставки созданы</span>${st.post_d?` <span class="muted">${dt_(st.post_d)}</span>`:''}`
         :'<span class="pill">прикидка</span>',
       stD=otl&&i0>0?`<details class="edpr"><summary class="muted">почему</summary>${esc(pt.slice(i0+1).trim())}</details>`
         :st.s==='postavki'&&pt?'<details class="edpr"><summary class="muted">что создано</summary>'+pt.split(/;\s*/).filter(Boolean).map(x=>{x=chist(x);const m=x.match(/^(ВБ|Озон|Маркет)\s+/i);
           return `<div class="edpl">${m?mpP({'вб':'ВБ','озон':'Озон','маркет':'Маркет'}[m[1].toLowerCase()])+' ':''}${esc(m?x.slice(m[0].length):x)}</div>`}).join('')+'</details>':'';
-    r.push(`<div class="edsum edrs"><div class="edst">Раскладка заказа ${f0(z[0])} шт</div><div class="edstat">${stP}</div>${stD}`
+    return `<div class="edsum edrs"><div class="edst">${ttl}</div><div class="edstat">${stP}</div>${stD}`
       +(uq?`<div class="edsr"><span class="muted">уже в поставках</span> <b class="num">${f0(uq)} шт</b></div>`:'')
       +Object.entries(g).map(([m,a])=>`<div class="edsr">${mpP(m)} <b class="num">${f0(a.reduce((q,x)=>q+x[2],0))} шт</b>${a.some(x=>x[1])?' <span class="muted">→</span> '+a.map(x=>`<span class="edsk">${esc(x[1]||'')} <b class="num">${f0(x[2])}</b></span>`).join(''):' <span class="muted">'+(m==='ВБ'?'на ближайший ПФЦ':'')+'</span>'}</div>`).join('')
-      +`<div class="edsr"><span class="muted">останется на ФФ${z[4]?' '+esc(z[4]):''} под ФБС</span> <b class="num">${f0(s.ff)} шт</b></div>`
-      +`<div class="muted edst2">запас на ${s.dn} дн. с учётом того, что лежит и едет${Object.keys(s.sp||{}).length?'<br>продаж в день: '+Object.entries(s.sp).map(([m,v])=>esc(m)+' '+String(v).replace('.',',')).join(' · '):''}</div></div>`)});
+      +`<div class="edsr"><span class="muted">останется на ФФ${ffn?' '+esc(ffn):''} под ФБС</span> <b class="num">${f0(s.ff)} шт</b></div>`
+      +`<div class="muted edst2">запас на ${s.dn} дн. с учётом того, что лежит и едет${Object.keys(s.sp||{}).length?'<br>продаж в день: '+Object.entries(s.sp).map(([m,v])=>esc(m)+' '+String(v).replace('.',',')).join(' · '):''}</div></div>`};
+  (e.z||[]).forEach(z=>{if(z[5])r.push(rsB('Раскладка заказа '+f0(z[0])+' шт',z[4],z[5]))});
+  (e.rp||[]).forEach(x=>r.push(rsB((x.t==='ost'?'Раскладка остатков ':'Раскладка прихода ')+f0(x.q)+' шт'+(x.d?' <span class="muted">от '+dd(x.d)+'</span>':''),x.ff,x.rs)));
   if(!(e.z||[]).length&&!(e.pl||[]).length)r.push(row('Заказано у поставщика','<span class="muted">заказов поставщику в МойСкладе нет</span>'));
   if(e.s)r.push(row('На складе поставщика',`<b class="num">${f0(e.s)} шт</b>`));
   if(e.tr)r.push(row('Между складами',`<b class="num">${f0(e.tr)} шт</b> в пути`));
@@ -5407,7 +5412,9 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
     r.push(`<div class="edg ${MPK[p[0]]||''}"><div class="edgh">${mpP(p[0])} <b class="num">${f0(q)} шт</b>${p[2]?' · сдача <b class="num">'+dd(p[2])+'</b>':''} · ${esc(p[4])}${p[6]?' <span class="pill b">дата прошла</span>':''}${ot?' · '+ot:''}${sd?` <span class="muted">(${sd})</span>`:''}</div>`
       +(odin&&pa[0]?`<div class="edgp">${pa[0]}</div>`:'')
       +a.map((x,i)=>`<div class="edgl"><span>→ ${esc(x[1]||'склад не указан')}</span> <b class="num">${f0(x[3])} шт</b> ${prB(x)}${!odin&&pa[i]?' · '+pa[i]:''} <span class="muted num edn">№${esc(x[5])}</span></div>`).join('')+'</div>')});
-  if(!P.length)r.push(row('Поставки на площадки','<span class="muted">открытых поставок нет</span>'));
+  /* 24.12 Андрей «И мешки на ВБ!»: поставка ВБ, на которую ещё ловим приёмку (fbs\wb_lovlya.json, sbor._ed_lovlya): [№, с, по, до ×, шт] */
+  (e.lv||[]).forEach(l=>r.push(`<div class="edg wb"><div class="edgh">${mpP('ВБ')} <b class="num">${f0(l[4])} шт</b> · <span class="pill w">ловим приёмку</span> на <b class="num">${dd(l[1])}${l[2]&&l[2]!==l[1]?'–'+dd(l[2]):''}</b>${l[3]?' · не дороже ×'+l[3]:''}</div><div class="edgp muted">поймаем — появится поставкой ниже по складу ВБ</div></div>`));
+  if(!P.length&&!(e.lv||[]).length)r.push(row('Поставки на площадки','<span class="muted">открытых поставок нет</span>'));
   /* 21.12 Андрей в «К1» (кадры «Космонавт»): «Где остатки по ФФ какие и при раскрытии понимать» — первым блоком наши ФФ поштучно (факт по учёту),
      FBS в шапке — сколько выставлено на площадке, может не совпадать */
   const FF=(e.ff||[]).filter(x=>x[1]>0),ffQ=FF.reduce((s,x)=>s+x[1],0),
@@ -10459,7 +10466,7 @@ function ozSvodBlock(){if(!K||!K.tov||!D||T<8)return '';const OZ=ozOn();
    Своё у Маркета: оплата за заказ (буст продаж, ставка — % от цены), ставка «Кампании (API)» и лесенка Маркета «ставка → доля показов»,
    расход ≈ — буст по ставке заказа минус доля бонусов (панель) и +1% выручки, как в «Все площадки». Склеек, цен, акций, баллов, А/Б, мест
    и часов у Маркета здесь нет — разделы скрыты (YMHIDE). Управление (04.12 вечер): ставка и вкл/выкл — ymCtl ниже, сторож → ym_upr.py. ───────── */
-const YMHIDE=['skl','ceny','ak','bl'];   // 16.12 К (Андрей «Создай тогда»): «А/Б» на Маркете есть — ym_ab.py, как у Озона
+const YMHIDE=['ceny','ak','bl'];   // 23.12 Андрей «Да»: «Склейки» у Маркета есть (группы вариантов, imt из ym_sbor)   // 16.12 К (Андрей «Создай тогда»): «А/Б» на Маркете есть — ym_ab.py, как у Озона
 let YMD=null,YMP=null,YMNEED=0;
 const ymOn=()=>S.kab==='ym';
 function ymLoad(fresh,pre){if(fresh)YMP=null;
@@ -10491,7 +10498,7 @@ function ymRefBtn(){const rb=$('#refBtn'),a=ymAt();if(!rb||!a)return;const old=a
 function ymSeg(){return `<button type="button" class="ozb ymb" data-kab="ym" aria-pressed="${ymOn()}" title="Яндекс Маркет" aria-label="Маркет">${YML}<span class="ozt">Маркет</span></button>`}
 function ymBody(){if(!YMK)return '<div class="empty"><b>Загружаю данные Маркета…</b>Секунду.</div>';
   if(S.tab==='esh')return ymEsh();
-  return ({tov:vTov,rk:vRk,ab:vAb}[S.tab]||vTov)()}
+  return ({tov:vTov,rk:vRk,skl:vSkl,ab:vAb}[S.tab]||vTov)()}
 async function ymGo(){if(YMK&&ymOn())return;
   try{if(!YMK){toast('Загружаю данные Маркета…');try{await ymLoad()}catch(e1){await ymLoad(true)}}}catch(e){toast('Данные Маркета не загрузились: '+(e.message||e));return}
   S.kab='ym';RS.set('kab','ym');S.kw.cid=0;S.ist.nm=0;S.ist.cid=0;if(YMHIDE.includes(S.tab)){S.tab='tov';RS.set('tab','tov')}
