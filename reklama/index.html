@@ -8690,10 +8690,12 @@ function karAvtoH(nm){const t=TOV[nm];if(!t)return '';
 function karNote(nm){const t=TOV[nm];if(!t||!t.kar)return '';const k=t.kar;
   return `<div class="note w" style="margin-bottom:10px"><b>🟠 Карантин цены:</b> ${KARMP()} придержал новую цену${k.c?' '+rub(k.c):''}${k.b?' (была '+rub(k.b)+')':''}${k.s?', с '+esc(karSince(k.s)):''}. ${k.f?'Сам вывести не вышло ('+k.f+' раза) — нажмите «Вывести» или выведите в кабинете.':t.kav!==0?(!isOz()&&!isYm()&&S.kab==='kab2'?'Каб 2 выводится только в кабинете ВБ.':'Выведу сам в ближайшие 15 минут.'):'«Сам выводить» выключено — жду кнопку.'}
     <button class="btn gray press" type="button" data-act="karsh" data-nm="${nm}" style="width:100%;margin-top:8px">Открыть карантин ›</button></div>`}
-function karAvtoBind(){document.querySelectorAll('[data-karavto]').forEach(x=>{if(x.dataset.kb)return;x.dataset.kb=1;x.onchange=async()=>{const nm=x.dataset.karavto,t=TOV[nm],on=x.checked;
-  if(!need()){x.checked=!on;return}x.disabled=true;
-  try{await quick({k:'karavto',nm:String(nm),key:karKey(t,nm),on:on?1:0});if(t)t.kav=on?1:0;toast(on?'Сам выводить из карантина — включено':'Сам выводить из карантина — выключено')}
-  catch(e){x.checked=!on}finally{x.disabled=false}}})}
+function karAvtoBind(){document.querySelectorAll('[data-karavto]').forEach(x=>{if(x.dataset.kb)return;x.dataset.kb=1;x.onchange=async()=>{const nm=x.dataset.karavto,t=TOV[nm],on=x.checked,
+  /* лист мог перерисоваться, пока сторож отвечал (плашка хода команды) — ставим галочку во всех её копиях по итогу, не по старому элементу */
+  vse=v=>document.querySelectorAll('[data-karavto="'+nm+'"]').forEach(y=>{y.checked=v});
+  if(!need()){vse(!on);return}x.disabled=true;
+  try{await quick({k:'karavto',nm:String(nm),key:karKey(t,nm),on:on?1:0});if(t)t.kav=on?1:0;vse(on);toast(on?'Сам выводить из карантина — включено':'Сам выводить из карантина — выключено')}
+  catch(e){vse(!on)}finally{x.disabled=false}}})}
 function actKar(nm){if(!need())return;const t=TOV[nm];if(!t)return;
   sheet(()=>{const k=t.kar,wb=!isOz()&&!isYm(),kab2=wb&&S.kab==='kab2',c=k&&k.c?rub(k.c):'новой цене';
     const chto=isOz()?'Озон спрятал товар: новая цена сильно ниже прошлой. Пока товар в карантине, покупатели его не видят.'
