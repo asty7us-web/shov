@@ -2393,9 +2393,23 @@ function shop(p){
    ${s.near&&xn?`<div class="br" style="grid-template-columns:1fr auto"><span class="nm">Ближайший магазин — ${esc(s.near)}</span><span class="vl num">${xn>=1?vr(xn):'на '+NF.format(Math.round((1-xn)*100))+'% меньше нас'}</span></div>`:''}
    <div class="note" style="margin:6px 0 0">Это магазины целиком по всей категории, не наш товар: считаются все наши товары этой категории.</div></div>`;
 }
+/* 24.12 Андрей («в категории кто лидер — с Озона, там в ЛК есть отчёт "Конкуренты", его надо отдельно показывать, там по всей нише»):
+   ниша целиком по отчёту Озона, без нашего отбора по фактам и фото (collect.py nisha_of): итог категории за 7 дней, 10 магазинов-лидеров
+   («Аналитика конкурентов → Категории → Продавцы»; больше Озон на нашей подписке не отдаёт) и 3 товара-лидера топа категории */
+function nisha(p){
+  const n=p.nisha;if(!n||!((n.shops||[]).length||(n.tovary||[]).length))return '';
+  const it=n.itog||{},sh=n.shops||[],tv=n.tovary||[];
+  const shRow=s=>`<div class="br" style="grid-template-columns:22px 1fr auto"><span class="mut num">${s.place||''}</span><span class="nm" style="white-space:normal"><b style="color:var(--ink)">${esc(s.name||'')}</b>${s.mine?' · мы':''}<br>${fi(s.sht)} шт · средняя цена ${fr(s.aiv)}${ok(s.dyn)?` · <span class="${s.dyn>=0?'up':'dn'}">${s.dyn>0?'+':''}${N1.format(s.dyn)}% к прошлой неделе</span>`:''}</span><span class="vl num" style="text-align:right">${fk(s.gmv)}${ok(s.share)?`<br><span class="mut" style="font-size:12px">${N1.format(s.share)}% ниши</span>`:''}</span></div>`;
+  const tvRow=c=>`<a class="br press" href="${esc(c.link||('https://www.ozon.ru/product/'+c.sku+'/'))}" target="_blank" rel="noopener" style="grid-template-columns:44px 1fr auto;text-decoration:none;color:inherit">${img(c.photo).replace('<img','<img style="width:44px;height:44px;border-radius:12px"')}<span class="nm" style="white-space:normal"><b style="color:var(--ink)">${esc((c.name||'').slice(0,90))}</b><br>${esc(c.seller||'')}${c.mine?' · мы':''} · ${fi(c.cnt7)} шт за 7 дней</span><span class="vl num">${fr(c.price)}</span></a>`;
+  return `<div class="card mc reveal" id="nisha"><h3>Ниша по отчёту Озона<em>${esc(p.type_name||'')} · 7 дней${n.at?' · на '+ddmm(n.at):''}</em></h3>
+   ${ok(it.gmv)?`<div class="verdict">Вся ниша: <b class="num">${fk(it.gmv)}</b> · ${fi(it.sht)} шт · средняя цена ${fr(it.aiv)}${ok(it.sellers)?' · '+fi(it.sellers)+' продавцов':''}</div>`:''}
+   ${sh.length?`<div class="note" style="margin:8px 0 2px">Магазины-лидеры${ok(it.top5)?` — у первых пяти ${N1.format(it.top5)}% ниши`:''}</div>${sh.slice(0,5).map(shRow).join('')}${sh.length>5?`<details class="ldr"><summary>Ещё ${sh.length-5}</summary>${sh.slice(5).map(shRow).join('')}</details>`:''}`:''}
+   ${tv.length?`<div class="note" style="margin:10px 0 2px">Товары-лидеры ниши</div>${tv.slice(0,3).map(tvRow).join('')}`:''}
+   <div class="note" style="margin:8px 0 0">Вся категория Озона, без нашего отбора. Конкуренты выше — только наш вид товара: материал, размер, штук в наборе.</div></div>`;
+}
 function others(p){
-  const dm=p.dumpers||[],L=p.leader;let h=shop(p);
-  if(L)h+=`<div class="card mc reveal"><h3>Лидер категории<em>${L.v==='other'?'похожий, но не такой же':L.v?'тот же товар':'больше всех продаж из похожих'}</em></h3><button class="br press" data-comp="${L.sku}" style="grid-template-columns:44px 1fr auto;width:100%;text-align:left">${img(L.photo).replace('<img','<img style="width:44px;height:44px;border-radius:12px"')}<span class="nm" style="white-space:normal"><b style="color:var(--ink)">${esc(cnm(L))}</b><br>${fi(L.cnt7)} шт за 7 дней${ok(L.drr)?' · ДРР '+fp(L.drr):''}</span><span class="vl num">${fr(L.price)}</span></button>${L.diff?`<div class="note" style="margin:6px 0 0">Отличие: ${esc(L.diff.slice(0,160))}</div>`:''}</div>`;
+  const dm=p.dumpers||[],L=p.leader;let h=shop(p)+nisha(p);
+  if(L)h+=`<div class="card mc reveal"><h3>Лидер среди похожих<em>${L.v==='other'?'похожий, но не такой же':L.v?'тот же товар':'больше всех продаж из похожих'}</em></h3><button class="br press" data-comp="${L.sku}" style="grid-template-columns:44px 1fr auto;width:100%;text-align:left">${img(L.photo).replace('<img','<img style="width:44px;height:44px;border-radius:12px"')}<span class="nm" style="white-space:normal"><b style="color:var(--ink)">${esc(cnm(L))}</b><br>${fi(L.cnt7)} шт за 7 дней${ok(L.drr)?' · ДРР '+fp(L.drr):''}</span><span class="vl num">${fr(L.price)}</span></button>${L.diff?`<div class="note" style="margin:6px 0 0">Отличие: ${esc(L.diff.slice(0,160))}</div>`:''}</div>`;
   if(dm.length)h+=`<div class="card mc reveal"><h3>Демперы — следим<em>дешевле нас на 30%+</em></h3><div class="verdict mut">В минус не догоняем — смотрим, вдруг поднимут цену</div>${dm.map(c=>`<div class="br" style="grid-template-columns:30px 1fr auto">${img(c.photo).replace('<img','<img style="width:30px;height:30px;border-radius:9px"')}<span class="nm">${esc(cnm(c))} · ${fi(c.cnt7)} шт/нед</span><span class="vl num">${fr(c.price)}</span></div>`).join('')}</div>`;
   return h;
 }
