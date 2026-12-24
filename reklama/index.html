@@ -2256,6 +2256,7 @@ b.ozrzl{color:var(--acc);cursor:pointer}
 .ozkw>.chips .chip,.ozkw .chips .chip{margin-top:0}
 .ozq tr.x td.q b{color:var(--ink3);font-weight:600}
 .ozq .ozqq{gap:4px}.ozq .ozqq .ozck{margin-right:0}
+.ozsg.f{color:#f5b301;box-shadow:inset 0 0 0 1px color-mix(in srgb,#f5b301 45%,transparent)}   /* 24.12 «★ Избранное» на «Товары» (d_ozsig.js SIGDOP) */
 
 /* 13.12 «Остаток недели» Озона: мини-гистограмма в плитке (ozWkMini) и лист-дашборд с гистограммой по дням (ozKnV, ozWkGist в d_oz.js) */
 .ozwm{position:relative;display:flex;align-items:flex-end;gap:3px;width:100%;height:30px;margin-top:7px}
@@ -4706,6 +4707,9 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
   const spn={};for(const k of ['w','w2','m']){let s0=0,dd=0,ds=0,mm=0,ms=0,qq=0,qs=0;
     for(const t of L){const z=t.pan&&t.pan[k];if(!z||!(z[0]>0))continue;s0+=z[0];if(z[1]!=null){dd+=z[0]*z[1];ds+=z[0]}if(z[2]!=null){mm+=z[0]*z[2];ms+=z[0]}if(z[3]>0){qq+=z[0]/z[3];qs+=z[0]}}
     if(s0>0)spn[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null]}
+  if(isYm()){spn.mm={};const ks=new Set();for(const t of L)for(const k of Object.keys((t.pan&&t.pan.mm)||{}))ks.add(k);   // 23.12 склейки Маркета: панель по месяцам (ymPanBlock) — суммой товаров склейки, как недели у ВБ
+    for(const k of ks){let s0=0,dd=0,ds=0,mm=0,ms=0,qq=0,qs=0;for(const t of L){const z=t.pan&&t.pan.mm&&t.pan.mm[k];if(!z||!(z[0]>0))continue;s0+=z[0];if(z[1]!=null){dd+=z[0]*z[1];ds+=z[0]}if(z[2]!=null){mm+=z[0]*z[2];ms+=z[0]}if(z[3]>0){qq+=z[0]/z[3];qs+=z[0]}}
+      if(s0>0)spn.mm[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null]}}
   {const n=D.days.length,dd=new Array(n).fill(null);let e=0;for(const t of L){const A=t.pan&&t.pan.dd;if(!A)continue;for(let i=0;i<n;i++){const z=A[i];if(!z)continue;e=1;const o=dd[i]||(dd[i]=[0,0,0,0]);for(let j=0;j<4;j++)o[j]+=z[j]}}if(e)spn.dd=dd}   // 09.12: панель Озона по дням — суммой товаров склейки
   let h=perSeg()+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ(L,ix)})+panBlock({pan:spn},a);   // 18.12 Андрей «поменять местами»: плитки под сроком, «По панели» под ними
   /* 17.11 Андрей «товары склейки должны быть вверху сразу после первого блока данных» */
@@ -5700,6 +5704,10 @@ const kcPc=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d=
    чтобы было не длинное, а быстро посмотреть по топ 5 с картинками сверху, снизу цены, табл красивая для смартфона, плавное». Над «Ценой по дням», всегда открыто:
    5 карточек в ряд — фото, под ним цена у покупателя, под ценой их цена к нашей (−40% — дешевле нас, красным). Топ — по заказам за 28 дней из «Конкурентов»,
    заказов не знаем — по месту там (sbor.konk_ceny). Нажал — карточка конкурента. ВБ, Озон и Маркет одинаково */
+/* 23.12 Андрей (К, кадр топ-5 Стика, обвёл «+10%»): «Вместо расчет по цене поставь туда отзывы кол-во оценка» — под ценой ★ оценка · отзывов
+   (у конкурента sbor.konk_ceny x[10], x[11]; у нас t.ot из отзывов), процент цены к нашей убран. Копия d_novoe.js.bak_20261223_kcotz */
+const kcOt=(r,n)=>{r=r!=null&&r!==''?+r:null;n=n!=null&&n!==''?+n:null;if(!(r>0)&&!(n>0))return '<i class="muted kcot">★ —</i>';
+  return `<i class="muted kcot" title="Оценка и число отзывов">★ ${r>0?String(Math.round(r*10)/10).replace('.',','):'—'}${n>0?' · '+(n>=10000?Math.round(n/1000)+'к':f0(n)):''}</i>`};
 const kcPs=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d===0?'<i class="muted">как мы</i>':d>0?`<i class="good">+${d}%</i>`:`<i class="bad">−${-d}%</i>`};
 /* 14.12 Андрей (тот же кадр, обвёл ряд): «Тут надо первой нашу, на картинку увеличить картинку и слайды листать, а ниже … ссылка на ВБ».
    Первой — наша карточка (метка «мы», наша цена, наш срок), за ней топ-5. Нажал любую — фото во весь экран, все слайды листаются (zmOtkr),
@@ -5717,8 +5725,8 @@ const kcMyS=t=>{if(!t)return null;let s=0;for(let i=Math.max(0,T-28);i<T;i++)s+=
 const kcMyZ=t=>{if(!t)return null;const ix=[];for(let i=Math.max(0,T-28);i<T;i++)ix.push(i);if(!ix.length)return null;
   const z=ix.reduce((s,i)=>s+(t.f&&t.f.has&&t.f.has[i]?(t.f.o[i]||0):t.o&&t.o.q?(t.o.q[i]||0):0),0);return t.f||t.o?z:null};
 function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo=kcOurL(t),o=oo&&oo.v,L=k.L.slice(0,4),x0=k.d&&k.at&&k.d[k.at],hd=L.some(x=>x[8])||k.dm,hz=L.some(x=>x[6]>0),hs=L.some(x=>x[9]>0);
-  const mu=t.foto||fotoNm(t.nm),my=`<button type="button" class="kcc kcmy press" style="--d:0ms"${mu?` data-zm="${esc(fotoBig(t))}" data-zms="${esc(mu)}"`:''}${t.fotos&&t.fotos.length>1?` data-zl="${esc(JSON.stringify(t.fotos))}"`:''} data-zu="${esc(tovUrl(t,nm))}" data-zc="${esc('Мы'+(o?' · '+f0(Math.round(o))+' ₽':''))}" title="Наш товар — фото и слайды"><span class="kci">${mu?`<img src="${esc(mu)}" loading="lazy" decoding="async" alt="">`:''}<em>мы</em></span><b class="num">${o?rub(o):'—'}</b><i class="muted">наша</i>${hz?kcZk(kcMyZ(t)):''}${hs?kcSm(kcMyS(t)):''}${hd?kcDv(k.dm,k.dm):''}</button>`;
-  const kart=(x,i)=>{const in_=`<span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcPs(x[3],o)}${hz?kcZk(x[6]):''}${hs?kcSm(x[9]):''}${hd?kcDv(x[8],k.dm):''}`,
+  const mu=t.foto||fotoNm(t.nm),my=`<button type="button" class="kcc kcmy press" style="--d:0ms"${mu?` data-zm="${esc(fotoBig(t))}" data-zms="${esc(mu)}"`:''}${t.fotos&&t.fotos.length>1?` data-zl="${esc(JSON.stringify(t.fotos))}"`:''} data-zu="${esc(tovUrl(t,nm))}" data-zc="${esc('Мы'+(o?' · '+f0(Math.round(o))+' ₽':''))}" title="Наш товар — фото и слайды"><span class="kci">${mu?`<img src="${esc(mu)}" loading="lazy" decoding="async" alt="">`:''}<em>мы</em></span><b class="num">${o?rub(o):'—'}</b>${kcOt(t.ot&&t.ot.r,t.ot&&t.ot.n)}${hz?kcZk(kcMyZ(t)):''}${hs?kcSm(kcMyS(t)):''}${hd?kcDv(k.dm,k.dm):''}</button>`;
+  const kart=(x,i)=>{const in_=`<span class="kci">${x[5]?`<img src="${esc(x[5])}" loading="lazy" decoding="async" alt="">`:''}<em>${i+1}</em></span><b class="num">${x[3]?rub(x[3]):'—'}</b>${kcOt(x[10],x[11])}${hz?kcZk(x[6]):''}${hs?kcSm(x[9]):''}${hd?kcDv(x[8],k.dm):''}`,
       tt=esc((x[1]?x[1]+' · ':'')+(x[2]||'')),st=`style="--d:${(i+1)*70}ms"`;
     return x[5]?`<button type="button" class="kcc press" ${st} data-zm="${esc(fotoBig({foto:x[5]}))}" data-zms="${esc(x[5])}" data-zu="${esc(x[4]||'')}" data-zc="${esc((i+1)+(x[3]?' · '+f0(x[3])+' ₽':'')+(x[1]?' · '+x[1]:''))}" title="${tt}">${in_}</button>`
       :`<a class="kcc" ${st} href="${esc(x[4]||'#')}" target="_blank" rel="noopener" title="${tt}">${in_}</a>`};
@@ -5726,7 +5734,7 @@ function kcTop(t,nm){const k=t&&t.kc;if(!k||!k.L||!k.L.length)return '';const oo
     /* 23.12 Андрей (кадр «Мы и топ-1 конкурентов» Тетриса: две карточки на весь экран): «Если их меньше то не надо увеличивать так, весь экран занимают» —
        карточки всегда размером на пятерых (мы + 4), лишнее место справа пустое. Было: столбцов столько, сколько карточек. Копия d_novoe.js.bak_20261223_kc5 */
     +`<div class="kcg">`+my+L.map(kart).join('')+`</div>`
-    +`<div class="abacts kcgen"><button class="btn gray press full" type="button" data-act="abkgopen" data-n="${esc(nm)}">🎨 Главное по конкуренту</button></div>`+`<div class="kcf muted">% — их цена к нашей${hz?' · зак — заказы за 28 дней':''}${hs?' · ₽ — сумма заказов за 28 дней'+(isYm()?', у конкурентов за 7 дней × 4, примерно':''):''} · нажми фото — слайды и ссылка${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
+    +`<div class="abacts kcgen"><button class="btn gray press full" type="button" data-act="abkgopen" data-n="${esc(nm)}">🎨 Главное по конкуренту</button></div>`+`<div class="kcf muted">★ — оценка · отзывов${hz?' · зак — заказы за 28 дней':''}${hs?' · ₽ — сумма заказов за 28 дней'+(isYm()?', у конкурентов за 7 дней × 4, примерно':''):''} · нажми фото — слайды и ссылка${hd?' · 🚚 срок'+(k.dg?' в '+(k.dg==='Москва'?'Москву':k.dg):'')+(k.dm?', у нас '+esc(k.dm[0]):''):''}${k.at?' · на '+dm(k.at):''}${isOz()?' · обе цены с витрины, с Озон картой':''}</div></div>`}
 /* 13.12 Андрей (кадр топ-5 Стика Озона) «+со время доставки добавь вставь»: под % — срок доставки конкурента (sbor.konk_ceny x[8] = [текст, дней]);
    быстрее нас — красным, дольше — зелёным, как у нас — серым; нашего срока нет — просто серым. ВБ и Озон — в Москву, Маркет — как видит браузер */
 function kcDv(v,m){if(!v)return '<s class="kcdv muted">🚚 —</s>';const c=m&&m[1]!=null&&v[1]!=null?(v[1]<m[1]?'bad':v[1]>m[1]?'good':'muted'):'muted';return `<s class="kcdv ${c}">🚚 ${esc(v[0])}</s>`}
@@ -6666,6 +6674,12 @@ function zVypSheet(){const K=zK(),L=K.vyp||[],td=new Date(Date.now()+3*3600e3).t
     if(!p&&r.sr)ex.push(late?`<span class="zvr">срок был ${zDm(r.sr)}</span>`:`срок ${zDm(r.sr)}`);if(r.pr)ex.push('была претензия');
     h+=`<div class="zvr0${p?'':' zvw'}"><span class="zvi">${p?ZV_OK:ZV_WT}</span><div class="zvm"><b class="num">${zKop(r.s)} ₽</b><div class="zvs">${esc(st)}</div>${ex.length?`<div class="muted zvx">заявка ${zDm(r.z)} · ${ex.join(' · ')}</div>`:`<div class="muted zvx">заявка ${zDm(r.z)}</div>`}</div><div class="zvn num">${esc(r.n)}</div></div>`}
   if(last!==null)h+='</div>';const at=(L[0]&&L[0].at)||'';
+  /* 24.12 Андрей (скрин «Истории платежей» Каб 1): «Цифра которая остаётся после вывода нажатие это следующий приход ставь тогда выше ее тоже».
+     После нажатия «Вывести» «можно вывести» обнуляется, а то, что осталось на балансе, придёт следующей заявкой — строка над всеми:
+     баланс − «можно вывести» (sbor → K.sbal, раз в 30 минут); дата заявки — через неделю после последней (у ВБ заявки раз в неделю) */
+  const B=K.sbal,ost=B&&B.c!=null?Math.max(0,(+B.c||0)-(+B.w||0)):null;
+  if(ost>0){let zn=(L.map(r=>r.z).filter(Boolean).sort().pop())||'';if(zn){let d=new Date(zn+'T12:00:00Z');do{d=new Date(d.getTime()+7*864e5)}while(d.toISOString().slice(0,10)<=td);zn=d.toISOString().slice(0,10)}
+    h=`<div class="zvh">Следующий приход</div><div class="card zvl"><div class="zvr0 zvw"><span class="zvi">${ZV_WT}</span><div class="zvm"><b class="num">≈ ${zKop(ost)} ₽</b><div class="zvs">Останется на балансе после вывода — придёт следующей заявкой</div><div class="muted zvx">${zn?'заявка ~'+zDm(zn)+' · ':''}баланс на ${esc((B.at||'').slice(8,10)+'.'+(B.at||'').slice(5,7)+' '+(B.at||'').slice(11,16))}, до заявки ещё прибавится</div></div><div class="zvn num"></div></div></div>`+h}
   return {t:'История платежей',s:esc(K.name),h:(h||'<div class="card muted">Пока нет данных</div>')+`<div class="muted zbft">Из кабинета ВБ раз в час${at?', обновлено '+zDm(at.slice(0,10))+' '+esc(at.slice(11,16)):''}. Срок по оферте — 7 рабочих дней от заявки.</div>`}}
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.zbal .zvyb'))sheet(zVypSheet)});
 function zsvBlock(){const K=zK(),B=K.sbal;if(S.zbh===undefined)S.zbh=RS.get('zbh',false);
@@ -9102,7 +9116,9 @@ function ozVypTbl(){const V=OZD&&OZD.lim&&OZD.lim.v2;if(!V||!Array.isArray(V.dni
   const sv=Array.isArray(V.sverka)&&V.sverka[1]!=null&&V.sverka[2]!=null?`<div class="muted tnote">Проверка прогноза: на ${dm(V.sverka[0])} ждали ${rb(V.sverka[1])}, пришло ${rb(V.sverka[2])}.</div>`:'';
   const pr=V.prazd?'<div class="muted tnote">Праздничный график выплат Озона не сверен — цифры этих дней приблизительные.</div>':'';
   const st=V.den&&V.at&&V.at.slice(0,10)!==V.den?'':`<div class="muted tnote">Посчитано ${dm(V.at.slice(0,10))} в ${V.at.slice(11,16)}.</div>`;
-  return `<div class="ozpg"><div class="ozpg-h">Выплаты Озона на 5 дней</div>${big}<div class="ozpg-s">${rek}</div>${tr}${sv}${pr}${st}
+  /* 24.12 Андрей «Давай подумаем какие ещё факторы влияют… посмотри историю, выкупы, динамику продаж»: lim.v2.faktory — что учтено в расчёте (выкуп, лаг, тренд, в пути) */
+  const fk=Array.isArray(V.faktory)&&V.faktory.length?`<div class="ozpg-s" style="margin-top:-4px">Учтено: ${V.faktory.map(x=>esc(String(x))).join(' · ')}.</div>`:'';
+  return `<div class="ozpg"><div class="ozpg-h">Выплаты Озона на 5 дней</div>${big}<div class="ozpg-s">${rek}</div>${fk}${tr}${sv}${pr}${st}
     <details class="ozpg-how"><summary>Как считаю</summary><div class="muted tnote">По будням Озон выплачивает весь остаток прошлого дня${V.pravilo?` (так было ${esc(V.pravilo)} раз)`:''}, в понедельник — всё за выходные, в выходные выплат нет. Ближайшая выплата — остаток на балансе сейчас минус реклама, которую Озон ещё не провёл. Дальше — сколько в среднем остаётся за день после рекламы за последние 7 дней${C?` (≈ ${tys(C[0])}, от ${tys(C[1])} до ${tys(C[2])})`:''} × дни до выплаты, поэтому вилка. Потолок рекламы — сколько Озон начисляет за день до рекламы${N?` (≈ ${tys(N[0])}, от ${tys(N[1])} до ${tys(N[2])})`:''}: реклама больше этого съедает всю выплату. Неснижаемый остаток в расчёт не входит — его Озон не выплачивает.</div></details></div>`}
 function ozProgTbl(){const n_=ozVypTbl();if(n_!==null)return n_;const L=OZD&&OZD.lim,P=L&&L.prog;if(!P||!P.dni)return '';const rb=v=>f0(Math.abs(v))+' ₽',S=P.slab&&P.slab.dni||[];
   /* 09.12 Андрей [М] «Сделай более читаемое на телефоне представление»: строка на день (день · выплата · сколько можно), итог сверху, как считаю — свёрнуто.
@@ -10090,10 +10106,22 @@ function wbSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),W=wrk(t),live=W
   if(live&&!o.includes('stvn')&&bids.length&&a.oq>=5&&a.drr<=NORMA&&(dz==null||dz>=7)&&bids.every(({b,z})=>!z.rs&&b<z.s*.8))o.push('stvv');
   if(!a.s&&a.oq>=5)o.push('bez');
   return o}
-const sigL=()=>ozOn()?OZSIG:WBSIG,sigX=x=>ozOn()?ozSigs(x):wbSigs(x),sigK=()=>S.ozsig&&sigL().some(z=>z[0]===S.ozsig)?S.ozsig:'';   // сигнал Озона при переходе на ВБ (и наоборот) не отбирает
+/* 24.12 Андрей (кадр «Товары» Каб 1): «Где те которые отключил после 2 3 дней… и избранное тоже где тут», «Избранное в каждом МП должна быть» —
+   на «Товары» всех площадок две плашки, видны всегда (и с 0): «★ Избранное» — товары, у которых кампания отмечена ☆ (rkFav, d_novoe.js),
+   «Остановил я, 2+ дня» — как «Кампании» → «Требуют внимания» (avtoStop, c_core.js; rkVnim().avs). */
+const SIGDOP=[
+  ['fav','★ Избранное','f','Товары, у которых кампания отмечена звёздочкой ☆ (в листе кампании, рядом с названием). Отдельно по каждой площадке и кабинету.'],
+  ['avs','Остановил я, 2+ дня','o','Рекламу товара остановило правило (доля рекламы 12%, 3 дня без заказов или страж) 2+ дня назад, и с тех пор её не запускали — пора вернуться к товару. Те же кампании — «Кампании» → «Требуют внимания».']];
+const SIGVSEGDA=new Set(['fav','avs']);
+function sigDop(t){const o=[];if(!t||!t.rk||!t.rk.length)return o;
+  if(typeof rkFav==='function'&&t.rk.some(id=>rkFav(id)))o.push('fav');
+  const g2=D.days[Math.max(0,T-2)];
+  if(t.rk.some(id=>{const a=avtoStop(RK[id]);return a&&a.t.slice(0,10)<=g2}))o.push('avs');
+  return o}
+const sigL=()=>(ozOn()?OZSIG:WBSIG).concat(SIGDOP),sigX=x=>(ozOn()?ozSigs(x):wbSigs(x)).concat(sigDop(x.t)),sigK=()=>S.ozsig&&sigL().some(z=>z[0]===S.ozsig)?S.ozsig:'';   // сигнал Озона при переходе на ВБ (и наоборот) не отбирает
 /* полоса сигналов над товарами: только те, где есть товары; нажатие — отбор, второе нажатие — снять. С 04.12 — и Озон, и ВБ */
 function ozSigBar(all){const cnt={},k0=sigK();for(const x of all)for(const k of sigX(x))cnt[k]=(cnt[k]||0)+1;
-  const L=sigL().filter(([k])=>cnt[k]||k0===k);if(!L.length)return '';
+  const L=sigL().filter(([k])=>cnt[k]||k0===k||SIGVSEGDA.has(k));if(!L.length)return '';
   const cur=sigL().find(z=>z[0]===k0);
   return `<div class="chips ozsgb">${L.map(([k,l,c])=>`<button class="chip press ozsg ${c}" type="button" data-act="ozsig" data-k="${k}" aria-pressed="${k0===k}">${l} · <b class="num">${cnt[k]||0}</b></button>`).join('')}</div>`
     +(cur?`<div class="note ozsgn">${cur[3]}${ozOn()&&k0==='prosit'?ozAuRng(all):''}</div>`:'')}
