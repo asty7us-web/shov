@@ -3833,14 +3833,14 @@ document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.c
    ix — дни, get(i)→{s,or,oq,drr}, mode — 'drr' | 's' | 'or', one — выбран один день: он последний, остальные приглушены */
 const SPH=40;
 function spark(ix,get,mode,one){const n=ix.length,G=ix.map(get),noz=g=>!g.or&&g.s>=1,cap=60;let mxS=0,mx=0,top=-1;
-  const val=g=>mode==='s'?g.s:mode==='or'?g.oq:(g.or>0&&g.drr!=null?Math.min(g.drr,cap):0);
+  const val=g=>mode==='s'?g.s:mode==='or'?g.or:(g.or>0&&g.drr!=null?Math.min(g.drr,cap):0);   // 24.12 Андрей «сортировка не работает норм»: «Заказы» — в рублях, как сортировка списка и график «по дням» (было в штуках)
   G.forEach((g,k)=>{if(g.s>mxS)mxS=g.s;const v=val(g);if(v>mx){mx=v;top=k}});
   const hasO=mode==='drr'&&top>=0,hasZ=mode==='drr'&&G.some(noz);
   if(mode==='drr'&&top<0)G.forEach((g,k)=>{if(noz(g)&&(top<0||g.s>G[top].s))top=k});   // заказов не было ни в один день — подписан самый дорогой
   const st=n<=8?1:n<=16?2:5;let b='',x='';
   G.forEach((g,k)=>{const z=noz(g),any=g.s>=1||g.or>0,f=mode==='drr'?(z?(hasO?0.62+0.38*(mxS?g.s/mxS:0):mxS?g.s/mxS:0):mx?val(g)/mx*(hasZ?0.55:1):0):mode==='or'&&z?0.14:mx?val(g)/mx:0;
     const h=f>0?Math.max(3,Math.round(SPH*Math.min(1,f))):any?3:2,c=z?'var(--bad)':any?dcol(g.drr):'var(--bar)';
-    const tv=k!==top?'':mode==='s'?kr(g.s)+' ₽':mode==='or'?f0(g.oq)+' шт':z?kr(g.s)+' ₽':pc(g.drr);
+    const tv=k!==top?'':mode==='s'?kr(g.s)+' ₽':mode==='or'?kr(g.or)+' ₽':z?kr(g.s)+' ₽':pc(g.drr);
     b+=`<div class="spc${one&&k<n-1?' dm':''}">${tv?`<em class="num${k<2?' l':k>n-3?' r':''}">${tv}</em>`:''}<i style="height:${h}px;background:${c}"></i></div>`;
     x+=`<span>${n<=8||k===0||((n-1-k)%st===0&&k>=2)?D.days[ix[k]].slice(8,10):''}</span>`});
   return `<div class="spb${n>16?' many':''}${n>8?' tp':''}">${b}</div><div class="spx num${n>16?' many':''}">${x}</div>`}
@@ -3874,6 +3874,16 @@ const TOASTBAD=/(^|[\s«(—:,.!])(не\s+(удал|вышл|получ|загр
 function toast(t){const e=$('#toast');swOff(e,false,toastOff);e.textContent=t;const bad=TOASTBAD.test(String(t)),ask=bad&&typeof askAdd==='function';e.classList.toggle('bad',bad);   // 19.12: сбой — красный и с «❓ Спросить «К»» (askAdd в e_sheets.js)
   if(ask)askAdd(e,{vid:'сообщение внизу экрана',msg:String(t).slice(0,600)});e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(toastOff,ask?15000:Math.max(2600,Math.min(7000,String(t).length*55)))}   // длинное сообщение (ответ «обновить РК») висит дольше; то же сообщение второй раз — заменяет первое (одно место)
 function seg(id,items,cur,cls){return `<div class="seg ${cls||''}" data-seg="${id}">`+items.map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('')+'</div>'}
+/* 24.12 Андрей («Сортировка не работает норм везде провепь», кадр «Склейки» Озона): кнопки сортировки во всех разделах — одинаково.
+   Нажал — сортирует по этой кнопке; нажал ту же ещё раз — наоборот. Стрелка у выбранной — как идёт число: ↓ от большего к меньшему, ↑ от меньшего
+   (у «Маржа» в «Ценах» и «Мало бюджета» сначала меньшее — стрелка ↑). После смены срока строки стоят на прежних местах — тогда первое нажатие
+   на ту же кнопку только пересортирует, не переворачивая. «Нет данных» — всегда внизу, «трат без заказов» (∞) — как самое большое.
+   Было: в «Товарах», «Кампаниях» и «Ценах» повторное нажатие ничего не делало и стрелки не было; в «Склейках» после смены срока первое нажатие переворачивало.
+   items — [значение, подпись, 1 если сначала меньшее]; k — раздел (tov, rk, skl, ceny), SRTI[k] — порядок перевёрнут (до перезагрузки страницы) */
+const SRTI={};
+const srtSeg=(id,k,items,cur)=>seg(id,items.map(([v,l,asc])=>[v,String(v)===String(cur)?l+((asc?1:0)^(SRTI[k]?1:0)?' ↑':' ↓'):l]),cur,'sm');
+function srtTap(k,v,cur,fz){if(String(v)!==String(cur))SRTI[k]=false;else if(!fz)SRTI[k]=!SRTI[k]}
+const srtCmp=(a,b,inv)=>{if(a==null||a!==a)a=null;if(b==null||b!==b)b=null;return a==null?(b==null?0:1):b==null?-1:(a<b?1:a>b?-1:0)*(inv?-1:1)};   // сначала большее; null и NaN — в конце при любом порядке
 const themeCycle=()=>{const o=['auto','light','dark'],c=RS.get('theme','auto'),n=o[(o.indexOf(c)+1)%3];RS.set('theme',n);
   if(n==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=n;if(window.svcTheme)svcTheme(5,n);
   toast('Тема: '+({auto:'как в системе',light:'светлая',dark:'тёмная'})[n]);tcSync()};
@@ -4012,8 +4022,8 @@ function tovRows(nosig){const ix=PI();let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(
   if(S.q){const q=S.q.toLowerCase();a=a.filter(x=>(x.t.art+' '+x.t.nm).toLowerCase().includes(q))}
   if(!nosig)a=a.filter(ozSigOn);   // 29.11 Маркетолог К: сигналы-фильтры Озона (d_ozsig.js)
   if(S.view==='table')return tblSort('tov',a);
-  const inf=v=>v==null?-1:v,key=({drr:x=>inf(x.a.drr),s:x=>x.a.s,or:x=>x.a.or})[S.sort]||(x=>x.a.s);
-  a.sort((x,y)=>key(y)-key(x)||y.a.s-x.a.s||y.a.or-x.a.or);return a}
+  const key=({drr:x=>x.a.drr,s:x=>x.a.s,or:x=>x.a.or})[S.sort]||(x=>x.a.s);   // 24.12: повторное нажатие — наоборот (srtCmp в c_core.js), без рекламы и заказов — внизу
+  a.sort((x,y)=>srtCmp(key(x),key(y),SRTI.tov)||y.a.s-x.a.s||y.a.or-x.a.or);return a}
 function kabAgg(ix){const a={v:0,c:0,a:0,o:0,q:0,s:0,sp:0};for(const r of K.rk){const x=rkAll(r,ix);for(const k of ['v','c','a','o','q','s','sp'])a[k]+=x[k]}fin(a);
   a.oq=0;a.or=0;for(const t of K.tov){a.oq+=sum(t.o&&t.o.q,ix);a.or+=sum(t.o&&t.o.r,ix)}a.drr=a.or?100*a.s/a.or:null;
   /* 13.12 VEDU п.39 (Маркетолог К; Андрей 12.12 «дрр считался с расчётными затратами на блогеров везде. И указано какой проц без»):
@@ -4096,7 +4106,7 @@ function vTov(){
   if(ozOn()&&typeof ozIxSum==='function')h+=ozIxSum();   // 07.12 Андрей «показывать все наши индексы озона актуальные»: сводка индексов цен (d_oz.js)
   h+=ozSigBar(tovRows(1));   // 29.11 Маркетолог К: сигналы Озона как у ALIP AI (d_ozsig.js); 06.12 Андрей «столбцы менять как на ВБ» — сигналы над строкой «Товары», кнопка «Столбцы» прямо над таблицей
   h+=`<div class="hrw"><h3>Товары · ${rows.length}</h3>${frzChip('tov')}${viewSeg('view',S.view)}<button class="chip press" type="button" data-act="only" aria-pressed="${!!S.only}">${S.only==='off'?'Без рекламы':S.only?'С рекламой':'Все товары'}</button><button class="chip press" type="button" data-act="ostf" aria-pressed="${S.ost}">${S.ost?'С остатками':'Любые остатки'}</button>
-      ${S.view==='cards'?seg('sort',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],S.sort,'sm'):tblBtn('tov')}</div>`;
+      ${S.view==='cards'?srtSeg('sort','tov',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],S.sort):tblBtn('tov')}</div>`;
   if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск или покажите все товары.</div>';
   /* 14.11 Андрей: «снизу куча текста непонятного» — пояснение про сортировку и столбцы живёт только в листе «Столбцы» (openCols) */
   if(S.view==='table')return h+tblHtml('tov',rows,x=>`data-nm="${x.t.nm}"`);
@@ -4176,8 +4186,8 @@ function vAk(){const rows=akRows();let h=fresh(1);
 S.cns=RS.get('cns','mar');
 function cenyRows(){const ix=PI(),q=(S.q||'').toLowerCase();
   const L=K.tov.filter(t=>t.pr&&(!q||(t.art+' '+t.nm).toLowerCase().includes(q))).map(t=>({t,a:pAgg(t,ix),m:pmar(t)}));
-  const key=({mar:x=>x.m==null?1e9:x.m,pr:x=>-x.t.pr.f,oq:x=>-x.a.oq})[S.cns]||(x=>x.m==null?1e9:x.m);
-  return L.sort((x,y)=>key(x)-key(y)||y.a.oq-x.a.oq)}
+  const key=({mar:x=>x.m==null?null:-x.m,pr:x=>x.t.pr.f,oq:x=>x.a.oq})[S.cns]||(x=>x.m==null?null:-x.m);   // 24.12: маржа — сначала низкая (−m), повторное нажатие — наоборот (srtCmp в c_core.js)
+  return L.sort((x,y)=>srtCmp(key(x),key(y),SRTI.ceny)||y.a.oq-x.a.oq)}
 const panLab=s=>esc(String(s||'').trim().replace(/^(\d+)\.(\S+?)\s*-\s*(\d+)\.\2$/,'$1–$3.$2').replace(/\s*-\s*/,'–'));   // «02.нояб. - 08.нояб.» → «02–08.нояб.»
 /* 04.12 [ВМ] Андрей (кадр «Цен» Каб 1: «очень много инфы на одном экране… нужно понимать быстро сколько акций и в скольких мы щас ясно заметно, понять что по панели
    из рекламы данные, это не открывая. Все и что то похожее по др разделам»): в углу карточки — значок «акции N из M» (N — участвуем в идущих, M — идущие, «скоро K» —
@@ -4210,11 +4220,11 @@ function cnCard(x){const t=x.t,p=t.pr,by=buyer(t),pn=t.pan,a=x.a,A=(t.ak||[]).fi
     <div class="cnp"><b class="num">${rub2(p.f)}</b><span class="num">до скидки ${f0(p.p)} ₽ · наша скидка ${p.d}%</span></div></div>${akBadge(t)}
     ${sub.length?`<div class="cnsub">${sub.join(' · ')}</div>`:''}${pl?`<div class="meta cnm">${pl}</div>`:''}
     <div class="cnsrc">${pan?`<div class="cnb zpan">${srcH('zpan','Панель '+MPN())}<div class="cnpn">${pan}</div></div>`:''}<div class="cnb zrkd">${srcH('zrkd','Реклама '+perTx())}${rk}</div></div></button>`}
-function vCeny(){if(typeof SEGCB==='object')SEGCB.cns=v=>{S.cns=v;RS.set('cns',v);render(true)};   // SEGCB объявлен в e_sheets.js — к первому показу раздела он уже есть
+function vCeny(){if(typeof SEGCB==='object')SEGCB.cns=v=>{srtTap('ceny',v,S.cns,false);S.cns=v;RS.set('cns',v);render(true)};   // SEGCB объявлен в e_sheets.js — к первому показу раздела он уже есть; 24.12 повторное нажатие — наоборот
   const rows=cenyRows(),hasP=K.tov.some(t=>t.pan);let h=fresh();
-  h+=`<div class="hrw"><h3>Цены · ${rows.length}</h3>${seg('cns',[['mar','Маржа'],['pr','Цена'],['oq','Заказы']],S.cns,'sm')}</div>`;
+  h+=`<div class="hrw"><h3>Цены · ${rows.length}</h3>${srtSeg('cns','ceny',[['mar','Маржа',1],['pr','Цена'],['oq','Заказы']],S.cns)}</div>`;
   if(!hasP)h+='<div class="muted tnote" style="margin:0 3px 6px">Данных панели по этому кабинету нет — показаны цены и акции.</div>';
-  else if(S.cns==='mar')h+='<div class="muted tnote" style="margin:0 3px 6px">Сначала товары с самой низкой маржей по панели (неделя; без продаж за неделю — месяц).</div>';
+  else if(S.cns==='mar')h+=`<div class="muted tnote" style="margin:0 3px 6px">Сначала товары с самой ${SRTI.ceny?'высокой':'низкой'} маржей по панели (неделя; без продаж за неделю — месяц).</div>`;
   if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск.</div>';
   return h+'<div class="list">'+rows.map(cnCard).join('')+'</div>'}
 
@@ -4365,7 +4375,9 @@ function tblHtml(id,rows,attr,cls){const st=tblSt(id),cols=tblCols(id);   // cls
   return h+'</tbody></table></div>'}
 const tblBtn=id=>`<button class="chip press" type="button" data-act="cols" data-id="${id}">Столбцы</button>`+(ozOn()||isYm()?`<button class="chip press" type="button" data-ozxls="${id}">В Excel</button>`:'');   // 01.12 VEDU п.10: выгрузка таблицы — только Озон (ozXls в d_oz.js)
 /* 02.12 Андрей «при нажатии сбрасывало»: столбец в таблице склейки сортирует только товары внутри склеек — сами склейки остаются на своих местах (FRZ.skl), иначе якорь прокрутки попадал в другую склейку */
-function tblClick(id,k){const st=tblSt(id),c=TBL[id].cols.find(x=>x.k===k);if(!c)return;if(st.sort===k){st.dir=-st.dir;st.sort2=null}else{st.sort2=st.sort;st.dir2=st.dir;st.sort=k;st.dir=c.asc?1:-1}tblSave(id,st);if(id==='skc')delete FRZ.sklIn;else unfz();tblFlip(id,()=>{if(SHS.length)redraw();render('y')})}
+function tblClick(id,k){const st=tblSt(id),c=TBL[id].cols.find(x=>x.k===k);if(!c)return;
+  const fz=id==='skc'?!!FRZ.sklIn:id==='rk'?!!FRZ.rk:id==='tov'&&!!FRZ.tov&&!(typeof sigK==='function'&&sigK());   // 24.12 как у кнопок сортировки: после смены срока нажатие на тот же столбец только пересортирует, не переворачивая
+  if(st.sort===k){if(!fz){st.dir=-st.dir;st.sort2=null}}else{st.sort2=st.sort;st.dir2=st.dir;st.sort=k;st.dir=c.asc?1:-1}tblSave(id,st);if(id==='skc')delete FRZ.sklIn;else unfz();tblFlip(id,()=>{if(SHS.length)redraw();render('y')})}
 /* перетаскивание строки столбца: строка едет за пальцем, соседи плавно уступают место на половине высоты; у края листа — прокрутка; отпустил — порядок сохранён.
    15.11 Андрей «чтобы не только слева нажать а на всю клетку и столбцом двигать плавно»: тянется вся строка (кроме переключателя). Палец: подержать ~0,2 с и тянуть
    (сразу повёл — это прокрутка листа, не перетаскивание); за ⠿ — сразу. Мышь — сразу, как только сдвинулась */
@@ -4687,9 +4699,8 @@ function sklGroups(){const ix=PI(),G=new Map();
   return out}
 function sklRows(){let L=sklGroups();if(FRZ.skl){const m=new Map(L.map(g=>[g.imt,g]));return FRZ.skl.map(i=>m.get(i)).filter(Boolean)}
   const q=(S.q||'').toLowerCase();if(q)L=L.filter(g=>g.L.some(x=>(x.t.art+' '+x.t.nm).toLowerCase().includes(q)));
-  const key=({s:g=>g.a.s,drr:g=>g.a.drr==null?-1:isFinite(g.a.drr)?g.a.drr:1e9,or:g=>g.a.or})[S.skls]||(g=>g.a.s);
-  const sg=S.sklInv?-1:1,nul=g=>S.skls==='drr'&&g.a.drr==null;   // без рекламы — всегда внизу
-  return L.sort((x,y)=>(nul(x)-nul(y))||sg*(key(y)-key(x))||y.a.or-x.a.or)}
+  const key=({s:g=>g.a.s,drr:g=>g.a.drr,or:g=>g.a.or})[S.skls]||(g=>g.a.s);   // 24.12: общий порядок кнопок (srtCmp, SRTI в c_core.js); без рекламы и заказов (ДРР нет) — всегда внизу
+  return L.sort((x,y)=>srtCmp(key(x),key(y),SRTI.skl)||y.a.or-x.a.or)}
 const sklName=g=>esc(g.top.art)+` <span class="muted" style="font-weight:500">и ещё ${g.L.length-1}</span>`;
 const CHEV='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink3);flex:none"><path d="m9 6 6 6-6 6"/></svg>';
 /* 17.11 Андрей (кадр «Склейки»): «тут кнопку именно те товары, у которых нет склейки» — переключатель «Склейки | Без склейки» под пояснением;
@@ -4706,7 +4717,7 @@ function vSkl(){const rows=sklRows();let h=fresh();
   if(S.sklb==='1'){h+=`<div class="hrw"><h3>Товары без склейки · ${solo.length}</h3>${tblBtn('skb')}</div>`;
     if(!solo.length)return h+'<div class="empty"><b>Таких товаров нет</b>Все товары кабинета в склейках — или поиск ничего не нашёл.</div>';
     return h+tblHtml('skb',tblSort('skb',solo),x=>`data-nm="${x.t.nm}"`)+'<div class="muted tnote">Нажмите на столбец — сортировка, на товар — его лист.</div>'}
-  h+=`<div class="hrw"><h3>Склейки · ${rows.length}</h3>${frzChip('skl')}${seg('skls',[['s','Реклама'],['drr','ДРР'],['or','Заказы']].map(([v,l])=>[v,v===S.skls?l+(S.sklInv?' ↑':' ↓'):l]),S.skls,'sm')}</div>`;
+  h+=`<div class="hrw"><h3>Склейки · ${rows.length}</h3>${frzChip('skl')}${srtSeg('skls','skl',[['s','Реклама'],['drr','ДРР'],['or','Заказы']],S.skls)}</div>`;
   if(!rows.length)return h+'<div class="empty"><b>Склеек нет</b>В этом кабинете нет склеек из двух и больше товаров — или поиск ничего не нашёл.</div>';
   h+='<div class="list">';
   for(const g of rows){const a=g.a;
@@ -5277,8 +5288,8 @@ function rkRows(){const ix=PI(),q=(S.q||'').toLowerCase(),vn=VNL[S.rkf.vn]?rkVni
      (0 товаров, трат за период нет) убраны из списка в одну строку внизу «Пустые кампании · N», нажатие показывает их (ymPust, d_ym.js) */
   YMPN=0;if(isYm()&&!S.rkf.pust&&!vn&&S.rkf.f==='all'){const n0=L.length;L=L.filter(x=>!(ymPust(x.r)&&!x.a.s));YMPN=n0-L.length}else if(isYm()&&!vn&&S.rkf.f==='all')YMPN=L.filter(x=>ymPust(x.r)&&!x.a.s).length;
   if(S.rkv==='table'){const s=tblSort('rk',L);return s.filter(x=>x.r.nov).concat(s.filter(x=>!x.r.nov))}   // 14.11 (четвёртый заход): новая с сайта — первой строкой и в таблице
-  const key=({cr:x=>{const v=crK(x.a);return v==null?-1e9:v},s:x=>x.a.s,drr:x=>x.drr==null?-1:isFinite(x.drr)?x.drr:1e9,bud:x=>x.r.bud==null?-1e12:-x.r.bud})[S.rkf.sort]||(x=>x.a.s);
-  return L.sort((x,y)=>(y.r.nov?1:0)-(x.r.nov?1:0)||key(y)-key(x)||y.a.s-x.a.s)}   // 14.11 (четвёртый заход): только что созданная с сайта — первой (трат у неё нет, в конце списка её не найти)
+  const key=({cr:x=>crK(x.a),s:x=>x.a.s,drr:x=>x.drr,bud:x=>x.r.bud==null?null:-x.r.bud})[S.rkf.sort]||(x=>x.a.s);   // 24.12 Андрей «сортировка не работает норм»: повторное нажатие — наоборот (srtCmp в c_core.js); нет данных — внизу при любом порядке
+  return L.sort((x,y)=>(y.r.nov?1:0)-(x.r.nov?1:0)||srtCmp(key(x),key(y),SRTI.rk)||y.a.s-x.a.s)}   // 14.11 (четвёртый заход): только что созданная с сайта — первой (трат у неё нет, в конце списка её не найти)
 function rkCard(x){const r=x.r,e=r.nm[x.nm]||{},a=x.a,g=ourGr(r);
   /* 14.11 Андрей: «когда товары в списках картинки тоже надо везде» — фото товара у кампании.
      14.11 Андрей 08:10 «сделал спс страницу вышел вошёл но не видно спс»: у только что созданной с сайта кампании (r.nov — ставит applyPatch из ответа сервиса) пометка «новая» */
@@ -5322,7 +5333,7 @@ function vRk(){if(typeof SEGCB==='object'){SEGCB.zasd=v=>{S.rkf.zd=+v;RS.set('za
   if(K){
     h+=`<div class="zasf"><button class="chip press" type="button" data-act="rkvn" data-v="zas" aria-pressed="${S.rkf.vn==='zas'}">Без заказов · <span class="num">${VN.zas.size}</span></button><button class="chip press" type="button" data-act="rkvn" data-v="zsq" aria-pressed="${S.rkf.vn==='zsq'}">С заказами · <span class="num">${VN.zsq.size}</span></button><label class="zsl"><span>до, ₽/день</span><select class="ssel zsel" data-k="zasl" aria-label="Тратит в день не больше">${ZLM.map(v=>`<option value="${v}"${v===(+S.rkf.zl||100)?' selected':''}>${f0(v)}</option>`).join('')}</select></label></div>`}
   h+=rkVidRow();
-  h+=`<div class="hrw"><h3>${S.rkf.vn?VNL[S.rkf.vn]:'Кампании'} · ${rows.length}</h3>${S.rkf.vn&&!ZSK(S.rkf.vn)?'<button class="chip press" type="button" data-act="rkvn" data-v="">✕ показать все</button>':''}${frzChip('rk')}${viewSeg('rkv',S.rkv)}${S.rkv==='table'?tblBtn('rk'):seg('rks',[['cr','Конверсия'],['s','Расход'],['drr','ДРР'],['bud','Мало бюджета']],S.rkf.sort,'sm')}</div>`;
+  h+=`<div class="hrw"><h3>${S.rkf.vn?VNL[S.rkf.vn]:'Кампании'} · ${rows.length}</h3>${S.rkf.vn&&!ZSK(S.rkf.vn)?'<button class="chip press" type="button" data-act="rkvn" data-v="">✕ показать все</button>':''}${frzChip('rk')}${viewSeg('rkv',S.rkv)}${S.rkv==='table'?tblBtn('rk'):srtSeg('rks','rk',[['cr','Конверсия'],['s','Расход'],['drr','ДРР'],['bud','Мало бюджета',1]],S.rkf.sort)}</div>`;
   if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск или выберите «Все».</div>'+ymPustBtn();
   if(S.rkv==='table')return h+tblHtml('rk',rows,x=>`data-rk="${x.r.id}|${x.nm}" data-ctx="rk"`)+ymPustBtn()+`<div class="muted tnote">Нажмите на название столбца — сортировка; прежний столбец остаётся вторым (цифры 1 и 2 в шапке). «Столбцы» — выбрать оба столбца сортировки, скрыть лишние, переставить. ${ostAt()}</div>`;
   return h+'<div class="list">'+rows.slice(0,150).map(rkCard).join('')+'</div>'+ymPustBtn()+(rows.length>150?`<div class="muted" style="margin:8px 4px;font-size:13px">Показаны первые 150 из ${rows.length} — уточните поиском.</div>`:'')}
@@ -5745,7 +5756,7 @@ const kcPs=(a,b)=>{if(!a||!b)return '';const d=Math.round(100*(a/b-1));return d=
    Первой — наша карточка (метка «мы», наша цена, наш срок), за ней топ-5. Нажал любую — фото во весь экран, все слайды листаются (zmOtkr),
    внизу «Открыть на ВБ ↗» (Озон, Маркет так же). Слайды ВБ — с сервера картинок ВБ; у Озона и Маркета конкурента пока одно фото (списка нет в «Конкурентах»).
    Фото у конкурента нет — карточка остаётся ссылкой, как было */
-const tovUrl=(t,nm)=>isYm()?(t&&t.ym&&t.ym.sku?`https://market.yandex.ru/card/slug/${encodeURIComponent(t.ym.sku)}?businessId=216675761`:'')/* 21.12 Андрей: /product/<модель>?sku= — «Продавец удалил этот товар» */
+const tovUrl=(t,nm)=>isYm()?(t&&t.ym&&t.ym.url?t.ym.url:t&&t.ym&&t.ym.sku?`https://market.yandex.ru/card/slug/${encodeURIComponent(t.ym.sku)}?businessId=216675761`:'')/* 21.12 Андрей: /product/<модель>?sku= — «Продавец удалил этот товар» */
   :isOz()?`https://www.ozon.ru/product/${nm}/`:`https://www.wildberries.ru/catalog/${nm}/detail.aspx`;
 /* 19.12 Андрей (ПультК, кадр топ-2 «тетрис3», обвёл карточку конкурента): «Кол-во продаж то надо видеть». Под ценой — заказы за 28 дней:
    у конкурента из «Конкурентов» (sbor.konk_ceny x[6] = cnt28, нет — cnt7×4), у нас — заказы карточки за 28 полных дней до сегодня (t.f.o, нет счёта — t.o.q) */
@@ -8514,16 +8525,16 @@ function onSeg0(id,v){
   if(id==='per'){const n=/^v[012]$/.test(v)?1:+v,o=v==='v2'?1:v==='v0'?-1:0;if(n===S.per&&o===(S.off||0))return;freeze();S.per=n;S.off=o;S.pnp=null;RS.set('per',n);RS.set('off',o);sync();render(true);perFade();redraw()}   // строки остаются на своих местах (freeze); 17.11 Андрей «при смене срока не все меняется»: выбор «неделя / 2 недели / месяц» панели из листа товара (S.pnp) сбрасывается — цифры панели снова идут за сроком
   else if(id==='view'){S.view=v;RS.set('view',v);unfz();sync();render(true)}
   else if(id==='rkv'){S.rkv=v;RS.set('rkv',v);unfz();render(true)}
-  else if(id==='skls'){S.sklInv=(v===S.skls)?!S.sklInv:false;S.skls=v;RS.set('skls',v);unfz();render(true)}   // 17.11 Андрей: повторное нажатие — обратный порядок
+  else if(id==='skls'){srtTap('skl',v,S.skls,!!FRZ.skl);S.skls=v;RS.set('skls',v);unfz();render(true)}   // 17.11 Андрей: повторное нажатие — обратный порядок; 24.12 — так же во всех разделах (srtTap в c_core.js), после смены срока первое нажатие только пересортирует
   else if(id==='sklb'){S.sklb=v;RS.set('sklb',v);unfz();render(true)}   // 17.11 Андрей: «Склейки | Без склейки»
   else if(id==='blf'){S.blf=v;sync();render(true)}
-  else if(id==='sort'){S.sort=v;S.dir=-1;RS.set('sort',v);RS.set('dir',-1);unfz();render(true)}
+  else if(id==='sort'){srtTap('tov',v,S.sort,!!FRZ.tov&&!(typeof sigK==='function'&&sigK()));S.sort=v;RS.set('sort',v);unfz();render(true)}   // 24.12 Андрей «сортировка не работает норм»: повторное нажатие — наоборот (было — ничего)
   else if(id==='chm'){S.chm=v;RS.set('chm',v);if(SHS.length)redraw();else render(true)}
   else if(id==='chm2'){S.chm2=v;redraw()}
   else if(id==='zcm'||id==='zcp'||id==='zlt'||id==='zmp'){S[id]=v;RS.set(id,v);if(!zchSwap(id))render(true)}   // 18.11 Андрей «дёргается, нужно больше эпл плавности»: меняем только свой блок, плавно (d_zch.js)   // 17.11 «Заказы | Выкупы», «День | Неделя» — блок как на главной приложения ВБ (d_zch.js)
   else if(id==='akf'){S.ak.f=v;RS.set('akf',v);sync();render(true)}
   else if(id==='rkf'){S.rkf.f=v;RS.set('rkf',v);unfz();sync();render(true)}
-  else if(id==='rks'){S.rkf.sort=v;RS.set('rks',v);unfz();render(true)}
+  else if(id==='rks'){srtTap('rk',v,S.rkf.sort,!!FRZ.rk);S.rkf.sort=v;RS.set('rks',v);unfz();render(true)}   // 24.12: повторное нажатие — наоборот
   else if(SEGCB[id])SEGCB[id](v)}
 document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
   if(x=c('[data-shtov]')){const nm=x.dataset.shtov,pr=SHS[SHS.length-2];if(pr&&pr.adr&&pr.adr.k==='tov'&&String(pr.adr.a[0])===String(nm).replace(/[^\w]/g,''))back();else openProd(TOV[nm]?nm:+nm);return}
@@ -8728,6 +8739,7 @@ window.REK={pendAdd,pendSet,pendList,secHist,evSvern,tabBack,get shNav(){const x
   get SHS(){return SHS},get WQ(){return WQ},get WAIT(){return WAIT},get LC(){return LC},
   prOur,prNum,rknMerge,pmemMerge,pmemSave,ptrDo,ptrVer:v=>{PVER=v},get pver(){return PVER},reload,run,runRes,toast,navType,fotoNm};   // 14.11 (четвёртый заход): наша цена по дням из журнала, память новых кампаний, «потянуть — обновить» — для проверок   // 14.11: стопка листов и очередь команд — для проверок test_page.py (подставные ответы)
 Object.assign(window.REK,{PI30});   // 06.12 таблицы по дням — 30 дней (test_page.py)
+Object.assign(window.REK,{cenyRows,crK,pmar,SRTI,srtCmp});   // 24.12 проверка кнопок сортировки во всех разделах (test_page.py)
 Object.assign(window.REK,{vAb,abOpen,abNew,abPut,abGet,abList,abProg,get ABW(){return ABW}});   // 27.11 «А/Б» — для проверок test_page.py
 hashKey();boot();
 /* 09.12 Андрей «Грузится» (по ссылке из тревоги — пустая заготовка): если за 25 с данные так и не открылись и пароль не спрашивается —
@@ -10659,7 +10671,7 @@ const ymPrice=t=>`<span class="rkpr num" title="Цена на Маркете">${
 /* 04.12 Андрей «такой же, как Озон»: кнопки «Товар ↗» (витрина Маркета: модель + SKU, как в склейках) и «Панель ↗» (лист ЯМ панели по артикулу) */
 const ymTovLnk=nm=>{const t=TOV[nm],y=(t&&t.ym)||{};
   return (t&&t.art?`<a class="pill rklk press" href="../panel/#id=ym:${encodeURIComponent(t.art)}">📊 Панель ↗</a>`:'')
-    +(y.sku?`<a class="pill rklk press" href="https://market.yandex.ru/card/slug/${encodeURIComponent(y.sku)}?businessId=216675761" target="_blank" rel="noopener">Товар ↗</a>`:'')};
+    +(y.url||y.sku?`<a class="pill rklk press" href="${esc(y.url||('https://market.yandex.ru/card/slug/'+encodeURIComponent(y.sku)+'?businessId=216675761'))}" target="_blank" rel="noopener">Товар ↗</a>`:'')};
 const ymRkLnk=r=>r&&r.ym&&r.ym.lk?`<a class="pill rklk press" href="https://partner.market.yandex.ru/business/216675761/sales-boost/${r.ym.lk}?sourceType=BUSINESS" target="_blank" rel="noopener" title="Кампания в кабинете Маркета">${YML}РК ↗</a>`:'';
 /* «Ещё» на Маркете: свежесть, как считаем, предупреждения сбора */
 function ymEsh(){let h=ymFresh(1);
