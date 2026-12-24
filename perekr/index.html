@@ -386,6 +386,7 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 .it.pd{cursor:pointer}
 .pdr{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13.5px}
 .pdr .res{flex:1;min-width:0;font-weight:650;color:var(--acc)}
+.pdr:has(.res:empty){display:none}
 .pdr .res.ok{color:var(--good)}.pdr .res.mx,.pdr .res.no{color:var(--ink3);font-weight:500}
 .inp.cel{width:64px;height:34px;flex:none;text-align:center;padding:0 6px}
 .inp.cel::placeholder{color:var(--ink3);opacity:.8}
@@ -695,7 +696,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='aabf762f7e';
+const VER='4df2dc3e85';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('pe.'),SH=LS('shov.');
@@ -745,6 +746,11 @@ const S={mp:PS.get('mp','all'),kab:PS.get('kab',''),vid:PS.get('vid','vmeste'),s
 const MPN={wb:'ВБ',oz:'Озон',ym:'Маркет'};
 const ST={'':'Не начато',rabota:'В работе',gotovo:'Сделано',net:'Не делаем'};
 const PRIOR=it=>it.mp==='wb'?(it.kab==='2'?3:0):it.mp==='ym'?1:2;   // как в таблице: ВБ Каб 1, Маркет, Озон, ВБ Каб 2
+/* 23.12 Андрей «Отдели в перекрытиях каб1 2»: ВБ Каб 1 и ВБ Каб 2 — отдельные вкладки в обоих разделах (было «ВБ» + второй ряд «Оба/Каб 1/Каб 2») */
+if(S.mp==='wb'&&!S.kab)S.kab='1';
+const mpOk=(it,m)=>m==='all'||(m==='wb1'?it.mp==='wb'&&it.kab==='1':m==='wb2'?it.mp==='wb'&&it.kab==='2':it.mp===m);
+const mpCur=()=>S.mp==='wb'?'wb'+(S.kab||'1'):S.mp;
+const mpSeg=cnt=>segHtml('sMp',[['all','Все <small>'+cnt('all')+'</small>'],['wb1','<i class="dot wb"></i>ВБ1 <small>'+cnt('wb1')+'</small>'],['wb2','<i class="dot wb"></i>ВБ2 <small>'+cnt('wb2')+'</small>'],['oz','<i class="dot oz"></i>Озон <small>'+cnt('oz')+'</small>'],['ym','<i class="dot ym"></i>Маркет <small>'+cnt('ym')+'</small>']],mpCur());
 const mpName=it=>it.mp==='wb'?'ВБ'+(it.kab?' Каб '+it.kab:''):MPN[it.mp];
 
 /* ───────── свои правки, ещё не дошедшие до компьютера ───────── */
@@ -842,15 +848,14 @@ function render(part){
   kbarUpd();
   if(S.razd==='podn'){renderPodn(part);return}
   const all=itemsL(),act=all.filter(it=>!['net','got'].includes(grp(it)));
-  const cnt=m=>act.filter(it=>m==='all'||it.mp===m).length;
+  const cnt=m=>act.filter(it=>mpOk(it,m)).length;
   const sh=filt(all),shAct=sh.filter(it=>!['net','got'].includes(grp(it)));
   const sumNeed=shAct.reduce((s,it)=>s+(E(it,'need')||0),0),nP1=filt(all.filter(it=>grp(it)==='p1')).length,
         sumZak=sh.reduce((s,it)=>s+((it.r&&it.r.zak)||0),0),nRab=sh.filter(it=>stOf(it)==='rabota').length;
   const src=D.src||{};
   let h='<div class="upd">Обновлено '+esc((D.at||'').slice(8,10)+'.'+(D.at||'').slice(5,7)+' '+(D.at||'').slice(11,16))
     +' · расчёт <b>ВБ '+esc((src.wb||'—').slice(6))+'</b> <b>Озон '+esc((src.oz||'—').slice(6))+'</b> <b>Маркет '+esc((src.ym||'—').slice(6))+'</b></div>';
-  h+='<div class="bar" id="bar">'+razdHtml()+segHtml('sMp',[['all','Все <small>'+cnt('all')+'</small>'],['wb','<i class="dot wb"></i>ВБ <small>'+cnt('wb')+'</small>'],['oz','<i class="dot oz"></i>Озон <small>'+cnt('oz')+'</small>'],['ym','<i class="dot ym"></i>Маркет <small>'+cnt('ym')+'</small>']],S.mp)
-    +(S.mp==='wb'?'<div class="row2">'+segHtml('sKab',[['','Оба кабинета'],['1','Каб 1'],['2','Каб 2']],S.kab,1)+'</div>':'')
+  h+='<div class="bar" id="bar">'+razdHtml()+mpSeg(cnt)
     +(S.mp==='all'?'<div class="row2">'+segHtml('sVid',[['vmeste','Вместе'],['mp','По площадкам']],S.vid,1)+'</div>':'')
     +'<div class="row2"><label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="Товар, артикул, текст отзыва" value="'+esc(S.q)+'" autocomplete="off"></label>'
     +'<button class="chip" id="bSrt" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>'+({vazh:'Важное',rating:'Оценка',total:'Отзывы',days:'Висит'}[S.srt])+'</button></div></div>';
@@ -892,14 +897,25 @@ function celOf(k){for(let i=PEND.length-1;i>=0;i--){const c=PEND[i];if(c.op==='c
   const v=k==='*'?D.cel_vse:(D.cel||{})[k];return v==null?null:+v}
 function nado(r,n,T){if(T==null)return null;if(r==null||n==null)return {t:'no'};if(r>=T-1e-9)return {t:'ok'};if(T>=5)return {t:'mx'};
   return {t:'n',n:Math.max(1,Math.ceil(n*(T-r)/(5-T)-1e-9))}}
-function pdInfo(it){const own=celOf(it.k),all=celOf('*'),T=own!=null?own:all;return {own,T,x:nado(it.rating,it.total,T)}}
+function pdInfo(it){const own=null,T=celOf('*');return {own,T,x:nado(it.rating,it.total,T)}}   // 23.12 Андрей «Цель свою уже нет смысла поле» — только общая, у товара лесенка
 const fr1=n=>n==null?'—':(+n).toFixed(1).replace('.',',');
 const resTxt=(x,T)=>!x?'впишите цель':x.t==='no'?'нет оценки':x.t==='ok'?'уже '+fr(T)+' и выше':x.t==='mx'?'до 5,0 пятёрками не поднять':'до '+fr(T)+' — нужно '+x.n+' '+pl1(x.n);
 /* 23.12 лесенка: от текущей оценки шагами по 0,1 до 4,9 — сколько пятёрок до каждого шага (5,0 средним не достать, пока есть не-пятёрка) */
 const nN=(r,n,T)=>r>=T-1e-9?0:Math.max(1,Math.ceil(n*(T-r)/(5-T)-1e-9));
 function lest(r,n){if(r==null||!n)return [];const L=[];for(let t=Math.floor(r*10+1e-6)+1;t<=49;t++){const T=t/10;L.push({T,n:nN(r,n,T)})}return L}
 const KZ=()=>PS.get('korz',{});
-function kzList(){const z=KZ(),V=D.vse||[];return Object.keys(z).map(k=>{const it=V.find(x=>x.k===k),T=+z[k];if(!it)return null;
+/* 23.12 Андрей («К», кадр «Поднятие» Озона): «Склейки то надо на всю склейку, товар если отдельно то отдельно и при смене на любом МП в разную сторону склейки
+   должен вычислять и актуализировать данные» — склейки пересчитываются из данных «Рекламы» при каждом сборе (sbor.py, раз в минуту); здесь корзина пятёрок
+   идёт за товаром: товар склеили — его цель переходит на склейку, склейку расклеили — цель переходит на каждый её товар (состав — ks, запомнен в korzM) */
+const kzMem=it=>it.ks||[it.k];
+function kzFix(){if(!D||!D.vse)return;const z=KZ(),M=PS.get('korzM',{}),V=D.vse;let ch=0;
+  for(const k of Object.keys(z)){const it=V.find(x=>x.k===k);
+    if(it){const m=kzMem(it);if(String(M[k])!==String(m)){M[k]=m;ch=1}continue}
+    const old=M[k]||[k],T=z[k];delete z[k];delete M[k];ch=1;
+    for(const x of V)if(z[x.k]==null&&kzMem(x).some(m=>old.includes(m))){z[x.k]=T;M[x.k]=kzMem(x)}}
+  for(const k of Object.keys(M))if(z[k]==null){delete M[k];ch=1}
+  if(ch){PS.set('korz',z);PS.set('korzM',M)}}
+function kzList(){kzFix();const z=KZ(),V=D.vse||[];return Object.keys(z).map(k=>{const it=V.find(x=>x.k===k),T=+z[k];if(!it)return null;
   return {it,T,n:it.rating!=null&&it.total?nN(it.rating,it.total,T):0}}).filter(Boolean)}
 function kzSet(k,T){const z=KZ();if(T==null)delete z[k];else z[k]=Math.round(T*10)/10;PS.set('korz',z)}
 function kzToggle(k,T){const z=KZ(),it=(D.vse||[]).find(x=>x.k===k);if(!it)return;
@@ -957,8 +973,8 @@ function pdCard(it){const {own,T,x}=pdInfo(it),r=it.rating,t=it.total;
     +(sk?'<span class="t2"><span class="sklt">склейка · '+sk+' '+pl(sk,'товар','товара','товаров')+' · оценка общая</span></span>':'')
     +'<span class="t2">'+(r!=null?'<span><span class="st">★</span> <b>'+fr1(r)+'</b></span>':'<span>нет оценки</span>')+(t!=null?'<span>'+fmt(t)+' '+pl(t,'отзыв','отзыва','отзывов')+'</span>':'')
     +(it.src==='nashi'&&r!=null?'<span class="ymsrc">по отзывам из кабинета</span>':'')+'</span>'
-    +lad+'<span class="pdr"><span class="res '+(x?x.t:'mx')+'">'+esc(!x&&lad?'или впишите свою цель':resTxt(x,T))+'</span>'
-    +'<input class="inp cel'+(own!=null?' man':'')+'" data-cel="'+esc(it.k)+'" inputmode="decimal" enterkeyhint="done" aria-label="Цель оценки" placeholder="'+(celOf('*')!=null?fr(celOf('*')):'цель')+'" value="'+(own!=null?fr(own):'')+'"></span>'
+    +lad+'<span class="pdr"><span class="res '+(x?x.t:'mx')+'">'+esc(!x&&lad?'':resTxt(x,T))+'</span>'
+    +'</span>'
     +'</span></div>'}
 function pdSorter(a,b){const ra=a.rating,rb=b.rating,nl=(x,y)=>(x==null)-(y==null);
   if(S.psrt==='down')return nl(ra,rb)||(rb-ra)||(b.total||0)-(a.total||0);
@@ -968,14 +984,13 @@ function pdSorter(a,b){const ra=a.rating,rb=b.rating,nl=(x,y)=>(x==null)-(y==nul
 function pdFilt(){const q=S.q.trim().toLowerCase();
   return (D.vse||[]).filter(it=>(S.mp==='all'||it.mp===S.mp)&&(S.mp!=='wb'||!S.kab||it.kab===S.kab)&&(!q||(it.q||(it.art+' '+(it.id||''))).toLowerCase().includes(q)))}
 function renderPodn(part){
-  const V=D.vse||[],nT=it=>it.skl&&it.skl.length>1?it.skl.length:1,cnt=m=>V.filter(it=>m==='all'||it.mp===m).reduce((s,it)=>s+nT(it),0),all=celOf('*');
+  const V=D.vse||[],nT=it=>it.skl&&it.skl.length>1?it.skl.length:1,cnt=m=>V.filter(it=>mpOk(it,m)).reduce((s,it)=>s+nT(it),0),all=celOf('*');
   if(part!=='list'){
     const h='<div class="upd">Оценки и число отзывов — из данных «Рекламы»'+(D.at?' · обновлено '+esc(D.at.slice(8,10)+'.'+D.at.slice(5,7)+' '+D.at.slice(11,16)):'')+'</div>'
-      +'<div class="bar" id="bar">'+razdHtml()+'<div class="row2">'+segHtml('sMp',[['all','Все <small>'+cnt('all')+'</small>'],['wb','<i class="dot wb"></i>ВБ <small>'+cnt('wb')+'</small>'],['oz','<i class="dot oz"></i>Озон <small>'+cnt('oz')+'</small>'],['ym','<i class="dot ym"></i>Маркет <small>'+cnt('ym')+'</small>']],S.mp)+'</div>'
-      +(S.mp==='wb'?'<div class="row2">'+segHtml('sKab',[['','Оба кабинета'],['1','Каб 1'],['2','Каб 2']],S.kab,1)+'</div>':'')
-      +'<div class="row2"><label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="Товар или артикул" value="'+esc(S.q)+'" autocomplete="off"></label>'
+      +'<div class="bar" id="bar">'+razdHtml()+'<div class="row2">'+mpSeg(cnt)+'</div>'
+        +'<div class="row2"><label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="Товар или артикул" value="'+esc(S.q)+'" autocomplete="off"></label>'
       +'<button class="chip" id="bSrt" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>'+({up:'Оценка ↑',down:'Оценка ↓',otz:'Отзывы',need:'Нужно'}[S.psrt])+'</button></div></div>'
-      +'<div class="celb"><span class="lb">Цель для всех<small>у кого своя не вписана</small></span><input class="inp cel'+(all!=null?' man':'')+'" id="celAll" data-cel="*" inputmode="decimal" enterkeyhint="done" placeholder="4,8" value="'+(all!=null?fr(all):'')+'"></div>';
+      +'<div class="celb"><span class="lb">Цель для всех<small>сколько пятёрок до неё — строкой у товара</small></span><input class="inp cel'+(all!=null?' man':'')+'" id="celAll" data-cel="*" inputmode="decimal" enterkeyhint="done" placeholder="4,8" value="'+(all!=null?fr(all):'')+'"></div>';
     const app=$('#app');if(!$('#lst')){app.innerHTML='<div id="top"></div><div id="lst"></div>'}
     $('#top').innerHTML=h;['sRazd','sMp','sKab'].forEach(id=>placeThumb(document.getElementById(id)));
     const q=$('#q');if(q)q.oninput=()=>{S.q=q.value;render('list')};
@@ -1004,7 +1019,7 @@ function pdSheet(k){const it=(D.vse||[]).find(x=>x.k===k);if(!it)return;const {o
   let h='<div class="hero">'+pvHtml(it.foto,'',1)+'<div class="hx"><div class="h1">'+(it.rating!=null?'<span class="rtbig"><span class="st">★</span> '+fr1(it.rating)+'</span>':'Оценки нет')+'</div><div class="h2">'
     +esc(mpName(it))+(it.total!=null?' · '+fmt(it.total)+' '+pl(it.total,'отзыв','отзыва','отзывов'):'')+(it.src==='nashi'?' · по отзывам из кабинета':'')+'</div></div></div>';
   if(it.url)h+='<div class="btnrow"><a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Открыть на площадке</a></div>';
-  h+='<div class="gcap">Цель</div><div class="grp"><div class="cell"><span class="lb">Оценка, к которой идём<small>'+(own!=null?'своя у товара':all!=null?'сейчас общая: '+fr(all):'не вписана')+'</small></span><input class="inp cel'+(own!=null?' man':'')+'" data-cel="'+esc(k)+'" inputmode="decimal" enterkeyhint="done" placeholder="'+(all!=null?fr(all):'4,8')+'" value="'+(own!=null?fr(own):'')+'"></div>'
+  if(T!=null)h+='<div class="gcap">Цель для всех: '+fr(T)+'</div><div class="grp">'
     +'<div class="cell"><span class="lb">Нужно пятёрок</span><span class="vl" style="font-weight:700;color:var(--'+(x&&x.t==='n'?'acc':x&&x.t==='ok'?'good':'ink3')+')">'+(x&&x.t==='n'?x.n:x&&x.t==='ok'?'не нужно':'—')+'</span></div></div>';
   {const L=lest(it.rating,it.total),z=KZ()[k];if(L.length)h+='<div class="gcap">Сколько пятёрок до оценки</div><div class="grp">'+L.map(s=>{const on=z!=null&&Math.abs(z-s.T)<1e-6;
     return '<div class="cell" role="button" style="cursor:pointer" data-lk="'+esc(k)+'" data-t="'+s.T+'"><span class="lb">до '+fr1(s.T)+'</span><span class="vl">'+s.n+' '+pl1(s.n)+'</span><span class="kzn" style="min-width:96px">'+(on?'✓ в корзине':'в корзину')+'</span></div>'}).join('')+'</div>'
@@ -1020,7 +1035,7 @@ function pdSheet(k){const it=(D.vse||[]).find(x=>x.k===k);if(!it)return;const {o
 document.addEventListener('click',e=>{
   const sb=e.target.closest('.seg button');
   if(sb&&sb.closest('#app')){const id=sb.parentElement.id,v=sb.dataset.v;buzz(6);
-    if(id==='sMp'){S.mp=v;PS.set('mp',v)}else if(id==='sKab'){S.kab=v;PS.set('kab',v)}else if(id==='sVid'){S.vid=v;PS.set('vid',v)}
+    if(id==='sMp'){if(v==='wb1'||v==='wb2'){S.mp='wb';S.kab=v.slice(2)}else S.mp=v;PS.set('mp',S.mp);PS.set('kab',S.kab)}else if(id==='sKab'){S.kab=v;PS.set('kab',v)}else if(id==='sVid'){S.vid=v;PS.set('vid',v)}
     else if(id==='sRazd'){S.razd=v;PS.set('razd',v);S.q='';const seg=sb.parentElement;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));placeThumb(seg);setTimeout(()=>{scrollTo(0,0);$('#app').innerHTML='';render()},180);return}
     const seg=sb.parentElement;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));placeThumb(seg);setTimeout(render,180);return}
   const zm=e.target.closest('[data-zoom]');if(zm){buzz(6);zoom(zm.dataset.zoom);return}
