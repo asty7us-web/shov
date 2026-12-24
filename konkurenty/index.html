@@ -535,6 +535,7 @@ main{max-width:1240px;margin:0 auto;padding:6px 14px calc(96px + env(safe-area-i
 .cm b{display:block;font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm .p{font-size:13px;font-weight:700;margin-top:1px;white-space:nowrap}
 .cm .p span{font-size:11.5px;font-weight:600;margin-left:4px}
+.ldr{margin:14px 0 0}.ldr>summary{cursor:pointer;font-size:14px;font-weight:650;color:var(--ink2);padding:6px 2px;list-style-position:inside}   /* 24.12: «Лидеры ниши, но другой товар» */
 .cm .p .sr{font-style:normal;font-size:10.5px;font-weight:600;color:var(--ink3);margin-right:3px}   /* 23.12: Озон — средняя цена продажи вместо цены на сайте */
 .cm .s{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (min-width:960px){.rail2{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));overflow:visible;margin:0;padding:2px 0 8px}.cm{width:auto}}
@@ -2241,11 +2242,14 @@ function pendSheet(p,keep){
 }
 /* «Другие из топа» (Андрей 25.10): изначально топы по продажам; взять — в конкуренты, ✖ — убрать, чтобы не мешали */
 function otherSheet(p,keep){
-  const rs=(p.rejected||[]).filter(r=>!qOf(p,r.sku)).sort((a,b)=>(b.sum7||0)-(a.sum7||0));   // решённые уже ушли из списка (вернуть — «Отменить»)
+  const all=(p.rejected||[]).filter(r=>!qOf(p,r.sku)).sort((a,b)=>(b.sum7||0)-(a.sum7||0)),rs=all.filter(r=>!r.ld),ld=all.filter(r=>r.ld);   // решённые уже ушли из списка (вернуть — «Отменить»)
   const [hd,cls]=kqHead('Другие из топа','oq',rs,keep);
-  openSheet(`<div class="note" style="margin:0 0 10px">${topNote(p)}, кого не взяли в конкуренты. Под каждым — почему. Нужен — «Взять», мешает — «✖», уйдёт из списка.</div>
-   <div class="adv">${rs.map(c=>pick(p,Object.assign({},c,{status:'other'}))).join('')||'<div class="mut">Список пуст.</div>'}</div>`,hd,cls);
-  $('#sbody').dataset.other=p.sku;kqWire('oq',rs);
+  // 24.12 Андрей («мешочки льняные деревья»: «Что он нашёл вообще не то, ни факты, ни картинка»): в списке только похожие по фактам
+  // (материал, размер, штук в наборе) и не «Другой» по фото; самые продающие «другие» — свёрнуто ниже, для ориентира
+  openSheet(`<div class="note" style="margin:0 0 10px">${topNote(p)}, похожие на наш по фактам (материал, размер, штук в наборе) и по фото, кого не взяли в конкуренты. Нужен — «Взять», мешает — «✖», уйдёт из списка.</div>
+   <div class="adv">${rs.map(c=>pick(p,Object.assign({},c,{status:'other'}))).join('')||'<div class="mut">Похожих, кого не взяли, нет.</div>'}</div>
+   ${ld.length?`<details class="ldr"><summary>Лидеры ниши, но другой товар · ${ld.length}</summary><div class="note" style="margin:6px 0 8px">Продают много, но по фактам или по фото это не наш товар — в конкуренты не предлагаем. Под каждым — чем не подошёл.</div><div class="adv">${ld.map(c=>pick(p,Object.assign({},c,{status:'other'}))).join('')}</div></details>`:''}`,hd,cls);
+  $('#sbody').dataset.other=p.sku;kqWire('oq',all);
 }
 /* 03.12 Андрей «что не проверено и когда попал сюда — дату»: since — день, с которого кандидат в списке (konkurenty_ozon
 ej_since.py, учёт с 03.12);
@@ -2281,7 +2285,7 @@ const refAt=p=>{const t=(KS.get('refr',{})||{})[p.sku],a=(p.pick||{}).at||'';if(
   return done||Date.now()-t>4*36e5?0:t};
 function refRow(p){
   const pk=p.pick||{},t=refAt(p);
-  const how=pk.checked?`Подбор${pk.at?' '+ddmm(pk.at):''}: проверено по фото ${pk.checked}, подошли ${pk.matched}`:'Подбор ещё не делали';
+  const how=pk.checked||pk.fk?`Подбор${pk.at?' '+ddmm(pk.at):''}: ${pk.fk?'не те по фактам '+pk.fk+', ':''}проверено по фото ${pk.checked||0}, подошли ${pk.matched||0}`:'Подбор ещё не делали';   // 24.12: fk — отсеяны по материалу, размеру, штукам в наборе
   // 23.12 Андрей (кадр кнопки «Ищу заново…»): «Чтобы мог остановить поиск» — пока ищем, рядом «Остановить» (refStop)
   return `<div class="refr reveal${t?' w2':''}"><span>${how}</span>${t?`<span class="rb"><button class="btn ghost press" id="refr" disabled>${IC.redo}Ищу заново…</button><button class="btn ghost press" id="refs">${IC.stop}Остановить</button></span>`:`<button class="btn ghost press" id="refr">${IC.redo}Найти заново</button>`}</div>
    ${t?`<div class="note" style="margin:2px 2px 8px">Запрос отправлен ${new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}. Подбор займёт 15–40 минут (если идёт плановый сбор — после него), страница обновится сама; новые кандидаты появятся в «Ждут решения».</div>`:''}`;
@@ -2460,13 +2464,13 @@ function howMp(){const W=MP==='wb';openSheet(`<div class="sec" style="margin-top
    ['Кто пишет','Opus 5.5 на глубоком разборе, только по цифрам со страницы. Сам ничего не меняет: цены, ставки и рекламу — только по вашему «да». Обновление — по кнопке, оно тратит лимит Claude.']
   ].map(([h,t],i)=>`<div class="card ad" style="box-shadow:none;background:var(--fill2)"><div class="h"><span class="k">${i+1}</span><div><b>${h}</b><div class="w">${t}</div></div></div></div>`).join('')}</div>`)}
 function vKonk(p){
-  const cs=p.comps||[],pn=pendN(p),rj=(p.rejected||[]).filter(r=>!qOf(p,r.sku)).length;
+  const cs=p.comps||[],pn=pendN(p),rj=(p.rejected||[]).filter(r=>!r.ld&&!qOf(p,r.sku)).length,rl=(p.rejected||[]).filter(r=>r.ld&&!qOf(p,r.sku)).length;   // 24.12: ld — «Лидеры ниши, но другой товар»
   const adv=(p.advice||{}).items||[];
   return `${pn?`<button class="banner press reveal" id="pendgo">${IC.clock}<div style="flex:1;text-align:left"><b>${pn} ${plur(pn,'кандидат ждёт','кандидата ждут','кандидатов ждут')} решения: такой же товар или нет.</b> Решить можно прямо здесь.</div><span class="tag acc">Решить</span></button>`:''}
   ${hero(p)}
   <div class="sec"><h2>Топ-${cs.length||5} конкурентов</h2><button class="lnk addc press" id="addc" type="button">+ Добавить конкурента</button></div>
   ${refRow(p)}
-  ${cs.length||rj?`<div class="rail2" style="--n:${Math.max(5,cs.length+(rj?1:0))}">${cs.map((c,i)=>cmini(c,i,p)).join('')}${rj?`<button class="card cm more press reveal" id="rej"><div class="ph">+${rj}</div><div style="min-width:0"><b>Другие из топа</b><div class="s">взять или убрать</div></div></button>`:''}</div>`:''}
+  ${cs.length||rj||rl?`<div class="rail2" style="--n:${Math.max(5,cs.length+(rj||rl?1:0))}">${cs.map((c,i)=>cmini(c,i,p)).join('')}${rj||rl?`<button class="card cm more press reveal" id="rej"><div class="ph">+${rj}</div><div style="min-width:0"><b>Другие из топа</b><div class="s">${rj?'взять или убрать':'похожих нет · лидеры ниши'}</div></div></button>`:''}</div>`:''}
   ${cs.length?'':'<div class="card pad mut reveal">Похожих конкурентов пока нет. «Найти заново» — подбор '+(OZ?'по топу категории, поиску по названию и выдаче по ключам':'по выдаче по ключам и поиску по названию')+', с проверкой фото.</div>'}
   ${p.bez_prodazh?`<div class="note" style="margin:2px 2px 0">не показываем ${p.bez_prodazh} ${plur(p.bez_prodazh,'похожего','похожих','похожих')} с 0 продаж за 7 дней — вернутся, когда начнут продавать</div>`:''}
   ${resNote(p)}
@@ -2835,7 +2839,7 @@ const TOUR={
   {sel:'.ang',t:'Шесть сторон товара',d:'Те же клетки, что в «Сводке», только крупнее. Нажмите на любую — переход туда, где это видно подробно.'},
   {sel:'.rail2',t:'Топ-5 конкурентов',d:'Вся пятёрка плитками на одном экране, листать вбок не нужно. Номер — место по продажам, галочка — согласован, часы — ждёт решения. Нажмите — сравнение один на один и кнопки «Взять / Убрать».'},
   {sel:'#addc',t:'Добавить конкурента',d:'Знаете конкурента, которого нет в топе, — вставьте ссылку на его товар на Озоне или SKU. Он сразу встанет в топ, фото и цифры подтянутся за 15–40 минут.'},
-  {sel:'#rej',t:'Другие из топа',d:'Остальные топы категории: продают за неделю не меньше трети лидера (Маркет — по счётчику «купили»). Нужен — «Взять», мешает — «✖», уйдёт из списка.'},   // 23.12 Андрей «ищем именно топов»
+  {sel:'#rej',t:'Другие из топа',d:'Похожие на наш по фактам (материал, размер, штук в наборе) и по фото топы, которых не взяли: продают за неделю не меньше трети лидера (Маркет — по счётчику «купили»). Нужен — «Взять», мешает — «✖». Лидеры ниши другого вида — свёрнуто внизу листа.'},   // 23.12 Андрей «ищем именно топов»
   {sel:'#per',t:'Период',d:'Цифры таблицы за 7 или за 28 дней. Рядом — на какую дату данные Озона.'},
   {sel:'#grp',t:'Разделы таблицы',d:'Продажи, цена, воронка, реклама и поиск, наличие. На компьютере вся таблица целиком.'},
   {sel:'#cmpbox .ct, #cmpbox .cmpd, #cmpbox .mgrid',t:'Мы против топа',d:'Голубая строка — мы. Зелёным и красным — где мы лучше или хуже середины конкурентов больше чем на 10%, подчёркнуто — лучшее.'},
