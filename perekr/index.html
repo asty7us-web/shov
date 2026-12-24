@@ -390,13 +390,33 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 .inp.cel{width:64px;height:34px;flex:none;text-align:center;padding:0 6px}
 .inp.cel::placeholder{color:var(--ink3);opacity:.8}
 .ymsrc{font-size:11.5px;color:var(--ink3)}
+/* 23.12 Андрей «показывал актуальные +1 звезда и так до 5 расчёты сразу», «как в корзину собрать… отправить с расчётами и сумма» */
+.lad{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
+.lad::-webkit-scrollbar{display:none}
+.lk{flex:none;display:inline-flex;align-items:baseline;gap:4px;height:30px;padding:0 10px;border-radius:15px;background:var(--fill);color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;transition:transform .3s var(--spring),background .2s;line-height:30px;white-space:nowrap}
+.lk b{color:var(--ink);font-weight:700}.lk i{font-style:normal;color:var(--acc);font-weight:700}
+.lk:active{transform:scale(.9)}
+.lk.on{background:var(--acc);color:#fff}.lk.on b,.lk.on i{color:#fff}
+.lk5{flex:none;align-self:center;font-size:12px;color:var(--ink3);padding:0 4px;white-space:nowrap}
+.kbar{position:fixed;z-index:60;left:0;right:0;margin:0 auto;bottom:calc(16px + env(safe-area-inset-bottom));width:calc(100% - 28px);max-width:600px;height:54px;border-radius:27px;background:var(--acc);color:#fff;
+  display:flex;align-items:center;gap:10px;padding:0 18px;font-weight:650;font-size:15px;box-shadow:0 10px 26px -6px rgba(10,132,255,.6),0 2px 6px rgba(0,0,0,.15);transition:transform .4s var(--spring)}
+.kbar[hidden]{display:none}
+.kbar:active{transform:scale(.96)}
+.kbar .kt{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kbar .ko{flex:none;opacity:.9;font-weight:600}
+body.kz #app{padding-bottom:84px}
+.kzq{display:flex;align-items:center;gap:4px;flex:none}
+.kzq button{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--acc);font-weight:800;font-size:17px;display:grid;place-items:center}
+.kzq b{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.kx{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--ink3);font-size:16px;flex:none;display:grid;place-items:center}
+.kzn{flex:none;font-weight:700;color:var(--acc);min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
 /* 16.12 склейки: у склеенных товаров оценка и отзывы общие */
 .tag.skl,.sklt{background:var(--acc-soft);color:var(--acc)}.sklt{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:11.5px;font-weight:600}
 .pv .stk{position:absolute;left:4px;top:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .skm{display:flex;align-items:center;gap:10px;padding:8px 14px;position:relative;color:inherit;text-decoration:none}
 .skm+.skm::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--line)}
 .skm .pv{width:40px;height:52px;flex:none}.skm .lb{flex:1;min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.skm .vl{color:var(--ink3);font-size:12.5px}
+.skm .vl{color:var(--ink3);font-size:12.5px}.skm .lb small{display:block;font-size:12.5px;color:var(--ink3);margin-top:1px}
 .rtbig{font:800 34px/1 var(--fd);letter-spacing:-.02em}.rtbig .st{color:#f5a300;font-size:26px}
 /* ── 16.12 темы: Космос (своё), Соник и Angry Birds (вид страницы под модуль Юнитки /unitka/igry.*) ── */
 :root[data-theme="space"]{
@@ -468,6 +488,7 @@ html.svc-ptrin body>main{animation:svc-ptrin .4s cubic-bezier(.32,.72,0,1) both}
 <div class="wrap" id="igWrap"></div>
 <main class="wrap" id="app"><div style="display:grid;gap:10px;margin-top:20px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
 <button class="fab" id="fab" type="button" aria-label="Добавить вручную" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="kbar" id="kbar" type="button" hidden></button>
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab" id="grab"><i></i></div><div class="shh" id="shh"><h2 id="shT"></h2><button class="x" id="shX" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="shb" id="shB"></div></section>
 <div class="toast" id="toast"></div>
@@ -674,7 +695,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='040b7d5e1d';
+const VER='aabf762f7e';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('pe.'),SH=LS('shov.');
@@ -818,6 +839,7 @@ function placeThumb(el){if(!el)return;const b=el.querySelector('[aria-pressed="t
 const SECT={p1:['Плохой отзыв первым в ленте','red'],p23:['Плохой отзыв 2-й или 3-й',''],skoro:['Скоро выйдет на сайт',''],got:['Сделано — ждём, пока робот пересчитает',''],net:['Не делаем','']};
 function render(part){
   if(!D)return;
+  kbarUpd();
   if(S.razd==='podn'){renderPodn(part);return}
   const all=itemsL(),act=all.filter(it=>!['net','got'].includes(grp(it)));
   const cnt=m=>act.filter(it=>m==='all'||it.mp===m).length;
@@ -873,15 +895,69 @@ function nado(r,n,T){if(T==null)return null;if(r==null||n==null)return {t:'no'};
 function pdInfo(it){const own=celOf(it.k),all=celOf('*'),T=own!=null?own:all;return {own,T,x:nado(it.rating,it.total,T)}}
 const fr1=n=>n==null?'—':(+n).toFixed(1).replace('.',',');
 const resTxt=(x,T)=>!x?'впишите цель':x.t==='no'?'нет оценки':x.t==='ok'?'уже '+fr(T)+' и выше':x.t==='mx'?'до 5,0 пятёрками не поднять':'до '+fr(T)+' — нужно '+x.n+' '+pl1(x.n);
+/* 23.12 лесенка: от текущей оценки шагами по 0,1 до 4,9 — сколько пятёрок до каждого шага (5,0 средним не достать, пока есть не-пятёрка) */
+const nN=(r,n,T)=>r>=T-1e-9?0:Math.max(1,Math.ceil(n*(T-r)/(5-T)-1e-9));
+function lest(r,n){if(r==null||!n)return [];const L=[];for(let t=Math.floor(r*10+1e-6)+1;t<=49;t++){const T=t/10;L.push({T,n:nN(r,n,T)})}return L}
+const KZ=()=>PS.get('korz',{});
+function kzList(){const z=KZ(),V=D.vse||[];return Object.keys(z).map(k=>{const it=V.find(x=>x.k===k),T=+z[k];if(!it)return null;
+  return {it,T,n:it.rating!=null&&it.total?nN(it.rating,it.total,T):0}}).filter(Boolean)}
+function kzSet(k,T){const z=KZ();if(T==null)delete z[k];else z[k]=Math.round(T*10)/10;PS.set('korz',z)}
+function kzToggle(k,T){const z=KZ(),it=(D.vse||[]).find(x=>x.k===k);if(!it)return;
+  if(z[k]!=null&&Math.abs(z[k]-T)<1e-6){kzSet(k,null);toast('Убрал из корзины')}
+  else{kzSet(k,T);const n=nN(it.rating,it.total,T);toast('В корзине: до '+fr1(T)+' — '+n+' '+pl1(n))}
+  render('list');if(SHEET.k==='korz')kzSheet();else if(SHEET.k&&SHEET.k.startsWith('pd:'))pdSheet(SHEET.k.slice(3))}
+function kzTot(){const L=kzList(),c=+PS.get('cena5',0)||0,N=L.reduce((s,x)=>s+x.n,0);return {L,c,N,S:N*c}}
+function kbarUpd(){const b=$('#kbar');if(!b)return;const on=S.razd==='podn'&&D&&Object.keys(KZ()).length>0;b.hidden=!on;document.body.classList.toggle('kz',!!on);if(!on)return;
+  const {L,c,N,S:sum}=kzTot();
+  b.innerHTML='<span class="kt">🛒 '+L.length+' '+pl(L.length,'товар','товара','товаров')+' · '+NF.format(N)+' '+pl1(N)+(c?' · '+NF.format(sum)+' ₽':'')+'</span><span class="ko">Открыть ›</span>'}
+function ladHtml(it){const L=lest(it.rating,it.total);if(!L.length)return '';const z=KZ()[it.k];
+  return '<span class="lad">'+L.slice(0,12).map(s=>'<span class="lk'+(z!=null&&Math.abs(z-s.T)<1e-6?' on':'')+'" role="button" data-lk="'+esc(it.k)+'" data-t="'+s.T+'"><b>'+fr1(s.T)+'</b><i>+'+s.n+'</i></span>').join('')
+    +(L.length>12?'<span class="lk5">ещё '+(L.length-12)+' в карточке</span>':'')+'</span>'}
+function kzText(){const {L,c,N,S:sum}=kzTot(),d=new Date(),dd=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
+  const A=L.filter(x=>x.n>0);let t='Пятёрки на заказ, '+dd+'\n';
+  A.forEach((x,i)=>{const it=x.it,sk=it.skl&&it.skl.length>1?it.skl.length:0;
+    t+='\n'+(i+1)+'. '+mpName(it)+' · '+it.art+(sk?' (склейка: подойдёт любой из '+sk+' товаров)':'')
+      +'\n   сейчас ★ '+fr1(it.rating)+' из '+NF.format(it.total)+' '+pl(it.total,'отзыва','отзывов','отзывов')+' → до '+fr1(x.T)+': '+x.n+' '+pl1(x.n)+(c?' · '+NF.format(x.n*c)+' ₽':'')
+      +(it.url?'\n   '+it.url:'')});
+  t+='\n\nИтого: '+NF.format(N)+' '+pl1(N)+(c?' × '+NF.format(c)+' ₽ = '+NF.format(sum)+' ₽':'');
+  return t}
+function kzCopy(t){const ok=()=>toast('Скопировал — вставьте в чат');
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(ok,()=>kzCopy2(t,ok));kzCopy2(t,ok)}
+function kzCopy2(t,ok){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.select();
+  try{document.execCommand('copy');ok()}catch(e){toast('Не скопировалось')}a.remove()}
+function kzSheet(){const {L,c,N,S:sum}=kzTot();let h='';
+  if(!L.length)h='<div class="empty"><b>Корзина пуста</b>Нажмите шаг оценки под товаром — он ляжет сюда</div>';
+  else{h+='<div class="grp">'+L.map(x=>{const it=x.it,sk=it.skl&&it.skl.length>1?it.skl.length:0;
+      return '<div class="cell">'+pvHtml(it.foto,'')+'<span class="lb">'+esc(it.art)+(sk?' и ещё '+(sk-1):'')+'<small>'+esc(mpName(it))+' · ★ '+fr1(it.rating)+' · '+fmt(it.total)+' '+pl(it.total,'отзыв','отзыва','отзывов')+'</small>'
+        +'<span class="kzq" style="margin-top:6px"><button type="button" data-kd="'+esc(it.k)+'" data-d="-1" aria-label="Шаг ниже">−</button><b>'+fr1(x.T)+'</b><button type="button" data-kd="'+esc(it.k)+'" data-d="1" aria-label="Шаг выше">+</button></span></span>'
+        +'<span class="kzn">'+(x.n?x.n+' шт'+(c?'<small style="display:block;font-weight:500;color:var(--ink3);font-size:12px">'+NF.format(x.n*c)+' ₽</small>':''):'<span style="color:var(--good)">уже ✓</span>')+'</span>'
+        +'<button class="kx" type="button" data-kx="'+esc(it.k)+'" aria-label="Убрать">×</button></div>'}).join('')+'</div>';
+    h+='<div class="grp"><div class="cell"><span class="lb">Цена одной пятёрки<small>для суммы, помню на этом телефоне</small></span><input class="inp" id="kzCena" inputmode="numeric" enterkeyhint="done" placeholder="₽" value="'+(c||'')+'"></div>'
+      +'<div class="cell"><span class="lb">Всего пятёрок</span><span class="vl" style="font-weight:700;color:var(--ink)">'+NF.format(N)+'</span></div>'
+      +'<div class="cell"><span class="lb">Сумма</span><span class="vl" style="font-weight:700;color:var(--ink)">'+(c?NF.format(sum)+' ₽':'впишите цену')+'</span></div></div>';
+    h+='<div class="btnrow"><button class="btn" id="kzSend" type="button">Отправить</button><button class="btn" id="kzCp" type="button">Скопировать</button></div>'
+      +'<div class="note">Числа по расчёту, простым средним; площадка может считать иначе. Пришли новые отзывы — числа в корзине пересчитаются сами.</div>'
+      +'<button class="more" id="kzClr" type="button" style="color:var(--p1)">Очистить корзину</button>'}
+  openSheet('Корзина пятёрок',h,'korz');
+  $$('#shB [data-kd]').forEach(b=>b.onclick=()=>{buzz(6);const k=b.dataset.kd,z=KZ(),it=(D.vse||[]).find(x=>x.k===k);if(!it||z[k]==null)return;
+    const t=Math.round(z[k]*10)+(+b.dataset.d),lo=Math.floor(it.rating*10+1e-6)+1;if(t<lo||t>49)return;kzSet(k,t/10);kzSheet();render('list')});
+  $$('#shB [data-kx]').forEach(b=>b.onclick=()=>{buzz(6);kzSet(b.dataset.kx,null);kzSheet();render('list')});
+  const ci=$('#kzCena');if(ci){ci.onchange=()=>{const v=Math.round(+String(ci.value).replace(/\s/g,'').replace(',','.'))||0;PS.set('cena5',v);kzSheet()};ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ci.blur()}}}
+  const sd=$('#kzSend');if(sd)sd.onclick=()=>{buzz(8);const t=kzText();
+    if(navigator.share)navigator.share({title:'Пятёрки на заказ',text:t}).catch(e=>{if(!e||e.name!=='AbortError')kzCopy(t)});else kzCopy(t)};
+  const cp=$('#kzCp');if(cp)cp.onclick=()=>{buzz(8);kzCopy(kzText())};
+  const cl=$('#kzClr');if(cl)cl.onclick=()=>{if(!confirm('Очистить корзину?'))return;PS.set('korz',{});closeSheet();render('list')};
+  kbarUpd()}
 function pdCard(it){const {own,T,x}=pdInfo(it),r=it.rating,t=it.total;
-  const nb=x&&x.t==='n'?'<span class="nb pd">+'+x.n+'</span>':x&&x.t==='ok'?'<span class="nb pdok">✓</span>':'';
+  const kz=KZ()[it.k],kn=kz!=null&&r!=null&&t?nN(r,t,kz):null,lad=ladHtml(it);
+  const nb=kn?'<span class="nb pd">🛒'+kn+'</span>':x&&x.t==='n'?'<span class="nb pd">+'+x.n+'</span>':x&&x.t==='ok'?'<span class="nb pdok">✓</span>':'';
   const sk=it.skl&&it.skl.length>1?it.skl.length:0;
   return '<div class="it pd" role="button" tabindex="0" data-pd="'+esc(it.k)+'">'+pvHtml(it.foto,nb+(sk?'<span class="stk">'+sk+'</span>':''))
     +'<span class="bd"><span class="t1"><span class="mp '+it.mp+'">'+esc(mpName(it))+'</span><span class="nm">'+esc(it.art)+(sk?' и ещё '+(sk-1):'')+'</span></span>'
     +(sk?'<span class="t2"><span class="sklt">склейка · '+sk+' '+pl(sk,'товар','товара','товаров')+' · оценка общая</span></span>':'')
     +'<span class="t2">'+(r!=null?'<span><span class="st">★</span> <b>'+fr1(r)+'</b></span>':'<span>нет оценки</span>')+(t!=null?'<span>'+fmt(t)+' '+pl(t,'отзыв','отзыва','отзывов')+'</span>':'')
     +(it.src==='nashi'&&r!=null?'<span class="ymsrc">по отзывам из кабинета</span>':'')+'</span>'
-    +'<span class="pdr"><span class="res '+(x?x.t:'mx')+'">'+esc(resTxt(x,T))+'</span>'
+    +lad+'<span class="pdr"><span class="res '+(x?x.t:'mx')+'">'+esc(!x&&lad?'или впишите свою цель':resTxt(x,T))+'</span>'
     +'<input class="inp cel'+(own!=null?' man':'')+'" data-cel="'+esc(it.k)+'" inputmode="decimal" enterkeyhint="done" aria-label="Цель оценки" placeholder="'+(celOf('*')!=null?fr(celOf('*')):'цель')+'" value="'+(own!=null?fr(own):'')+'"></span>'
     +'</span></div>'}
 function pdSorter(a,b){const ra=a.rating,rb=b.rating,nl=(x,y)=>(x==null)-(y==null);
@@ -909,7 +985,7 @@ function renderPodn(part){
   let h='<div class="tiles"><div class="tile"><div class="n">'+ntv+'</div><div class="l">'+pl(ntv,'товар','товара','товаров')+(nsk?', '+nsk+' '+pl(nsk,'склейка','склейки','склеек'):'')+'</div></div>'
     +'<div class="tile"><div class="n" style="color:var(--acc)">'+niz.length+'</div><div class="l">ниже цели</div></div>'
     +'<div class="tile"><div class="n">'+NF.format(sum)+'</div><div class="l">'+pl(sum,'пятёрка нужна','пятёрки нужно','пятёрок нужно')+'</div></div></div>';
-  if(bezT===sh.length&&sh.length)h+='<div class="note" style="padding:0 4px 4px">Впишите цель сверху для всех или у товара — сразу посчитаю, сколько пятёрок нужно.</div>';
+  if(sh.length&&!Object.keys(KZ()).length)h+='<div class="note" style="padding:0 4px 4px">Под товаром — сколько пятёрок до каждой следующей оценки, шагами по 0,1. Нажмите шаг — товар ляжет в корзину, внизу будет итог и «Отправить».</div>';
   if(!sh.length)h+='<div class="empty"><b>Ничего не нашлось</b>Попробуйте другой запрос</div>';
   else{const LIM=S.lim.podn||60;h+='<div class="list">'+sh.slice(0,LIM).map(pdCard).join('')+'</div>'+(sh.length>LIM?'<button class="more" type="button" data-more="podn">Ещё '+(sh.length-LIM)+'</button>':'')}
   h+='<div class="note">Склеенные товары ВБ и Озона — одной строкой: оценка и отзывы у них общие, пятёрку можно заказать на любой товар склейки. По расчёту: простое среднее всех оценок, площадка может считать иначе. Оценка Маркета — по нашим отзывам из кабинета.</div>';
@@ -919,7 +995,7 @@ function renderPodn(part){
 }
 function sklHtml(it,txt){const s=it.skl||[];if(s.length<2)return '';
   return '<div class="gcap">Склейка · '+s.length+' '+pl(s.length,'товар','товара','товаров')+'</div><div class="grp">'+s.map(m=>(m.url?'<a class="skm" href="'+esc(m.url)+'" target="_blank" rel="noopener">':'<div class="skm">')
-    +pvHtml(m.foto,'')+'<span class="lb">'+esc(m.art)+'</span>'+(m.url?'<span class="vl">открыть ›</span></a>':'</div>')).join('')+'</div><div class="note">'+esc(txt)+'</div>'}
+    +pvHtml(m.foto,'')+'<span class="lb">'+esc(m.art)+'<small>'+(m.sn?'своя оценка '+fr1(m.sr)+' · '+m.sn+' '+pl(m.sn,'отзыв','отзыва','отзывов'):'своих отзывов нет')+'</small></span>'+(m.url?'<span class="vl">открыть ›</span></a>':'</div>')).join('')+'</div><div class="note">'+esc(txt)+(s.some(m=>m.sn)?' Своя оценка — простое среднее отзывов именно на этот товар.':'')+'</div>'}
 function celSet(k,raw){raw=String(raw==null?'':raw).trim().replace(',','.');const cur=celOf(k);
   if(raw===''){if(cur!=null)send({op:'cel',k,v:null},k==='*'?'Общая цель убрана':'Цель убрана');return}
   const v=Math.round(+raw*100)/100;if(!isFinite(v)||v<1||v>5){toast('Цель — оценка от 1 до 5, например 4,8');render();return}
@@ -930,6 +1006,9 @@ function pdSheet(k){const it=(D.vse||[]).find(x=>x.k===k);if(!it)return;const {o
   if(it.url)h+='<div class="btnrow"><a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Открыть на площадке</a></div>';
   h+='<div class="gcap">Цель</div><div class="grp"><div class="cell"><span class="lb">Оценка, к которой идём<small>'+(own!=null?'своя у товара':all!=null?'сейчас общая: '+fr(all):'не вписана')+'</small></span><input class="inp cel'+(own!=null?' man':'')+'" data-cel="'+esc(k)+'" inputmode="decimal" enterkeyhint="done" placeholder="'+(all!=null?fr(all):'4,8')+'" value="'+(own!=null?fr(own):'')+'"></div>'
     +'<div class="cell"><span class="lb">Нужно пятёрок</span><span class="vl" style="font-weight:700;color:var(--'+(x&&x.t==='n'?'acc':x&&x.t==='ok'?'good':'ink3')+')">'+(x&&x.t==='n'?x.n:x&&x.t==='ok'?'не нужно':'—')+'</span></div></div>';
+  {const L=lest(it.rating,it.total),z=KZ()[k];if(L.length)h+='<div class="gcap">Сколько пятёрок до оценки</div><div class="grp">'+L.map(s=>{const on=z!=null&&Math.abs(z-s.T)<1e-6;
+    return '<div class="cell" role="button" style="cursor:pointer" data-lk="'+esc(k)+'" data-t="'+s.T+'"><span class="lb">до '+fr1(s.T)+'</span><span class="vl">'+s.n+' '+pl1(s.n)+'</span><span class="kzn" style="min-width:96px">'+(on?'✓ в корзине':'в корзину')+'</span></div>'}).join('')+'</div>'
+    +'<div class="note">5,0 средним не достать, пока есть хоть одна оценка ниже пятёрки.</div>'}
   h+=sklHtml(it,'Оценка и отзывы у этих товаров общие — пятёрку можно заказать на любой из них, поднимется вся склейка.');
   if(x&&x.t==='n')h+='<div class="note">'+fmt(it.total)+' '+pl(it.total,'отзыв','отзыва','отзывов')+' по '+fr1(it.rating)+' и ещё '+x.n+' по 5 → средняя не ниже '+fr(T)+'.</div>';
   h+='<div class="note">По расчёту: простое среднее всех оценок. Площадка может считать иначе (например, у ВБ оценка 4,9 при среднем отзывов 4,84) — после поднятия сверьте на сайте.</div>';
@@ -945,6 +1024,8 @@ document.addEventListener('click',e=>{
     else if(id==='sRazd'){S.razd=v;PS.set('razd',v);S.q='';const seg=sb.parentElement;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));placeThumb(seg);setTimeout(()=>{scrollTo(0,0);$('#app').innerHTML='';render()},180);return}
     const seg=sb.parentElement;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));placeThumb(seg);setTimeout(render,180);return}
   const zm=e.target.closest('[data-zoom]');if(zm){buzz(6);zoom(zm.dataset.zoom);return}
+  const lk=e.target.closest('[data-lk]');if(lk){buzz(8);kzToggle(lk.dataset.lk,+lk.dataset.t);return}
+  if(e.target.closest('#kbar')){buzz(8);kzSheet();return}
   if(e.target.closest('input[data-cel]'))return;
   const pd=e.target.closest('.it[data-pd]');if(pd){buzz(8);pdSheet(pd.dataset.pd);return}
   const it=e.target.closest('.it[data-k]');if(it){buzz(8);itemSheet(it.dataset.k);return}
