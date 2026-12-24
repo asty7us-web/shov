@@ -410,6 +410,11 @@ body.kz #app{padding-bottom:84px}
 .kzq button{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--acc);font-weight:800;font-size:17px;display:grid;place-items:center}
 .kzq b{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
 .kx{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--ink3);font-size:16px;flex:none;display:grid;place-items:center}
+.kzd{display:flex;gap:10px;margin-top:6px;font-size:13px;color:var(--ink3);flex-wrap:wrap}
+.kzd label{display:flex;align-items:center;gap:4px}
+.kzi{width:46px;height:28px;border:0;border-radius:8px;background:var(--fill);padding:0 6px;text-align:right;font-size:15px;outline:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.kzi.kzc{width:62px}
+.kzs{display:block;font-weight:500;color:var(--ink3);font-size:12px}
 .kzn{flex:none;font-weight:700;color:var(--acc);min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
 /* 16.12 склейки: у склеенных товаров оценка и отзывы общие */
 .tag.skl,.sklt{background:var(--acc-soft);color:var(--acc)}.sklt{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:11.5px;font-weight:600}
@@ -696,7 +701,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='13b8bb2540';
+const VER='a19e5f9146';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('pe.'),SH=LS('shov.');
@@ -904,53 +909,67 @@ const resTxt=(x,T)=>!x?'впишите цель':x.t==='no'?'нет оценки
 const nN=(r,n,T)=>r>=T-1e-9?0:Math.max(1,Math.ceil(n*(T-r)/(5-T)-1e-9));
 function lest(r,n){if(r==null||!n)return [];const L=[];for(let t=Math.floor(r*10+1e-6)+1;t<=49;t++){const T=t/10;L.push({T,n:nN(r,n,T)})}return L}
 const KZ=()=>PS.get('korz',{});
+/* 24.12 Андрей («К», кадр корзины): «Добавить свое плюсом ещё и сумма чтобы была или сумму ставить по каждому и подставляется» —
+   у товара: свои пятёрки сверху расчёта и своя цена (пусто — подставляется общая); хранится korzD {k:{d,c}} на этом телефоне */
+const KD=()=>PS.get('korzD',{});
+const pInt=v=>Math.max(0,Math.round(+String(v==null?'':v).replace(/\s/g,'').replace(',','.'))||0);
 /* 23.12 Андрей («К», кадр «Поднятие» Озона): «Склейки то надо на всю склейку, товар если отдельно то отдельно и при смене на любом МП в разную сторону склейки
    должен вычислять и актуализировать данные» — склейки пересчитываются из данных «Рекламы» при каждом сборе (sbor.py, раз в минуту); здесь корзина пятёрок
    идёт за товаром: товар склеили — его цель переходит на склейку, склейку расклеили — цель переходит на каждый её товар (состав — ks, запомнен в korzM) */
 const kzMem=it=>it.ks||[it.k];
-function kzFix(){if(!D||!D.vse)return;const z=KZ(),M=PS.get('korzM',{}),V=D.vse;let ch=0;
+function kzFix(){if(!D||!D.vse)return;const z=KZ(),M=PS.get('korzM',{}),Q=KD(),V=D.vse;let ch=0;
   for(const k of Object.keys(z)){const it=V.find(x=>x.k===k);
     if(it){const m=kzMem(it);if(String(M[k])!==String(m)){M[k]=m;ch=1}continue}
-    const old=M[k]||[k],T=z[k];delete z[k];delete M[k];ch=1;
-    for(const x of V)if(z[x.k]==null&&kzMem(x).some(m=>old.includes(m))){z[x.k]=T;M[x.k]=kzMem(x)}}
+    const old=M[k]||[k],T=z[k],dd=Q[k];delete z[k];delete M[k];delete Q[k];ch=1;let f=1;
+    for(const x of V)if(z[x.k]==null&&kzMem(x).some(m=>old.includes(m))){z[x.k]=T;M[x.k]=kzMem(x);
+      if(dd){Q[x.k]={c:dd.c||0,d:f?dd.d||0:0};f=0}}}   // своя цена — каждому, свои пятёрки — одному, чтобы не задвоить
   for(const k of Object.keys(M))if(z[k]==null){delete M[k];ch=1}
-  if(ch){PS.set('korz',z);PS.set('korzM',M)}}
-function kzList(){kzFix();const z=KZ(),V=D.vse||[];return Object.keys(z).map(k=>{const it=V.find(x=>x.k===k),T=+z[k];if(!it)return null;
-  return {it,T,n:it.rating!=null&&it.total?nN(it.rating,it.total,T):0}}).filter(Boolean)}
-function kzSet(k,T){const z=KZ();if(T==null)delete z[k];else z[k]=Math.round(T*10)/10;PS.set('korz',z)}
+  for(const k of Object.keys(Q))if(z[k]==null){delete Q[k];ch=1}
+  if(ch){PS.set('korz',z);PS.set('korzM',M);PS.set('korzD',Q)}}
+function kzList(){kzFix();const z=KZ(),Q=KD(),c0=+PS.get('cena5',0)||0,V=D.vse||[];return Object.keys(z).map(k=>{const it=V.find(x=>x.k===k),T=+z[k];if(!it)return null;
+  const nr=it.rating!=null&&it.total?nN(it.rating,it.total,T):0,q=Q[k]||{},d=pInt(q.d),cs=pInt(q.c),c=cs||c0;
+  return {it,T,nr,d,n:nr+d,cs,c}}).filter(Boolean)}
+function kzSet(k,T){const z=KZ();if(T==null){delete z[k];const Q=KD();if(Q[k]){delete Q[k];PS.set('korzD',Q)}}else z[k]=Math.round(T*10)/10;PS.set('korz',z)}
+function kzSetD(k,f,v){const Q=KD(),q=Q[k]||{};q[f]=pInt(v);if(!q.d&&!q.c)delete Q[k];else Q[k]=q;PS.set('korzD',Q)}
 function kzToggle(k,T){const z=KZ(),it=(D.vse||[]).find(x=>x.k===k);if(!it)return;
   if(z[k]!=null&&Math.abs(z[k]-T)<1e-6){kzSet(k,null);toast('Убрал из корзины')}
   else{kzSet(k,T);const n=nN(it.rating,it.total,T);toast('В корзине: до '+fr1(T)+' — '+n+' '+pl1(n))}
   render('list');if(SHEET.k==='korz')kzSheet();else if(SHEET.k&&SHEET.k.startsWith('pd:'))pdSheet(SHEET.k.slice(3))}
-function kzTot(){const L=kzList(),c=+PS.get('cena5',0)||0,N=L.reduce((s,x)=>s+x.n,0);return {L,c,N,S:N*c}}
+function kzTot(){const L=kzList(),c=+PS.get('cena5',0)||0,N=L.reduce((s,x)=>s+x.n,0),S=L.reduce((s,x)=>s+x.n*x.c,0),bez=L.some(x=>x.n>0&&!x.c);return {L,c,N,S,bez}}
 function kbarUpd(){const b=$('#kbar');if(!b)return;const on=S.razd==='podn'&&D&&Object.keys(KZ()).length>0;b.hidden=!on;document.body.classList.toggle('kz',!!on);if(!on)return;
   const {L,c,N,S:sum}=kzTot();
-  b.innerHTML='<span class="kt">🛒 '+L.length+' '+pl(L.length,'товар','товара','товаров')+' · '+NF.format(N)+' '+pl1(N)+(c?' · '+NF.format(sum)+' ₽':'')+'</span><span class="ko">Открыть ›</span>'}
+  b.innerHTML='<span class="kt">🛒 '+L.length+' '+pl(L.length,'товар','товара','товаров')+' · '+NF.format(N)+' '+pl1(N)+(sum?' · '+NF.format(sum)+' ₽':'')+'</span><span class="ko">Открыть ›</span>'}
 function ladHtml(it){const L=lest(it.rating,it.total);if(!L.length)return '';const z=KZ()[it.k];
   return '<span class="lad">'+L.slice(0,12).map(s=>'<span class="lk'+(z!=null&&Math.abs(z-s.T)<1e-6?' on':'')+'" role="button" data-lk="'+esc(it.k)+'" data-t="'+s.T+'"><b>'+fr1(s.T)+'</b><i>+'+s.n+'</i></span>').join('')
     +(L.length>12?'<span class="lk5">ещё '+(L.length-12)+' в карточке</span>':'')+'</span>'}
 function kzText(){const {L,c,N,S:sum}=kzTot(),d=new Date(),dd=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
-  const A=L.filter(x=>x.n>0);let t='Пятёрки на заказ, '+dd+'\n';
+  const A=L.filter(x=>x.n>0),raz=new Set(A.map(x=>x.c)).size>1;let t='Пятёрки на заказ, '+dd+'\n';
   A.forEach((x,i)=>{const it=x.it,sk=it.skl&&it.skl.length>1?it.skl.length:0;
     t+='\n'+(i+1)+'. '+mpName(it)+' · '+it.art+(sk?' (склейка: подойдёт любой из '+sk+' товаров)':'')
-      +'\n   сейчас ★ '+fr1(it.rating)+' из '+NF.format(it.total)+' '+pl(it.total,'отзыва','отзывов','отзывов')+' → до '+fr1(x.T)+': '+x.n+' '+pl1(x.n)+(c?' · '+NF.format(x.n*c)+' ₽':'')
+      +'\n   сейчас ★ '+fr1(it.rating)+' из '+NF.format(it.total)+' '+pl(it.total,'отзыва','отзывов','отзывов')+' → до '+fr1(x.T)+': '+(x.d?x.nr+' + свои '+x.d+' = ':'')+x.n+' '+pl1(x.n)+(x.c?' · '+(raz||x.d?x.n+' × '+NF.format(x.c)+' ₽ = ':'')+NF.format(x.n*x.c)+' ₽':'')
       +(it.url?'\n   '+it.url:'')});
-  t+='\n\nИтого: '+NF.format(N)+' '+pl1(N)+(c?' × '+NF.format(c)+' ₽ = '+NF.format(sum)+' ₽':'');
+  t+='\n\nИтого: '+NF.format(N)+' '+pl1(N)+(sum?(raz||A.some(x=>!x.c)?' на '+NF.format(sum)+' ₽':' × '+NF.format(A[0].c)+' ₽ = '+NF.format(sum)+' ₽'):'');
   return t}
 function kzCopy(t){const ok=()=>toast('Скопировал — вставьте в чат');
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(ok,()=>kzCopy2(t,ok));kzCopy2(t,ok)}
 function kzCopy2(t,ok){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.select();
   try{document.execCommand('copy');ok()}catch(e){toast('Не скопировалось')}a.remove()}
-function kzSheet(){const {L,c,N,S:sum}=kzTot();let h='';
+const kznHtml=x=>x.n?x.n+' шт'+(x.d?'<small class="kzs">'+x.nr+' + свои '+x.d+'</small>':'')+(x.c?'<small class="kzs">'+NF.format(x.n*x.c)+' ₽</small>':''):'<span style="color:var(--good)">уже ✓</span>';
+function kzUpd(){const {L,c,N,S:sum,bez}=kzTot();L.forEach(x=>{const e=$('#shB [data-kn="'+CSS.escape(x.it.k)+'"]');if(e)e.innerHTML=kznHtml(x);
+    const ci=$('#shB [data-kdc="'+CSS.escape(x.it.k)+'"]');if(ci)ci.placeholder=c?NF.format(c):'₽'});
+  const v=$('#kzVs');if(v)v.textContent=NF.format(N);const s=$('#kzSm');if(s)s.textContent=sum?NF.format(sum)+' ₽'+(bez?' + без цены':''):'впишите цену';kbarUpd()}
+function kzSheet(){const {L,c,N,S:sum,bez}=kzTot();let h='';
   if(!L.length)h='<div class="empty"><b>Корзина пуста</b>Нажмите шаг оценки под товаром — он ляжет сюда</div>';
   else{h+='<div class="grp">'+L.map(x=>{const it=x.it,sk=it.skl&&it.skl.length>1?it.skl.length:0;
       return '<div class="cell">'+pvHtml(it.foto,'')+'<span class="lb">'+esc(it.art)+(sk?' и ещё '+(sk-1):'')+'<small>'+esc(mpName(it))+' · ★ '+fr1(it.rating)+' · '+fmt(it.total)+' '+pl(it.total,'отзыв','отзыва','отзывов')+'</small>'
-        +'<span class="kzq" style="margin-top:6px"><button type="button" data-kd="'+esc(it.k)+'" data-d="-1" aria-label="Шаг ниже">−</button><b>'+fr1(x.T)+'</b><button type="button" data-kd="'+esc(it.k)+'" data-d="1" aria-label="Шаг выше">+</button></span></span>'
-        +'<span class="kzn">'+(x.n?x.n+' шт'+(c?'<small style="display:block;font-weight:500;color:var(--ink3);font-size:12px">'+NF.format(x.n*c)+' ₽</small>':''):'<span style="color:var(--good)">уже ✓</span>')+'</span>'
+        +'<span class="kzq" style="margin-top:6px"><button type="button" data-kd="'+esc(it.k)+'" data-d="-1" aria-label="Шаг ниже">−</button><b>'+fr1(x.T)+'</b><button type="button" data-kd="'+esc(it.k)+'" data-d="1" aria-label="Шаг выше">+</button></span>'
+        +'<span class="kzd"><label>свои +<input class="kzi" data-kdd="'+esc(it.k)+'" inputmode="numeric" enterkeyhint="done" placeholder="0" value="'+(x.d||'')+'"></label>'
+        +'<label>цена<input class="kzi kzc" data-kdc="'+esc(it.k)+'" inputmode="numeric" enterkeyhint="done" placeholder="'+(c?NF.format(c):'₽')+'" value="'+(x.cs||'')+'">₽</label></span></span>'
+        +'<span class="kzn" data-kn="'+esc(it.k)+'">'+kznHtml(x)+'</span>'
         +'<button class="kx" type="button" data-kx="'+esc(it.k)+'" aria-label="Убрать">×</button></div>'}).join('')+'</div>';
-    h+='<div class="grp"><div class="cell"><span class="lb">Цена одной пятёрки<small>для суммы, помню на этом телефоне</small></span><input class="inp" id="kzCena" inputmode="numeric" enterkeyhint="done" placeholder="₽" value="'+(c||'')+'"></div>'
-      +'<div class="cell"><span class="lb">Всего пятёрок</span><span class="vl" style="font-weight:700;color:var(--ink)">'+NF.format(N)+'</span></div>'
-      +'<div class="cell"><span class="lb">Сумма</span><span class="vl" style="font-weight:700;color:var(--ink)">'+(c?NF.format(sum)+' ₽':'впишите цену')+'</span></div></div>';
+    h+='<div class="grp"><div class="cell"><span class="lb">Цена пятёрки для всех<small>у товара цена пустая — подставится эта; помню на этом телефоне</small></span><input class="inp" id="kzCena" inputmode="numeric" enterkeyhint="done" placeholder="₽" value="'+(c||'')+'"></div>'
+      +'<div class="cell"><span class="lb">Всего пятёрок</span><span class="vl" id="kzVs" style="font-weight:700;color:var(--ink)">'+NF.format(N)+'</span></div>'
+      +'<div class="cell"><span class="lb">Сумма</span><span class="vl" id="kzSm" style="font-weight:700;color:var(--ink)">'+(sum?NF.format(sum)+' ₽'+(bez?' + без цены':''):'впишите цену')+'</span></div></div>';
     h+='<div class="btnrow"><button class="btn" id="kzSend" type="button">Отправить</button><button class="btn" id="kzCp" type="button">Скопировать</button></div>'
       +'<div class="note">Числа по расчёту, простым средним; площадка может считать иначе. Пришли новые отзывы — числа в корзине пересчитаются сами.</div>'
       +'<button class="more" id="kzClr" type="button" style="color:var(--p1)">Очистить корзину</button>'}
@@ -958,11 +977,14 @@ function kzSheet(){const {L,c,N,S:sum}=kzTot();let h='';
   $$('#shB [data-kd]').forEach(b=>b.onclick=()=>{buzz(6);const k=b.dataset.kd,z=KZ(),it=(D.vse||[]).find(x=>x.k===k);if(!it||z[k]==null)return;
     const t=Math.round(z[k]*10)+(+b.dataset.d),lo=Math.floor(it.rating*10+1e-6)+1;if(t<lo||t>49)return;kzSet(k,t/10);kzSheet();render('list')});
   $$('#shB [data-kx]').forEach(b=>b.onclick=()=>{buzz(6);kzSet(b.dataset.kx,null);kzSheet();render('list')});
-  const ci=$('#kzCena');if(ci){ci.onchange=()=>{const v=Math.round(+String(ci.value).replace(/\s/g,'').replace(',','.'))||0;PS.set('cena5',v);kzSheet()};ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ci.blur()}}}
+  const ent=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
+  const ci=$('#kzCena');if(ci){ci.oninput=()=>{PS.set('cena5',pInt(ci.value));kzUpd()};ci.onkeydown=ent}
+  $$('#shB [data-kdd]').forEach(i=>{i.oninput=()=>{kzSetD(i.dataset.kdd,'d',i.value);kzUpd()};i.onkeydown=ent});
+  $$('#shB [data-kdc]').forEach(i=>{i.oninput=()=>{kzSetD(i.dataset.kdc,'c',i.value);kzUpd()};i.onkeydown=ent});
   const sd=$('#kzSend');if(sd)sd.onclick=()=>{buzz(8);const t=kzText();
     if(navigator.share)navigator.share({title:'Пятёрки на заказ',text:t}).catch(e=>{if(!e||e.name!=='AbortError')kzCopy(t)});else kzCopy(t)};
   const cp=$('#kzCp');if(cp)cp.onclick=()=>{buzz(8);kzCopy(kzText())};
-  const cl=$('#kzClr');if(cl)cl.onclick=()=>{if(!confirm('Очистить корзину?'))return;PS.set('korz',{});closeSheet();render('list')};
+  const cl=$('#kzClr');if(cl)cl.onclick=()=>{if(!confirm('Очистить корзину?'))return;PS.set('korz',{});PS.set('korzD',{});closeSheet();render('list')};
   kbarUpd()}
 function pdCard(it){const {own,T,x}=pdInfo(it),r=it.rating,t=it.total;
   const kz=KZ()[it.k],kn=kz!=null&&r!=null&&t?nN(r,t,kz):null,lad=ladHtml(it);
@@ -1212,6 +1234,12 @@ function applyTheme(t){const r=document.documentElement;
   igry(t);
   $$('meta[name="theme-color"]').forEach(m=>{if(!m.dataset.c0)m.dataset.c0=m.content;m.content=TCOL[t]||m.dataset.c0})}
 applyTheme(PS.get('theme','auto'));
+/* 24.12 Андрей в «К» (кадр листа товара «D-сетка» в «Поднятии»): «Отсюда выбрасывает куда-то вообще, а не назад» — «назад» телефона уводил со страницы
+   (в «Рекламу» или из приложения): общий svcBack (servisy\svc.py) не был подключён. Теперь: фото во весь экран → лист → наверх → «Перекрытия» → на месте.
+   Внутри «Отклика» (EMB) не включаем — там «назад» у самого «Отклика» */
+if(!EMB&&window.svcBack)try{svcBack({pop:[()=>{const z=document.querySelector('.zoom.on');if(z){z.click();return true}return false},
+  ()=>{if($('#sheet').classList.contains('on')){closeSheet();return true}return false}],
+  main:()=>{if(S.razd!=='perekr'){S.razd='perekr';PS.set('razd','perekr');S.q='';scrollTo(0,0);$('#app').innerHTML='';render();return true}return false},home:()=>{}})}catch(x){}
 
 /* ───────── вход ───────── */
 function lockScreen(err){$('#fab').hidden=true;
