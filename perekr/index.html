@@ -703,7 +703,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='c1824e5e89';
+const VER='e1de219bf5';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('pe.'),SH=LS('shov.');
@@ -945,12 +945,12 @@ function ladHtml(it){const L=lest(it.rating,it.total);if(!L.length)return '';con
   return '<span class="lad">'+L.slice(0,12).map(s=>'<span class="lk'+(z!=null&&Math.abs(z-s.T)<1e-6?' on':'')+'" role="button" data-lk="'+esc(it.k)+'" data-t="'+s.T+'"><b>'+fr1(s.T)+'</b><i>+'+s.n+'</i></span>').join('')
     +(L.length>12?'<span class="lk5">ещё '+(L.length-12)+' в карточке</span>':'')+'</span>'}
 function kzText(){const {L,c,N,S:sum}=kzTot(),d=new Date(),dd=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
-  const A=L.filter(x=>x.n>0),raz=new Set(A.map(x=>x.c)).size>1;let t='Пятёрки на заказ, '+dd+'\n';
-  A.forEach((x,i)=>{const it=x.it,sk=it.skl&&it.skl.length>1?it.skl.length:0;
-    t+='\n'+(i+1)+'. '+mpName(it)+' · '+it.art+(sk?' (склейка: подойдёт любой из '+sk+' товаров)':'')
-      +'\n   сейчас ★ '+fr1(it.rating)+' из '+NF.format(it.total)+' '+pl(it.total,'отзыва','отзывов','отзывов')+' → до '+fr1(x.T)+': '+(x.d?x.nr+' + свои '+x.d+' = ':'')+x.n+' '+pl1(x.n)+(x.c?' · '+(raz||x.d?x.n+' × '+NF.format(x.c)+' ₽ = ':'')+NF.format(x.n*x.c)+' ₽':'')
-      +(it.url?'\n   '+it.url:'')});
-  t+='\n\nИтого: '+NF.format(N)+' '+pl1(N)+(sum?(raz||A.some(x=>!x.c)?' на '+NF.format(sum)+' ₽':' × '+NF.format(A[0].c)+' ₽ = '+NF.format(sum)+' ₽'):'');
+  /* 24.12 Андрей («К», кадр корзины, обвёл «Скопировать»): «Скопировать и отправить должно просто арт продавца, склейка ли, сумма шт, если суммы руб нет —
+     то ничего»: строка товара — артикул продавца, «склейка», штуки, рубли только если есть цена (без площадки, оценок и ссылок) */
+  const A=L.filter(x=>x.n>0);let t='Пятёрки на заказ, '+dd+'\n';
+  A.forEach((x,i)=>{const it=x.it,sk=it.skl&&it.skl.length>1;
+    t+='\n'+(i+1)+'. '+it.art+(sk?', склейка':'')+' — '+NF.format(x.n)+' шт'+(x.c?' — '+NF.format(x.n*x.c)+' ₽':'')});
+  t+='\n\nИтого: '+NF.format(N)+' шт'+(sum?' — '+NF.format(sum)+' ₽':'');
   return t}
 function kzCopy(t){const ok=()=>toast('Скопировал — вставьте в чат');
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(ok,()=>kzCopy2(t,ok));kzCopy2(t,ok)}
