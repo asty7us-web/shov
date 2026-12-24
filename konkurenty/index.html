@@ -2046,7 +2046,8 @@ let Q=KS.get('q',[]);
 const qKey=(o,c)=>o+':'+c;
 // Озон: …/product/<кандидат>/?ko=<d>-<наш>; ВБ и ЯМ: ссылка товара + ko=<d>-<площадка>.<наш>.<кандидат> (soglas.py watch → konkurenty_mp\soglas_mp.py)
 const koUrl=(d,our,comp,link)=>OZ?`https://www.ozon.ru/product/${comp}/?ko=${d}-${our}`:(u=>u+(u.includes('?')?'&':'?')+`ko=${d}-${MP}.${encodeURIComponent(our)}.${encodeURIComponent(comp)}`)(link||M.link(comp));
-const koKb=mid=>OZ?[[{text:'✅ Применить',callback_data:'ko:b:'+mid+':'},{text:'✖ Отмена',callback_data:'ko:c:'+mid+':'}]]:[[{text:'⏳ Применится само за 10 минут',callback_data:'ko:x:'+mid+':'}]];
+// 24.12: только «Вернуть» (v) — бот кнопкой «Применить» берёт лишь «взять / убрать» и пометил бы сообщение «Отменено»: такие — без кнопок применения
+const koKb=(mid,pas)=>OZ&&!pas?[[{text:'✅ Применить',callback_data:'ko:b:'+mid+':'},{text:'✖ Отмена',callback_data:'ko:c:'+mid+':'}]]:[[{text:'⏳ Применится само за 10 минут',callback_data:'ko:x:'+mid+':'}]];
 const qOf=(p,c)=>Q.find(x=>x.our===p.sku&&x.comp===c);
 const qDec=(p,c)=>{const x=qOf(p,c);return !!x&&x.d!=='v'};   // 24.12: «Вернуть» (v) — не решение «взять/убрать», кандидат снова в своём списке
 // 03.12: кого уже отменяли до отправки — чтобы в списке решений было видно «перерешал»; чистится после отправки
@@ -2202,6 +2203,7 @@ async function qSend(auto){
   // a — «+ Добавить конкурента»: watch берёт его и запускает подбор по товару без модели (soglas.py refresh --light)
   const line=x=>`${x.d==='y'?'✅ взять':x.d==='a'?'➕ добавить':x.d==='v'?'↩ вернуть':'✖ убрать'} <a href="${esc(koUrl(x.d,x.our,x.comp,x.link))}">${esc(x.seller)}</a>`;
   const by={};items.forEach(x=>(by[x.offer]=by[x.offer]||[]).push(x));
+  const PAS=!items.some(x=>x.d==='y'||x.d==='n');   // одни «Вернуть» / «Добавить» — Куратор применит сам, кнопка «Применить» не нужна
   const blocks=Object.entries(by).map(([o,xs])=>`<b>${esc(o)}</b>\n`+xs.map(line).join('\n'));
   const msgs=[];let cur='🗳 Конкуренты — решения с сайта'+(OZ?'':' · '+M.n);
   const vis=s=>s.replace(/<[^>]+>/g,'').length;
@@ -2220,11 +2222,11 @@ async function qSend(auto){
   try{
     for(const text of msgs){
       const r=await fetch('https://api.telegram.org/bot'+T.token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},signal:tmo(10000),
-        body:JSON.stringify({chat_id:T.chat,text,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:koKb('')}})});
+        body:JSON.stringify({chat_id:T.chat,text,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:koKb('',PAS)}})});
       const j=await r.json();if(!j.ok)throw new Error(j.description||'ошибка');
       // 26.10: номер сообщения бота — в кнопку, чтобы сторож применил решения сам и удалил сообщение (soglas.py watch)
       const mid=j.result.message_id;await fetch('https://api.telegram.org/bot'+T.token+'/editMessageReplyMarkup',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({chat_id:T.chat,message_id:mid,reply_markup:{inline_keyboard:koKb(mid)}})}).catch(()=>{});
+        body:JSON.stringify({chat_id:T.chat,message_id:mid,reply_markup:{inline_keyboard:koKb(mid,PAS)}})}).catch(()=>{});
     }
     qDone(items,auto);return true;
   }catch(e){toast('Не отправилось: нет связи. Попробую сам через минуту');return false}
