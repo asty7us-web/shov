@@ -3639,6 +3639,9 @@ function rkAgg(r,nm,ix){const e=r.nm[nm],d=e&&e.d,a={v:0,c:0,a:0,o:0,q:0,s:0,sp:
 function rkAll(r,ix){const a={v:0,c:0,a:0,o:0,q:0,s:0,sp:0};for(const nm in r.nm){const x=rkAgg(r,nm,ix);for(const k of ['v','c','a','o','q','s','sp'])a[k]+=x[k]}fin(a);return a}
 /* 04.12 конверсия для сортировки: «рано судить» (меньше 100 кликов и 5 заказов) — ниже всех надёжных */
 const crK=a=>!a||a.cr==null?null:(a.c>=100||a.q>=5)?a.cr:a.cr/1000-1;
+/* 24.12 (Андрей «сортировка не работает норм везде»): в сортировке по конверсии «рано судить» — своя группа ниже надёжных при ЛЮБОМ порядке (было: при «↑» они вставали наверх),
+   внутри групп — по самой конверсии, как она видна на экране. crG — 1 у «рано судить», 0 у надёжных; нет кликов (cr нет) — в конце, как «нет данных» */
+const crG=a=>a&&a.cr!=null&&!(a.c>=100||a.q>=5)?1:0;
 function fin(a){a.ctr=a.v?100*a.c/a.v:null;a.cpc=a.c?a.s/a.c:null;a.cr=a.c?100*a.q/a.c:null;a.cpo=a.q?a.s/a.q:(a.s?Infinity:null);a.drrk=a.sp?100*a.s/a.sp:(a.s?Infinity:null);return a}
 /* товар: реклама всех его кампаний + все заказы товара (с отменами, как «заказано» в кабинете) */
 function pAgg(t,ix,onlyW){const a={v:0,c:0,a:0,o:0,q:0,s:0,sp:0};
@@ -3833,14 +3836,14 @@ document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.c
    ix — дни, get(i)→{s,or,oq,drr}, mode — 'drr' | 's' | 'or', one — выбран один день: он последний, остальные приглушены */
 const SPH=40;
 function spark(ix,get,mode,one){const n=ix.length,G=ix.map(get),noz=g=>!g.or&&g.s>=1,cap=60;let mxS=0,mx=0,top=-1;
-  const val=g=>mode==='s'?g.s:mode==='or'?g.or:(g.or>0&&g.drr!=null?Math.min(g.drr,cap):0);   // 24.12 Андрей «сортировка не работает норм»: «Заказы» — в рублях, как сортировка списка и график «по дням» (было в штуках)
+  const val=g=>mode==='s'?g.s:mode==='or'?g.oq:(g.or>0&&g.drr!=null?Math.min(g.drr,cap):0);   // 24.12 «Заказы» — в штуках: как жирное число карточки и сортировка «Заказы» в «Товарах» (tovRows)
   G.forEach((g,k)=>{if(g.s>mxS)mxS=g.s;const v=val(g);if(v>mx){mx=v;top=k}});
   const hasO=mode==='drr'&&top>=0,hasZ=mode==='drr'&&G.some(noz);
   if(mode==='drr'&&top<0)G.forEach((g,k)=>{if(noz(g)&&(top<0||g.s>G[top].s))top=k});   // заказов не было ни в один день — подписан самый дорогой
   const st=n<=8?1:n<=16?2:5;let b='',x='';
   G.forEach((g,k)=>{const z=noz(g),any=g.s>=1||g.or>0,f=mode==='drr'?(z?(hasO?0.62+0.38*(mxS?g.s/mxS:0):mxS?g.s/mxS:0):mx?val(g)/mx*(hasZ?0.55:1):0):mode==='or'&&z?0.14:mx?val(g)/mx:0;
     const h=f>0?Math.max(3,Math.round(SPH*Math.min(1,f))):any?3:2,c=z?'var(--bad)':any?dcol(g.drr):'var(--bar)';
-    const tv=k!==top?'':mode==='s'?kr(g.s)+' ₽':mode==='or'?kr(g.or)+' ₽':z?kr(g.s)+' ₽':pc(g.drr);
+    const tv=k!==top?'':mode==='s'?kr(g.s)+' ₽':mode==='or'?f0(g.oq)+' шт':z?kr(g.s)+' ₽':pc(g.drr);
     b+=`<div class="spc${one&&k<n-1?' dm':''}">${tv?`<em class="num${k<2?' l':k>n-3?' r':''}">${tv}</em>`:''}<i style="height:${h}px;background:${c}"></i></div>`;
     x+=`<span>${n<=8||k===0||((n-1-k)%st===0&&k>=2)?D.days[ix[k]].slice(8,10):''}</span>`});
   return `<div class="spb${n>16?' many':''}${n>8?' tp':''}">${b}</div><div class="spx num${n>16?' many':''}">${x}</div>`}
@@ -4022,8 +4025,10 @@ function tovRows(nosig){const ix=PI();let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(
   if(S.q){const q=S.q.toLowerCase();a=a.filter(x=>(x.t.art+' '+x.t.nm).toLowerCase().includes(q))}
   if(!nosig)a=a.filter(ozSigOn);   // 29.11 Маркетолог К: сигналы-фильтры Озона (d_ozsig.js)
   if(S.view==='table')return tblSort('tov',a);
-  const key=({drr:x=>x.a.drr,s:x=>x.a.s,or:x=>x.a.or})[S.sort]||(x=>x.a.s);   // 24.12: повторное нажатие — наоборот (srtCmp в c_core.js), без рекламы и заказов — внизу
-  a.sort((x,y)=>srtCmp(key(x),key(y),SRTI.tov)||y.a.s-x.a.s||y.a.or-x.a.or);return a}
+  /* 24.12: повторное нажатие — наоборот (srtCmp в c_core.js), без рекламы и заказов — внизу. «Заказы» — по штукам: в карточке крупно «N шт» (рубли — мелко под ним),
+     по рублям крупные цифры шли вразнобой (Озон «Вчера»: 6 шт выше 7 шт); при равных штуках — по рублям */
+  const key=({drr:x=>x.a.drr,s:x=>x.a.s,or:x=>x.a.oq})[S.sort]||(x=>x.a.s),tb=S.sort==='or'?(x,y)=>y.a.or-x.a.or||y.a.s-x.a.s:S.sort==='s'?(x,y)=>y.a.or-x.a.or||y.a.oq-x.a.oq:(x,y)=>y.a.s-x.a.s||y.a.or-x.a.or;
+  a.sort((x,y)=>srtCmp(key(x),key(y),SRTI.tov)||tb(x,y));return a}
 function kabAgg(ix){const a={v:0,c:0,a:0,o:0,q:0,s:0,sp:0};for(const r of K.rk){const x=rkAll(r,ix);for(const k of ['v','c','a','o','q','s','sp'])a[k]+=x[k]}fin(a);
   a.oq=0;a.or=0;for(const t of K.tov){a.oq+=sum(t.o&&t.o.q,ix);a.or+=sum(t.o&&t.o.r,ix)}a.drr=a.or?100*a.s/a.or:null;
   /* 13.12 VEDU п.39 (Маркетолог К; Андрей 12.12 «дрр считался с расчётными затратами на блогеров везде. И указано какой проц без»):
@@ -4368,7 +4373,10 @@ const tcOn=c=>!!c&&(!c.mp||c.mp===(ozOn()?'oz':isYm()?'ym':'wb'))&&!(isYm()&&!c.
 const tblCols=id=>{const st=tblSt(id);return st.ord.map(k=>TBL[id].cols.find(c=>c.k===k)).filter(c=>tcOn(c)&&!st.hid.has(c.k))};
 function tblSort(id,rows){const st=tblSt(id),C=TBL[id].cols.filter(tcOn),c=C.find(x=>x.k===st.sort)||C[0],c2=st.sort2?C.find(x=>x.k===st.sort2):null;   // «нет данных» — всегда внизу, «нет заказов» (∞) — как самое большое
   const nv=v=>v==null||(typeof v==='number'&&isNaN(v))?null:v===Infinity?1e15:v,cmp=(a,b,d)=>a==null?(b==null?0:1):b==null?-1:(a<b?-1:a>b?1:0)*d;
-  return rows.map(r=>[nv(c.v(r)),c2?nv(c2.v(r)):null,r]).sort((a,b)=>cmp(a[0],b[0],st.dir)||(c2?cmp(a[1],b[1],st.dir2):0)).map(x=>x[2])}
+  /* 24.12 c.g(r) — группа строки (0, 1…): младшая выше при любом порядке, внутри группы — по значению; «нет данных» — всё равно в самом конце.
+     Нужна «Заказу из клика» у кампаний: «рано судить» (меньше 100 кликов и 5 заказов, серым) — ниже надёжных и при «↑» (было: при «↑» вставали наверх) */
+  const gr=(r,v)=>v==null?9:c.g?c.g(r):0;
+  return rows.map(r=>{const v=nv(c.v(r));return [v,c2?nv(c2.v(r)):null,r,gr(r,v)]}).sort((a,b)=>(a[3]-b[3])||cmp(a[0],b[0],st.dir)||(c2?cmp(a[1],b[1],st.dir2):0)).map(x=>x[2])}
 function tblHtml(id,rows,attr,cls){const st=tblSt(id),cols=tblCols(id);   // cls — класс обёртки вместо tws (таблица по дням — dtw: своя высота, не тянет страницу к себе)
   let h=`<div class="tw ${cls||'tws'}" data-tbl="${id}"><table><thead><tr>`+cols.map(c=>`<th data-ts="${id}|${c.k}"${st.sort===c.k?` aria-sort="${st.dir<0?'descending':'ascending'}"`:st.sort2===c.k?` data-s2="${st.dir2<0?'d':'a'}"`:''}${c.t?` title="${esc(c.t)}"`:''}>${c.l}${c.sub?`<small class="ths">${c.sub}</small>`:''}${st.sort2&&st.sort===c.k?'<i class="sn">1</i>':st.sort2===c.k?'<i class="sn">2</i>':''}</th>`).join('')+'</tr></thead><tbody>';
   for(const r of rows)h+=`<tr ${attr(r)}>`+cols.map((c,i)=>`<td class="${i?'num':'t1'}${c.cls?' '+(c.cls(r)||''):''}">${c.h(r)}</td>`).join('')+'</tr>';
@@ -4507,7 +4515,7 @@ TBL.tov={sort:['drr',-1],cols:[
   {k:'fbo',mp:'wb',l:'Склады ВБ, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
   {k:'ff',mp:'wb',l:'Можно заказать, шт',v:x=>typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(typeof x.t.ff==='undefined'?null:x.t.ff)},
   {k:'yfbo',mp:'ym',l:'Склады Маркета, шт',t:'склад Маркета (FBY)',v:x=>x.t?x.t.fbo:null,h:x=>ostCell(x.t?x.t.fbo:null)},
-  {k:'ybid',mp:'ym',l:'Ставка API',t:'ставка «Кампании (API)», % от цены; «—» — товара в ней нет',v:x=>x.t&&x.t.ym?x.t.ym.bid:null,h:x=>x.t&&x.t.ym&&x.t.ym.bid?ymPct(x.t.ym.bid):'—'},
+  {k:'ybid',mp:'ym',l:'Ставка API',t:'ставка «Кампании (API)», % от цены; «—» — товара в ней нет',v:x=>x.t&&x.t.ym&&x.t.ym.bid?x.t.ym.bid:null,h:x=>x.t&&x.t.ym&&x.t.ym.bid?ymPct(x.t.ym.bid):'—'},
   {k:'ofbo',mp:'oz',l:'Склады Озона, шт',v:x=>x.t.fbo,h:x=>ostCell(x.t.fbo)},
   {k:'dz',mp:'oz',l:'Дней запаса',sub:'ФБО',t:'склады Озона ÷ заказы в день за последние 14 дней (без сегодня)',v:x=>ozX(x).dz,h:x=>{const v=ozX(x).dz;return v==null?'<span class="muted">нет продаж</span>':v===0?'<b class="bad">0</b>':f0(v)},cls:x=>{const v=ozX(x).dz;return v==null?'':v<7?'bad':v<14?'warnc':''}},
   {k:'fbs',l:'FBS выставлено, шт',v:x=>x.t.fbs,h:x=>ostCell(x.t.fbs)},
@@ -4516,7 +4524,7 @@ TBL.tov={sort:['drr',-1],cols:[
   {k:'ix',mp:'oz',l:'Индекс цены',sub:'Озон · др. площ. · наша др.',t:'индекс цен Озона: итог и три части — против конкурентов на Озоне, на других площадках и нашей цены там; больше 1,05 — невыгодная. Сортировка по худшей части (07.12 Андрей «показывать все наши индексы озона актуальные»)',v:x=>ozIxMax(x.t),h:x=>ozIxCell(x.t)},
   {k:'td',l:'Реклама сегодня, ₽',def:0,v:x=>tdA(x).s,h:x=>f0(tdA(x).s),cls:x=>sbad(tdA(x).s,tdA(x).oq)},
   {k:'tdq',l:'Заказы сегодня, шт',def:0,v:x=>tdA(x).oq,h:x=>f0(tdA(x).oq)},
-  {k:'w',l:'Работает РК',def:0,v:x=>x.w,h:x=>x.w||'—'}]};
+  {k:'w',l:'Работает РК',def:0,v:x=>x.w,h:x=>f0(x.w)}]};   // 24.12: ноль — «0», не «—» («—» на сайте — «нет данных», такие всегда внизу, а ноль при «↑» — первый)
 const bid1=x=>{const e=x.r.nm[x.nm]||{},b=Object.values(e.b||{});return b.length?b[0]:null};
 const tdR=x=>x._td||(x._td=rkAgg(x.r,x.nm,[T]));
 const limR=r=>{const ol=ourLim(r);return ol&&ol.on?ol.sum:r.lw&&r.lw.on?r.lw.sum:r.mar&&r.mar.lim?r.mar.lim.max:null};
@@ -4531,7 +4539,7 @@ TBL.rk={sort:['cr',-1],cols:[   /* 04.12 Андрей «Сортировка п�
   {k:'oq',l:'Заказы товара',t:'все заказы товара за период, шт',v:x=>x.oq,h:x=>f0(x.oq)},
   {k:'c',l:'Клики',v:x=>x.a.c,h:x=>f0(x.a.c)},
   {k:'ctr',l:'Клик из показа',v:x=>x.a.ctr,h:x=>pc(x.a.ctr)},
-  {k:'cr',l:'Заказ из клика',t:'заказы с рекламы ÷ клики; меньше 100 кликов и 5 заказов — рано судить, такие ниже',v:x=>crK(x.a),h:x=>x.a.c<100&&x.a.q<5&&x.a.cr!=null?`<span class="muted">${pc(x.a.cr)}</span>`:pc(x.a.cr)},
+  {k:'cr',l:'Заказ из клика',t:'заказы с рекламы ÷ клики; меньше 100 кликов и 5 заказов — рано судить, такие ниже',v:x=>x.a.cr,g:x=>crG(x.a),h:x=>x.a.c<100&&x.a.q<5&&x.a.cr!=null?`<span class="muted">${pc(x.a.cr)}</span>`:pc(x.a.cr)},
   {k:'v',l:'Показы',def:0,v:x=>x.a.v,h:x=>f0(x.a.v)},
   {k:'cpc',l:'CPC, ₽',t:'цена клика: затраты ÷ клики',def:0,v:x=>x.a.cpc,h:x=>x.a.cpc==null?'—':f2(x.a.cpc)},
   /* 14.11 Андрей 08:10: «…от 1000 показов какие» — под ставкой словами, за что она: «за 1000 показов» (кампании «за показы», и единая ставка) или «за клик» */
@@ -4542,7 +4550,7 @@ TBL.rk={sort:['cr',-1],cols:[   /* 04.12 Андрей «Сортировка п�
   {k:'fbo',l:'Склады ВБ, шт',v:x=>x.t?x.t.fbo:null,h:x=>ostCell(x.t?x.t.fbo:null)},
   {k:'ff',l:'Можно заказать, шт',v:x=>!x.t||typeof x.t.ff==='undefined'?null:x.t.ff,h:x=>ostCell(!x.t||typeof x.t.ff==='undefined'?null:x.t.ff)},
   {k:'yfbo',mp:'ym',l:'Склады Маркета, шт',t:'склад Маркета (FBY)',v:x=>x.t?x.t.fbo:null,h:x=>ostCell(x.t?x.t.fbo:null)},
-  {k:'ybid',mp:'ym',l:'Ставка API',t:'ставка «Кампании (API)», % от цены; «—» — товара в ней нет',v:x=>x.t&&x.t.ym?x.t.ym.bid:null,h:x=>x.t&&x.t.ym&&x.t.ym.bid?ymPct(x.t.ym.bid):'—'},
+  {k:'ybid',mp:'ym',l:'Ставка API',t:'ставка «Кампании (API)», % от цены; «—» — товара в ней нет',v:x=>x.t&&x.t.ym&&x.t.ym.bid?x.t.ym.bid:null,h:x=>x.t&&x.t.ym&&x.t.ym.bid?ymPct(x.t.ym.bid):'—'},
   {k:'fbs',l:'FBS выставлено, шт',v:x=>x.t?x.t.fbs:null,h:x=>ostCell(x.t?x.t.fbs:null)},
   {k:'td',l:'Расход сегодня, ₽',def:0,v:x=>tdR(x).s,h:x=>f0(tdR(x).s),cls:x=>sbad(tdR(x).s,tdR(x).q)},
   {k:'bd',l:'Биддер',def:0,v:x=>{const e=x.r.nm[x.nm]||{};return bdOn(e.bd)&&e.bd.src==='svoi'?2:x.r.mar&&x.r.mar.bid&&x.r.mar.bid.length?1:0},
@@ -4585,7 +4593,7 @@ TBL.skc={sort:['or',-1],cols:[
   {k:'drr',l:'ДРР',t:'реклама товара ÷ заказы товара, ₽',v:x=>x.a.s||x.a.or?x.a.drr:null,h:x=>x.a.s||x.a.or?`<b>${drrT(x.a.drr)}</b>`:'—',cls:x=>dcls(x.a.drr)},
   OSTC,
   OTZC,
-  {k:'s',l:'Реклама, ₽',v:x=>x.a.s,h:x=>x.a.s?f0(x.a.s):'—',cls:x=>sbad(x.a.s,x.a.oq)},
+  {k:'s',l:'Реклама, ₽',v:x=>x.a.s,h:x=>f0(x.a.s),cls:x=>sbad(x.a.s,x.a.oq)},   // 24.12: без трат — «0», как в остальных таблицах (было «—»: при «↑» эти «нет данных» вставали наверх)
   {k:'oq',l:'Заказы, шт',v:x=>x.a.oq,h:x=>f0(x.a.oq)},
   {k:'or',l:'Заказы, ₽',v:x=>x.a.or,h:x=>f0(x.a.or)},
   {k:'sh',l:'Доля в склейке',t:'доля заказов склейки, шт',v:x=>x.sh,h:x=>pc(x.sh)},
@@ -4605,7 +4613,7 @@ TBL.skc={sort:['or',-1],cols:[
   {k:'ctr',l:'CTR',t:'клики ÷ показы',def:0,v:x=>x.a.ctr,h:x=>pc(x.a.ctr)},
   {k:'cpc',l:'CPC, ₽',sub:'за клик',def:0,v:x=>x.a.cpc,h:x=>x.a.cpc==null?'—':f2(x.a.cpc)},
   {k:'a',l:'Корзины',def:0,v:x=>x.a.a,h:x=>f0(x.a.a)},
-  {k:'w',l:'РК работает',def:0,v:x=>x.w,h:x=>x.w?f0(x.w):'—'}]};
+  {k:'w',l:'РК работает',def:0,v:x=>x.w,h:x=>f0(x.w)}]};   // 24.12: ноль — «0», не «—»
 /* плавная пересортировка: до перерисовки запомнить, где была каждая строка таблицы id, после — довести строки с прежнего места на новое */
 function tblFlip(id,fn){const key=r=>r.dataset.nm||r.dataset.nm2||r.dataset.id||'',pos=new Map();
   document.querySelectorAll(`[data-tbl="${id}"] tbody tr`).forEach((r,i)=>{const k=key(r);if(k&&i<400)pos.set(r.closest('[data-tbl]').dataset.grp+'|'+k,r.getBoundingClientRect().top)});
@@ -4700,7 +4708,8 @@ function sklGroups(){const ix=PI(),G=new Map();
 function sklRows(){let L=sklGroups();if(FRZ.skl){const m=new Map(L.map(g=>[g.imt,g]));return FRZ.skl.map(i=>m.get(i)).filter(Boolean)}
   const q=(S.q||'').toLowerCase();if(q)L=L.filter(g=>g.L.some(x=>(x.t.art+' '+x.t.nm).toLowerCase().includes(q)));
   const key=({s:g=>g.a.s,drr:g=>g.a.drr,or:g=>g.a.or})[S.skls]||(g=>g.a.s);   // 24.12: общий порядок кнопок (srtCmp, SRTI в c_core.js); без рекламы и заказов (ДРР нет) — всегда внизу
-  return L.sort((x,y)=>srtCmp(key(x),key(y),SRTI.skl)||y.a.or-x.a.or)}
+  const tb=S.skls==='or'?(x,y)=>y.a.oq-x.a.oq||y.a.s-x.a.s:S.skls==='s'?(x,y)=>y.a.or-x.a.or||y.a.oq-x.a.oq:(x,y)=>y.a.or-x.a.or||y.a.s-x.a.s;   // 24.12 при равных (часто 0 заказов) — не как попало: по штукам, потом по тратам
+  return L.sort((x,y)=>srtCmp(key(x),key(y),SRTI.skl)||tb(x,y))}
 const sklName=g=>esc(g.top.art)+` <span class="muted" style="font-weight:500">и ещё ${g.L.length-1}</span>`;
 const CHEV='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink3);flex:none"><path d="m9 6 6 6-6 6"/></svg>';
 /* 17.11 Андрей (кадр «Склейки»): «тут кнопку именно те товары, у которых нет склейки» — переключатель «Склейки | Без склейки» под пояснением;
@@ -5072,10 +5081,14 @@ function rkMesto(id,nm){if(isOz()||isYm())return '';if(!KL)return '<span class="
   return `<span class="rkmp num" id="rkmp" title="${esc(tt)}">ср. место <b>${plTx(av)}${dp?'+':''}</b><small>топ-${n} запрос${n===1?'':n<5?'а':'ов'}</small></span>`}
 function frAll(id,nm){const t=TOV[nm];if(!t||!KL||!((KL.kab[S.kab]||{}).k||{})[id+'|'+nm])return null;
   const sv={sort:S.kw.sort,dir:S.kw.dir};S.kw.sort='s';S.kw.dir=-1;const L=kwData(t,+id);Object.assign(S.kw,sv);return L}
-function frSort(L){const KS={t:e=>e.t.toLowerCase(),b:e=>e.b||null,f:e=>e.f||null,s:e=>e.a.s,o:e=>e.a.o,cpo:e=>e.cpo,p:e=>e.pn,v:e=>e.a.v||null,c:e=>e.a.c,ctr:e=>e.a.v?e.a.c/e.a.v:null,cpc:e=>e.a.c?e.a.s/e.a.c:null,a:e=>e.a.a},key=KS[FR.sort]||(e=>e.a.s),key2=FR.sort2&&FR.sort2!==FR.sort?KS[FR.sort2]:null;
+/* 24.12 (Андрей «сортировка не работает норм везде»): что в ячейке «—» (нет кликов, трат, корзин, заказов), то и в сортировке «нет данных» — внизу при любом порядке
+   (было: ноль, и при «↑» строки с «—» вставали наверх); «Ставка» — по той, что видна в ячейке: своя или общая ставка кампании (было: общая — как «нет данных»); «Сейчас» — по сегодняшнему замеру, как в ячейке (было: последний за 7 дней, а в ячейке «–»)
+ */
+function frSort(L,id,nm){const rr=id?RK[id]:null,bs=rr&&rr.pay==='cpm'&&rr.bt==='manual'?((rr.nm[nm]||{}).b||{}).search||null:null;
+  const KS={t:e=>e.t.toLowerCase(),b:e=>e.b||bs||null,f:e=>e.f||null,s:e=>e.a.s||null,o:e=>e.a.o||(e.a.s?0:null),cpo:e=>e.cpo,p:e=>{const c=cellOf(e,T);return c?(c.deep?1e6:c.v):null},v:e=>e.a.v||null,c:e=>e.a.c||null,ctr:e=>e.a.v?e.a.c/e.a.v:null,cpc:e=>e.a.c?e.a.s/e.a.c:null,a:e=>e.a.a||null},key=KS[FR.sort]||(e=>e.a.s),key2=FR.sort2&&FR.sort2!==FR.sort?KS[FR.sort2]:null;
   const nv=v=>v==null?null:v===Infinity?1e15:v,cmp=(a,b,d)=>a==null?(b==null?0:1):b==null?-1:(a<b?-1:a>b?1:0)*d;   // 14.11: двойная сортировка — при равных в основном столбце решает второй
   return L.map(e=>[nv(key(e)),key2?nv(key2(e)):null,e]).sort((a,b)=>cmp(a[0],b[0],FR.dir)||(key2?cmp(a[1],b[1],FR.dir2):0)||b[2].a.s-a[2].a.s).map(x=>x[2])}
-function frShown(id,nm){const all=frAll(id,nm)||[],L=frSort(FR.f==='act'?all.filter(e=>!e.xall):FR.f==='x'?all.filter(e=>e.xall):all);return {all,L,show:L.slice(0,FR.all?500:12)}}
+function frShown(id,nm){const all=frAll(id,nm)||[],L=frSort(FR.f==='act'?all.filter(e=>!e.xall):FR.f==='x'?all.filter(e=>e.xall):all,id,nm);return {all,L,show:L.slice(0,FR.all?500:12)}}
 /* 14.11 Андрей: «при нажатии на него, как в Марпле, попадаешь на ВБ — запрос посмотреть выдачу». Нажатие на название кластера раскрывает его состав,
    поэтому выдача ВБ — отдельной кнопкой-значком справа (у кластера и у каждой фразы состава); новая вкладка, лист и строка не открываются */
 const wbq=q=>`<a class="wbq press" href="https://www.wildberries.ru/catalog/0/search.aspx?search=${encodeURIComponent(q)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Выдача ВБ по запросу «${esc(q)}»" aria-label="Открыть выдачу ВБ по запросу">${WBL}<i aria-hidden="true">↗</i></a>`;
@@ -5288,13 +5301,16 @@ function rkRows(){const ix=PI(),q=(S.q||'').toLowerCase(),vn=VNL[S.rkf.vn]?rkVni
      (0 товаров, трат за период нет) убраны из списка в одну строку внизу «Пустые кампании · N», нажатие показывает их (ymPust, d_ym.js) */
   YMPN=0;if(isYm()&&!S.rkf.pust&&!vn&&S.rkf.f==='all'){const n0=L.length;L=L.filter(x=>!(ymPust(x.r)&&!x.a.s));YMPN=n0-L.length}else if(isYm()&&!vn&&S.rkf.f==='all')YMPN=L.filter(x=>ymPust(x.r)&&!x.a.s).length;
   if(S.rkv==='table'){const s=tblSort('rk',L);return s.filter(x=>x.r.nov).concat(s.filter(x=>!x.r.nov))}   // 14.11 (четвёртый заход): новая с сайта — первой строкой и в таблице
-  const key=({cr:x=>crK(x.a),s:x=>x.a.s,drr:x=>x.drr,bud:x=>x.r.bud==null?null:-x.r.bud})[S.rkf.sort]||(x=>x.a.s);   // 24.12 Андрей «сортировка не работает норм»: повторное нажатие — наоборот (srtCmp в c_core.js); нет данных — внизу при любом порядке
-  return L.sort((x,y)=>(y.r.nov?1:0)-(x.r.nov?1:0)||srtCmp(key(x),key(y),SRTI.rk)||y.a.s-x.a.s)}   // 14.11 (четвёртый заход): только что созданная с сайта — первой (трат у неё нет, в конце списка её не найти)
+  const key=({cr:x=>x.a.cr,s:x=>x.a.s,drr:x=>x.drr,bud:x=>x.r.bud==null?null:-x.r.bud})[S.rkf.sort]||(x=>x.a.s);   // 24.12 Андрей «сортировка не работает норм»: повторное нажатие — наоборот (srtCmp в c_core.js); нет данных — внизу при любом порядке
+  const grp=S.rkf.sort==='cr'?x=>x.a.cr==null?2:crG(x.a):()=>0;   // 24.12 конверсия: «рано судить» — ниже надёжных и при «↑» (crG в c_core.js), нет кликов — в самом конце
+  return L.sort((x,y)=>(y.r.nov?1:0)-(x.r.nov?1:0)||grp(x)-grp(y)||srtCmp(key(x),key(y),SRTI.rk)||y.a.s-x.a.s)}   // 14.11 (четвёртый заход): только что созданная с сайта — первой (трат у неё нет, в конце списка её не найти)
+/* 24.12 при сортировке «Конверсия» в карточке кампании видно саму конверсию (заказ из клика) — иначе порядок не сверить глазом; «рано судить» — бледнее */
+const crPill=a=>a.cr==null?'<span class="pill">конверсия —</span>':`<span class="pill num"${crG(a)?' style="opacity:.6" title="меньше 100 кликов и 5 заказов — рано судить, такие ниже"':''}>конверсия ${pc(a.cr)}${crG(a)?' · мало данных':''}</span>`;
 function rkCard(x){const r=x.r,e=r.nm[x.nm]||{},a=x.a,g=ourGr(r);
   /* 14.11 Андрей: «когда товары в списках картинки тоже надо везде» — фото товара у кампании.
      14.11 Андрей 08:10 «сделал спс страницу вышел вошёл но не видно спс»: у только что созданной с сайта кампании (r.nov — ставит applyPatch из ответа сервиса) пометка «новая» */
   return `<button class="rk pg press" type="button" data-rk="${r.id}|${x.nm}" data-ctx="rk"><div class="t"><span class="ph"${foto(x.t||{nm:x.nm})}></span><b>${esc(r.name)}</b>${stHtml(r)}<span class="rkgw">${rkGoB(r,x.nm)}</span></div>
-   <div class="m">${x.t?`<span class="pill">${esc(x.t.art)}</span>`:''}${r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':''}<span class="pill wb">${rkTypeZ(r)}</span>${e.b?`<span class="pill num">${bidTxt(r,e)}</span>`:''}${minPill(e)}${r.bud!=null?`<span class="pill num ${r.bud<300&&x.w?'w':''}">бюджет ${f0(r.bud)} ₽</span>`:''}${limPill(r)}${g&&g.on?'<span class="pill a">свой график</span>':r.mar&&r.mar.gr?'<span class="pill">график Марплы</span>':''}${r.mar&&r.mar.bid&&r.mar.bid.length?'<span class="pill">биддер Марплы</span>':''}${bdPill(e)}${ostPills(x.t)}</div>
+   <div class="m">${x.t?`<span class="pill">${esc(x.t.art)}</span>`:''}${S.rkf.sort==='cr'?crPill(a):''}${r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':''}<span class="pill wb">${rkTypeZ(r)}</span>${e.b?`<span class="pill num">${bidTxt(r,e)}</span>`:''}${minPill(e)}${r.bud!=null?`<span class="pill num ${r.bud<300&&x.w?'w':''}">бюджет ${f0(r.bud)} ₽</span>`:''}${limPill(r)}${g&&g.on?'<span class="pill a">свой график</span>':r.mar&&r.mar.gr?'<span class="pill">график Марплы</span>':''}${r.mar&&r.mar.bid&&r.mar.bid.length?'<span class="pill">биддер Марплы</span>':''}${bdPill(e)}${ostPills(x.t)}</div>
    <div class="k kpi"><div><b class="num ${dcls(x.drr)}">${drrT(x.drr)}</b><span>ДРР</span></div><div><b class="num ${sbad(a.s,a.q)}">${rub(a.s)}</b><span>траты</span></div><div><b class="num">${f0(a.q)}</b><span>заказы РК</span></div><div><b class="num">${a.cpo==null?'—':isFinite(a.cpo)?rub(a.cpo):'нет'}</b><span>цена заказа</span></div></div></button>`}
 /* 16.12 Андрей «Виды кампаний удобно выбрать в каждом МПа разделе кампании»: строка кнопок «Все виды · единая ставка · за клик · за показы» (ВБ),
    «за клик · за заказ» (Озон), «буст продаж» (Маркет) — виды берутся из самих кампаний кабинета (rkType), числа — с учётом «Работают / Остановлены / Все».
@@ -5478,10 +5494,10 @@ const gfBlk=(k,ttl,hint,oo,body)=>`<details class="gfd" data-gf="${k}"${PGF[k]?'
    ВБ пишет их в статистике кампании строками товаров, которых в кампании нет (sbor.py → r.dr). Свёрнутая строка; к «с рекламы» и итогам не прибавляем:
    у купленного товара этот заказ уже есть в заказах его карточки, иначе задвоится. Нажатие на товар в списке — его лист */
 function drPo(ids,ix){const m={};for(const id of ids){const r=RK[id];if(!r||!r.dr)continue;for(const n in r.dr){const x=r.dr[n],z=m[n]||(m[n]={q:0,sp:0});z.q+=sum(x.q,ix);z.sp+=sum(x.sp,ix)}}
-  return Object.entries(m).filter(([,z])=>z.q>0).map(([n,z])=>({nm:+n,q:z.q,sp:z.sp})).sort((a,b)=>b.sp-a.sp||b.q-a.q)}
+  return Object.entries(m).filter(([,z])=>z.q>0).map(([n,z])=>({nm:+n,q:z.q,sp:z.sp})).sort((a,b)=>b.q-a.q||b.sp-a.sp)}   // 24.12: по штукам — в списке крупно «N шт», рубли мелко
 function drOt(nm,ix){const m={};for(const id in RK){const r=RK[id],x=r&&r.dr&&r.dr[nm];if(!x)continue;const q=sum(x.q,ix);if(!q)continue;
     const own=Object.keys(r.nm||{}),dn=+own[0]||null,k=own.length===1?dn:'rk'+id,z=m[k]||(m[k]={nm:dn,nr:own.length>1?r.name:'',q:0,sp:0});z.q+=q;z.sp+=sum(x.sp,ix)}
-  return Object.values(m).sort((a,b)=>b.sp-a.sp||b.q-a.q)}
+  return Object.values(m).sort((a,b)=>b.q-a.q||b.sp-a.sp)}   // 24.12: по штукам, как крупное число в списке
 const drLi=L=>'<div class="drl">'+L.map(z=>{const t=TOV[z.nm],go=!!t;
     return `<div class="dri${go?' press':''}"${go?` data-nm2="${z.nm}"`:''}><i class="ph"${foto(t||{nm:z.nm})}></i><span class="drn">${esc(z.nr||(t?t.art:String(z.nm)))}</span><b class="num">${f0(z.q)} шт</b><span class="muted num">${kr(z.sp)} ₽</span>${go?'<i class="dra" aria-hidden="true">›</i>':''}</div>`}).join('')+'</div>';
 /* 01.12 (второй заход) Андрей «в упор не вижу и я просил иначе» (просил «аккуратно, чтобы вписался, и при нажатии показывал эти товары»):
@@ -10226,22 +10242,27 @@ const OZQ_ST=['v','c','ctr','s'];
 const ozqL=q=>`<a class="wbq press" href="https://www.ozon.ru/search/?text=${encodeURIComponent(q)}&from_global=true" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Выдача Озона по запросу «${esc(q)}»" aria-label="Открыть выдачу Озона по запросу">${OZL}<i aria-hidden="true">↗</i></a>`;
 function ozQTbl(){if(!TBL.ozq)TBL.ozq={nosort:1,sort:['p',1],cols:[{k:'q',l:'Фраза'},{k:'p',l:'Место сейчас',t:'место товара в поиске Озона (Москва), последний замер; нажмите на место — снять заново'},
   {k:'dn',l:'Места по дням',t:'6 прошлых дней: последний замер дня, под местом — время'},
-  {k:'f',l:'Частота',t:'сколько покупателей искали запрос на Озоне за 28 дней до 01.12 — свежее Озон даёт только с подпиской «Премиум Плюс»'},
-  {k:'o',l:'Заказы',t:'заказов нашего товара с запроса за 28 дней до 01.12'},
+  {k:'f',l:'Частота',t:'сколько покупателей искали запрос на Озоне за выбранный период (Озон по дням; за сегодня — назавтра)'},
+  {k:'o',l:'Заказы',t:'заказов нашего товара с запроса за выбранный период (Озон по дням; за сегодня — назавтра)'},
   {k:'v',l:'Показы',t:'показы в кампании за период — только у кампаний «Поиск»'},{k:'c',l:'Клики',t:'клики в кампании за период — только у кампаний «Поиск»'},
   {k:'ctr',l:'CTR',t:'клик из показа, % — только у кампаний «Поиск»'},{k:'s',l:'Траты, ₽',t:'клики × средняя цена клика кампании за период — только у кампаний «Поиск»'},
-  {k:'cv',l:'Конверсия',def:0,t:'% заказов от покупателей, увидевших наш товар по запросу, 28 дней до 01.12'}]}}
+  {k:'cv',l:'Конверсия',def:0,t:'% заказов от покупателей, увидевших наш товар по запросу, за выбранный период'}]}}
+/* 24.12 Андрей (кадр «Фразы и места», «Позавчера»: «Должны меняться же», «У нас премиум плюс»): «Частота», «Заказы», «Конверсия» — сумма за выбранный период
+   из OZD.pq (oz_pq.py: Озон по дням, до 30 главных фраз товара за день, за сегодня — назавтра). Фраза без данных в эти дни — «—». Нет pq у товара — старый срез frq до 01.12 */
+function ozPqSum(PV,ix){const R={};for(const q in PV){let s=0,o=0,v=0,n=0;for(const [i,a,b,c] of PV[q])if(ix.has(i)){s+=a;o+=b;v+=c;n++}if(n)R[q]=[s,o,v?100*o/v:null]}return R}
 function ozQT(nm,rows,o){ozQTbl();o=o||{};const fc=tblCols('ozq').map(c=>c.k).filter(k=>k!=='q'&&(o.st||o.nost||!OZQ_ST.includes(k))),dn=fc.includes('dn'),nost=o.nost&&fc.some(k=>OZQ_ST.includes(k));
-  const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},FQ=((OZD&&OZD.frq)||{})[String(nm)]||{},days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
+  const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},MD=((OZD&&OZD.mstd)||{})[String(nm)]||{},FQ0=((OZD&&OZD.frq)||{})[String(nm)]||{},PQ=(OZD&&OZD.pq)||{},PV=(PQ.v||{})[String(nm)],pqDs=new Set(PI().map(i=>D.days[i])),pqIx=new Set((PQ.d||[]).map((d,i)=>pqDs.has(d)?i:-1).filter(i=>i>=0)),FQ=PV?ozPqSum(PV,pqIx):FQ0,days=[];for(let i=T;i>T-7&&i>=0;i--)days.push(i);
   const td0=D.days[T]||'',dmy=d=>d.slice(8,10)+'.'+d.slice(5,7),ncol=1+fc.filter(k=>k!=='dn').length+(dn?days.length-1:0),TT=Object.fromEntries(TBL.ozq.cols.map(c=>[c.k,c.t||'']));
   /* 20.12 Андрей (кадр «Фразы и места» Озона: «Где сортировка как на ВБ унифицируй»): нажатие на заголовок столбца сортирует — те же FR.sort/FR.dir и обработчик [data-fs],
      что у фраз ВБ (второе нажатие — обратный порядок, прошлый столбец решает при равных). «Прочие запросы» — всегда последней строкой. Было — d_ozkw.js.bak_20261220_sort */
   const osn=k=>FR.sort2&&FR.sort2!==FR.sort?(FR.sort===k?'<i class="sn">1</i>':FR.sort2===k?'<i class="sn">2</i>':''):'';
   const okq=x=>String(x.q).toLowerCase().trim(),ofq=(x,j)=>{const v=(FQ[okq(x)]||[])[j];return v==null?null:+v};
   const OK={t:x=>okq(x),p:x=>{const m=MS[okq(x)];if(m&&m[0]!=null)return +m[0]||null;const d=MD[okq(x)]||{};for(const i of days){const v=d[D.days[i]];if(v)return +v[0]||null}return null},
-    f:x=>ofq(x,0),o:x=>ofq(x,1),cv:x=>ofq(x,2),v:x=>x.v||null,c:x=>x.c==null?null:x.c,ctr:x=>x.v?x.c/x.v:null,s:x=>o.cpc!=null&&x.c?x.c*o.cpc:null};
+    f:x=>ofq(x,0),o:x=>ofq(x,1),cv:x=>ofq(x,2),v:x=>x.v==null?null:x.v,c:x=>x.c==null?null:x.c,   /* 24.12 «Показы» 0 в ячейке — «0», и в сортировке ноль (было: как «нет данных», внизу и при «↑») */
+    ctr:x=>x.v?x.c/x.v:null,s:x=>o.cpc!=null&&x.c?x.c*o.cpc:null};
   const ocmp=(a,b,d)=>a==null?(b==null?0:1):b==null?-1:(a<b?-1:a>b?1:0)*d,k1=OK[FR.sort],k2=FR.sort2&&FR.sort2!==FR.sort?OK[FR.sort2]:null;
-  if(k1)rows=rows.map((x,i)=>({x,i,a:x.pr||x.kat?null:k1(x),b:k2&&!(x.pr||x.kat)?k2(x):null})).sort((u,w)=>(!!u.x.pr-!!w.x.pr)||ocmp(u.a,w.a,FR.dir)||(k2?ocmp(u.b,w.b,FR.dir2):0)||u.i-w.i).map(u=>u.x);
+  /* 24.12 строка «(Каталог)» сортируется по своим числам (показы, клики, CTR, траты), как остальные: было — как «нет данных», и её 31 показ стоял ниже прочерков */
+  if(k1)rows=rows.map((x,i)=>({x,i,a:x.pr?null:k1(x),b:k2&&!x.pr?k2(x):null})).sort((u,w)=>(!!u.x.pr-!!w.x.pr)||ocmp(u.a,w.a,FR.dir)||(k2?ocmp(u.b,w.b,FR.dir2):0)||u.i-w.i).map(u=>u.x);
   const LB={p:dmy(td0)||'Сейчас',f:'Частота',o:'Заказы',v:'Показы',c:'Клики',ctr:'CTR',s:'Траты, ₽',cv:'Конв.'};
   let h=`<div class="chips" style="margin:0 0 6px">${tblBtn('ozq')}</div><div class="tw tws frw" data-tbl="ozq"><table class="fr ozmx ozq"><thead><tr><th class="q"><div class="qw">${ozCkAll()}<span data-fs="t" class="fsq">Фраза${FR.sort==='t'?(FR.dir<0?' ▾':' ▴'):FR.sort2==='t'?(FR.dir2<0?' ▿':' ▵'):''}${osn('t')}</span></div></th>`
     +fc.map(k=>k==='dn'?days.slice(1).map(i=>`<th class="dh">${dmy(D.days[i])}</th>`).join(''):`<th data-fs="${k}" title="${esc(TT[k])}"${FR.sort===k?` aria-sort="${FR.dir<0?'descending':'ascending'}"`:FR.sort2===k?` data-s2="${FR.dir2<0?'d':'a'}"`:''}>${LB[k]}${osn(k)}</th>`).join('')+'</tr></thead><tbody>';
@@ -10255,14 +10276,14 @@ function ozQT(nm,rows,o){ozQTbl();o=o||{};const fc=tblCols('ozq').map(c=>c.k).fi
       ctr:x.v&&!x.pr?f1(100*x.c/x.v)+'%':'—',s:o.cpc!=null&&x.c?f0(x.c*o.cpc)+' ₽':'—'};
     h+=`<tr${FR.selQ.has(x.q)?' class="sel"':x.kat?' class="x"':''}><td class="q"><div class="ozqq">${x.pr?'':ozCk(x.q)}<div class="qt"><b>${esc(x.q)}</b>${x.tx?(typeof txkTag==='function'?txkTag(nm,x.q):ozTxk(nm,x.q)):''}</div>${x.pr||x.kat?'':ozqL(x.q)}${x.pr?'':ozVlTag(nm,x.q)}</div></td>`
       +fc.map(k=>k==='p'?pC:k==='dn'?dC:nmb(val[k])).join('')+'</tr>'+(x.pr?'':ozVlRow(nm,x.q,ncol))}
-  return h+'</tbody></table></div>'+(nost?'<div class="muted tnote">Показы, клики, CTR и траты по запросам Озон даёт только у кампаний «Поиск». У «Поиск+рек» и «за заказ» их нет, поэтому в этих столбцах прочерк.</div>':'')+(Object.keys(FQ).length&&(fc.includes('f')||fc.includes('o'))?'<div class="muted tnote">«Частота» и «Заказы» — последние цифры Озона за 28 дней до 01.12: свежие Озон даёт только с подпиской «Премиум Плюс».</div>':'')}
+  return h+'</tbody></table></div>'+(nost?'<div class="muted tnote">Показы, клики, CTR и траты по запросам Озон даёт только у кампаний «Поиск». У «Поиск+рек» и «за заказ» их нет, поэтому в этих столбцах прочерк.</div>':'')+((fc.includes('f')||fc.includes('o'))?(PV?'<div class="muted tnote">«Частота» и «Заказы» — '+perZa()+' по данным Озона по дням (до 30 главных фраз товара за день). За сегодня Озон отдаёт назавтра.</div>':Object.keys(FQ).length?'<div class="muted tnote">«Частота» и «Заказы» — последние цифры Озона за 28 дней до 01.12: по этому товару цифр по дням пока нет.</div>':''):'')}
 
 /* 03.12 Андрей (кадр листа «…Теплолента 40мм Поиск+рек») «Почему нет по поисковым фразам мест и прочее тут и в таких»: у «Поиск+рек» (и «за заказ»)
    отчёта запросов Озон не даёт — проверено 03.12: phrases/json по такой кампании → 400. Поэтому вместо таблицы запросов кампании — места ТОВАРА
    по всем запросам, что мы замеряем (oz.json mst: «Конкуренты» в кабинете 3 раза в день + свой замер oz_mesta раз в 4 ч), по дням — mstd.
    Показов и кликов по запросу тут нет. Порядок: главные запросы товара («Конкуренты», mstg) первыми, дальше по месту. */
 function ozMst(r,nm){ozSelKey(r,nm);const MS=((OZD&&OZD.mst)||{})[String(nm)]||{},G=new Set((((OZD&&OZD.mstg)||{})[String(nm)])||[]),ks=Object.keys(MS);
-  let h=`<div class="hrw"><h3>Фразы и места</h3><span class="muted" style="font-size:12.5px">наш замер · Москва</span></div>`;
+  let h=`<div class="hrw"><h3>Фразы и места</h3><span class="muted" style="font-size:12.5px">места — наш замер · Москва, заказы — ${perZa()}</span></div>`;
   if(!ks.length)return h+'<div class="note">Запросов этой кампании Озон не отдаёт: такой отчёт есть только у кампаний «Поиск». Своих замеров мест у этого товара пока нет.</div>';
   const R=ks.map(q=>({q,m:MS[q],g:G.has(q),vl:!!ozVlQ(nm,q)})).sort((x,y)=>(y.vl-x.vl)||(y.g-x.g)||(x.m[0]-y.m[0]));   // 09.12: запросы с «что влияет» — первыми
   const sh=S.ozkwAll?R:R.slice(0,15),nG=R.filter(x=>x.g).length;OZSH=sh.map(x=>x.q);
