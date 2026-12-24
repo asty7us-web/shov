@@ -500,7 +500,9 @@ body.kz #app{padding-bottom:84px}
 <div class="toast" id="toast"></div>
 <script>/*SVC:JS*/
 (()=>{   // выбор сервиса (servisy\svc.py — править там)
-const b=document.getElementById('svcBtn'),m=document.getElementById('svcMenu');if(!b||!m)return;
+/* 24.12 Андрей («Перекрытия»: «отсюда выбрасывает куда-то вообще, а не назад»): у отдельных сервисов (SOLO: Перекрытия, Лимиты) списка нет —
+   раньше здесь был выход, и svcBack / svcPicker / svcTheme не заводились, «назад» уводил со страницы. Без списка — пустые заглушки, остальное работает */
+const b=document.getElementById('svcBtn')||document.createElement('button'),m=document.getElementById('svcMenu')||document.createElement('div');
 let pre=false;
 /* 21.11 Андрей «у бухгалтеров в одном, как у нас, сервисе видны только Панель и Учёт»: вошли паролем бухгалтера (Панель «только Панель»,
    «Учёт» паролем) — в списке остаются Панель и Учёт; вход Андрея (свой пароль Панели, личная ссылка «Учёта») снимает. window.svcBuh(true|false) */
@@ -701,7 +703,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='a19e5f9146';
+const VER='c1824e5e89';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('pe.'),SH=LS('shov.');
@@ -1043,8 +1045,14 @@ function celSet(k,raw){raw=String(raw==null?'':raw).trim().replace(',','.');cons
 function rnOf(it){if(it.rn)return String(it.rn);for(const x of D.vse||[]){if(x.mp!==it.mp||String(x.kab||'')!==String(it.kab||''))continue;
     if(x.art===it.art&&x.rn)return String(x.rn);const m=(x.skl||[]).find(z=>z.art===it.art&&z.rn);if(m)return String(m.rn)}return ''}
 let PDK='';   // ключ товара, с которым пришли из «Рекламы»: в листе склейки кнопка ведёт на него, а не на главный товар склейки
-function rekBtn(it){if(PDK&&(it.ks||[]).includes(PDK))it={mp:it.mp,kab:it.kab,art:PDK.split(':').slice(2).join(':')};const rn=rnOf(it);if(!rn||EMB)return '';const kb=it.mp==='wb'?'kab'+(it.kab||'1'):it.mp;
-  return '<a class="btn" href="/shov/reklama/#sh=tov-'+encodeURIComponent(rn)+'&kb='+kb+'&tb=tov">🎯 Реклама ↗</a>'}
+/* 24.12 Андрей («К», кадр листа товара внутри «Отклика»): «Ссылку на рекламу товар, панель» — «Реклама» и «Панель» и внутри «Отклика» (там — полной ссылкой
+   в новой вкладке, иначе откроется внутри окошка «Отклика»); «Панель» — лист товара: #id=<wb|ozon|ym>:<артикул продавца> (panel_sayt boot) */
+const SHOV='https://asty7us-web.github.io/shov/',TGT=()=>EMB?' target="_blank" rel="noopener"':'';   // функцией: EMB объявлен ниже
+function pdArt(it){return PDK&&(it.ks||[]).includes(PDK)?PDK.split(':').slice(2).join(':'):it.art}
+function rekBtn(it){if(PDK&&(it.ks||[]).includes(PDK))it={mp:it.mp,kab:it.kab,art:PDK.split(':').slice(2).join(':')};const rn=rnOf(it);if(!rn)return '';const kb=it.mp==='wb'?'kab'+(it.kab||'1'):it.mp;
+  return '<a class="btn" href="'+(EMB?SHOV:'/shov/')+'reklama/#sh=tov-'+encodeURIComponent(rn)+'&kb='+kb+'&tb=tov"'+TGT()+'>🎯 Реклама</a>'}
+function panBtn(it){const mp={wb:'wb',oz:'ozon',ym:'ym'}[it.mp],a=pdArt(it);if(!mp||!a)return '';
+  return '<a class="btn" href="'+(EMB?SHOV:'/shov/')+'panel/#id='+mp+':'+encodeURIComponent(a)+'"'+TGT()+'>📊 Панель</a>'}
 function pdHash(){const m=/^#pd=(.+)$/.exec(location.hash);if(!m||!D)return;const key=decodeURIComponent(m[1]);
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   const it=(D.vse||[]).find(x=>x.k===key||(x.ks||[]).includes(key));if(!it){toast('Этого товара в «Поднятии» нет');return}
@@ -1055,7 +1063,7 @@ addEventListener('hashchange',pdHash);
 function pdSheet(k){const it=(D.vse||[]).find(x=>x.k===k);if(!it)return;const {own,T,x}=pdInfo(it),all=celOf('*');
   let h='<div class="hero">'+pvHtml(it.foto,'',1)+'<div class="hx"><div class="h1">'+(it.rating!=null?'<span class="rtbig"><span class="st">★</span> '+fr1(it.rating)+'</span>':'Оценки нет')+'</div><div class="h2">'
     +esc(mpName(it))+(it.total!=null?' · '+fmt(it.total)+' '+pl(it.total,'отзыв','отзыва','отзывов'):'')+(it.src==='nashi'?' · по отзывам из кабинета':'')+'</div></div></div>';
-  {const rb=rekBtn(it);if(it.url||rb)h+='<div class="btnrow">'+(it.url?'<a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'+(rb?'На площадке':'Открыть на площадке')+'</a>':'')+rb+'</div>'}
+  {const rb=rekBtn(it)+panBtn(it);if(it.url||rb)h+='<div class="btnrow">'+(it.url?'<a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'+(rb?'Площадка':'Открыть на площадке')+'</a>':'')+rb+'</div>'}
   if(T!=null)h+='<div class="gcap">Цель для всех: '+fr(T)+'</div><div class="grp">'
     +'<div class="cell"><span class="lb">Нужно пятёрок</span><span class="vl" style="font-weight:700;color:var(--'+(x&&x.t==='n'?'acc':x&&x.t==='ok'?'good':'ink3')+')">'+(x&&x.t==='n'?x.n:x&&x.t==='ok'?'не нужно':'—')+'</span></div></div>';
   {const L=lest(it.rating,it.total),z=KZ()[k];if(L.length)h+='<div class="gcap">Сколько пятёрок до оценки</div><div class="grp">'+L.map(s=>{const on=z!=null&&Math.abs(z-s.T)<1e-6;
@@ -1122,7 +1130,7 @@ function itemSheet(k,keep){
   let h='<div class="hero">'+(it.foto?pvHtml(it.foto,'<span class="nb '+(cls||'p3')+'">'+(g==='got'?'✓':n)+'</span>',1):'<span class="need '+cls+'"><b>'+n+'</b><i>'+pl1(n)+'</i></span>')+'<div class="hx"><div class="h1">'
     +(n?'Нужно '+n+' '+pl1(n)+(p?', чтобы плохой ушёл на 4-е место':''):(it.skoro?'Пока скрыт, нужно будет '+(it.skoro.need||0):'Перекрывать не нужно'))+'</div><div class="h2">'
     +esc(mpName(it))+(p?' · плохой '+(it.mesto_nashi?p+'-й среди наших отзывов':p+'-й в ленте'):'')+(E(it,'rating')!=null?' · ★ '+fr(E(it,'rating')):'')+(E(it,'total')!=null?' · '+fmt(E(it,'total'))+' '+pl(E(it,'total'),'отзыв','отзыва','отзывов'):'')+'</div></div></div>';
-  {const rb=rekBtn(it);if(it.url||rb)h+='<div class="btnrow">'+(it.url?'<a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'+(rb?'На площадке':'Открыть на площадке')+'</a>':'')+rb+'</div>'}
+  {const rb=rekBtn(it)+panBtn(it);if(it.url||rb)h+='<div class="btnrow">'+(it.url?'<a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'+(rb?'Площадка':'Открыть на площадке')+'</a>':'')+rb+'</div>'}
   if(it.skip)h+='<div class="note">'+(it.net_nal?'Не делаем, '+esc(it.skip)+'. Появится в наличии — вернётся в работу сам.':'Договорённость: '+esc(it.skip))+'</div>';
   h+=sklHtml(it,'Этот плохой отзыв виден на всех товарах склейки. Пятёрку можно заказать на любой из них — перекроется сразу у всех.');
   if(it.mesto_nashi)h+='<div class="note">Маркет: место считаем по нашим отзывам — витрину робот не видит. Если на сайте другое — впишите своё место ниже.</div>';
