@@ -4451,6 +4451,9 @@ function otzSkl(L){const T_=L.map(x=>x.t||x);let r=null,n=null;
   if(sh&&!isYm()){r=sh.ot.r;n=sh.ot.n}
   else{let s=0,q=0;for(const t of T_){const o=t.ot;if(o&&o.rn&&o.rr!=null){s+=o.rn*o.rr;q+=o.rn}}if(q){r=Math.round(10*s/q)/10;n=q}}   // Маркет: у каждого оффера свои — сумма
   return n?'★ '+(r!=null?otzR(r):'—')+' · '+f0(n)+' отз.':''}
+/* 24.12 Андрей (кадр «Склейки» Озона) «А на склейке где отз»: в серой строке отзывы терялись — отдельной яркой строкой под ней: ★ оценка · N отзывов (цвет как у столбца «Отзывы») */
+function otzSklH(L){const z=otzSkl(L);if(!z)return '';const r=parseFloat(z.slice(2).replace(',','.'));
+  return `<div class="num skot ${isNaN(r)?'':r<4?'bad':r<4.5?'warnc':''}" style="font-size:14px;font-weight:700;margin-top:4px"><span style="color:#f5c542">★</span> ${esc(z.slice(2).replace(/([\d\s ]+) отз\.$/,(m,q)=>{const n=+q.replace(/\D/g,''),d=n%10,h=n%100;return q+' '+(d===1&&h!==11?'отзыв':d>=2&&d<=4&&(h<12||h>14)?'отзыва':'отзывов')}))}</div>`}
 const OSTC={k:'ost',l:'Остаток, шт',sub:'склады МП + свой',t:'склады площадки + свой склад, шт; сортировка по сумме',v:x=>ostV(x.t),h:x=>ostH(x.t)};
 TBL.tov={sort:['drr',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${tSd(x)}${esc(x.t.art)}</span><small>${x.w?x.w+' РК работает':rkOffTx(x.t)}${typeof ozSigAu==='function'?ozSigAu(x):''}</small>`)},   // 04.12 % аукционов при плашке «Озон просит»
@@ -4705,7 +4708,7 @@ function vSkl(){const rows=sklRows();let h=fresh();
        какой была бы маржа при нынешней доле рекламы (по расчёту; ДРР склейки — к заказам, панели — к продажам) */
     const ms=pz&&pz.m!=null&&pz.d!=null&&a.drr!=null&&isFinite(a.drr)?100*(pz.m+pz.d)-a.drr:null;
     h+=`<div class="card skc${op?' skop':''}${an?' skan':''}"><div class="skhw"><button class="skh press" type="button" data-skl="${g.imt}"><div class="ph"${foto(g.top)}></div><div style="min-width:0;flex:1"><div class="nm">${sklName(g)}</div>
-        <div class="muted" style="font-size:12.5px;margin-top:2px">${jn(g.L.length+' товаров','реклама идёт на '+g.nw,'заказы на '+kr(a.or)+' ₽, '+f0(a.oq)+' шт','реклама '+kr(a.s)+' ₽',otzSkl(g.L))}</div></div></button>
+        <div class="muted" style="font-size:12.5px;margin-top:2px">${jn(g.L.length+' товаров','реклама идёт на '+g.nw,'заказы на '+kr(a.or)+' ₽, '+f0(a.oq)+' шт','реклама '+kr(a.s)+' ₽')}</div>${otzSklH(g.L)}</div></button>
         <button class="skx press" type="button" data-act="sklx" data-imt="${g.imt}" aria-expanded="${op}" aria-label="${op?'Свернуть товары':'Показать товары'}">${CHEV}</button></div>
       <div class="kpi k4"><div><b class="num ${dcls(a.drr)}">${drrT(a.drr)}</b><span>ДРР склейки</span></div><div><b class="num ${ms==null?'':ms>=10?'good':ms>=0?'warnc':'bad'}">${ms==null?'—':pc(ms)}</b><span>маржа сейчас</span></div><div><b class="num ${pz&&pz.mr!=null?(pz.mr>=0?'':'bad'):''}">${pz&&pz.mr!=null?kr(pz.mr)+' ₽':'—'}</b><span>чистая маржа</span></div><div><b class="num">${a.cpa==null?'—':f0(a.cpa)+' ₽'}</b><span>на 1 заказ</span></div></div>
       <div class="kpi k4 skpn"><div><b class="num ${pz&&pz.d!=null?dcls(100*pz.d):''}">${pz&&pz.d!=null?pc(100*pz.d):'—'}</b><span>ДРР панели</span></div><div><b class="num ${pz&&pz.m!=null?(pz.m>=.1?'good':pz.m>=0?'warnc':'bad'):''}">${pz&&pz.m!=null?pc(100*pz.m):'—'}</b><span>маржа панели</span></div><div><b class="num">${pz&&pz.s?kr(pz.s)+' ₽':'—'}</b><span>продажи</span></div><div><b class="num">${vk==null?'—':pc(vk)}</b><span>выкуп</span></div></div>
