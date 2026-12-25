@@ -915,6 +915,9 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 
 .abub>summary{cursor:pointer;list-style:none}.abub>summary::-webkit-details-marker{display:none}.abub>summary::after{content:' ▾';opacity:.6}.abub[open]>summary::after{content:' ▴'}.abub .abgr{opacity:.75}
 
+/* 25.12 «Товар ›» в шапке теста — в лист товара */
+.abtvl{margin-left:auto;border:0;background:var(--acc-soft);color:var(--acc);font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+
 /* 18.11 «Когда работает реклама» (d_chasy.js): вывод фразой и таблица по частям дня */
 .chv{font-size:15px;line-height:1.4;margin:2px 4px 10px;color:var(--ink)}
 .chv b.good,.chq .pr.good{color:var(--good)}.chv b.bad,.chq .pr.bad{color:var(--bad)}
@@ -6275,7 +6278,7 @@ function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk
   else if(a==='akt')ctTog(a,()=>{S.akOpen=!S.akOpen});
   /* 23.12 «везде раскрыть всю историю … в одном стиле»: одна кнопка на все истории (histHd в e_sheets.js) — раскрывает и сворачивает все разом, устройство
      помнит. Были свои у каждой: prallin (24.11), istvse, ntvse, secall (22.12), chgmore — старые имена ведут туда же */
-  else if(a==='histall'||a==='prallin'||a==='istvse'||a==='ntvse'||a==='secall'||a==='chgmore'){S.histAll=!S.histAll;RS.set('histall',S.histAll?1:0);if(SHS.length)redraw();else{freeze();render(true)}}
+  else if(a==='histall'||a==='prallin'||a==='istvse'||a==='ntvse'||a==='secall'||a==='chgmore'){S.histAll=!S.histAll;if(SHS.length)redraw();else{freeze();render(true)}}
   else if(a==='chgk'){S.chgK=ds.k||'';redraw()}   // 13.12 разделы истории внизу листа товара и кампании (chgNtBlock)
   else if(a==='istavto'){S.ist.avto=!S.ist.avto;redraw()}
   else if(a==='istall'){S.ist.k='all';S.ist.q='';openIst()}
@@ -7107,6 +7110,9 @@ const abWord=(n,a,b,c)=>{n=Math.abs(n)%100;const k=n%10;return n>10&&n<20?c:k===
 /* фото, которое сейчас главное (во время теста — текущий вариант, иначе исходное или победитель) */
 const abImg=x=>{const v=abVar(x,x.cur)||abVar(x,x.winner)||abBaseV(x);return v?v.img:''};
 const abTov=x=>TOV[x.nm]||null;
+/* 25.12 Андрей в «К» («Попасть в рекл надо раздел товар», кадр теста воронки): из листа теста — в лист товара: фото в шапке и кнопка «Товар ›», как в листе кампании */
+const abTovBtn=x=>abTov(x)?`<button class="abtvl press" type="button" data-nm2="${esc(x.nm)}" title="Открыть товар ${esc(abTov(x).art||'')}">Товар ›</button>`:'';
+const abPhW=(x,bg)=>abTov(x)?`<button class="shph press" type="button" data-nm2="${esc(x.nm)}" title="Открыть товар" aria-label="Открыть товар"><span class="ph"${bg}></span></button>`:`<span class="shph"><span class="ph"${bg}></span></span>`;
 const abArt=x=>esc(x.art||(abTov(x)||{}).art||x.nm);
 const abName=x=>esc(x.name||(abTov(x)||{}).tt||'');
 
@@ -7201,7 +7207,7 @@ function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<
   const rk=x.rk||(RK[x.cid]||{}).name||'',canX=live&&abVis(x).length>2,sg=x.suggest||{};
   let h='';
   if(x.status==='error')h+=`<div class="aberr big">${esc(x.err||'Сбой — тест остановлен, исходное фото возвращено')}</div>`;
-  h+=`<div class="abhd"><span class="pill abs ${st[1]}">${st[0]}</span>${rk?`<span class="abrkn">${abOz(x)?'':'РК: '}${esc(rk)}</span>`:''}</div>`;
+  h+=`<div class="abhd"><span class="pill abs ${st[1]}">${st[0]}</span>${rk?`<span class="abrkn">${abOz(x)?'':'РК: '}${esc(rk)}</span>`:''}${abTovBtn(x)}</div>`;
   if(x.wait)h+=`<div class="abwait big"><span class="sp"></span><div><b>Ставлю фото в карточку…</b><small>${x.kab==='ym'?'Маркет':abOz(x)?'Озон':'ВБ'} принимает его до нескольких ${x.kab==='ym'?'часов':'минут'} — цифры пойдут, когда встанет</small></div></div>`;
   if(x.staryy)h+='<div class="note abnow">Тест шёл до сайта: фото менялись по дням, цифры — показы и переходы карточки в поиске Озона. Сейчас таких цифр у нас нет (они только с Премиум Плюс), новые тесты считают по рекламе.</div>';
   else if(abOz(x)&&x.status==='running'&&x.cur){const v=abVar(x,x.cur);
@@ -7241,7 +7247,7 @@ function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<
   else h+=`<div class="abinf">По ${f0(set.pokazy)} показов на фото, смена каждые ${f0(set.krug)} показов или ${set.minut} мин.${x.started?' Запущен '+abTm(x.started)+'.':''}${x.ended?' Закончен '+abTm(x.ended)+'.':''}${x.upd?' Пересчитан '+abTm(x.upd)+'.':''}</div>`;
   const lg=(x.log||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0));
   if(lg.length)h+=`<details class="abdt ablog"><summary>Журнал смен · ${lg.length}</summary><ul>${lg.map(e=>{const v=abVar(x,e.v);return `<li><span class="num">${abTm(e.t)}</span><b>${v?esc(v.label||v.id):esc(e.v||'—')}</b><small>${e.pok!=null?f0(e.pok)+' пок.':''}${e.kl!=null?' · '+f0(e.kl)+' кл.':''}${e.note?' · '+esc(e.note):''}</small></li>`}).join('')}</ul></details>`;
-  return {t:abArt(x),s:abName(x),ph:`<span class="shph"><span class="ph"${abBg(abImg(x))}></span></span>`,h}}
+  return {t:abArt(x),s:abName(x),ph:abPhW(x,abBg(abImg(x))),h}}
 
 /* ответ сторожа {"ab_test": TEST} — подменить тест в данных страницы (новый — первым) */
 /* 27.11 сторож (AB_KONTRAKT «Изменения сторожа»): в patch img варианта может быть null, а log — последние 5 записей (ntfy режет длинный ответ):
@@ -7435,7 +7441,7 @@ function abHash(){const m=/^#ab(?:=([\w-]+))?$/.exec(location.hash);if(!m||!D)re
   else if(t&&t.kab&&D.kab[t.kab]&&t.kab!==S.kab){S.kab=t.kab;RS.set('kab',S.kab);prep();sync()}
   if(SHS.length){SHS.length=0;drawSheet()}
   if(S.tab!=='ab')go('ab');else render();
-  if(m[1]){if(t)abOpen(t.id);else toast('Тест не найден — возможно, он старше 30 дней')}
+  if(m[1]){if(t){window.ABW=null;abOpen(t.id)}else if(window.C0W&&window.ABW!==m[1]){window.ABW=m[1];window.C0W=false;toast('Загружаю свежие данные — тест откроется сам')}else{window.ABW=null;toast('Тест не найден — возможно, он старше 30 дней')}}   // 25.12 Андрей «привёл не туда»: страница открылась по данным из памяти, где нового теста ещё нет
   return true}
 addEventListener('hashchange',()=>{if(D)abHash()});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='abfile'){const L=[...(e.target.files||[])];e.target.value='';if(L.length)abUpload(L)}});
@@ -7541,7 +7547,7 @@ function abvBody(x){abvKrup(x.id);   // 16.12 крупные фото галер
   const st=AB_ST[x.status]||[x.status||'—',''],n=(x.set||ABV_DEF).dni||7,pr=abvProg(x),Gs=x.gals||[],live=abLive(x),sg=x.suggest||{},cur=abvGal(x,x.cur);
   let h='';
   if(x.status==='error')h+=`<div class="aberr big">${esc(x.err||'Сбой — тест остановлен, исходная галерея возвращена')}</div>`;
-  h+=`<div class="abhd"><span class="pill abs ${st[1]}">${st[0]}</span><span class="abrkn">Тест воронки · реклама не нужна</span></div>`;
+  h+=`<div class="abhd"><span class="pill abs ${st[1]}">${st[0]}</span><span class="abrkn">Тест воронки · реклама не нужна</span>${abTovBtn(x)}</div>`;
   if(x.wait)h+='<div class="abwait big"><span class="sp"></span><div><b>Ставлю галерею в карточку…</b><small>ВБ применяет фото до нескольких минут</small></div></div>';
   const sg2=x.seg;
   if(x.status==='running'&&!pr.got&&!sg2)h+=`<div class="note abnow">Сегодня карточка не меняется. С полуночи ${dm(x.start_d)} — галерея <b>A</b>, потом <b>B</b>, по суткам по очереди.</div>`;
@@ -7572,7 +7578,7 @@ function abvBody(x){abvKrup(x.id);   // 16.12 крупные фото галер
   if(D_.length)h+=`<details class="abdt vgdn"><summary>По суткам · ${D_.length}</summary><ul>${D_.map(e=>{const g=abvGal(x,e.v);return `<li><span class="num">${dm(e.d)}</span><b>${g?esc(g.label):'—'}</b><small>${f0(e.op)} пер. · ${f0(e.kor)} корз. · ${f0(e.zak)} зак.${e.ok===0?' · <span class="bad">не засчитаны</span>':e.ok==null?' · идут':''}${e.note&&e.ok===0?' · '+esc(e.note):''}</small></li>`}).join('')}</ul></details>`;
   const lg=(x.log||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0));
   if(lg.length)h+=`<details class="abdt ablog"><summary>Журнал · ${lg.length}</summary><ul>${lg.map(e=>{const g=abvGal(x,e.v);return `<li><span class="num">${abTm(e.t)}</span><b>${g?esc(g.label):'—'}</b><small>${esc(e.note||'')}</small></li>`}).join('')}</ul></details>`;
-  return {t:abArt(x),s:abName(x),ph:`<span class="shph"><span class="ph"${abvLocBg(abvImg(x))||foto(abTov(x))}></span></span>`,h}}
+  return {t:abArt(x),s:abName(x),ph:abPhW(x,abvLocBg(abvImg(x))||foto(abTov(x))),h}}
 
 /* ── что тестируем ── */
 function abKind(){if(!need())return;sheet(()=>({t:'Новый тест',s:'что тестируем',h:`<div class="abpl vgkind">
@@ -7660,7 +7666,7 @@ function shNav(dir,fn){const sh=$('#sheet'),go=shMove()&&$('#shw').classList.con
    она всё же сдвинулась (перерисовка, телефон), при закрытии последнего листа возвращаем её туда, где открыли (тот же раздел и кабинет). Было — .bak_20261219_nazad */
 let SHY=null;
 function sheet(fn,mid,nav){if(!SHS.length)SHY={y:scrollY,tab:S.tab,kab:S.kab};const was=SHS.length,k=SWK,sh=$('#sheet'),mh=was&&!WIDE()?Math.round(sh.getBoundingClientRect().height):0;if(was&&!k)shKeep(SHS[was-1]);
-  SHS.push({fn,mid:!!mid,nav:nav||null,adr:SHMK,mh:mh?Math.max(mh,SHS[was-1].mh||0):0});SHMK=null;if(was||k)shNav(k==='shb'?'b':'f',()=>drawSheet());else{drawSheet();K3.call('zoom',true)}}
+  S.histAll=false;SHS.push({fn,mid:!!mid,nav:nav||null,adr:SHMK,mh:mh?Math.max(mh,SHS[was-1].mh||0):0});SHMK=null;if(was||k)shNav(k==='shb'?'b':'f',()=>drawSheet());else{drawSheet();K3.call('zoom',true)}}
 function drawSheet(keep){const top=SHS[SHS.length-1],w=$('#shw');shSave();if(WQ.length)setTimeout(wqDraw,0);
   if(!top){w.classList.remove('on');document.body.style.overflow='';$('#sheet').style.minHeight='';if(SHY){const o=SHY;SHY=null;if(o.tab===S.tab&&o.kab===S.kab&&Math.abs(scrollY-o.y)>40)scrollTo(0,o.y)}return}
   const sv=keep?null:top.sc,tw=keep?$$('#sbody .tws').map(e=>[e.scrollTop,e.scrollLeft]):sv?sv.tw:[],o=top.fn(),st=keep?$('#sbody').scrollTop:sv?sv.y:0,one=SHS.length<2;top.sc=null;
@@ -8195,7 +8201,7 @@ function secOk(kind,z){const [rx,avto]=SECRX[kind];return (z.kto==='заметк
    строки по дням — плашка «23.12 · сегодня», в строке время (как «Что меняли и заметки», 04.12); повторы за день — одной строкой «· N раз» с раскрытием
    (evSvern, 18.12); обрезано — «Последние N из M — все по кнопке «Показать всю историю»». Было: secall (22.12), prall/prallin, chgmore, istvse, ntvse —
    у каждой истории своя кнопка. Копии .bak_20261223_odnaist */
-S.histAll=!!RS.get('histall',0);
+S.histAll=false;try{RS.del('histall')}catch(e){}   // 25.12 Андрей «по умолчанию всегда свёрнута история везде»: устройство больше не помнит раскрытие, новый лист — свёрнуто
 const isNt=z=>z.kto==='заметка'||z.kto==='марпла';
 const histBtn=()=>`<button type="button" class="pill press" data-act="histall" aria-expanded="${!!S.histAll}" style="margin-left:auto;cursor:pointer">${S.histAll?'Свернуть ▴':'Показать всю историю ›'}</button>`;
 const histHd=(t,can,mid,mt)=>`<div class="hrw hsthd" style="${mt===0?'':'margin-top:18px;'}align-items:center;flex-wrap:wrap;row-gap:6px"><h3>${t}</h3>${mid||''}${can||S.histAll?histBtn():''}</div>`;
@@ -8874,7 +8880,7 @@ async function boot(pass){
   if(fr){const v=$('#view');v.classList.add('ptrin');setTimeout(()=>v.classList.remove('ptrin'),600)}
   $('#lock').hidden=true;$('#lock').innerHTML='';pverGet().then(v=>{if(v)PVER=v});prep();sync();render();applyTheme(RS.get('theme','auto'));if(!DASH)checkUpr();
   if(UPASS){const p=UPASS;UPASS=null;if(!UPR)unlockDo(p).then(()=>{render(true);toast('Управление включено')}).catch(()=>{})}   // вошли паролем управления — второй раз его не спрашиваем
-  const h=location.hash.match(/nm=(\d+)/);if(h&&TOV[h[1]])openProd(+h[1]);else if(ARH&&artOpen(ARH)){}else if(abHash()){}else if(sha&&!SHS.length)shOpen(sha);   // 27.11 #ab=<id> / #ab — А/Б-тест (d_ab.js)
+  const h=location.hash.match(/nm=(\d+)/);if(h&&TOV[h[1]])openProd(+h[1]);else if(ARH&&artOpen(ARH)){}else if((window.C0W=!!c0,abHash())){}else if(sha&&!SHS.length)shOpen(sha);   // 27.11 #ab=<id> / #ab — А/Б-тест (d_ab.js)
   if(c0)setTimeout(()=>bgFresh(c0,ptr0&&Date.now()-ptr0<60000),60);   // 06.12 свежие данные — тихо, на месте; плашка после обновления — уже по свежим
   else if(ptr0&&Date.now()-ptr0<60000)setTimeout(()=>ptrNote(pm),350)}   // …и те же листы
 /* 06.12 после быстрого старта из памяти: качаем свежие файлы (ВБ и, если открыты, Озон/Маркет) параллельно; не изменились — экран не трогаем,
@@ -8887,6 +8893,7 @@ async function bgFresh(c0,note){const rb=$('#refBtn');if(rb)rb.classList.add('sp
     const [d,o,y]=await Promise.all([sd?c0.d:fetchEnc('data.enc.json',true),po,py]);
     const same=(a,b)=>!a||(b&&a.iv===b.iv);
     if(!(same(d,c0.d)&&same(o,c0.o)&&same(y,c0.y))){await reload(d,o,y);const w=$('#view');w.classList.remove('ptrin');w.offsetWidth;w.classList.add('ptrin');setTimeout(()=>w.classList.remove('ptrin'),450)}
+    if(window.ABW)setTimeout(()=>{location.hash='#ab='+window.ABW},60);   // 25.12 ссылка на тест открылась по старым данным из памяти — после свежих открываем тест
     if(note)setTimeout(()=>ptrNote(RS.get(PMEMK,null)||[]),200)}
   catch(e){
     /* 09.12 Андрей «всё равно открылось само, я не вводил» (после смены ключей): старые цифры из памяти телефона открывались старым ключом,
