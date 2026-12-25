@@ -6206,7 +6206,7 @@ function openKw(nm,cid,q){sheet(()=>{const t=TOV[nm],e=kwData(t,cid).find(x=>x.t
   if(r)h+=`<div class="acts">${man?`<button class="ab press${lk}" type="button" data-act="klbid" data-k="${cid}|${nm}|${esc(q)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 10 12l4 3 6-8"/><path d="M15 7h5v5"/></svg><b>Ставка фразы</b><span class="num">${e.b?kop(e.b)+' за 1000 показов':'общая ставка кампании'}</span></button>`:''}
      <button class="ab press${lk}" type="button" ${!e.xall&&r.pay==='cpc'?'disabled':'data-act="minus"'} data-k="${cid}|${nm}|${esc(q)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg><b>${e.xall?'Вернуть показы':r.pay==='cpc'?'Исключить нельзя':'В минус-фразы'}</b><span>${e.xall?'сейчас исключена':r.pay==='cpc'?'кампания за клик — ВБ не даёт':'не показывать по фразе'}</span></button></div>`;
   else h+=`<div class="note">Фраза есть в ${e.rk.length} кампани${e.rk.length===1?'и':'ях'} товара. Чтобы менять ставку или минус-фразы, откройте одну кампанию.</div><div class="chips">${e.rk.map(k=>`<button class="chip press" type="button" data-kwo="${k}|${nm}|${esc(q)}">${esc(RK[k].name.slice(0,34))}</button>`).join('')}</div>`;
-  return {t:esc(q),s:esc(t.art)+(r?' · '+esc(r.name):' · все кампании товара'),h}})}
+  return {t:esc(q),tov:nm,s:esc(t.art)+(r?' · '+esc(r.name):' · все кампании товара'),h}})}
 
 /* ── журнал правок — листом (отдельного раздела «История» больше нет): отбор по виду правки, по слову ── */
 /* 14.11 Андрей: «все вообще заметки вместе не нужно» — отбора «Заметки» (все заметки всех товаров разом) в журнале больше нет; заметки товара и кампании —
@@ -7683,7 +7683,15 @@ function drawSheet(keep){const top=SHS[SHS.length-1],w=$('#shw');shSave();if(WQ.
    делает это название кнопкой: нажал — лист товара. Товар под листом уже открыт — просто «назад» к нему. Сам лист товара не трогаем.
    Явно — o.tov (nm), иначе по точному совпадению подписи с артикулом товара (один такой в кабинете) */
 function shTovNm(o,top){if(top&&top.adr&&top.adr.k==='tov')return null;if(o.tov!=null&&TOV[o.tov])return o.tov;
-  if(!o.s||/</.test(o.s))return null;let f=null;for(const k in TOV){const t=TOV[k];if(t&&t.art&&esc(t.art)===o.s){if(f!=null)return null;f=k}}return f}
+  if(!o.s||/</.test(o.s))return null;let f=null,n=0;for(const k in TOV){const t=TOV[k];if(t&&t.art&&esc(t.art)===o.s){n++;f=k}}if(n)return n===1?f:null;
+  /* 25.12 Андрей в «К» (кадр «Бюджет недели» Озона, обвёл название кампании под заголовком): «Ссылка тут нужна на товар». Листы действий кампании
+     (бюджет, ставка, стратегия, вкл/выкл, график, фразы, пополнение, биддер… — ВБ, Озон, Маркет) пишут под заголовком название кампании — оно тоже
+     ведёт в товар: тот, с которым открыт лист кампании или товара ниже в стопке, иначе — единственный товар кампании (у общих кампаний без открытого товара ссылки нет) */
+  const R=Object.values(RK).filter(r=>r&&esc(r.name||'без названия')===o.s);if(R.length!==1)return null;
+  const r=R[0],w=x=>String(x==null?'':x).replace(/[^\w]/g,''),L=Object.keys(r.nm||{}).filter(k=>TOV[k]);if(!L.length)return null;
+  for(let i=SHS.length-2;i>=0;i--){const a=SHS[i]&&SHS[i].adr;if(!a)continue;
+    const m=a.k==='rk'&&a.a[0]===w(r.id)?L.find(k=>w(k)===a.a[1]):a.k==='tov'?L.find(k=>w(k)===a.a[0]):null;if(m)return m}
+  return L.length===1?L[0]:null}
 const redraw=()=>{if(SHS.length)drawSheet(true)};
 function back(){SHS.pop();if(SHS.length)shNav('b',()=>drawSheet());else{drawSheet();K3.call('zoom',false)}}
 function closeAll(){SHS.length=0;drawSheet();K3.call('zoom',false);return true}
@@ -9562,7 +9570,7 @@ const ozNum=v=>parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'
 const ozTop=r=>r?esc(r.name||'без названия'):'';
 function ozActBid(id,nm,v0){const r=RK[id];if(!r||r.pay!=='cpc')return;nm=String(nm||Object.keys(r.nm)[0]);
   sheet(()=>{const cur=ozBidR(r,nm),mn=ozMinR(r,nm),cb=ozCmpR(r,nm),t=TOV[nm],sv=ozSov(r,nm),v1=v0>0?v0:cur;   // 01.12 п.8: совет и прогноз
-    return {t:'Ставка за клик',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm}</div>${ozKnWarn(r,'s')}
+    return {t:'Ставка за клик',s:ozTop(r),tov:nm,h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm}</div>${ozKnWarn(r,'s')}
      ${mn?`<div class="mnl">мин. ставка <b class="num">${rub2(mn)}</b><span>за клик · ниже Озон не примет</span></div>`:'<div class="note">Минимум ставки Озон заранее не показал: если новая окажется ниже, он откажет, и сервис так и напишет.</div>'}
      ${cb?`<div class="muted" style="margin:6px 0 2px">Конкурентная ставка <b class="num">${rub2(cb)}</b>${ozCmpT(r,nm)?' (Озон сейчас её не показывает, это последняя — на '+ozCmpT(r,nm)+')':''} — как в кабинете Озона: с ней товар показывается наравне с конкурентами, ниже — показов меньше, выше — больше, но клик дороже.</div>`:'<div class="muted" style="margin:6px 0 2px">Конкурентную ставку Озон пока не посчитал (в кабинете «?»): мало статистики по товару.</div>'}
      <label class="fld"><span>Новая ставка, ₽ · сейчас ${cur==null?'—':rub2(cur)}</span><input class="inp num" id="ozbv" inputmode="decimal" value="${v1==null?'':String(v1).replace('.',',')}"></label>
@@ -9993,7 +10001,7 @@ function ozProds(id){const r=RK[id];if(!r)return;const code=oz2Code(r);
       after:()=>{document.querySelectorAll('[data-o2del]').forEach(b=>b.onclick=()=>{if(!need())return;ozDel(id,b.dataset.o2del)});
         const pk=$('[data-o2pick]');if(pk)pk.onclick=()=>{if(!need())return;ozPick(id)}}}},true)}
 function ozDel(id,s){const r=RK[id],t=TOV[s],n=Object.keys(r.nm||{}).length;
-  sheet(()=>({t:'Убрать товар?',s:ozTop(r),h:`<div class="cmp"><div><small>Сейчас</small><b>${esc(t?t.art:s)} в кампании</b></div><div class="ar">→</div><div><small>Станет</small><b>убран</b></div></div>
+  sheet(()=>({t:'Убрать товар?',s:ozTop(r),tov:s,h:`<div class="cmp"><div><small>Сейчас</small><b>${esc(t?t.art:s)} в кампании</b></div><div class="ar">→</div><div><small>Станет</small><b>убран</b></div></div>
     ${n<=1?'<div class="note w">Это последний товар — кампания перестанет показываться.</div>':''}${RUNBOX('Убрать товар')}`,
     after:()=>{$('#okBtn').onclick=()=>run({k:'ozdel',kab:'oz',cid:String(id),sku:String(s)})}}),true)}
 function ozPick(id){const r=RK[id],st={q:''};
@@ -10003,7 +10011,7 @@ function ozPick(id){const r=RK[id],st={q:''};
       after:()=>{const i=$('#oz2q');i.oninput=()=>{st.q=i.value;redraw();const j=$('#oz2q');j.focus();j.setSelectionRange(j.value.length,j.value.length)};
         document.querySelectorAll('[data-o2n]').forEach(b=>b.onclick=()=>ozAddP(id,b.dataset.o2n))}}},true)}
 function ozAddP(id,nm){const r=RK[id],t=TOV[nm],code=oz2Code(r),st={v:'',top:'20'};
-  sheet(()=>({t:'Товар в кампанию',s:ozTop(r),h:`<div class="muted" style="margin:0 0 6px">${esc(t?t.art:nm)} · стратегия «${esc(r.oz&&r.oz.str||'')}»</div>${oz2Fld(code,code==='TOP_PROMOTION'?st.top:st.v,oz2Mn(nm,(r.pl||[])[0]))}
+  sheet(()=>({t:'Товар в кампанию',s:ozTop(r),tov:nm,h:`<div class="muted" style="margin:0 0 6px">${esc(t?t.art:nm)} · стратегия «${esc(r.oz&&r.oz.str||'')}»</div>${oz2Fld(code,code==='TOP_PROMOTION'?st.top:st.v,oz2Mn(nm,(r.pl||[])[0]))}
     <div class="cmp"><div><small>Было</small><b>товара нет</b></div><div class="ar">→</div><div><small>Станет</small><b>в кампании</b></div></div>
     <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Добавить товар')}`,
     after:()=>{const up=()=>{const p=oz2Read(code,st);$('#berr').textContent=st.v!==''?p.err||'':'';$('#okBtn').disabled=!!p.err};oz2Wire(code,st,up);up();
@@ -10011,13 +10019,13 @@ function ozAddP(id,nm){const r=RK[id],t=TOV[nm],code=oz2Code(r),st={v:'',top:'20
 
 /* цель «Целевого расхода» и место «Вывода в топ» */
 function ozCir(id,nm){const r=RK[id],cur=+(r.nm[nm]||{}).cir||0,st={v:cur?String(cur):''};
-  sheet(()=>({t:'Цель расхода',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">${esc(ozArt(nm))} · доля рекламных расходов от заказов: Озон сам подбирает ставку, чтобы держать её</div>${oz2Fld('TARGET_CIR',st.v)}
+  sheet(()=>({t:'Цель расхода',s:ozTop(r),tov:nm,h:`<div class="muted" style="margin:0 0 8px">${esc(ozArt(nm))} · доля рекламных расходов от заказов: Озон сам подбирает ставку, чтобы держать её</div>${oz2Fld('TARGET_CIR',st.v)}
     <div class="cmp"><div><small>Было</small><b class="num">${cur?ozPc(cur)+' %':'—'}</b></div><div class="ar">→</div><div><small>Станет</small><b class="num" id="oz2n">${cur?ozPc(cur)+' %':'—'}</b></div></div>
     <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX('Поставить цель')}${secHist('ozcir',id)}`,
     after:()=>{const up=()=>{const p=oz2Read('TARGET_CIR',st);$('#oz2n').textContent=p.cir?ozPc(p.cir)+' %':'—';$('#berr').textContent=p.err||'';$('#okBtn').disabled=!!p.err||p.cir===cur};oz2Wire('TARGET_CIR',st,up);up();
       $('#okBtn').onclick=()=>{const p=oz2Read('TARGET_CIR',st);if(!p.err)run({k:'ozcir',kab:'oz',cid:String(id),sku:String(nm),cir:p.cir,was:cur})}}}),true)}
 function ozTopS(id,nm){const r=RK[id],cur=String((r.nm[nm]||{}).top||''),st={top:cur||'20'};
-  sheet(()=>({t:'Место в поиске',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">${esc(ozArt(nm))} · «Вывод в топ»: Озон держит товар в выбранных местах поиска и сам подбирает ставку</div>${oz2Fld('TOP_PROMOTION',st.top)}
+  sheet(()=>({t:'Место в поиске',s:ozTop(r),tov:nm,h:`<div class="muted" style="margin:0 0 8px">${esc(ozArt(nm))} · «Вывод в топ»: Озон держит товар в выбранных местах поиска и сам подбирает ставку</div>${oz2Fld('TOP_PROMOTION',st.top)}
     <div class="cmp"><div><small>Было</small><b>${cur?'топ-'+cur:'—'}</b></div><div class="ar">→</div><div><small>Станет</small><b>топ-${st.top}</b></div></div>${RUNBOX('Поставить место')}${secHist('oztop',id)}`,
     after:()=>{oz2Wire('TOP_PROMOTION',st,()=>{});$('#okBtn').disabled=st.top===cur;$('#okBtn').onclick=()=>run({k:'oztop',kab:'oz',cid:String(id),sku:String(nm),top:st.top,was:cur})}}),true)}
 
@@ -10632,7 +10640,7 @@ function ozSovTil(r,nm,til){return '';   /* 19.12 Андрей (обвёл пл�
   const o=ozSov(r,nm);if(!o)return '';const ar=o.k==='nizh'?'↓ ':o.k==='vverh'?'↑ ':'';
   return til('Совет по ставке',o.nb?ar+rub2(o.nb):o.t,o.k==='rano'?'мало данных за 14 дн.':`ДРР ${f1(o.drr)}% · цель ${f1(o.cel)}%`,'ozsov',o.k==='nizh'||o.k==='min'?' low':'').replace(' nolk','')}   // совет смотрят без пароля
 function ozSovV(id,nm){const r=RK[id];if(!r)return;nm=String(nm||Object.keys(r.nm)[0]);const o=ozSov(r,nm),t=TOV[nm];if(!o)return;
-  sheet(()=>({t:'Совет по ставке',s:ozTop(r),h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm} · ставка сейчас ${rub2(o.bid)}</div>${ozSovBlock(o)}${o.nb?ozSovHtml(o,o.nb):''}
+  sheet(()=>({t:'Совет по ставке',s:ozTop(r),tov:nm,h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm} · ставка сейчас ${rub2(o.bid)}</div>${ozSovBlock(o)}${o.nb?ozSovHtml(o,o.nb):''}
     ${o.nb?`<button class="btn press${UPR?'':' nolk'}" type="button" id="ozsvgo" style="margin-top:12px;width:100%">Поставить ${rub2(o.nb)} — лист «было → стало»</button>`:''}
     <div class="note" style="margin-top:10px">Советник сам ничего не меняет: ставка — только кнопкой и подтверждением.</div>`,
     after:()=>{const b=$('#ozsvgo');if(b)b.onclick=()=>{if(!need())return;closeAll();setTimeout(()=>ozActBid(id,nm,o.nb),60)}}}),true)}
@@ -10814,7 +10822,7 @@ function ymActBid(id,nm,v0){const r=RK[id];if(!r)return;nm=String(nm||Object.key
   if(!y.api&&!y.lk){toast('Кампания не найдена в кабинете Маркета — обновите данные');return}
   sheet(()=>{const cur=ymBidR(r,nm),t=TOV[nm],P=t&&t.pr&&t.pr.f,R=(t&&t.ym&&t.ym.rec)||[],v1=v0!=null&&v0!==''?+v0:cur,pan=t&&t.pan&&t.pan.m;
     const mg=pan&&pan[2]!=null&&pan[1]!=null?null:null;
-    return {t:'Ставка, % от цены',s:esc(r.name),h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm}${P?' · цена '+rub(P):''}${y.api?' · «Кампания (API)»: ставка только этого товара':' · ставка всей кампании'}</div>
+    return {t:'Ставка, % от цены',s:esc(r.name),tov:nm,h:`<div class="muted" style="margin:0 0 8px">${t?esc(t.art):nm}${P?' · цена '+rub(P):''}${y.api?' · «Кампания (API)»: ставка только этого товара':' · ставка всей кампании'}</div>
      <div class="mnl">мин. ставка <b class="num">${ymPcV(0.5)}</b><span>от цены${cur!=null&&cur<=0.5?' · ставка сейчас такая':''}</span></div><!-- 15.12 Андрей «Минимальная должна быть во всех рк всех МП»: ниже 0,5% сервис не ставит (ym_upr.do_ymbid) -->
      <label class="fld"><span>Новая ставка, % · сейчас ${cur==null?'нет':ymPcV(cur)}</span><input class="inp num" id="ymbv" inputmode="decimal" value="${v1==null?'':String(v1).replace('.',',')}"></label>
      <div class="chips">${pmSteps([-2,-1,-0.5,0.5,1,2],k=>`<button class="chip press" type="button" data-ymbp="${k}">${k>0?'+ ':'− '}${String(Math.abs(k)).replace('.',',')}%</button>`)}<button class="chip press mnc" type="button" data-ymbv="0.5"><span style="opacity:.65">мин. ставка</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${ymPcV(0.5)}</b></button>${R.map(x=>`<button class="chip press" type="button" data-ymbv="${x[0]/100}"><span style="opacity:.65">${x[1]}% показов</span><span style="opacity:.45;margin:0 5px">·</span><b class="num">${ymPct(x[0])}</b></button>`).join('')}${y.api&&cur?'<button class="chip press" type="button" data-ymbv="0"><span style="opacity:.65">убрать из «Кампании (API)»</span></button>':''}</div>
