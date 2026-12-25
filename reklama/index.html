@@ -9721,7 +9721,7 @@ Object.assign(RUNNM,{ozmesto:'Места Озон',ozbid:'Ставка Озон'
 function ozApply(z){if(!z||!OZK)return;
   for(const id in z.rk||{}){const r=OZK.rk.find(x=>String(x.id)===String(id));if(!r)continue;const u=z.rk[id];
     if(u.bid)for(const s in u.bid){const e=r.nm[s];if(!e)continue;const p=Object.keys(e.b||{})[0]||(r.pl||[])[0]||'search';e.b=Object.assign({},e.b,{[p]:Math.round(u.bid[s]*100)})}
-    if(u.b!=null){r.oz=r.oz||{};const was=+r.oz.b||0;r.oz.b=u.b;if(r.bud!=null)r.bud=Math.max(0,r.bud+(u.b-was))}
+    if(u.b!=null){r.oz=r.oz||{};const was=+r.oz.b||0;r.oz.b=u.b;if(r.oz.wsp!=null)r.bud=Math.max(0,u.b-(+r.oz.wsp||0));else if(r.bud!=null)r.bud=Math.max(0,r.bud+(u.b-was))}   /* 25.12 Андрей в «К» (кадр: «Остаток недели» 10 000 при бюджете 13 000 и потрачено 10 898) «непонятно»: после смены бюджета остаток = новый бюджет − потрачено за неделю; было «старый остаток + разница», при перерасходе старого бюджета выходило 0 + 10 000 */
     if(u.st){r.st=u.st==='run'?9:11;if(r.oz&&u.as!=null)r.oz.as=u.as}
     if(u.bpl){r.oz=r.oz||{};r.oz.bpl=u.bpl}}   // 02.12 VEDU п.12 план бюджета (ozbud с днём / planoff)
   for(const s in z.ak||{}){const t=OZK.tov.find(x=>String(x.nm)===String(s));if(!t)continue;
@@ -9967,14 +9967,14 @@ function ozKnWarn(r,kak){if(!r||r.pay!=='cpc'||!r.oz||!r.oz.d0||!D.days)return '
 function ozKnTil(r,w,til,low){const p=ozKnPlan(r);if(!p)return '';const a=Object.assign({},r.oz.av||{});if(r.st===9){delete a.o3;delete a.vp}
   const sub=a.o3?'<b class="ctmin" style="color:#f5a524;white-space:normal">выключена правилом 3 дней</b>'
     :a.vp?'<b class="ctmin" style="color:#f5a524;white-space:normal">выключена на этот день · включу '+dm(a.vp)+'</b>'
-    :a.vr?'<b>урезан</b> до '+ozTys(a.vr[1])+' · '+(a.vr[3]?'вернём '+ozTys(a.vr[0])+', когда придёт поставка на склады Озона':ozWdd(ozD(a.vr[2]||p.end,1))+' в 00:03 снова '+ozTys(a.vr[0]))
-    :a.kv!=null?'выключу на этот день · включу '+dm(p.nw)
+    :a.vr?'<b>урезан</b> до '+ozTys(a.vr[1])+' · '+(a.vr[3]?'верну '+ozTys(a.vr[0])+' с поставкой':ozWdd(ozD(a.vr[2]||p.end,1))+' верну '+ozTys(a.vr[0]))
+    :a.kv!=null?'последний день выключу · включу '+dm(p.nw)
     :ozKnOb(r)?'не урезаю: общая кампания группы'
-    :(a.kn===p.d0||ozKnPas(p.d0))?'не урезан — не понадобилось'+(r.oz.b?' · с '+ozWdd(p.nw)+' снова '+ozTys(r.oz.b):'')
-    :'не урезан · '+ozWdd(ozD(p.d0,5))+' в 23:37 проверю, нужна ли урезка';   // 14.12 Андрей «мудрено… какая ситуация: сейчас урезан и когда будет не урезан»
+    :(a.kn===p.d0||ozKnPas(p.d0))?'урезка не понадобилась'
+    :'урезки нет · '+ozWdd(ozD(p.d0,5))+' урежу, если надо';   // 14.12 Андрей «мудрено… какая ситуация: сейчас урезан и когда будет не урезан»; 25.12 (кадр плитки) «Много написано но непонятно» — короче, без 23:37 и «проверю, нужна ли»
   /* 14.12 Андрей «какой сегодня день, почему несколько дней»: сверху — сегодня и день недели кампании, под столбиками — дни */
   const dn=Math.round((new Date(D.days[T]+'T12:00')-new Date(p.d0+'T12:00'))/864e5)+1;
-  return til('Остаток недели',r.bud==null?'—':rub(r.bud),ozWdd(p.d0)+' – '+ozWdd(p.end)+(dn>=1&&dn<=7?' · '+dn+'-й день':'')+'<span class="ctln">'+sub+'</span>','ozkn',low||'').replace(/<\/button>$/,ozWkMini(r,p)+'</button>')}   // 02.12 «Объединить»: остаток недели + последний день в одной плитке
+  return til('Остаток недели',r.bud==null?'—':rub(r.bud),(dn>=1&&dn<=7?'день '+dn+' из 7 · ':'')+'до '+ozWdd(p.end)+'<span class="ctln">'+sub+'</span>','ozkn',low||'').replace(/<\/button>$/,ozWkMini(r,p)+'</button>')}   // 02.12 «Объединить»: остаток недели + последний день в одной плитке
 /* 13.12 Андрей (кадр плитки «Остаток недели» 50мм «Поиск», обвёл низ плитки): «Тут гистограмму красиво»; на лист «Остаток недели»: «Удобоваримый дашборд и гистограмма».
    Траты кампании по дням недели бюджета Озона (неделя от дня запуска): столбик — потрачено за день (сегодня — пока), пунктир — ровный темп (бюджет / 7),
    впереди — пустые дни. Цвет по доле рекламы от рекламных заказов дня: до 15% — обычный, 15–25% — оранжевый (порог действий), выше 25% или заказов нет — красный */
