@@ -1470,7 +1470,7 @@ button.kcc{border:0;font:inherit;cursor:pointer;-webkit-appearance:none;appearan
 .krg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (min-width:560px){.krg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .krti{position:relative;display:block;aspect-ratio:3/4;border-radius:12px;border:0;padding:0;margin:0;background:var(--fill);cursor:pointer;box-shadow:0 0 0 .5px var(--line);overflow:hidden;min-width:0;color:inherit;font:inherit}
-.krti img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#fff}
+.krti img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .krti[aria-pressed="true"]{box-shadow:0 0 0 3px var(--acc)}
 .krti.del img{opacity:.3;filter:grayscale(1)}
 .krti[disabled]{cursor:default}
@@ -1523,7 +1523,7 @@ textarea.inp.krta{height:240px;font-size:15px;resize:vertical}
 .krstrip{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 2px;scrollbar-width:none;overscroll-behavior-x:contain}
 .krstrip::-webkit-scrollbar{display:none}
 .krstrip i{position:relative;flex:none;width:48px;height:64px;border-radius:8px;overflow:hidden;background:var(--fill);box-shadow:0 0 0 .5px var(--line)}
-.krstrip img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
+.krstrip img{width:100%;height:100%;object-fit:cover;display:block}
 .krstrip b{position:absolute;left:3px;top:3px;font-size:10px;font-weight:800;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:0 4px;line-height:15px}
 .krcmp{background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:12px}
 .krcmp p{margin:3px 0 10px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;color:var(--ink2)}
@@ -7418,6 +7418,10 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='abq'&&ABW){ABW
     put('abs1',f0(k));put('abs2',m);put('abs3',f0(p));put('abs4',f0(n*p));const eb=$('#abserr');if(eb)eb.hidden=true}});
 /* 27.11 ссылки из «К»: #ab=<id теста> — лист теста, #ab — список. При загрузке (boot в e_sheets.js) и при смене адреса */
 function abHash(){const m=/^#ab(?:=([\w-]+))?$/.exec(location.hash);if(!m||!D)return false;
+  /* 25.12 Андрей «вот куда привёл то» (ссылка «Открыть тест» из «К»): открыт только дашборд — тестов в его данных нет, писали «старше 30 дней».
+     Теперь сразу окно пароля; адрес не стираем — после входа boot снова вызовет abHash и откроет тест */
+  if(typeof DASH!=='undefined'&&DASH){const b=document.getElementById('dashIn')||document.querySelector('[data-dashin]');if(b)b.click();
+    const lb=document.querySelector('#lock .lbl');if(lb)lb.innerHTML='Тест открывается полным доступом: введите личный пароль или пароль управления — тест откроется сам.';return true}
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}
   if(m[1]&&/^oz/.test(m[1])&&!abGet(m[1])&&typeof ozLoad==='function'){S.kab='oz';RS.set('kab','oz');ozLoad().then(()=>{prep();sync();location.hash='#ab='+m[1]}).catch(()=>toast('Данные Озона не загрузились'));return true}   // 01.12 ссылка на тест Озона
   if(m[1]&&/^ym/.test(m[1])&&!abGet(m[1])&&typeof ymLoad==='function'){S.kab='ym';RS.set('kab','ym');ymLoad().then(()=>{prep();sync();location.hash='#ab='+m[1]}).catch(()=>toast('Данные Маркета не загрузились'));return true}   // 16.12 ссылка на тест Маркета
@@ -11468,7 +11472,7 @@ const krKeep=f=>{const a=KRW&&KRW.st&&KRW.st.ab;return !!a&&!!f&&f.o!=null&&Arra
 const krTop=()=>{const u=SHS[SHS.length-1];return !!u&&u.fn===krSheet};
 const krSig=ms=>{try{return AbortSignal.timeout(ms)}catch(e){return undefined}};
 const krSha=async buf=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const krMb=n=>String(Math.round(n/1048576*10)/10).replace('.',',')+' МБ';
+const krMb=n=>n<1048576?Math.max(1,Math.round(n/1024))+' КБ':String(Math.round(n/1048576*10)/10).replace('.',',')+' МБ';
 const krKey=f=>f.nw?'f:'+f.f:'b:'+f.b;
 /* у ВБ адрес фото привязан к месту (…/images/big/3.webp): после перестановки по тому же адресу другая картинка, а браузер помнит старую —
    на экране к адресу ВБ добавляем отпечаток фото карточки (h.foto); в команду уходит адрес как есть */
@@ -11494,7 +11498,7 @@ function krBody(){const w=KRW;
   if(!w.st)return w.ld?krLoadH():`<div class="note b">${esc(w.err||'Карточка не прочиталась')}</div><div class="acts" style="grid-template-columns:1fr"><button class="btn press" type="button" data-kra="get">Прочитать ещё раз</button></div>`;
   const s=w.st;let h='';
   h+=w.ld?'<div class="krat"><span class="krsp"></span>Обновляю карточку…</div>'
-    :`<div class="krat muted">Прочитано из кабинета${s.at?' '+esc(s.at):''}<button class="krre press" type="button" data-kra="get">↻ Прочитать заново</button></div>`;
+    :`<div class="krat muted"><span>Из кабинета${s.at?': '+esc(s.at):''}</span><button class="krre press" type="button" data-kra="get">↻ Прочитать заново</button></div>`;
   if(w.err2)h+=`<div class="note b">${esc(w.err2)}</div>`;
   h+=krAbH();
   h+='<section class="krsec" id="krfz">'+krFotoH()+'</section>';
