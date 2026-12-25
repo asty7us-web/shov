@@ -4470,9 +4470,12 @@ const tdA=x=>x._td||(x._td=pAgg(x.t,[T]));
    чем числится, — крупно «можно заказать», мелко через палку сколько числится (как в плашке ostPills); сортировка — по тому, что можно заказать */
 const ostF=t=>t&&t.ff!=null&&t.ff<(t.fbo||0)?t.ff:(t?t.fbo:null);
 const ostFH=t=>{const f=ostF(t);return f!==t.fbo?ostCell(f)+'<small class="muted">/'+f0(t.fbo)+'</small>':ostCell(t.fbo)};
-const ostV=t=>{if(!t)return null;const a=ostF(t),b=t.fbs;return a==null&&b==null?null:(a||0)+(b||0)};
-const ostH=t=>{if(!t||(t.fbo==null&&t.fbs==null))return'<span class="muted">—</span>';if(t.fbs==null)return ostFH(t);if(t.fbo==null)return ostCell(t.fbs);
-  return ostFH(t)+' <small class="muted">+ '+f0(t.fbs)+'</small>'};
+/* 25.12 Андрей (ПультК, «Космонавт»: «0 + 11 992» при 21 на ФФ) «Да»: после плюса — что реально лежит на наших складах ФФ по учёту (t.ed.ff, как плашка «на ФФ»),
+   а не FBS, выставленное в кабинете (на ВБ там виртуальные тысячи); учёта по товару нет — после плюса ничего */
+const ostFF=t=>t&&t.ed&&Array.isArray(t.ed.ff)?t.ed.ff.reduce((s,x)=>s+(+x[1]||0),0):null;
+const ostV=t=>{if(!t)return null;const a=ostF(t),b=ostFF(t);return a==null&&b==null?null:(a||0)+(b||0)};
+const ostH=t=>{const b=ostFF(t);if(!t||(t.fbo==null&&b==null))return'<span class="muted">—</span>';if(b==null)return ostFH(t);if(t.fbo==null)return ostCell(b);
+  return ostFH(t)+' <small class="muted">+ '+f0(b)+'</small>'};
 /* 23.12 Андрей («К», кадры «Склейки» в «Рекламе» и сервиса «Склейки»): «Везде в склейках должно показывать отзывы и по каждому» — столбец «Отзывы»
    у каждого товара склейки: оценка и число отзывов именно этого товара (t.ot.rn / rr: ВБ — выгрузка кабинета по nm, Озон — кабинет по sku, Маркет — по офферу);
    в шапке склейки — оценка и отзывы всей склейки, как видит покупатель (otzSkl). Оценка ниже 4,5 — жёлтым, ниже 4 — красным */
@@ -4489,7 +4492,7 @@ function otzSkl(L){const T_=L.map(x=>x.t||x);let r=null,n=null;
 /* 24.12 Андрей (кадр «Склейки» Озона) «А на склейке где отз»: в серой строке отзывы терялись — отдельной яркой строкой под ней: ★ оценка · N отзывов (цвет как у столбца «Отзывы») */
 function otzSklH(L){const z=otzSkl(L);if(!z)return '';const r=parseFloat(z.slice(2).replace(',','.'));
   return `<div class="num skot ${isNaN(r)?'':r<4?'bad':r<4.5?'warnc':''}" style="font-size:14px;font-weight:700;margin-top:4px"><span style="color:#f5c542">★</span> ${esc(z.slice(2).replace(/([\d\s ]+) отз\.$/,(m,q)=>{const n=+q.replace(/\D/g,''),d=n%10,h=n%100;return q+' '+(d===1&&h!==11?'отзыв':d>=2&&d<=4&&(h<12||h>14)?'отзыва':'отзывов')}))}</div>`}
-const OSTC={k:'ost',l:'Остаток, шт',sub:'склады МП + свой',t:'склады площадки + свой склад, шт; сортировка по сумме',v:x=>ostV(x.t),h:x=>ostH(x.t)};
+const OSTC={k:'ost',l:'Остаток, шт',sub:'склады МП + на ФФ',t:'склады площадки + реально на наших складах ФФ по учёту, шт; сортировка по сумме',v:x=>ostV(x.t),h:x=>ostH(x.t)};
 TBL.tov={sort:['drr',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${tSd(x)}${esc(x.t.art)}</span><small>${x.w?x.w+' РК работает':rkOffTx(x.t)}${typeof ozSigAu==='function'?ozSigAu(x):''}</small>`)},   // 04.12 % аукционов при плашке «Озон просит»
   {k:'drr',l:'ДРР',t:'реклама товара к заказам товара, ₽',v:x=>x.a.drr,h:x=>`<b>${drrT(x.a.drr)}</b>`,cls:x=>dcls(x.a.drr)},
@@ -4752,6 +4755,12 @@ function vSkl(){const rows=sklRows();let h=fresh();
       +tblHtml('skc',g.L,x=>`data-nm="${x.t.nm}"`,'skw').replace('data-tbl="skc"',`data-tbl="skc" data-grp="${g.imt}"`)
       +`${g.bez&&g.a.s?`<div class="muted tnote">Товары без рекламы дали ${f0(g.bez)} из ${f0(a.oq)} заказов склейки.</div>`:''}</div></div>`}
   S.sklAn=null;return h+'</div>'}
+/* 25.12 Андрей (ПультК, обвёл «Себ —» у склейки «Космонавт»): себестоимость склейки — средняя за штуку по товарам склейки, вес — проданные штуки за период
+   (продажи ÷ ср. чек); себ товара — из панели за этот период, иначе любой период панели, иначе Юнитка, иначе МойСклад (как panSeb). Нет продаж ни у кого — простое среднее */
+const sebT=(t,z)=>{if(z&&z[5]>0)return z[5];const p=t.pan||{};for(const k of ['w','w2','m']){const y=p[k];if(y&&y[5]>0)return y[5]}
+  for(const y of Object.values(p.mm||{}))if(y&&y[5]>0)return y[5];return t.ux&&t.ux.s>0?t.ux.s:t.sb>0?t.sb:null};
+function sebSkl(L,gz){let sq=0,q=0,s1=0,n1=0;for(const t of L){const z=gz(t),v=sebT(t,z);if(!(v>0))continue;s1+=v;n1++;if(z&&z[0]>0&&z[3]>0){const w=z[0]/z[3];sq+=w*v;q+=w}}
+  return q?sq/q:n1?s1/n1:null}
 function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>{const g=sklGroups().find(x=>String(x.imt)===String(imt));if(!g)return {t:'Склейка',s:'',h:'<div class="empty">Склейки нет в данных.</div>'};
   const L=g.L.map(x=>x.t),ix=PI(),pp=PP(),a=g.a,b=pp?sklAgg(L,pp):null,td=sklAgg(L,[T]),memo={},gm=i=>memo[i]||(memo[i]=sklAgg(L,[i]));
   const cx=[];for(let i=Math.max(0,T-DNch()+1);i<=T;i++)cx.push(i);
@@ -4760,12 +4769,12 @@ function openSkl(imt){if(typeof shMark==='function')shMark('skl',imt);sheet(()=>
      продажи — сумма, ДРР и маржа — среднее по продажам, ср. чек — продажи ÷ штуки (штуки = продажи ÷ ср. чек товара) */
   const spn={};for(const k of ['w','w2','m']){let s0=0,dd=0,ds=0,mm=0,ms=0,qq=0,qs=0;
     for(const t of L){const z=t.pan&&t.pan[k];if(!z||!(z[0]>0))continue;s0+=z[0];if(z[1]!=null){dd+=z[0]*z[1];ds+=z[0]}if(z[2]!=null){mm+=z[0]*z[2];ms+=z[0]}if(z[3]>0){qq+=z[0]/z[3];qs+=z[0]}}
-    if(s0>0)spn[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null]}
+    if(s0>0)spn[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null,null,sebSkl(L,t=>t.pan&&t.pan[k])]}
   if(isYm()){spn.mm={};const ks=new Set();for(const t of L)for(const k of Object.keys((t.pan&&t.pan.mm)||{}))ks.add(k);   // 23.12 склейки Маркета: панель по месяцам (ymPanBlock) — суммой товаров склейки, как недели у ВБ
     for(const k of ks){let s0=0,dd=0,ds=0,mm=0,ms=0,qq=0,qs=0;for(const t of L){const z=t.pan&&t.pan.mm&&t.pan.mm[k];if(!z||!(z[0]>0))continue;s0+=z[0];if(z[1]!=null){dd+=z[0]*z[1];ds+=z[0]}if(z[2]!=null){mm+=z[0]*z[2];ms+=z[0]}if(z[3]>0){qq+=z[0]/z[3];qs+=z[0]}}
-      if(s0>0)spn.mm[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null]}}
+      if(s0>0)spn.mm[k]=[s0,ds?dd/ds:null,ms?mm/ms:null,qq?qs/qq:null,null,sebSkl(L,t=>t.pan&&t.pan.mm&&t.pan.mm[k])]}}
   {const n=D.days.length,dd=new Array(n).fill(null);let e=0;for(const t of L){const A=t.pan&&t.pan.dd;if(!A)continue;for(let i=0;i<n;i++){const z=A[i];if(!z)continue;e=1;const o=dd[i]||(dd[i]=[0,0,0,0]);for(let j=0;j<4;j++)o[j]+=z[j]}}if(e)spn.dd=dd}   // 09.12: панель Озона по дням — суммой товаров склейки
-  let h=perSeg()+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ(L,ix)})+panBlock({pan:spn},a);   // 18.12 Андрей «поменять местами»: плитки под сроком, «По панели» под ними
+  let h=perSeg()+kpi4({drr:a.drr,pdrr:b&&b.drr,drrk:a.drrk,s:a.s,ps:b&&b.s,q:a.oq,z:a.oq,qd:fbQ(L,ix)})+panBlock({pan:spn,ux:{s:sebSkl(L,()=>null)}},a);   // 18.12 Андрей «поменять местами»: плитки под сроком, «По панели» под ними
   /* 17.11 Андрей «товары склейки должны быть вверху сразу после первого блока данных» */
   const rows=tblSort('skl',g.L);
   h+=`<div class="hrw"><h3>Товары склейки · ${g.L.length}</h3>${tblBtn('skl')}</div>`+tblHtml('skl',rows,x=>`data-nm2="${x.t.nm}"`);
@@ -7598,7 +7607,7 @@ function shSave(){clearTimeout(SHAT);SHAT=setTimeout(()=>{const a=shAdr(),ours=/
 const navType=()=>{try{const n=performance.getEntriesByType('navigation')[0];return n?String(n.type):''}catch(e){return ''}};
 /* 10.12 ссылку из отчёта нажали, когда «Реклама» уже открыта (меняется только адрес после #) — перечитываем страницу, чтобы открыть лист;
    свои адреса сайт пишет через replaceState, они это событие не вызывают */
-addEventListener('hashchange',()=>{if(D&&!history.state&&/^#(nm|sh)=/.test(location.hash))location.reload()});   // у записей «назад» (svcBack) state есть — их не трогаем
+addEventListener('hashchange',()=>{if(D&&!history.state&&/^#(nm|sh|art)=/.test(location.hash))location.reload()});   // у записей «назад» (svcBack) state есть — их не трогаем
 function shRead(){let o=null;const g=k=>{const m=location.hash.match(new RegExp('[#&]'+k+'=([^&]*)'));return m?decodeURIComponent(m[1]):''};
   if(/^#sh=/.test(location.hash))o={a:g('sh'),kab:g('kb'),tab:g('tb')};
   if(!o){const nt=navType();if(nt==='reload'||nt==='back_forward')try{o=JSON.parse(sessionStorage.getItem(SHAK)||'null')}catch(e){}else try{sessionStorage.removeItem(SHAK)}catch(e){}}
@@ -7700,14 +7709,23 @@ const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.kab=S.kab;if(cmd.kab==='oz'&&typeof ozDev==='function')try{cmd.dev=ozDev()}catch(e){}   // 11.12 Озон: с какого устройства нажали (d_oz.js)
   const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(),new TextEncoder().encode(JSON.stringify(cmd))));
   const body=u8b64(iv)+'.'+u8b64(ct);   /* шлём на все серверы связи разом; хватит одного принявшего — остальные досылаются сами */
-  const try1=()=>new Promise(res=>{let n=NH.length,fin=false;NH.forEach(h=>fetch(h+'/'+UPR.cmd,{method:'POST',body,signal:nhSig()}).then(r=>r.ok,()=>false).then(v=>{n--;if(fin)return;if(v){fin=true;res(true)}else if(!n){fin=true;res(false)}}))});
+  const try1=()=>postCmd(body,cmd.id);
   /* 18.12 Андрей «красное снизу всплывало 2 раза» (бюджет Озона 19:39, сразу после ставки): все три сервера связи разом отказали — скорее всего
      частый опрос после прошлой команды. Тот же зашифрованный текст с тем же id досылаем ещё 3 раза (через 3, 6, 10 с): сторож берёт команду один раз */
   let ok=await try1();for(const ms of [3000,6000,10000]){if(ok)break;{const t=$('#runtx');if(t)t.textContent='Связь занята, повторяю отправку…'}await new Promise(r=>setTimeout(r,ms));ok=await try1()}
-  if(!ok)throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.');try{if(cmd.k!=='voprk')pendAdd(cmd)}catch(e){}return cmd.id}
+  if(!ok)throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.');try{if(cmd.k!=='voprk')pendAdd(cmd)}catch(e){}
+  RSB[cmd.id]={body,n:0};for(const ms of [20000,50000])setTimeout(()=>resendCmd(cmd.id),ms);setTimeout(()=>{delete RSB[cmd.id]},9*60000);return cmd.id}
+/* 24.12 Андрей («Почему не могу запустить», тамагочи брелок единорог, «найди причину, всё должно работать с первого раза»): нажатия «Запустить»
+   с телефона 3 раза дошли до серверов связи ПУСТЫМИ (ntfy пишет вместо текста «triggered»), сторож их отбросил, а сайт ждал ответа.
+   Теперь id команды едет и в адресе (?t=): пустая команда сторожу видна по id — он просит сайт повторить (st 'resend'), сайт досылает тот же
+   зашифрованный текст. Не слышно о команде 20 и 50 с — досылаем сами. Сторож одну команду берёт один раз (seen), лишняя копия ничего не задвоит. */
+const RSB={},HEARD=new Set();
+function postCmd(body,id){return new Promise(res=>{let n=NH.length,fin=false;NH.forEach(h=>fetch(h+'/'+UPR.cmd+'?t='+encodeURIComponent(id),{method:'POST',body,signal:nhSig()}).then(r=>r.ok,()=>false).then(v=>{n--;if(fin)return;if(v){fin=true;res(true)}else if(!n){fin=true;res(false)}}))})}
+function resendCmd(id){const e=RSB[id];if(!e||HEARD.has(id)||e.n>=5)return;e.n++;postCmd(e.body,id).catch(()=>{})}
 async function onMsg(m){if(!m||m.event!=='message'||SEEN.has(m.id))return;SEEN.add(m.id);
   try{const [a,b]=String(m.message).split('.'),r=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(a)},await ckey(),b64u8(b))));
     const dk=r.id+'|'+r.st+'|'+(r.msg||'');if(DONE.has(dk))return;DONE.add(dk);   /* тот же ответ приходит с каждого сервера связи — берём первый */
+    if(r.st==='resend'){resendCmd(r.id);return}HEARD.add(r.id);   // 24.12: команда дошла пустой — досылаем (send)
     wqAlive(r.id);const pe=r.st==='done'||r.st==='err'?pendSet(r):null;
     if(WAIT[r.id])WAIT[r.id](r);else{if(r.st==='done'&&r.patch){pmemSave(r.patch,'');applyPatch(r.patch)}
       if(pe&&(r.st==='done'||r.st==='err')){runRes({k:pe.k,cid:pe.cid,nm:pe.nm},r.st==='done'?'g':'b',r.msg||(r.st==='done'?'Готово':'Не получилось'))}   // 09.12: итог пришёл, когда лист уже закрыли или страницу обновили
@@ -8713,10 +8731,19 @@ function hashKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(!m)r
   try{const b=m[1].replace(/-/g,'+').replace(/_/g,'/'),o=JSON.parse(new TextDecoder().decode(b64u8(b+'==='.slice((b.length+3)%4))));
     if(o&&o.k&&o.id)RS.set('dk',{id:o.id,k:o.k});if(o&&o.u&&o.u.cmd&&o.u.key){UPR=o.u;RS.set('upr',o.u)}}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}}
+/* 24.12 Андрей в «К» («Ссылку на рекламу мне где есть», кадр листа товара «Учёта»): из «Учёта» товар открывается по артикулу продавца —
+   #art=<артикул>[&kb=oz|ym]; без kb — кабинет ВБ, где этот артикул есть */
+const artN=x=>String(x||'').trim().toLowerCase();
+function artHash(){const m=/^#art=([^&]*)(?:&kb=(\w+))?/.exec(location.hash);if(!m)return null;let a='';try{a=decodeURIComponent(m[1])}catch(e){a=m[1]}return a?{a,kb:m[2]||''}:null}
+function artOpen(A){const n=artN(A.a),t=Object.values(TOV).find(x=>artN(x.art)===n);
+  if(t){openProd(+t.nm);return true}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  setTimeout(()=>toast('На '+MPN()+' в «Рекламе» нет товара '+A.a),300);return true}
 async function boot(pass){
   let fr=false;try{fr=!!sessionStorage.getItem(PTRK)}catch(e){}
   /* 06.12 быстрый старт: есть прошлые файлы в памяти телефона и ключ — рисуем сразу из них, свежие потом тихо (bgFresh) */
   if(pass)DASH=false;   // 09.12 ввели пароль — сначала пробуем полные данные
+  const ARH=artHash();if(ARH&&(ARH.kb==='oz'||ARH.kb==='ym')&&S.kab!==ARH.kb){S.kab=ARH.kb;RS.set('kab',ARH.kb)}   // 24.12 ссылка из «Учёта» на Озон/Маркет
   let c0=null;if(!pass){const ce=await cacheEnc('data.enc.json');if(ce&&!(ce.keys||[]).some(s=>s.r==='own')){try{D=await load(null,false,ce);c0=DASH?null:{d:ce,o:null,y:null}}catch(e){D=null;c0=null}}}   // 09.12 файл старого вида (открывался общим паролем) из памяти не берём
   const pick=n=>c0?cacheEnc(n).then(x=>x||fetchEnc(n,fr)):fetchEnc(n,fr);
   let ozf=null,ymf=null;try{if(S.kab==='oz')ozf=pick('oz.enc.json').then(x=>{if(c0)c0.o=x;return x}).catch(()=>null);if(S.kab==='ym')ymf=pick('ym.enc.json').then(x=>{if(c0)c0.y=x;return x}).catch(()=>null)}catch(e){}   // 03.12 открыли на Озоне — его файл качается вместе с данными ВБ
@@ -8728,14 +8755,16 @@ async function boot(pass){
   window.DASHIN=false;
   rknMerge();   // 14.11: созданная с сайта кампания видна и после обновления страницы, пока её не принёс сбор
   const pm=pmemMerge();let ptr0=0;try{ptr0=+sessionStorage.getItem(PTRK)||0;sessionStorage.removeItem(PTRK)}catch(e){}   // 14.11: принятые ВБ правки — поверх данных до сбора
-  {const m=/^#nm=(\d+)/.exec(location.hash);if(m){const kb=Object.keys(D.kab).find(k=>((D.kab[k]||{}).tov||[]).some(t=>String(t.nm)===m[1]));if(kb&&kb!==S.kab){S.kab=kb;RS.set('kab',kb)}}}   // 10.12 Андрей «ссылка не приводит туда»: старая ссылка #nm= без кабинета — берём кабинет, где этот товар
+  {const m=/^#nm=(\d+)/.exec(location.hash);if(m){const kb=Object.keys(D.kab).find(k=>((D.kab[k]||{}).tov||[]).some(t=>String(t.nm)===m[1]));if(kb&&kb!==S.kab){S.kab=kb;RS.set('kab',kb)}}}
+  if(ARH&&!ARH.kb){const n=artN(ARH.a),kb=Object.keys(D.kab).find(k=>((D.kab[k]||{}).tov||[]).some(t=>artN(t.art)===n));if(kb&&kb!==S.kab){S.kab=kb;RS.set('kab',kb)}}   // 24.12 #art= без кабинета — ВБ, где этот артикул
+    // 10.12 Андрей «ссылка не приводит туда»: старая ссылка #nm= без кабинета — берём кабинет, где этот товар
   const sha=shRead();shPre(sha);   // 14.11: обновили страницу в листе — тот же кабинет и раздел…
   if(ozOn()){try{await ozLoad(fr,ozf)}catch(e){S.kab=Object.keys(D.kab)[0];RS.set('kab',S.kab)}if(ozOn()&&OZHIDE.includes(S.tab))S.tab='tov'}
   if(isYm()){try{await ymLoad(fr,ymf)}catch(e){S.kab=Object.keys(D.kab)[0];RS.set('kab',S.kab)}if(isYm()&&YMHIDE.includes(S.tab))S.tab='tov'}   // 04.12 открыли на Маркете — сначала его данные (d_ym.js)   // 28.11 открыли на Озоне — сначала его данные (d_oz.js); 29.11 Озон — кабинет 'oz'
   if(fr){const v=$('#view');v.classList.add('ptrin');setTimeout(()=>v.classList.remove('ptrin'),600)}
   $('#lock').hidden=true;$('#lock').innerHTML='';pverGet().then(v=>{if(v)PVER=v});prep();sync();render();applyTheme(RS.get('theme','auto'));if(!DASH)checkUpr();
   if(UPASS){const p=UPASS;UPASS=null;if(!UPR)unlockDo(p).then(()=>{render(true);toast('Управление включено')}).catch(()=>{})}   // вошли паролем управления — второй раз его не спрашиваем
-  const h=location.hash.match(/nm=(\d+)/);if(h&&TOV[h[1]])openProd(+h[1]);else if(abHash()){}else if(sha&&!SHS.length)shOpen(sha);   // 27.11 #ab=<id> / #ab — А/Б-тест (d_ab.js)
+  const h=location.hash.match(/nm=(\d+)/);if(h&&TOV[h[1]])openProd(+h[1]);else if(ARH&&artOpen(ARH)){}else if(abHash()){}else if(sha&&!SHS.length)shOpen(sha);   // 27.11 #ab=<id> / #ab — А/Б-тест (d_ab.js)
   if(c0)setTimeout(()=>bgFresh(c0,ptr0&&Date.now()-ptr0<60000),60);   // 06.12 свежие данные — тихо, на месте; плашка после обновления — уже по свежим
   else if(ptr0&&Date.now()-ptr0<60000)setTimeout(()=>ptrNote(pm),350)}   // …и те же листы
 /* 06.12 после быстрого старта из памяти: качаем свежие файлы (ВБ и, если открыты, Озон/Маркет) параллельно; не изменились — экран не трогаем,
