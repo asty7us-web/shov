@@ -1512,7 +1512,7 @@ button.kcc{border:0;font:inherit;cursor:pointer;-webkit-appearance:none;appearan
 .krf>span i{font-style:normal;font-weight:600}
 .krf>span i.bad{color:var(--bad)}
 .inp.krin{font-size:16px;font-weight:600}
-textarea.inp.krta{height:240px;font-size:15px;resize:vertical}
+textarea.inp.krta{height:240px;font-size:16px;resize:vertical}   /* 25.12: 16px — iPhone не приближает страницу при вводе */
 .krnet{margin-top:16px;font-size:12.5px;color:var(--ink3);line-height:1.4}
 .krnet div+div{margin-top:4px}
 
@@ -7832,7 +7832,7 @@ async function onMsg(m){if(!m||m.event!=='message'||SEEN.has(m.id))return;SEEN.a
     const dk=r.id+'|'+r.st+'|'+(r.msg||'');if(DONE.has(dk))return;DONE.add(dk);   /* тот же ответ приходит с каждого сервера связи — берём первый */
     if(r.st==='resend'){resendCmd(r.id);return}HEARD.add(r.id);   // 24.12: команда дошла пустой — досылаем (send)
     wqAlive(r.id);const pe=r.st==='done'||r.st==='err'?pendSet(r):null;
-    if(WAIT[r.id])WAIT[r.id](r);else{if(r.st==='done'&&r.patch){pmemSave(r.patch,'');applyPatch(r.patch)}
+    if(WAIT[r.id])WAIT[r.id](r);else{if(r.st==='done'&&r.patch){pmemSave(r.patch,'');applyPatch(r.patch);if(r.patch.kr&&typeof krFromRes==='function')try{krFromRes(r,'all')}catch(e){}}   // 25.12 итог правки карточки пришёл позже ожидания — редактор перерисуется сам
       if(pe&&(r.st==='done'||r.st==='err')){runRes({k:pe.k,cid:pe.cid,nm:pe.nm},r.st==='done'?'g':'b',r.msg||(r.st==='done'?'Готово':'Не получилось'))}   // 09.12: итог пришёл, когда лист уже закрыли или страницу обновили
       if((r.st==='done'&&r.patch)||pe){if(SHS.length){if(!$('#runbox'))redraw()}else render(true)}}}catch(e){}}
 function listen(){if(ES||!UPR)return;const L=[];for(const h of NH)try{const s=new EventSource(h+'/'+UPR.res+'/sse');s.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(x){}};s.onerror=()=>{};L.push(s)}catch(e){}
@@ -7857,8 +7857,8 @@ const RUNW={status:['Меняю статус кампании в кабинет�
   /* 28.11 тест воронки (d_abv.js): команды его тестов — id «abv…» */abvstart:['Запускаю тест воронки: снимаю копию галереи','обычно до минуты',90],vabpause:['Ставлю тест на паузу, возвращаю исходную галерею','обычно до минуты',90],vabgo:['Продолжаю тест со следующих суток','несколько секунд',40],
   vabstop:['Останавливаю тест, возвращаю исходную галерею','обычно до минуты',90],vabwin:['Ставлю галерею-победителя в карточку','обычно до минуты',90],vabref:['Пересчитываю цифры теста','несколько секунд',40],
   /* 25.12 редактор карточки (d_kred.js, договор — KR_SPEC.md): ВБ — фото и видео до 10 минут, текст до 2; Озон и Маркет — «_mp» (runW) */krget:['Читаю карточку из кабинета','обычно до полминуты',45],
-  krfoto:['Меняю фото в карточке ВБ','обычно до 10 минут — ВБ применяет фото не сразу',600],krfoto_mp:['Меняю фото в карточке','обычно до 2 минут',150],
-  krvideo:['Меняю видео в карточке ВБ','обычно до 10 минут',600],krvideo_mp:['Меняю видео в карточке','обычно до 2 минут',150],
+  krfoto:['Меняю фото в карточке ВБ','обычно 5–15 минут — ВБ применяет фото не сразу, лист можно закрыть',900],krfoto_mp:['Меняю фото в карточке','обычно до 5 минут',300],
+  krvideo:['Меняю видео в карточке ВБ','обычно до 10 минут, лист можно закрыть',600],krvideo_mp:['Меняю видео в карточке','обычно до 10 минут, лист можно закрыть',600],
   krtxt:['Меняю название и описание в ВБ','обычно до 2 минут',150],krtxt_mp:['Меняю название и описание','обычно до 2 минут',150]};
 /* 14.11 Андрей (08:10): «сторож там не пиши» — на странице слова «сторож» нет: «Выполняется», «сервис», «ответ сервиса» */
 const runW=c=>(String(c.tid||'').startsWith('abv')&&RUNW['v'+c.k])||(/^kr/.test(c.k)&&(c.kab==='oz'||c.kab==='ym')&&RUNW[c.k+'_mp'])||RUNW[c.k==='refresh'?'refresh_'+(c.mode==='full'?'full':'fast'):c.k]||['Выполняю команду','обычно до полминуты',45];
@@ -7926,7 +7926,7 @@ function waitRes(cmd,id,ms,o){o=o||{};return new Promise((res,rej)=>{if(EARLY[id
 async function run(cmd,done,o){const box=$('#runbox');if(!box)return false;const my=SHS[SHS.length-1],keep=[...box.childNodes];   /* 14.11 Андрей: «после включения РК выкинуло в раздел» — помним свой лист подтверждения */
   const mine=()=>SHS[SHS.length-1]===my?$('#runbox'):null;let sent=false;const nEl=box.querySelector('#rnote'),nTx=nEl?nEl.value.trim():'';box.innerHTML=runProg(0);const t0=Date.now();
   try{listen();const id=await send(cmd);sent=true;{const b1=mine(),s=b1&&b1.querySelector('.rsteps');if(s)s.outerHTML=runSteps(1)}
-    const r=await waitRes(cmd,id,cmd.k==='refresh'?(cmd.mode==='full'?50:8)*60000:/^bally/.test(cmd.k)?300000:/^kr(foto|video)$/.test(cmd.k)?720000:360000,   /* 25.12 фото и видео ВБ — до 10 минут */{my,late:mn=>'Сервис ещё не ответил за '+mn+' мин. Команда в работе: итог встанет сам в «Что меняли» и внизу экрана, даже если закрыть страницу. Повторять не нужно.'});
+    const r=await waitRes(cmd,id,cmd.k==='refresh'?(cmd.mode==='full'?50:8)*60000:/^bally/.test(cmd.k)?300000:/^kr(foto|video)$/.test(cmd.k)?(cmd.kab==='oz'||cmd.kab==='ym'?900000:1800000):360000,   /* 25.12 фото и видео: ВБ — до 30 минут (по 10 на шаг), Озон и Маркет — до 15 (загрузка файла + импорт) */{my,late:mn=>'Сервис ещё не ответил за '+mn+' мин. Команда в работе: итог встанет сам в «Что меняли» и внизу экрана, даже если закрыть страницу. Повторять не нужно.'});
     if(r.st!=='done'){const er=new Error(r.msg||'Не получилось');er.no=1;throw er}
     const b2=mine(),fact=r.msg||'Готово';
     if(b2)b2.innerHTML=runSteps(2)+`<div class="rfact g"><b>✓ ${esc(fact)}</b><small>ответ сервиса · ${mmss(Date.now()-t0)}</small></div>`;
@@ -11598,7 +11598,7 @@ function krFotoGo(){const w=KRW;if(!w||!w.st||!krFotoCh()||w.up||!need())return;
   if(!nw.length)return;
   if(nw.some(f=>f.nw&&Date.now()-f.t>150*60000)){toast('Новые фото загружены больше двух часов назад и устарели — удалите их и добавьте заново');return}
   if(krLockMain()&&(nw[0].nw||!old[0]||nw[0].b!==old[0].b)){toast('Главное фото сейчас меняет А/Б-тест — его менять нельзя');return}
-  const cmd0={k:'krfoto',kab:w.kab,nm:krNmv(),art:w.art,was:krH('foto'),nov:nw.map(f=>f.nw?{f:f.f,sha:f.sha}:{u:f.b})};
+  const cmd0={k:'krfoto',kab:w.kab,nm:krNmv(),art:w.art,was:krH('foto'),nov:nw.map(f=>f.nw?{f:f.f,sha:f.sha}:f.o!=null?{i:f.o}:{u:f.b})};
   if(krBig(cmd0)){toast('Слишком много фото для одной правки — сервис такую не примет. Уберите несколько фото и сохраните снова.');return}
   const glav=!old[0]||nw[0].nw||nw[0].b!==old[0].b;
   const strip=L=>'<div class="krstrip">'+(L.length?L.map((f,i)=>`<i><img src="${esc(f.prev||krImg(f.s||f.b))}" alt="" loading="lazy" decoding="async"><b class="num">${i+1}</b></i>`).join(''):'<span class="muted">фото нет</span>')+'</div>';
@@ -11624,7 +11624,7 @@ function krVidH(){const w=KRW,v=w.st.video,all=krLockAll();
 function krVidAdd(file){const w=KRW;if(!w||!w.st||krLockAll())return;w.vErr='';
   if(!/^video\/(mp4|quicktime)$/i.test(file.type||'')&&!/\.(mp4|mov)$/i.test(file.name||'')){w.vErr='Это не видео MP4 или MOV — выберите другой файл.';krVz();return}
   if(!file.size){w.vErr='Файл пустой — выберите другое видео.';krVz();return}
-  if(file.size>KRVMAX){w.vErr='Видео '+krMb(file.size)+' — больше 15 МБ сервис не примет. Сожмите или обрежьте ролик и загрузите снова.';krVz();return}
+  if(file.size>KRVMAX){w.vErr='Видео '+String(Math.ceil(file.size/1048576*10)/10).replace('.',',')+' МБ — больше 15 МБ сервис не примет. Сожмите или обрежьте ролик и загрузите снова.';krVz();return}
   if(!need())return;
   const v=w.st.video,url=URL.createObjectURL(file),cmd0={k:'krvideo',kab:w.kab,nm:krNmv(),art:w.art,op:'add',was:krH('video')};
   const nt=krWb()?'ВБ ставит видео не сразу — обычно до 10 минут.':w.kab==='ym'?'Маркет покажет видео после своей проверки — до нескольких часов.':'Озон ставит видео обычно за пару минут.';
@@ -11641,7 +11641,7 @@ function krVidDel(){const w=KRW;if(!w||!w.st||!w.st.video||krLockAll()||!need())
 /* ── название и описание ── */
 function krTxtCh(){const w=KRW;if(!w||!w.st)return {tt:false,ds:false};return {tt:w.tt.trim()!==String(w.st.tt||'').trim(),ds:w.ds.trim()!==String(w.st.ds||'').trim()}}
 function krTxtWhy(){const w=KRW,c=krTxtCh(),lt=krLimT(),ld=krLimD(),tt=w.tt.trim(),ds=w.ds.trim();if(!c.tt&&!c.ds)return '';
-  return c.tt&&!tt?'Название не может быть пустым':tt.length>lt?'Название длиннее '+lt+' знаков — '+krMpN()+' не примет':c.ds&&!ds?'Описание не может быть пустым':ds.length>ld?'Описание длиннее '+f0(ld)+' знаков — '+krMpN()+' не примет':''}
+  return c.tt&&!tt?'Название не может быть пустым':c.tt&&tt.length>lt?'Название длиннее '+lt+' знаков — '+krMpN()+' не примет':c.ds&&!ds?'Описание не может быть пустым':c.ds&&ds.length>ld?'Описание длиннее '+f0(ld)+' знаков — '+krMpN()+' не примет':''}
 function krTxtSave(){const c=krTxtCh(),ch=c.tt||c.ds,why=krTxtWhy();
   return `<div class="krsv${ch?' two':''}">${ch?'<button class="btn gray press" type="button" data-kra="treset">Отменить</button>':''}<button class="btn press" type="button" data-kra="tsave"${ch&&!why?'':' disabled'}>Сохранить текст</button></div>${why?`<div class="krwhy">${why}</div>`:''}`}
 const krCntH=(n,l)=>`${f0(n)} / ${f0(l)}`;
@@ -11703,8 +11703,9 @@ async function krLoadKr(kr){if(!kr||!Array.isArray(kr.u)||!kr.u.length||!kr.sha)
 /* новое состояние: what — что меняли ('all' — всё заново). Несохранённые правки другой части (текст при правке фото и наоборот) не теряем */
 function krSet(st,what){const w=KRW;if(!w||!st||typeof st!=='object'||String(st.nm)!==String(w.nm))return false;
   const fd=w.st?krFotoCh():false,td=w.st?krTxtCh():{tt:false,ds:false};
+  const hf0=w.st&&w.st.h?String(w.st.h.foto||''):'',sbr=fd&&what==='txt'&&hf0!==String((st.h||{}).foto||'');   /* 25.12 проверка: фото в кабинете поменялись — несохранённые правки фото сбрасываем */
   w.st=st;if(!w.art&&st.art)w.art=String(st.art);
-  if(what==='all'||what!=='txt'||!fd)krResetF();
+  if(what==='all'||what!=='txt'||!fd||sbr)krResetF();if(sbr)toast('Фото в карточке поменялись — несохранённые правки фото сброшены');
   if(what==='all'||what==='txt'||!td.tt)w.tt=String(st.tt||'');
   if(what==='all'||what==='txt'||!td.ds)w.ds=String(st.ds||'');
   if(what==='all'||what==='video')w.vErr='';
