@@ -373,11 +373,11 @@ details.pd[open]>summary .hn{display:none}
    только этот день), «кто тратил» — раскрывается плавно: дни, темы с временем и шагами, ответы по нажатию.
    Цвета рядов — проверенная палитра (различимы и при дальтонизме), свои шаги для тёмной темы; текст — только цветами текста. */
 .rd{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s0:#b9b9c1;
-  --rd-bad:#c11f2c;--rd-fb:#7a2fc4;--rd-fb-soft:rgba(138,63,209,.12);--rd-tm:#0b0b0f}
+  --rd-bad:#c11f2c;--rd-fb:#7a2fc4;--rd-fb-soft:rgba(138,63,209,.12);--rd-tm:#0b0b0f;--rd-ag:#0a6f5e;--rd-ag-soft:rgba(0,168,136,.15)}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .rd{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s0:#5c5c63;
-  --rd-bad:#ff6b70;--rd-fb:#c9a3ff;--rd-fb-soft:rgba(170,120,255,.2);--rd-tm:#f5f5f7}}
+  --rd-bad:#ff6b70;--rd-fb:#c9a3ff;--rd-fb-soft:rgba(170,120,255,.2);--rd-tm:#f5f5f7;--rd-ag:#5fe0c6;--rd-ag-soft:rgba(0,184,148,.22)}}
 :root[data-theme="dark"] .rd,:root[data-theme="space"] .rd{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s0:#5c5c63;
-  --rd-bad:#ff6b70;--rd-fb:#c9a3ff;--rd-fb-soft:rgba(170,120,255,.2);--rd-tm:#f5f5f7}
+  --rd-bad:#ff6b70;--rd-fb:#c9a3ff;--rd-fb-soft:rgba(170,120,255,.2);--rd-tm:#f5f5f7;--rd-ag:#5fe0c6;--rd-ag-soft:rgba(0,184,148,.22)}
 .rd button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .rd button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .rd-dot{display:block;width:12px;height:12px;border-radius:4px;flex:none}
@@ -496,6 +496,7 @@ button.rd-th:active{background:var(--fill)}
 .rd-pill{display:inline-flex;align-items:center;font:700 13px/1 var(--f);padding:5px 9px;border-radius:99px;white-space:nowrap}
 .rd-pill.kr{background:var(--bad-soft);color:var(--rd-bad)}
 .rd-pill.fb{background:var(--rd-fb-soft);color:var(--rd-fb)}
+.rd-pill.ag{background:var(--rd-ag-soft);color:var(--rd-ag)}
 .rd-tx{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:650;color:var(--acc);margin-top:2px}
 .rd-tx .rd-chev{color:var(--acc);width:16px;height:16px}
 .rd-t.op .rd-tx .rd-chev{transform:rotate(180deg)}
@@ -562,7 +563,9 @@ button.rd-th:active{background:var(--fill)}
 <div class="tip" id="tip"></div>
 <script>/*SVC:JS*/
 (()=>{   // выбор сервиса (servisy\svc.py — править там)
-const b=document.getElementById('svcBtn'),m=document.getElementById('svcMenu');if(!b||!m)return;
+/* 24.12 Андрей («Перекрытия»: «отсюда выбрасывает куда-то вообще, а не назад»): у отдельных сервисов (SOLO: Перекрытия, Лимиты) списка нет —
+   раньше здесь был выход, и svcBack / svcPicker / svcTheme не заводились, «назад» уводил со страницы. Без списка — пустые заглушки, остальное работает */
+const b=document.getElementById('svcBtn')||document.createElement('button'),m=document.getElementById('svcMenu')||document.createElement('div');
 let pre=false;
 /* 21.11 Андрей «у бухгалтеров в одном, как у нас, сервисе видны только Панель и Учёт»: вошли паролем бухгалтера (Панель «только Панель»,
    «Учёт» паролем) — в списке остаются Панель и Учёт; вход Андрея (свой пароль Панели, личная ссылка «Учёта») снимает. window.svcBuh(true|false) */
@@ -763,7 +766,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='dd3cf6b4aa';
+const VER='fc7612c1fb';
 const $=s=>document.querySelector(s);
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('lim.');
@@ -895,7 +898,7 @@ function tLim(A){
     const w=Math.max(0,Math.min(100,x.v)),mz=(x.niz||'').match(/можно ~?[\d,]+% в день/);
     const fill=x.segs&&x.segs.length?x.segs.map(s=>`<i class="sg ${s.c}" style="width:${Math.min(s.v,100)}%"></i>`).join(''):(w>0?`<i class="${x.c}" style="width:${Math.max(w,1.5)}%"></i>`:'');
     /* 10.12 Андрей «посл номера карт добавь в лимиты»: карта и дата оплаты; у Claude — один раз в шапке группы */
-    const kt=!/Claude|Фейбл/.test(x.nm)&&x.karta?'💳 ••'+esc(x.karta)+(x.opl?' · '+(x.opl_ne?'<i class="nop">не оплачено, до '+esc(x.opl)+'</i>':esc(x.opl)):''):'';
+    const kt=!/Claude|Фейбл/.test(x.nm)&&x.karta?'💳 ••'+esc(x.karta)+(x.opl?' · '+(x.opl_ne?'<i class="nop">не оплачено, '+(x.opl_prosrok?'с ':'до ')+esc(x.opl)+'</i>':esc(x.opl)):''):'';
     const niz=[x.sbros?'↻ '+esc(x.sbros):'',x.plan!=null?'ровно '+Math.round(x.plan)+'%':'',mz?esc(mz[0]):'',x.nm==='Процессор сервера'?esc(x.niz):x.plan==null&&(!x.sbros||/сверх подписки/.test(x.nm))?esc(x.pod):''].filter(Boolean).join(' · ');
     /* 10.12 Андрей «всплывающее не надо, также справа вверху каждый покажи срок»; 12.12 «не поместилось»: карта и срок оплаты — отдельной строкой под сбросом, чтобы имя не переносилось */
     const g=x.nm==='Процессор сервера'?'':ras24(x.nm,x.c),op=g&&LOP.has(x.nm);
@@ -1140,6 +1143,7 @@ function tRas(A){
     <p>Все цифры — доля недельного лимита Claude. Шаг — одно действие помощника: прочитал файл, открыл страницу, написал ответ.</p>
     <p>«Обычно» — в среднем за день по прошлым дням недели, «Можно» — сколько тратить в день, чтобы хватило до сброса.</p>
     <p><span class="rd-pill kr">дорого</span> — ответ от 40 шагов или разговор, который слишком разросся: в длинном разговоре каждый шаг стоит дороже.</p>
+    <p><span class="rd-pill ag">агенты</span> — часть работы Claude раздал своим помощникам-агентам. Их расход входит в ответ и в долю чата; шаги считаются только у самого ответа.</p>
     <p>Разбор по чатам пересчитывается раз в 30 минут, последний — ${esc(V.at)} МСК.</p></div></div>`}
 
 function rHero(V,G,A){
@@ -1250,10 +1254,12 @@ function rDet(g,P,wk){
 function rFacts(g,T0,T,gv){
   const V=RV.V,f=[];
   if(g.bot){
-    const A=[];T0.forEach(x=>{if(x.p.otv&&x.p.otv.length)A.push(...x.ans);else if(x.v>0)A.push({v:x.v,kr:x.p.kr,f:x.p.f})});
+    const A=[];T0.forEach(x=>{if(x.p.otv&&x.p.otv.length)A.push(...x.ans);else if(x.v>0)A.push({v:x.v,kr:x.p.kr,f:x.p.f,pm:x.p.pm})});
     if(A.length)f.push(`<b>${A.length}</b> ${pl(A.length,OTV)}, в среднем <b>${fp(gv/A.length)}%</b> за ответ.`);
     const L=A.filter(o=>o.kr);
     if(L.length)f.push(`<span class="rd-pill kr">дорого</span><b>${L.length}</b> ${pl(L.length,['долгий ответ','долгих ответа','долгих ответов'])} (от 40 шагов) — <b>${pctOf(L.reduce((s,o)=>s+o.v,0),gv)}</b> расхода этого чата.`);
+    const pm=Math.min(A.reduce((s,o)=>s+(o.pm||0),0),gv);  /* 25.12: помощники-агенты ответов — раньше сайт их не видел */
+    if(pm>=0.005)f.push(`<span class="rd-pill ag">агенты</span>Помощники-агенты — <b>${fpt(pm)}%</b>, это <b>${pctOf(pm,gv)}</b> расхода этого чата.`);
   }else if(T.some(x=>x.p.dl!=null)){
     const L=T.filter(x=>x.p.kr);
     f.push(`<b>${T.length}</b> ${pl(T.length,RAZ)} за период.`);
@@ -1266,23 +1272,24 @@ function rFacts(g,T0,T,gv){
 function rRaz(p){const r=p.dl/(RV.V.krasno||250);return r>=1.15?`разговор в ${f1(r)} раза длиннее нормы`:'разговор на пределе нормы'}
 function rTema(g,x,ex){
   const p=x.p,A=p.otv&&p.otv.length?x.ans:null,multi=!!A&&A.length>1,key=g.k+'|'+(p.t||p.n),op=multi&&RTO.has(key);
-  let tm,sh,kr,f,why='';
+  let tm,sh,kr,f,why='',pm=0,bez=false;
   if(A&&A.length){const a=A.map(pA).filter(Boolean).sort(cmpA);tm=a.length?kogda(a[0],a[a.length-1]):'';sh=A.reduce((s,o)=>s+(pSh(o)||0),0);
-    const L=A.filter(o=>o.kr);kr=L.length>0;f=A.some(o=>o.f);
+    const L=A.filter(o=>o.kr);kr=L.length>0;f=A.some(o=>o.f);pm=A.reduce((s,o)=>s+(o.pm||0),0);bez=A.every(o=>o.bez);
     if(kr)why=A.length>1?`долгих ответов: ${L.length} из ${A.length} (от 40 шагов)`:'долгий ответ (от 40 шагов)'}
-  else{tm=kogda(pA(p),p.b);sh=pSh(p);kr=p.kr;f=p.f;if(kr)why=p.dl!=null?rRaz(p):'долгий ответ (от 40 шагов)'}
+  else{tm=kogda(pA(p),p.b);sh=pSh(p);kr=p.kr;f=p.f;pm=p.pm||0;bez=!!p.bez;if(kr)why=p.dl!=null?rRaz(p):'долгий ответ (от 40 шагов)'}
+  pm=Math.min(pm,x.v);
   let pp='';if(!tm&&p.p){const m=/^(\d+) (проверок|разборов)$/.exec(p.p);pp=m?m[1]+' '+pl(+m[1],m[2]==='проверок'?['проверка','проверки','проверок']:['разбор','разбора','разборов']):p.p}
-  const meta=[tm?`<span class="tm">${esc(tm)}</span>`:'',sh!=null&&!(A&&!A.length)?`<span>${sh} ${pl(sh,SH)}</span>`:'',pp?`<span>${esc(pp)}</span>`:''].filter(Boolean).join('<span class="sep">·</span>');
+  const meta=[tm?`<span class="tm">${esc(tm)}</span>`:'',sh!=null&&!(A&&!A.length)?`<span>${sh} ${pl(sh,SH)}</span>`:'',pp?`<span>${esc(pp)}</span>`:'',bez?'<span>без итога</span>':''].filter(Boolean).join('<span class="sep">·</span>');
   const nm=(p.t||p.n)==='ответ'?'Без темы':(p.t||p.n);
   const head=`<span class="rd-tt">${esc(nm)}</span><b class="rd-tv">${fpt(x.v)}%</b>${p.q?`<span class="rd-tq">Запрос: ${esc(p.q)}</span>`:''}${meta?`<span class="rd-tm">${meta}</span>`:''}
-    ${kr||f?`<span class="rd-tg">${f?'<span class="rd-pill fb">Фейбл</span>':''}${kr?`<span class="rd-pill kr">дорого</span>${esc(why)}`:''}</span>`:''}
+    ${kr||f||pm>=0.005?`<span class="rd-tg">${f?'<span class="rd-pill fb">Фейбл</span>':''}${kr?`<span class="rd-pill kr">дорого</span>${esc(why)} `:''}${pm>=0.005?`<span class="rd-pill ag">агенты</span>из них помощники-агенты ${fpt(pm)}%`:''}</span>`:''}
     ${multi?`<span class="rd-tx">${A.length} ${pl(A.length,OTV)}${CHEV}</span>`:''}`;
   return `<div class="rd-t${op?' op':''}${ex?' ex':''}" data-t="${esc(key)}">${multi?`<button type="button" class="rd-th" aria-expanded="${op}">${head}</button><div class="rd-ax"><div class="rd-axi">${op?rAns(g,x,key):''}</div></div>`:`<div class="rd-th">${head}</div>`}</div>`}
 
 function rAns(g,x,key){
   const A=x.ans.slice().sort((a,b)=>b.v-a.v),LIM=12,mk='a:'+key,all=RMR.has(mk),t='Ещё '+(A.length-LIM)+' '+pl(A.length-LIM,OTV);
   return `<div class="rd-al${all?' all':''}">${A.map((o,i)=>{const sh=pSh(o);return `<div class="rd-a${i>=LIM?' ex':''}"><span class="tm">${esc(kogda(pA(o)))}</span><b>${fpt(o.v)}%</b>
-    <span class="mt">${sh!=null?`<span>${sh} ${pl(sh,SH)}</span>`:''}${o.kr?'<span class="rd-pill kr">дорого</span>':''}${o.f?'<span class="rd-pill fb">Фейбл</span>':''}</span>${o.q?`<span class="q">Запрос: ${esc(o.q)}</span>`:''}</div>`}).join('')}</div>
+    <span class="mt">${sh!=null?`<span>${sh} ${pl(sh,SH)}</span>`:''}${o.bez?'<span>без итога</span>':''}${o.kr?'<span class="rd-pill kr">дорого</span>':''}${o.f?'<span class="rd-pill fb">Фейбл</span>':''}${o.pm>=0.005?`<span class="rd-pill ag">агенты ${fpt(Math.min(o.pm,o.v))}%</span>`:''}</span>${o.q?`<span class="q">Запрос: ${esc(o.q)}</span>`:''}</div>`}).join('')}</div>
     ${A.length>LIM?`<button type="button" class="rd-more" data-more="${esc(mk)}" data-t="${esc(t)}">${all?'Свернуть':esc(t)}</button>`:''}`}
 
 function rPaint(){const b=$('#rdP');if(!b||!RV)return;rNorm(RV.V);b.innerHTML=rPer(RV.V,RV.G)}
