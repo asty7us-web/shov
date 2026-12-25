@@ -3824,7 +3824,12 @@ const fboR=t=>t?(t.ff??t.fbo):null;   // 27.11 Андрей: ФБО факт —
 const edPill=t=>{const e=t&&t.ed;if(!e)return '';const mp=isOz()?'Озон':isYm()?'Маркет':'ВБ',sm=(a,i)=>(a||[]).reduce((s,x)=>s+(+x[i]||0),0),q=sm((e.p||[]).filter(p=>p[0]===mp&&!p[6]),3),ff=sm(e.ff,1),z=sm(e.z,0),pl=(e.pl||[]).reduce((s,x)=>s+(+((x.k||{})[mp])||0),0);
   /* 12.12 Андрей (кадр «Уплотнитель 4х7 15м», Озон): «сначала факт, потом что фиктивно, укажи везде мп» — на ФФ · едет · заказ · план, FBS — последней (ostPills) */
   /* 21.12 Андрей в «К1» (кадр «Космонавт»: FBO 0, FBS 12 000): «Где остатки по ФФ какие» — «на ФФ» всегда, и 0 тоже (красным): FBS — выставлено, на ФФ — факт по учёту */
-  return `<span class="pill num${ff?'':' b'}" title="на наших складах ФФ по учёту, ещё не отправлено на площадки; по складам — нажмите ▾">на ФФ: ${f0(ff)} шт</span>`+(q?`<span class="pill num a" title="в поставках на ${mp}, ещё не принято">едет: ${f0(q)} шт</span>`:'')+(z?`<span class="pill num" title="заказано у поставщика, ещё не пришло">заказ: ${f0(z)} шт</span>`:'')+(pl?`<span class="pill num" title="по плану закупки из «Календаря» на ${mp}, примерно">план: ~${f0(pl)} шт</span>`:'')};
+  /* 25.12 Андрей в «К1» (лента 60 мм: «Сделать, чтобы раскладка была видна сразу на карточке, без нажатия?» — «Едет было да»): раскладка по площадкам
+     (заказа z[5] и остатков/прихода e.rp) — плашкой в шапке рядом с «едет», пока поставки не созданы (потом это уже «едет»); подробно — по ▾ в «Что едет» */
+  const rsL=(e.z||[]).map(x=>x[5]).concat((e.rp||[]).map(x=>x.rs)).filter(s=>s&&(s.st||{}).s!=='postavki'),
+    rq=rsL.reduce((a,s)=>a+(s.p||[]).filter(x=>x[0]===mp).reduce((b,x)=>b+(+x[2]||0),0),0),
+    rzh=rsL.some(s=>(s.st||{}).s==='zhdu'&&(s.p||[]).some(x=>x[0]===mp&&+x[2]>0));
+  return `<span class="pill num${ff?'':' b'}" title="на наших складах ФФ по учёту, ещё не отправлено на площадки; по складам — нажмите ▾">на ФФ: ${f0(ff)} шт</span>`+(rq?`<span class="pill num a" title="раскладка с ФФ на ${mp}: ${rzh?'ждём «ок» Андрея Бондарева':'одобрено, поставки ещё не созданы'}; по складам — нажмите ▾">раскладка: ${f0(rq)} шт${rzh?' · ждём ок':''}</span>`:'')+(q?`<span class="pill num a" title="в поставках на ${mp}, ещё не принято">едет: ${f0(q)} шт</span>`:'')+(z?`<span class="pill num" title="заказано у поставщика, ещё не пришло">заказ: ${f0(z)} шт</span>`:'')+(pl?`<span class="pill num" title="по плану закупки из «Календаря» на ${mp}, примерно">план: ~${f0(pl)} шт</span>`:'')};
 /* 12.12 Андрей (кадр листа товара Маркета, обвёл «Заказы, шт»): «Указать во всех МП кол-во фбо и фбс» — заказы со складов площадки (o.wb) и с нашего склада;
    L — товары, ix — дни; нет разбивки у всех товаров — пусто */
 const fbQ=(L,ix)=>{L=L.filter(t=>t&&t.o);if(!L.length||L.some(t=>!t.o.wb))return '';const q=L.reduce((s,t)=>s+sum(t.o.q,ix),0),w=L.reduce((s,t)=>s+sum(t.o.wb,ix),0);return `FBO <b>${f0(w)}</b> · FBS <b>${f0(Math.max(0,q-w))}</b>`};   // 12.12: без « · » впереди — в плитке «Заказы» это теперь вся строка
@@ -7805,13 +7810,21 @@ async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.
   /* 18.12 Андрей «красное снизу всплывало 2 раза» (бюджет Озона 19:39, сразу после ставки): все три сервера связи разом отказали — скорее всего
      частый опрос после прошлой команды. Тот же зашифрованный текст с тем же id досылаем ещё 3 раза (через 3, 6, 10 с): сторож берёт команду один раз */
   let ok=await try1();for(const ms of [3000,6000,10000]){if(ok)break;{const t=$('#runtx');if(t)t.textContent='Связь занята, повторяю отправку…'}await new Promise(r=>setTimeout(r,ms));ok=await try1()}
-  if(!ok)throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.');try{if(cmd.k!=='voprk')pendAdd(cmd)}catch(e){}
+  /* 25.12 Андрей (график «СПС ПОЛКИ Теплолента 60мм», «❓ Спросить «К»»): телефон не дождался ответа серверов связи и написал «не ушла, в кабинете
+     ничего не изменилось», а команда дошла, сторож через 2 с поставил график. Прежде чем сказать «не ушла» — до 45 с слушаем, не ответил ли сторож на этот id
+     (SSE и опрос): ответил — команда ушла, ход и итог идут как обычно (итог, пришедший раньше ожидания, waitRes берёт из EARLY) */
+  if(!ok){RSB[cmd.id]={body,n:0};const t=$('#runtx');if(t)t.textContent='Связь плохая, проверяю, дошла ли команда…';
+    const got=await new Promise(res=>{const t0=Date.now();let pt=0,k=0;const fin=m=>{clearInterval(pt);if(WAIT[cmd.id]===fin)delete WAIT[cmd.id];res(m)};WAIT[cmd.id]=fin;
+      pt=setInterval(()=>{if(Date.now()-t0>45000)fin(null);else if(++k%8===0)pollRes().catch(()=>{})},1000)});
+    if(!got){delete RSB[cmd.id];throw new Error('Команда не ушла: ни один сервер связи не ответил. Проверьте интернет и повторите.')}
+    if(got.st!=='work')EARLY[cmd.id]=got}
+  try{if(cmd.k!=='voprk')pendAdd(cmd)}catch(e){}
   RSB[cmd.id]={body,n:0};for(const ms of [20000,50000])setTimeout(()=>resendCmd(cmd.id),ms);setTimeout(()=>{delete RSB[cmd.id]},9*60000);return cmd.id}
 /* 24.12 Андрей («Почему не могу запустить», тамагочи брелок единорог, «найди причину, всё должно работать с первого раза»): нажатия «Запустить»
    с телефона 3 раза дошли до серверов связи ПУСТЫМИ (ntfy пишет вместо текста «triggered»), сторож их отбросил, а сайт ждал ответа.
    Теперь id команды едет и в адресе (?t=): пустая команда сторожу видна по id — он просит сайт повторить (st 'resend'), сайт досылает тот же
    зашифрованный текст. Не слышно о команде 20 и 50 с — досылаем сами. Сторож одну команду берёт один раз (seen), лишняя копия ничего не задвоит. */
-const RSB={},HEARD=new Set();
+const RSB={},HEARD=new Set(),EARLY={};
 function postCmd(body,id){return new Promise(res=>{let n=NH.length,fin=false;NH.forEach(h=>fetch(h+'/'+UPR.cmd+'?t='+encodeURIComponent(id),{method:'POST',body,signal:nhSig()}).then(r=>r.ok,()=>false).then(v=>{n--;if(fin)return;if(v){fin=true;res(true)}else if(!n){fin=true;res(false)}}))})}
 function resendCmd(id){const e=RSB[id];if(!e||HEARD.has(id)||e.n>=5)return;e.n++;postCmd(e.body,id).catch(()=>{})}
 async function onMsg(m){if(!m||m.event!=='message'||SEEN.has(m.id))return;SEEN.add(m.id);
@@ -7905,7 +7918,7 @@ function wqDraw(){const now=Date.now();
 function wqStart(){if(!WQT)WQT=setInterval(()=>{const now=Date.now();if(!WQ.length){clearInterval(WQT);WQT=0;wqDraw();return}
     if(now-WQP>3400){WQP=now;pollRes()}for(const e of WQ.slice())if(now>e.dl)e.out();wqDraw()},1000);wqDraw()}
 /* ждём ответ сторожа на команду id: o.my — лист подтверждения этой команды, o.onWork — куда отдавать сообщения о ходе, o.late — текст, если сторож молчит */
-function waitRes(cmd,id,ms,o){o=o||{};return new Promise((res,rej)=>{const e={id,cmd,t0:Date.now(),ms,dl:Date.now()+ms,msg:'',q:0,my:o.my||null};
+function waitRes(cmd,id,ms,o){o=o||{};return new Promise((res,rej)=>{if(EARLY[id]){const m=EARLY[id];delete EARLY[id];res(m);return}const e={id,cmd,t0:Date.now(),ms,dl:Date.now()+ms,msg:'',q:0,my:o.my||null};
   const fin=()=>{const i=WQ.indexOf(e);if(i>=0)WQ.splice(i,1);delete WAIT[id];wqDraw()};
   e.out=()=>{fin();const mn=Math.max(1,Math.round((Date.now()-e.t0)/60000)),er=new Error(o.late?o.late(mn):'Сервис не ответил за '+mn+' мин — попробуйте ещё раз чуть позже');er.late=1;rej(er)};
   WAIT[id]=m=>{if(m.st==='work'){e.msg=m.msg||'';if(o.onWork)o.onWork(e.msg,m);wqDraw();return}fin();res(m)};WQ.push(e);wqStart()})}
