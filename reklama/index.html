@@ -794,6 +794,21 @@ td.t1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .abkv b{font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
 .abvs{font-size:11px;color:var(--ink3);margin-top:-3px}
 .abv .btn.sm{width:100%;height:36px;font-size:13.5px}
+/* 25.12 Андрей в «К» (кадр теста «Космонавт» на телефоне): «На телефоне крупно очень» — на узком экране фото варианта маленькое слева (нажал — крупно), цифры справа,
+   четыре варианта влезают в экран; на широком — как было */
+@media (max-width:559px){
+  .abvg{gap:8px}
+  .abv{grid-template-columns:64px minmax(0,1fr);gap:5px 8px;padding:7px;border-radius:14px}
+  .abv>*{grid-column:1/-1}
+  .abv .abim{grid-column:1;grid-row:2;width:64px;height:85px;aspect-ratio:auto;border-radius:8px;cursor:zoom-in}
+  .abv .abkv{grid-column:2;grid-row:2;align-self:center;font-size:12px;gap:1px 4px}
+  .abvh b{font-size:15px}
+  .abtag{font-size:10px;padding:1px 5px}
+  .abv .btn.sm{height:32px;font-size:13px;border-radius:10px}
+}
+.abrkt tr.abrkh td{font-weight:650;color:var(--ink2);padding-top:10px;white-space:normal}
+.abrkt tr.abrkh[data-rk]{cursor:pointer}
+.abrkt tr.abrkh[data-rk] td{color:var(--acc)}
 .abfun{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;background:var(--card2);border-radius:14px;padding:10px 12px;margin-top:10px}
 .abfun small{display:block;font-size:11.5px;color:var(--ink3);font-weight:600}
 .abfun b{font:700 18px var(--fd)}
@@ -7201,6 +7216,7 @@ function abOpen(id,ctx){const t=abGet(id);if(!t)return;if(typeof shMark==='funct
   const L=ctx||abList().map(x=>String(x.id)),i=L.indexOf(String(id));
   const fn=()=>abBody(id);fn.abT=String(id);
   sheet(fn,false,i>=0&&L.length>1?{i,n:L.length,to:j=>abOpen(L[j],L)}:null)}
+const abRkSum=z=>Object.values(z.v||{}).reduce((s,q)=>s+(q[0]||0),0);
 function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<div class="empty"><b>Тест не найден</b>Его уже нет в данных — закройте лист.</div>'};
   if(abIsV(x))return abvBody(x);
   const st=AB_ST[x.status]||[x.status||'—',''],set=abSet(x),pr=abProg(x),V=x.variants||[],live=abLive(x),tot=V.reduce((s,v)=>s+(v.v||0),0)||1;
@@ -7221,11 +7237,12 @@ function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<
   if(live||x.status==='done'){
     if(sg.win){const v=abVar(x,sg.win);if(v)h+=`<div class="absg g"><b>${esc(v.label||v.id)} уверенно лучше</b><span>Можно ставить победителем — главное фото станет этим.</span><button class="btn sm press" type="button" data-act="abwin" data-t="${esc(x.id)}" data-v="${esc(v.id)}">Поставить ${esc(v.label||v.id)}</button></div>`}
     if(sg.excl&&live){const v=abVar(x,sg.excl);if(v&&!v.excl)h+=`<div class="absg w"><b>${esc(v.label||v.id)} явно хуже</b><span>Исключите, чтобы не тратить на него показы.</span><button class="btn sm gray press" type="button" data-act="abexcl" data-t="${esc(x.id)}" data-v="${esc(v.id)}">Исключить ${esc(v.label||v.id)}</button></div>`}}
-  h+='<div class="abvg">'+V.map(v=>{const lead=v.id===x.leader&&!v.excl,ctr=abCtr(v),sh=(v.v||0)/tot,tags=[];
+  const ZK='ab:'+x.id,ZL=V.map(z=>abvF(z.img||''));   // 25.12 Андрей «На телефоне крупно очень»: фото варианта меньше, нажал — открывается крупно
+  h+='<div class="abvg">'+V.map((v,vi)=>{const lead=v.id===x.leader&&!v.excl,ctr=abCtr(v),sh=(v.v||0)/tot,tags=[];
       if(v.id===x.winner)tags.push('<span class="abtag g">победитель</span>');else if(lead)tags.push('<span class="abtag g">лидер</span>');
       if(v.id===x.cur&&x.status!=='error'&&v.id!==x.winner)tags.push('<span class="abtag a">сейчас главное</span>');
       if(v.excl)tags.push('<span class="abtag">исключён</span>');else if(v.done)tags.push('<span class="abtag">набрал</span>');
-      return `<div class="abv${lead?' lead':''}${v.excl?' ex':''}"><i class="abim"${abBg(v.img)}></i><div class="abvh"><b>${esc(v.label||v.id)}</b>${v.base?'<span class="abtag">исходное</span>':''}${tags.join('')}</div>
+      return `<div class="abv${lead?' lead':''}${v.excl?' ex':''}"><i class="abim"${abBg(v.img)}${v.img?abvZa(ZK,ZL,vi):''}></i><div class="abvh"><b>${esc(v.label||v.id)}</b>${v.base?'<span class="abtag">исходное</span>':''}${tags.join('')}</div>
         <div class="abkv"><span>Показы</span><b>${f0(v.v||0)}</b><span>${x.kab==='ym'?'Переходы':'Клики'}</span><b>${f0(v.c||0)}</b><span>CTR</span><b class="${lead?'good':''}">${ctr==null?'—':pc(ctr)}</b><span>${abOz(x)?'Дней':'Кругов'}</span><b>${f0(v.krugi||0)}</b></div>${v.about?`<small class="abvs">${esc(v.about)}</small>`:''}
         <div class="abbar sm" title="Доля показов"><i style="width:${Math.round(100*sh)}%"></i></div><small class="abvs">доля показов ${Math.round(100*sh)}%</small>
         ${canX&&!v.base&&!v.excl?`<button class="btn sm gray press" type="button" data-act="abexcl" data-t="${esc(x.id)}" data-v="${esc(v.id)}">Исключить</button>`:''}</div>`}).join('')+'</div>';
@@ -7240,6 +7257,14 @@ function abBody(id){const x=abGet(id);if(!x)return {t:'А/Б-тест',s:'',h:'<
   if(live||x.status==='done'||x.status==='error')B.push(`<button class="btn gray press full abrf" type="button" data-act="abref" data-t="${tid}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Обновить</button>`);
   {const hb=abHideBtn(x,live);if(hb)B.push(hb)}
   if(B.length)h+='<div class="abacts">'+B.join('')+'</div>';
+  /* 25.12 Андрей в «К» (кадр «Космонавт» 🔵 Озона): «Марпла привязывалась к РК ВБ, нет у нас… а можем показать по каждой РК данные по CTR?» —
+     показы, клики и CTR каждого фото по каждой кампании «за клик» товара (oz_ab.py po_rk, сумма = цифры фото выше); нажал на кампанию — её лист */
+  if(abOz(x)&&x.kab!=='ym'&&(x.po_rk||[]).length){const P=x.po_rk.slice().sort((a,b)=>abRkSum(b)-abRkSum(a));
+    h+=`<details class="abdt" open><summary>По кампаниям · ${P.length}</summary><div class="card"><table class="ozsv abrkt"><thead><tr><th>Фото</th><th>Показы</th><th>Клики</th><th>CTR</th></tr></thead><tbody>`
+      +P.map(z=>{const L=V.filter(v=>z.v[v.id]),bst=L.filter(v=>z.v[v.id][0]>=1000).sort((p,q)=>z.v[q.id][1]/z.v[q.id][0]-z.v[p.id][1]/z.v[p.id][0])[0],r=RK[z.cid];
+        return `<tr class="abrkh"${r?` data-rk="${z.cid}|${esc(String(x.nm))}"`:''}><td colspan="4">${esc(z.n||'кампания '+z.cid)}${r?' ›':''}</td></tr>`
+          +L.map(v=>{const [pv,pk]=z.v[v.id],b=bst&&L.length>1&&v.id===bst.id;return `<tr><td>${b?'<b>':''}${esc(v.label||v.id)}${b?'</b>':''}</td><td class="num">${f0(pv)}</td><td class="num">${f0(pk)}</td><td class="num">${b?'<b>':''}${pv?pc(100*pk/pv):'—'}${b?'</b>':''}</td></tr>`}).join('')}).join('')
+      +'</tbody></table></div></details>'}
   if(abOz(x)&&(x.dni||[]).length){const DL=x.dni.slice().reverse();   // 01.12: по дням — какое фото стояло и как кликали
     h+=`<details class="abdt" open><summary>По дням · ${DL.length}</summary><div class="card"><table class="ozsv"><thead><tr><th>День</th><th>Фото</th><th>Показы</th><th>${x.kab==='ym'?'Переходы':'Клики'}</th><th>CTR</th></tr></thead><tbody>`
       +DL.map(([d,vid,pv,pk])=>{const v=abVar(x,vid);return `<tr><td>${dm(d)}</td><td>${vid==='x'?'<span class="muted">не в счёт</span>':v?'<b>'+esc(v.label||v.id)+'</b>':esc(vid)}</td><td class="num">${f0(pv)}</td><td class="num">${f0(pk)}</td><td class="num">${pv?pc(100*pk/pv):'—'}</td></tr>`}).join('')+'</tbody></table></div></details>'}
