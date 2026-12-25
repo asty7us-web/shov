@@ -2319,7 +2319,7 @@ function resNote(p){
   return h;
 }
 /* «Найти заново» (Андрей 01.11: «нет ни похожих, ни новых — нет кнопки обновить, надо же понимать по каждому товару»):
-   запрос ботом в «Отчеты К» → Куратор раз в 10 минут запускает подбор по товару (soglas.py refresh) → сайт обновится сам */
+   запрос через ntfy (25.12; запасной — ботом в «Отчеты К») → Куратор раз в 10 минут запускает подбор по товару (soglas.py refresh) → сайт обновится сам */
 const refAt=p=>{const t=(KS.get('refr',{})||{})[p.sku],a=(p.pick||{}).at||'';if(!t)return 0;
   const done=a.length>10&&Date.parse(a.replace(' ','T')+':00+03:00')>t;   // подбор с временем позже запроса — готово
   return done||Date.now()-t>4*36e5?0:t};
@@ -2330,18 +2330,32 @@ function refRow(p){
   return `<div class="refr reveal${t?' w2':''}"><span>${how}</span>${t?`<span class="rb"><button class="btn ghost press" id="refr" disabled>${IC.redo}Ищу заново…</button><button class="btn ghost press" id="refs">${IC.stop}Остановить</button></span>`:`<button class="btn ghost press" id="refr">${IC.redo}Найти заново</button>`}</div>
    ${t?`<div class="note" style="margin:2px 2px 8px">Запрос отправлен ${new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}. Подбор займёт 15–40 минут (если идёт плановый сбор — после него), страница обновится сама; новые кандидаты появятся в «Ждут решения».</div>`:''}`;
 }
+/* 25.12 Андрей (кадр «Найти заново» у «Уплотнитель 8х8 10,8м бежевый»): «Не раб» — кнопка слала только в Телеграм, без ограничения ожидания:
+   без VPN api.telegram.org из России висит (кнопка гаснет и молчит) или отказывает («Не отправилось: Failed to fetch»), до сервера ничего не доходило.
+   Теперь как «Остановить» и решения: сначала сразу три сервера ntfy (решение «r» по нашему товару, soglas.py watch его читает),
+   Телеграм — только если ни один не принял, тоже с ограничением ожидания */
 async function refSend(p){
-  const T=D.tg||{};if(!T.token||!T.chat){toast('Нет связи с ботом');return}
-  const api=(m,b)=>fetch('https://api.telegram.org/bot'+T.token+'/'+m,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
-  try{
-    const j=await api('sendMessage',{chat_id:T.chat,parse_mode:'HTML',disable_web_page_preview:true,
-      text:`🔄 Конкуренты — найти заново${OZ?'':' · '+M.n}\n<a href="${esc(koUrl('r',p.sku,p.sku,(p.our||{}).link))}">${esc(p.offer_id)}</a>`});
-    if(!j.ok)throw new Error(j.description||'ошибка');
-    // номер сообщения бота — в кнопку: Куратор запустит подбор и удалит сообщение (soglas.py watch)
-    await api('editMessageReplyMarkup',{chat_id:T.chat,message_id:j.result.message_id,reply_markup:{inline_keyboard:[[{text:'🔄 Ищу заново…',callback_data:'ko:x:'+j.result.message_id+':'}]]}}).catch(()=>{});
-    const R=KS.get('refr',{})||{};R[p.sku]=Date.now();KS.set('refr',R);
-    const y=scrollY;render(false);window.scrollTo(0,y);snack('🔄 Ищу конкурентов заново: <b>'+esc(p.offer_id)+'</b>');
-  }catch(e){toast('Не отправилось: '+e.message);const b=$('#refr');if(b)b.disabled=false}
+  const T=D.tg||{},R=D.relay||{},sku=String(p.sku),NHS=['https://ntfy.sh','https://ntfy.envs.net','https://ntfy.adminforge.de'];
+  const tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+  const back=m=>{toast(m);const b=$('#refr');if(b)b.disabled=false};
+  let fast=0;
+  if(R.topic){
+    const body=JSON.stringify({items:[['r',(OZ?'':MP+':')+sku,sku]]});
+    fast=await Promise.any(NHS.map(hh=>fetch(hh+'/'+R.topic,{method:'POST',body,keepalive:true,signal:tmo(8000)}).then(r=>{if(!r.ok)throw 0;return 1}))).catch(()=>0);
+  }
+  if(!fast){
+    if(!T.token||!T.chat)return back('Нет связи с ботом');
+    const api=(m,b)=>fetch('https://api.telegram.org/bot'+T.token+'/'+m,{method:'POST',headers:{'Content-Type':'application/json'},signal:tmo(10000),body:JSON.stringify(b)}).then(r=>r.json());
+    try{
+      const j=await api('sendMessage',{chat_id:T.chat,parse_mode:'HTML',disable_web_page_preview:true,
+        text:`🔄 Конкуренты — найти заново${OZ?'':' · '+M.n}\n<a href="${esc(koUrl('r',p.sku,p.sku,(p.our||{}).link))}">${esc(p.offer_id)}</a>`});
+      if(!j.ok)throw new Error(j.description||'ошибка');
+      // номер сообщения бота — в кнопку: Куратор запустит подбор и удалит сообщение (soglas.py watch)
+      await api('editMessageReplyMarkup',{chat_id:T.chat,message_id:j.result.message_id,reply_markup:{inline_keyboard:[[{text:'🔄 Ищу заново…',callback_data:'ko:x:'+j.result.message_id+':'}]]}}).catch(()=>{});
+    }catch(e){return back('Не отправилось: нет связи. Нажмите ещё раз')}
+  }
+  const X=KS.get('refr',{})||{};X[p.sku]=Date.now();KS.set('refr',X);
+  const y=scrollY;render(false);window.scrollTo(0,y);snack('🔄 Ищу конкурентов заново: <b>'+esc(p.offer_id)+'</b>');
 }
 /* «Остановить» (Андрей 23.12, кадр кнопки «Ищу заново…»: «Чтобы мог остановить поиск»): решение «s» по нашему товару — сразу на три сервера ntfy
    (запускальщик подбора слушает их и гасит свой сборщик за секунды, konkurenty_ozon\stop_poisk.py); ни один не принял — сообщением в «Отчеты К»,
