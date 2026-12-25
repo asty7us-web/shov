@@ -703,7 +703,7 @@ v.addEventListener('resize',f);v.addEventListener('scroll',f)})();
 <script>
 (()=>{
 'use strict';
-const VER='e1de219bf5';
+const VER='5fe70fdb03';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS=p=>({get(k,d){try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(p+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(p+k)}catch(e){}}});
 const PS=LS('pe.'),SH=LS('shov.');
@@ -848,6 +848,13 @@ function filt(all){
     &&(!q||(it.art+' '+(it.id||'')+' '+(it.txt||'')+' '+((it.r&&it.r.note)||'')).toLowerCase().includes(q))
     &&(!S.p1||grp(it)==='p1'))}
 function segHtml(id,opts,cur,sm){return '<div class="seg'+(sm?' sm':'')+'" id="'+id+'" role="group">'+opts.map(o=>'<button type="button" data-v="'+o[0]+'" aria-pressed="'+(o[0]===cur)+'">'+o[1]+'</button>').join('')+'<span class="th"></span></div>'}
+/* 25.12 Андрей «переключение дерганое»: шапка пересобирается, пока ползунок ещё едет — новый ползунок стартует с места старого и доезжает плавно */
+function topSet(h){const ids=['sRazd','sMp','sKab','sVid'],was={};
+  ids.forEach(id=>{const th=document.querySelector('#'+id+' .th');if(th){const cs=getComputedStyle(th);was[id]=[cs.transform,cs.width]}});
+  $('#top').innerHTML=h;
+  ids.forEach(id=>{const el=document.getElementById(id);if(!el)return;const th=el.querySelector('.th'),w=was[id];
+    if(th&&w&&w[0]&&w[0]!=='none'){th.style.transition='none';th.style.transform=w[0];th.style.width=w[1];void th.offsetWidth;th.style.transition=''}
+    placeThumb(el)})}
 function placeThumb(el){if(!el)return;const b=el.querySelector('[aria-pressed="true"]'),th=el.querySelector('.th');if(!b||!th)return;th.style.width=b.offsetWidth+'px';th.style.transform='translateX('+(b.offsetLeft-2)+'px)'}
 const SECT={p1:['Плохой отзыв первым в ленте','red'],p23:['Плохой отзыв 2-й или 3-й',''],skoro:['Скоро выйдет на сайт',''],got:['Сделано — ждём, пока робот пересчитает',''],net:['Не делаем','']};
 function render(part){
@@ -868,7 +875,7 @@ function render(part){
     +'<button class="chip" id="bSrt" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>'+({vazh:'Важное',rating:'Оценка',total:'Отзывы',days:'Висит'}[S.srt])+'</button></div></div>';
   if(part!=='list'){
     const app=$('#app');if(!$('#lst')){app.innerHTML='<div id="top"></div><div id="lst"></div>'}
-    $('#top').innerHTML=h;['sRazd','sMp','sKab','sVid'].forEach(id=>placeThumb(document.getElementById(id)));
+    topSet(h);
     const q=$('#q');if(q)q.oninput=()=>{S.q=q.value;render('list')};
   }
   h='<div class="tiles"><button class="tile" type="button" data-t="all"><div class="n">'+NF.format(sumNeed)+'</div><div class="l">нужно пятёрок</div></button>'
@@ -1016,7 +1023,7 @@ function renderPodn(part){
       +'<button class="chip" id="bSrt" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>'+({up:'Оценка ↑',down:'Оценка ↓',otz:'Отзывы',need:'Нужно'}[S.psrt])+'</button></div></div>'
       +'<div class="celb"><span class="lb">Цель для всех<small>сколько пятёрок до неё — строкой у товара</small></span><input class="inp cel'+(all!=null?' man':'')+'" id="celAll" data-cel="*" inputmode="decimal" enterkeyhint="done" placeholder="4,8" value="'+(all!=null?fr(all):'')+'"></div>';
     const app=$('#app');if(!$('#lst')){app.innerHTML='<div id="top"></div><div id="lst"></div>'}
-    $('#top').innerHTML=h;['sRazd','sMp','sKab'].forEach(id=>placeThumb(document.getElementById(id)));
+    topSet(h);
     const q=$('#q');if(q)q.oninput=()=>{S.q=q.value;render('list')};
   }
   const sh=pdFilt().sort(pdSorter),inf=sh.map(pdInfo),niz=inf.filter(x=>x.x&&x.x.t==='n'),sum=niz.reduce((s,x)=>s+x.x.n,0),bezT=inf.filter(x=>x.T==null).length;
@@ -1081,7 +1088,7 @@ document.addEventListener('click',e=>{
   const sb=e.target.closest('.seg button');
   if(sb&&sb.closest('#app')){const id=sb.parentElement.id,v=sb.dataset.v;buzz(6);
     if(id==='sMp'){if(v==='wb1'||v==='wb2'){S.mp='wb';S.kab=v.slice(2)}else S.mp=v;PS.set('mp',S.mp);PS.set('kab',S.kab)}else if(id==='sKab'){S.kab=v;PS.set('kab',v)}else if(id==='sVid'){S.vid=v;PS.set('vid',v)}
-    else if(id==='sRazd'){S.razd=v;PS.set('razd',v);S.q='';const seg=sb.parentElement;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));placeThumb(seg);setTimeout(()=>{scrollTo(0,0);$('#app').innerHTML='';render()},180);return}
+    else if(id==='sRazd'){S.razd=v;PS.set('razd',v);S.q='';const seg=sb.parentElement;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));placeThumb(seg);setTimeout(()=>{scrollTo(0,0);render()},180);return}
     const seg=sb.parentElement;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));placeThumb(seg);setTimeout(render,180);return}
   const zm=e.target.closest('[data-zoom]');if(zm){buzz(6);zoom(zm.dataset.zoom);return}
   const lk=e.target.closest('[data-lk]');if(lk){buzz(8);kzToggle(lk.dataset.lk,+lk.dataset.t);return}
