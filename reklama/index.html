@@ -2161,6 +2161,10 @@ button.rkpr i,.prbtn i{font-style:normal;font-size:.7em;opacity:.55}
 /* 25.12 Андрей «Просто - или + ставь»: раскладка — «+N» у FBO, «−N» у «на ФФ» */
 .pill .rsd,.shh .tt .pill .rsd{font-size:inherit!important;line-height:inherit;font-weight:700;margin-left:4px}.pill .rsd.p{color:var(--good)}.pill .rsd.m{color:var(--warn)}
 
+/* 25.12 (позже) Андрей «Просто отдельно +… И цвет красный и зелёный»: отдельная плашка «+N» / «−N» в шапке и строка причины сверху «Что едет» */
+.pill.zn,.shh .tt .pill.zn{font-weight:800}.pill.zn.p{color:var(--good);background:var(--good-soft)}.pill.zn.m{color:var(--bad);background:var(--bad-soft)}
+.znw{margin:6px 0 8px;padding:7px 10px;border-radius:10px;font-size:13px;line-height:1.35}.znw.p{color:var(--good);background:var(--good-soft)}.znw.m{color:var(--bad);background:var(--bad-soft)}.znw b{font-size:14px;margin-right:4px}
+
 /* 28.11 Озон в «Рекламе» (d_oz.js); 29.11 (Андрей «как на ВБ»): на Озоне внизу Товары, Кампании, Цены, Акции, Ещё — склеек, баллов и А/Б у Озона нет; значок Озона в переключателе виден и на телефоне */
 html[data-mp="oz"] #tabs [data-tab="ceny"],html[data-mp="oz"] #tabs [data-tab="ak"],html[data-mp="oz"] #tabs [data-tab="bl"]{display:none}
 .ozps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.ozps .tile .v{font-size:19px}
@@ -3839,22 +3843,38 @@ const ost1=(l,v)=>`<span class="pill num${v==null?'':v>0?'':' b'}">${l}: ${v==nu
 const fboR=t=>t?(t.ff??t.fbo):null;   // 27.11 Андрей: ФБО факт — можно заказать на витрине
 /* 04.12 Андрей в «К1»: «видеть сразу же как только появляется инфа начиная с закупки … далее как поставка уже конкретика что куда сколько по всем мп» —
    t.ed из общего источника edet\edet.json: «едет N» — в поставках на эту площадку, ещё не принято; «на ФФ» — лежит на наших складах; «заказ» — заказано у поставщика */
-/* раскладка с ФФ на площадку mp (заказа z[5] и остатков/прихода e.rp), пока поставки не созданы: [шт, ждём ли «ок»] */
-const rsQ=(t,mp)=>{const e=t&&t.ed;if(!e)return [0,false];const rsL=(e.z||[]).map(x=>x[5]).concat((e.rp||[]).map(x=>x.rs)).filter(s=>s&&(s.st||{}).s!=='postavki');
-  return [rsL.reduce((a,s)=>a+(s.p||[]).filter(x=>x[0]===mp).reduce((b,x)=>b+(+x[2]||0),0),0),rsL.some(s=>(s.st||{}).s==='zhdu'&&(s.p||[]).some(x=>x[0]===mp&&+x[2]>0))]};
-const rsB=(rq,rzh,mp,zn)=>rq?` <b class="rsd${zn==='+'?' p':' m'}" title="раскладка с ФФ на ${mp}: ${rzh?'ждём «ок» Андрея Бондарева':'одобрено, поставки ещё не созданы'}; по складам — нажмите ▾">${zn}${f0(rq)}${rzh?'?':''}</b>`:'';
+/* 25.12 Андрей в «К1» (кадр «Космонавт» с «+11?» / «−11?»): «Просто отдельно + это если этапы не задерживаются… раскладка не согласовано то минус… И цвет красный и зелёный»;
+   потом (кадр «Теплолента для окон 50ммх10м», Озон): «показано факт фбо фбс и ФФ + сколько фиктивно как раньше. А остальное все что на этапе уже заказано или едет куда-то
+   или распределено — просто общая сумма товара и + или −… поставщик должен сегодня был поставить, но нету — красным, или раскладку не даёт Андрей, или ФФ задерживает
+   с приёмкой… сверху не надо писать какой этап, при раскрытии видно» — вместо плашек «едет» и «заказ» одна: «+N» зелёным / «−N» красным.
+   N (все площадки, как «Что едет»): заказано у поставщика (e.z) + в поставках, ещё не принято (e.p) + ловим приёмку ВБ (e.lv) + между складами (e.tr)
+   + распределено по площадкам, а поставок ещё нет (раскладки e.rp не «поставки созданы»; раскладка заказа z[5] — уже внутри заказа).
+   Красный: заказ поставщику не на ФФ по учёту в день прихода и позже (не привёз или ФФ не принял); раскладка ждёт «ок»; одобрена, а поставок нет 2+ дня;
+   дата сдачи поставки прошла или она задерживается; окно ловли приёмки ВБ закончилось. Что именно — сверху «Что едет» по ▾ (znWhy в d_novoe.js). */
+const edZn=t=>{const e=t&&t.ed;if(!e)return null;const td=D&&D.today||new Date().toISOString().slice(0,10),d2=new Date(Date.parse(td)-2*864e5).toISOString().slice(0,10),
+    dd=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'',sm=a=>a.reduce((s,x)=>s+(+x||0),0),why=[],ad=x=>{if(!why.includes(x))why.push(x)};
+  (e.z||[]).forEach(z=>{if(z[1]&&z[1]<=td)ad('заказ поставщику '+f0(z[0])+' шт: ждали на ФФ '+dd(z[1])+', по учёту не пришёл')});
+  (e.z||[]).map(z=>z[5]).concat((e.rp||[]).map(x=>x.rs)).filter(Boolean).forEach(s=>{const st=s.st||{};
+    if(st.s==='zhdu')ad('раскладка не согласована'+(st.sent?' с '+dd(st.sent):''));
+    else if(st.s==='ok'&&st.ok&&String(st.ok).slice(0,10)<=d2)ad('раскладка одобрена '+dd(st.ok)+', поставки не созданы')});
+  (e.p||[]).forEach(p=>{if(p[6]||p[8]==='net')ad('поставка на '+p[0]+': дата сдачи прошла');else if(p[8]==='z')ad('поставка на '+p[0]+' задерживается')});
+  (e.lv||[]).forEach(l=>{if(l[2]&&l[2]<td)ad('ВБ: окно ловли приёмки до '+dd(l[2])+' прошло')});
+  const zq=sm((e.z||[]).map(z=>z[0])),pq=sm((e.p||[]).map(p=>p[3]))+sm((e.lv||[]).map(l=>l[4])),tq=+e.tr||0,
+    rq=sm((e.rp||[]).filter(x=>x.rs&&(x.rs.st||{}).s!=='postavki').map(x=>sm((x.rs.p||[]).map(y=>y[2])))),q=zq+pq+tq+rq;
+  return q||why.length?{m:why.length>0,q,why,zq,pq,tq,rq}:null};
+const znPill=t=>{const z=edZn(t);return z?`<span class="pill num zn ${z.m?'m':'p'}" title="в пути по этапам ${f0(z.q)} шт: ${[[z.zq,'заказано'],[z.pq,'едет на площадки'],[z.tq,'между складами'],[z.rq,'распределено, поставок нет']].filter(x=>x[0]).map(x=>x[1]+' '+f0(x[0])).join(', ')}; ${z.m?'есть задержка':'задержек нет'} — по этапам нажмите ▾">${z.m?'−':'+'}${f0(z.q)}</span>`:''};
 const edPill=t=>{const e=t&&t.ed;if(!e)return '';const mp=isOz()?'Озон':isYm()?'Маркет':'ВБ',sm=(a,i)=>(a||[]).reduce((s,x)=>s+(+x[i]||0),0),q=sm((e.p||[]).filter(p=>p[0]===mp&&!p[6]),3),ff=sm(e.ff,1),z=sm(e.z,0),pl=(e.pl||[]).reduce((s,x)=>s+(+((x.k||{})[mp])||0),0);
   /* 12.12 Андрей (кадр «Уплотнитель 4х7 15м», Озон): «сначала факт, потом что фиктивно, укажи везде мп» — на ФФ · едет · заказ · план, FBS — последней (ostPills) */
   /* 21.12 Андрей в «К1» (кадр «Космонавт»: FBO 0, FBS 12 000): «Где остатки по ФФ какие» — «на ФФ» всегда, и 0 тоже (красным): FBS — выставлено, на ФФ — факт по учёту */
   /* 25.12 Андрей в «К1» (лента 60 мм: «Сделать, чтобы раскладка была видна сразу на карточке, без нажатия?» — «Едет было да»): раскладка по площадкам
      (заказа z[5] и остатков/прихода e.rp) — плашкой в шапке рядом с «едет», пока поставки не созданы (потом это уже «едет»); подробно — по ▾ в «Что едет» */
   /* 25.12 Андрей (кадр той же шапки): «Просто - или + ставь» — без отдельной плашки: «−N» у «на ФФ» (уходит с ФФ) и «+N» у FBO (придёт на склады площадки), «?» — ждём «ок» */
-  const [rq,rzh]=rsQ(t,mp);
-  return `<span class="pill num${ff?'':' b'}" title="на наших складах ФФ по учёту, ещё не отправлено на площадки; по складам — нажмите ▾">на ФФ: ${f0(ff)} шт${rsB(rq,rzh,mp,'−')}</span>`+(q?`<span class="pill num a" title="в поставках на ${mp}, ещё не принято">едет: ${f0(q)} шт</span>`:'')+(z?`<span class="pill num" title="заказано у поставщика, ещё не пришло">заказ: ${f0(z)} шт</span>`:'')+(pl?`<span class="pill num" title="по плану закупки из «Календаря» на ${mp}, примерно">план: ~${f0(pl)} шт</span>`:'')};
+  /* 25.12 (позже) Андрей: «Просто отдельно +…» — знак со счётом отдельной плашкой znPill, не внутри «на ФФ» и FBO */
+  return `<span class="pill num${ff?'':' b'}" title="на наших складах ФФ по учёту, ещё не отправлено на площадки; по складам — нажмите ▾">на ФФ: ${f0(ff)} шт</span>`+(pl?`<span class="pill num" title="по плану закупки из «Календаря» на ${mp}, примерно">план: ~${f0(pl)} шт</span>`:'')+znPill(t)};
 /* 12.12 Андрей (кадр листа товара Маркета, обвёл «Заказы, шт»): «Указать во всех МП кол-во фбо и фбс» — заказы со складов площадки (o.wb) и с нашего склада;
    L — товары, ix — дни; нет разбивки у всех товаров — пусто */
 const fbQ=(L,ix)=>{L=L.filter(t=>t&&t.o);if(!L.length||L.some(t=>!t.o.wb))return '';const q=L.reduce((s,t)=>s+sum(t.o.q,ix),0),w=L.reduce((s,t)=>s+sum(t.o.wb,ix),0);return `FBO <b>${f0(w)}</b> · FBS <b>${f0(Math.max(0,q-w))}</b>`};   // 12.12: без « · » впереди — в плитке «Заказы» это теперь вся строка
-const ostPills=t=>{if(!t)return '';const h=(t.ff!=null&&t.ff<(t.fbo||0))?`<span class="pill num${t.ff>0?'':' b'}" title="можно заказать / числится на складах ВБ">FBO ${f0(t.ff)}<small>/${f0(t.fbo)}</small></span>`:(isOz()&&t.fk!=null&&t.fbo>0?`<span class="pill num${t.fk<4?' b':''}" title="на складах Озона · регионов с остатком">FBO: ${f0(t.fbo)} шт · ${t.fk} рег.</span>`:ost1('FBO',t.fbo));   /* 04.12 Озон: сколько регионов (кластеров) с остатком — меньше 4 красным (правило Андрея «отключаем до 4 кластеров») */   /* 27.11 Андрей: «через палку FBO 12/2» — склады ВБ / можно заказать; вторая цифра только когда заказать можно меньше, чем в отчёте */const [rq,rzh]=rsQ(t,isOz()?'Озон':isYm()?'Маркет':'ВБ');return (rq?h.replace(/<\/span>$/,rsB(rq,rzh,isOz()?'Озон':isYm()?'Маркет':'ВБ','+')+'</span>'):h)+edPill(t)+fbsPill(t);};
+const ostPills=t=>{if(!t)return '';const h=(t.ff!=null&&t.ff<(t.fbo||0))?`<span class="pill num${t.ff>0?'':' b'}" title="можно заказать / числится на складах ВБ">FBO ${f0(t.ff)}<small>/${f0(t.fbo)}</small></span>`:(isOz()&&t.fk!=null&&t.fbo>0?`<span class="pill num${t.fk<4?' b':''}" title="на складах Озона · регионов с остатком">FBO: ${f0(t.fbo)} шт · ${t.fk} рег.</span>`:ost1('FBO',t.fbo));   /* 04.12 Озон: сколько регионов (кластеров) с остатком — меньше 4 красным (правило Андрея «отключаем до 4 кластеров») */   /* 27.11 Андрей: «через палку FBO 12/2» — склады ВБ / можно заказать; вторая цифра только когда заказать можно меньше, чем в отчёте */return h+edPill(t)+fbsPill(t);};
 /* 12.12 Андрей: FBS — сколько выставлено на площадке, на ФФ может быть меньше («фиктивно») — после фактических, с пометкой */
 const fbsPill=t=>{const v=t.fbs;return `<span class="pill num fbsv${v==null?'':v>0?'':' b'}" title="выставлено на площадке со склада ФФ — не факт, на ФФ может быть меньше">FBS: ${v==null?'—':f0(v)+' шт'}</span>`};   /* 13.12 Андрей «очень длинно растянул, должно быть как про ФБО»: коротко, как FBO; «выставлено, не факт» — в подсказке */
 /* 15.11 Андрей «цену поменял, пуш говорит прошло, а тут не участвуем»: участие в акциях кабинет перечитывается со сбором (раз в 30 мин),
@@ -5555,7 +5575,7 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
     r.push(`<div class="edsum"><div class="edst">Куда уедет</div>${Object.entries(by).map(([m,v])=>`<div class="edsr">${mpP(m)} <b class="num">${f0(v.q)} шт</b> <span class="muted">→</span> ${Object.entries(v.k).sort((a,b)=>b[1].q-a[1].q).map(([k,x])=>`<span class="edsk${x.nov?' nov':''}">${esc(k.split(':')[0])} <b class="num">${f0(x.q)}</b></span>`).join('')}</div>`).join('')}`
       +(P.some(p=>p[9]===0)?'<div class="muted edst2">зелёным — склада с этим товаром там ещё нет</div>':'')+'</div>')}
   (e.pl||[]).forEach(x=>r.push(row('План закупки',`${x.q?`<b class="num">${f0(x.q)} шт</b> · `:''}${x.f?'на ФФ '+dd(x.f):'дата на ФФ не указана'}${x.s?' · '+esc(x.s):''}${Object.keys(x.k||{}).length?' · '+Object.entries(x.k).map(([m,q])=>esc(m)+' '+f0(q)).join(' · '):' · куда — не указано'}${Object.keys(x.p||{}).length?` · <span class="muted">на площадке ${pr(x.p)}</span>`:''}${x.o?'':' <span class="pill">не оплачено</span>'}`)));
-  (e.z||[]).forEach(z=>r.push(row('Заказано у поставщика',`<b class="num">${f0(z[0])} шт</b> · ${z[4]?'придёт на '+ffN(z[4])+(z[1]?' <b class="num">'+dd(z[1])+'</b>':''):z[1]?'придёт '+dd(z[1])+' <span class="muted">· ФФ в заказе не указан</span>':'дата прихода не указана'}${z[2]?' · '+esc(z[2]):''}${z[3]&&Object.keys(z[3]).length?`<div class="muted">на площадке ${pr(z[3])}</div>`:''}`)));
+  (e.z||[]).forEach(z=>r.push(row('Заказано у поставщика',`<b class="num">${f0(z[0])} шт</b> · ${z[4]?'придёт на '+ffN(z[4])+(z[1]?' <b class="num">'+dd(z[1])+'</b>':''):z[1]?'придёт '+dd(z[1])+' <span class="muted">· ФФ в заказе не указан</span>':'дата прихода не указана'}${z[1]&&z[1]<(D&&D.today||'')?' <span class="pill b">не пришёл к сроку</span>':''}${z[2]?' · '+esc(z[2]):''}${z[3]&&Object.keys(z[3]).length?`<div class="muted">на площадке ${pr(z[3])}</div>`:''}`)));
   /* 08.12 Андрей: «Андрей [Бондарев] будет писать всё, а ты распределить сразу, до прихода на ФФ отразить» — раскладка заказа (edet raskl_part):
      z[5].u — уже в поставках с этого ФФ, .p — ещё предлагаю [площадка, кластер, шт], .ff — останется на ФФ под ФБС, .dn — запас дней, .sp — продажи в день */
   /* 24.12 Андрей в «К1» («уже завтра поедут распределены мешки, а в рекламе нет ничего что куда едет… статус то другой уже»): тот же блок —
@@ -5568,7 +5588,7 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
     const pt=String(st.post||''),otl=st.s==='postavki'&&/^(не нужно|пока не|фбо пока не)/i.test(pt),i0=pt.indexOf(':'),
       cap=x=>x.charAt(0).toUpperCase()+x.slice(1),
       chist=x=>x.replace(/\s*\b[0-9a-f]{8}\b/gi,'').replace(/\s*\b[a-z]+_[a-z_]+\b(\s*№\s*\d+)?/gi,'').replace(/\s{2,}/g,' ').trim(),
-      stP=st.s==='zhdu'?`<span class="pill w">ждём «ок» Бондарева</span> <span class="muted">с ${dt_(st.sent)}</span>`
+      stP=st.s==='zhdu'?`<span class="pill b">ждём «ок» Бондарева</span> <span class="muted">с ${dt_(st.sent)}</span>`
         :st.s==='ok'?`<span class="pill">одобрено</span> <span class="muted">${dt_(st.ok)} · согласую с ФФ даты и делаю поставки</span>`
         :otl?`<span class="pill w">${esc(cap(i0>0?pt.slice(0,i0):pt))}</span>${st.post_d?` <span class="muted">${dt_(st.post_d)}</span>`:''}`
         :st.s==='postavki'&&/ловл/i.test(pt)?`<span class="pill w">поставки создаются</span>${st.post_d?` <span class="muted">${dt_(st.post_d)}</span>`:''}`
@@ -5600,7 +5620,7 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
       +(odin&&pa[0]?`<div class="edgp">${pa[0]}</div>`:'')
       +a.map((x,i)=>`<div class="edgl"><span>→ ${esc(x[1]||'склад не указан')}</span> <b class="num">${f0(x[3])} шт</b> ${prB(x)}${!odin&&pa[i]?' · '+pa[i]:''} <span class="muted num edn">№${esc(x[5])}</span></div>`).join('')+'</div>')});
   /* 24.12 Андрей «И мешки на ВБ!»: поставка ВБ, на которую ещё ловим приёмку (fbs\wb_lovlya.json, sbor._ed_lovlya): [№, с, по, до ×, шт] */
-  (e.lv||[]).forEach(l=>r.push(`<div class="edg wb"><div class="edgh">${mpP('ВБ')} <b class="num">${f0(l[4])} шт</b> · <span class="pill w">ловим приёмку</span> на <b class="num">${dd(l[1])}${l[2]&&l[2]!==l[1]?'–'+dd(l[2]):''}</b>${l[3]?' · не дороже ×'+l[3]:''}</div><div class="edgp muted">поймаем — появится поставкой ниже по складу ВБ</div></div>`));
+  (e.lv||[]).forEach(l=>r.push(`<div class="edg wb"><div class="edgh">${mpP('ВБ')} <b class="num">${f0(l[4])} шт</b> · <span class="pill ${(l[2]||l[1])&&(l[2]||l[1])<(D&&D.today||'')?'b">окно прошло, ловим':'w">ловим'} приёмку</span> на <b class="num">${dd(l[1])}${l[2]&&l[2]!==l[1]?'–'+dd(l[2]):''}</b>${l[3]?' · не дороже ×'+l[3]:''}</div><div class="edgp muted">поймаем — появится поставкой ниже по складу ВБ</div></div>`));
   if(!P.length&&!(e.lv||[]).length)r.push(row('Поставки на площадки','<span class="muted">открытых поставок нет</span>'));
   /* 21.12 Андрей в «К1» (кадры «Космонавт»): «Где остатки по ФФ какие и при раскрытии понимать» — первым блоком наши ФФ поштучно (факт по учёту),
      FBS в шапке — сколько выставлено на площадке, может не совпадать */
@@ -5608,7 +5628,9 @@ function edBlk(t){const e=t&&t.ed;if(!e)return '';const dd=s=>s?s.slice(8,10)+'.
     ffB=`<div class="hrw" style="margin-top:10px"><h3>Наши ФФ — лежит по учёту</h3><span class="muted num" style="font-size:12.5px">${FF.length?FF.length+' скл. · '+f0(ffQ)+' шт':'0 шт'}</span></div>`
       +(FF.length?`<div class="meta" style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px">${FF.map(x=>`<span class="pill num">${esc(x[0])}: ${f0(x[1])} шт</span>`).join('')}</div>`:'')
       +`<div class="muted tnote">${FF.length?'':'На наших складах этого товара по учёту нет. '}FBS в шапке — сколько выставлено на площадке, это не остаток ФФ${t.fbs?' (сейчас '+f0(t.fbs)+' шт)':''}.</div>`;
-  return `${ffB}<div class="hrw" style="margin-top:10px"><h3>Что едет</h3><span class="muted num" style="font-size:12.5px">все площадки · на ${esc((e.at||'').slice(11))}</span></div>${r.join('')}`}
+  return `${ffB}<div class="hrw" style="margin-top:10px"><h3>Что едет</h3><span class="muted num" style="font-size:12.5px">все площадки · на ${esc((e.at||'').slice(11))}</span></div>${znWhy(t)}${r.join('')}`}
+/* 25.12 Андрей «при раскрытии увижу»: сверху «Что едет» — тот же знак, что в шапке, и что именно застряло */
+const znWhy=t=>{const z=edZn(t);return z?`<div class="znw ${z.m?'m':'p'}"><b>${z.m?'−':'+'}${f0(z.q)}</b> ${z.m?'задерживается: '+z.why.map(esc).join(' · '):'все этапы идут без задержек'}</div>`:''};
 /* 18.11 Андрей (кадр листа товара, обвёл «Продажи по дням» и «По дням: ДРР и заказы»): «пусть свёрнуты и будут каждый с раскрытием» — каждый график открывается своей строкой;
    открыто / закрыто помним до перезагрузки страницы (при смене периода и товара не схлопывается) */
 let PGF={drr:true};   // 12.12 Андрей (кадр листа 22х8, «По дням» с «Расход»): «По умолчанию откр» — «По дням: ДРР и заказы» открыт сразу; закрыл — закрыт до обновления страницы
