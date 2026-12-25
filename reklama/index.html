@@ -8021,7 +8021,9 @@ async function onMsg(m){if(!m||m.event!=='message'||SEEN.has(m.id))return;SEEN.a
 function listen(){if(ES||!UPR)return;const L=[];for(const h of NH)try{const s=new EventSource(h+'/'+UPR.res+'/sse');s.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(x){}};s.onerror=()=>{};L.push(s)}catch(e){}
   ES=L.length?{L,close(){L.forEach(s=>{try{s.close()}catch(e){}})}}:null}
 async function pollRes(){await Promise.all(NH.map(async h=>{try{const r=await fetch(h+'/'+UPR.res+'/json?poll=1&since=3m',{cache:'no-store',signal:nhSig()});if(!r.ok)return;for(const l of (await r.text()).split('\n'))if(l.trim())try{await onMsg(JSON.parse(l))}catch(e){}}catch(e){}}))}
-/* 14.11 Андрей: «нажал несколько запросов обновить вручную — долго крутится ещё, надо понятный поушн». Сторож делает команды по одной, поэтому:
+/* 25.12 Андрей в «Фаб» (кадр «Выполняю 4 команды по очереди · 2:11»: «очень долго… в МП-менеджере там за секунды»): сторож выполняет команды
+   одновременно (worker.Polosy: по очереди идёт только то, что меняет одно и то же) — слова «по очереди» с плашки убраны.
+   14.11 Андрей: «нажал несколько запросов обновить вручную — долго крутится ещё, надо понятный поушн». Сторож делал команды по одной, поэтому:
    — в листе подтверждения написано, что делается, сколько это обычно занимает и сколько уже прошло; дольше обычного — сказано, что лист можно закрыть;
    — команды без своего листа (замер места, «обновить РК», шаблон) и те, чей лист закрыли, видны плашкой внизу экрана: что делается, сколько их в очереди, сколько прошло;
    — по окончании итог всегда приходит сообщением внизу экрана; сторож отказал или молчит — крутилка убирается и сказано, что делать.
@@ -8089,14 +8091,14 @@ function wqAlive(id){const now=Date.now();for(const e of WQ){if(e.id!==id&&!e.ms
 function wqDraw(){const now=Date.now();
   for(const e of WQ){if(!wqTop(e))continue;let tx=$('#runtx');if(!tx){const b=$('#runbox');if(!b)continue;b.innerHTML=runProg(1);tx=$('#runtx')}   // лист перерисовали посреди ожидания — кнопки не возвращаем, чтобы команду не отправили второй раз
     const w=runW(e.cmd),el=now-e.t0,sb=$('#runsub');tx.textContent=e.msg||w[0]+'…';
-    if(sb)sb.textContent=(el>w[2]*1000?(e.q&&!e.msg?'Сервис доделывает прошлую команду — ваша следующая. ':'Дольше обычного, сервис ещё работает. ')+'Можно закрыть лист и даже страницу: итог встанет в «Что меняли» сам. ':w[1].charAt(0).toUpperCase()+w[1].slice(1)+'. ')+'Прошло '+mmss(el)}
+    if(sb)sb.textContent=(el>w[2]*1000?(e.q&&!e.msg?'Сервис выполняет несколько команд, эта ещё в работе. ':'Дольше обычного, сервис ещё работает. ')+'Можно закрыть лист и даже страницу: итог встанет в «Что меняли» сам. ':w[1].charAt(0).toUpperCase()+w[1].slice(1)+'. ')+'Прошло '+mmss(el)}
   /* 14.11 (четвёртый заход) Андрей: «Пуши чтобы смахнуть мог надо» — плашку хода убирают нажатие и смахивание (вбок, вниз); снова она появится только для новой
      команды (RUNPX — какие команды уже смахнули). Команды, у которых есть итог, из очереди уходят сразу — плашка с ними тоже */
   const B=WQ.filter(e=>!wqTop(e)&&(e.my||now-e.t0>2500)&&!RUNPX.has(e.id));let p=$('#runp');   // ушли из листа команды — плашка сразу
   if(!B.length){if(p)p.classList.remove('on');document.body.classList.remove('hasrunp');return}
   if(!p){p=document.createElement('button');p.type='button';p.id='runp';p.className='runp';p.innerHTML='<span class="sp"></span><span id="runpt"></span>';document.body.appendChild(p);
     swOff(p,false,()=>{for(const e of WQ)RUNPX.add(e.id);p.classList.remove('on');document.body.classList.remove('hasrunp')})}
-  const e0=B[0];$('#runpt').textContent=(B.length>1?'Выполняю '+B.length+' '+(B.length<5?'команды':'команд')+' по очереди':(e0.msg||runW(e0.cmd)[0])+(e0.q&&!e0.msg?' — в очереди':''))+' · '+mmss(now-e0.t0);
+  const e0=B[0];$('#runpt').textContent=(B.length>1?'Выполняю '+B.length+' '+(B.length<5?'команды':'команд'):(e0.msg||runW(e0.cmd)[0]))+' · '+mmss(now-e0.t0);
   p.classList.add('on');document.body.classList.add('hasrunp')}
 function wqStart(){if(!WQT)WQT=setInterval(()=>{const now=Date.now();if(!WQ.length){clearInterval(WQT);WQT=0;wqDraw();return}
     if(now-WQP>3400){WQP=now;pollRes()}for(const e of WQ.slice())if(now>e.dl)e.out();wqDraw()},1000);wqDraw()}
