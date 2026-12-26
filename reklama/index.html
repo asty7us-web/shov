@@ -1531,6 +1531,10 @@ button.kcc{border:0;font:inherit;cursor:pointer;-webkit-appearance:none;appearan
 .krf>span i{font-style:normal;font-weight:600}
 .krf>span i.bad{color:var(--bad)}
 .inp.krin{font-size:16px;font-weight:600}
+textarea.inp.krin{display:block;width:100%;min-height:0;height:auto;resize:none;field-sizing:content;line-height:1.35;overflow:auto}   /* 26.12 Андрей: название целиком, в несколько строк */
+.krvid video{flex:none;width:48px;height:64px;border-radius:9px;object-fit:cover;background:var(--fill);pointer-events:none}
+.krvid small{display:block;font-size:12px;color:var(--ink3);margin-top:2px}
+.krh.krh2{margin-top:14px}
 textarea.inp.krta{height:240px;font-size:16px;resize:vertical}   /* 25.12: 16px — iPhone не приближает страницу при вводе */
 .krnet{margin-top:16px;font-size:12.5px;color:var(--ink3);line-height:1.4}
 .krnet div+div{margin-top:4px}
@@ -11842,9 +11846,18 @@ function krFotoGo(){const w=KRW;if(!w||!w.st||!krFotoCh()||w.up||!need())return;
 function krBig(cmd){const n=new TextEncoder().encode(JSON.stringify(cmd)).length+120;return 17+Math.ceil((n+16)/3)*4>4000}
 
 /* ── видео ── */
+/* 26.12 Андрей (обвёл серый квадрат у видео): вместо ▶ — первый кадр самого видео (mp4 Озона и Маркета); обложка Озона — крутится без звука */
+function krVidPic(v,loop){const u=v&&(v.p||v.u);if(!u)return '<i aria-hidden="true">▶</i>';
+  if(v.p)return `<img src="${esc(krImg(v.p))}" alt="" loading="lazy" decoding="async">`;
+  if(!/\.mp4(\?|#|$)/i.test(u))return '<i aria-hidden="true">▶</i>';
+  return loop?`<video src="${esc(u)}" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>`
+    :`<video src="${esc(u)}#t=0.5" muted playsinline preload="metadata" aria-hidden="true"></video>`}
 function krVidH(){const w=KRW,v=w.st.video,all=krLockAll();
   let h=`<div class="krh"><b>Видео</b><span>${v?'есть':'нет'}</span></div>`;
-  h+=`<div class="krvid${v?'':' no'}">${v&&v.p?`<img src="${esc(krImg(v.p))}" alt="" loading="lazy" decoding="async">`:'<i aria-hidden="true">▶</i>'}<div><b>${v?'Видео есть':'Видео нет'}</b>${v&&v.u?`<a class="krlnk" href="${esc(v.u)}" target="_blank" rel="noopener">Посмотреть ↗</a>`:''}</div></div>`;
+  h+=`<div class="krvid${v?'':' no'}">${krVidPic(v)}<div><b>${v?'Видео есть':'Видео нет'}</b>${v&&v.u?`<a class="krlnk" href="${esc(v.u)}" target="_blank" rel="noopener">Посмотреть ↗</a>`:''}</div></div>`;
+  /* 26.12 Андрей «А где обложка видео»: у 🔵 Озона видеообложка (короткое видео вместо главного фото) — отдельное поле карточки, сервис его читал, но не показывал */
+  if(w.kab==='oz'){const o=w.st.obl;h+=`<div class="krh krh2"><b>Обложка видео</b><span>${o?'есть':'нет'}</span></div>`
+    +`<div class="krvid${o?'':' no'}">${krVidPic(o?{u:o}:null,1)}<div><b>${o?'Обложка есть':'Обложки нет'}</b>${o?`<a class="krlnk" href="${esc(o)}" target="_blank" rel="noopener">Посмотреть ↗</a>`:''}<small>Крутится в карточке вместо главного фото</small></div></div>`}
   if(all)return h;
   h+='<div class="krvb">'+`<label class="btn gray press krvup"><input type="file" id="krvfile" accept="video/mp4,video/quicktime,.mp4,.mov" aria-label="Загрузить видео">＋ ${v?'Заменить видео':'Загрузить видео'} (MP4 до 15 МБ)</label>`
     +(v?'<button class="btn gray press krdel" type="button" data-kra="vdel">Убрать видео</button>':'')+'</div>';
@@ -11877,7 +11890,7 @@ function krTxtSave(){const c=krTxtCh(),ch=c.tt||c.ds,why=krTxtWhy();
 const krCntH=(n,l)=>`${f0(n)} / ${f0(l)}`;
 function krTxtH(){const w=KRW,lt=krLimT(),ld=krLimD(),a=w.tt.trim().length,b=w.ds.trim().length;
   return `<div class="krh"><b>Название и описание</b></div>`
-    +`<label class="fld krf"><span>Название<i id="krttn" class="num${a>lt?' bad':''}">${krCntH(w.tt.length,lt)}</i></span><input class="inp krin" id="krtt" type="text" value="${esc(w.tt)}" autocomplete="off" spellcheck="true"></label>`
+    +`<label class="fld krf"><span>Название<i id="krttn" class="num${a>lt?' bad':''}">${krCntH(w.tt.length,lt)}</i></span><textarea class="inp krin" id="krtt" rows="3" autocomplete="off" spellcheck="true">${esc(w.tt)}</textarea></label>`
     +`<label class="fld krf"><span>Описание<i id="krdsn" class="num${b>ld?' bad':''}">${krCntH(w.ds.length,ld)}</i></span><textarea class="inp krta" id="krds" spellcheck="true">${esc(w.ds)}</textarea></label>`
     +`<div id="krtsv">${krTxtSave()}</div>`}
 function krCnt(){const w=KRW,a=$('#krttn'),b=$('#krdsn'),lt=krLimT(),ld=krLimD();
@@ -11957,7 +11970,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{const x=e.target;if(!x||!KRW)return;
   if(x.id==='krfile'){const L=[...(x.files||[])];x.value='';if(L.length)krAddFiles(L)}
   else if(x.id==='krvfile'){const f=(x.files||[])[0];x.value='';if(f)krVidAdd(f)}});
-document.addEventListener('input',e=>{const x=e.target;if(!x||!KRW)return;if(x.id==='krtt'){KRW.tt=x.value;krCnt()}else if(x.id==='krds'){KRW.ds=x.value;krCnt()}});
+document.addEventListener('input',e=>{const x=e.target;if(!x||!KRW)return;if(x.id==='krtt'){if(/[\r\n]/.test(x.value))x.value=x.value.replace(/[\r\n]+/g,' ');KRW.tt=x.value;krCnt()}else if(x.id==='krds'){KRW.ds=x.value;krCnt()}});
 Object.assign(window.REK||(window.REK={}),{krOtkr,get KRW(){return KRW}});   // для проверок (test_page.py и свои)
 
 })();
