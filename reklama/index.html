@@ -6547,6 +6547,7 @@ function swapSheet(d){const top=SHS[SHS.length-1];if(!top||!top.nav)return false
   el.addEventListener('touchend',e=>{if(!s)return;const t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y,o=s;s=null;
     if(Date.now()-o.t>600||Math.abs(dx)<90||Math.abs(dx)<Math.abs(dy)*2.5)return;
     if(o.el.closest&&o.el.closest(HS))return;   // там свой жест вбок
+    for(let x=o.el;x&&x!==el;x=x.parentElement)if(x.scrollWidth>x.clientWidth+2&&/auto|scroll/.test(getComputedStyle(x).overflowX))return;   // 26.12 Андрей «Свайпы проблема»: листал вбок график по часам (.trsc) — уходил на соседний товар; любая полоса с прокруткой вбок свайп не отдаёт
     swapSheet(dx<0?1:-1)},{passive:true});
   /* 14.11: «Активные / Исключённые / Все» в таблице фраз — спокойная смена (frSwitch); ловим раньше общего обработчика, он перерисовал бы весь лист */
   el.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-frf]');if(x){e.stopPropagation();frSwitch(x.dataset.frf)}});
