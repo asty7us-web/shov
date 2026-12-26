@@ -4516,12 +4516,31 @@ function evSvern(L){const M=new Map(),out=[];
     else{const y=Object.assign({},z,{_n:1,_d0:z.t.slice(0,10),_val:val,_by:e.by,_sv:[z]});M.set(k,y);out.push(y)}}
   return out}
 const razN=n=>n+(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?' раза':' раз');
+/* 26.12 Андрей («К», кадр листа «Лимит расхода в день» АВТО Теплолента 50мм, обвёл «Пауза до завтра … 18 раз с 24.11»): «Последующие действия надо
+   понимать» — у последней записи-остановки кампании, которая и сейчас стоит, строка «дальше: …» — что и когда сервис сделает сам (как в strazh.py:
+   лимит — запуск после смены дня МСК, проверка раз в 2 мин; с графиком — запустит график в час показа; остановили вручную — сама не включится).
+   Одна функция на все истории (evHtml). Было — d_views.js.bak_20261226_dal */
+const EVST=/^(свой лимит дня|свой график:|лимит дня Марплы|пауза$|запуск|остановлена)/i;
+function grNext(g,zv){if(!g||!g.h)return '';const n=new Date(Date.now()+3*3600e3),wd=(n.getUTCDay()+6)%7,hr=n.getUTCHours();   // zv — лимит дня выбран сегодня: график сегодня не запустит (strazh lim_vybran_pered_zapuskom), ищем с 00:00 завтра
+  for(let i=zv?24-hr:1;i<=7*24;i++){const H=hr+i,d=Math.floor(H/24),h=H%24,row=g.h[(wd+d)%7]||'';if(row[h]==='1')return ' в ~'+String(h).padStart(2,'0')+':05'+(d===0?'':d===1?' завтра':' через '+d+' дн.')}return ''}
+function evDalee(z){if(!z||!z.cid||z.kab!==S.kab||!RK)return '';const r=RK[z.cid];if(!r||r.st===9)return '';
+  let last=null;for(const y of D.ist||[])if(y.kab===z.kab&&y.cid===z.cid&&EVST.test(y.chto||'')&&(!last||String(y.t)>String(last.t)))last=y;
+  if(!last||String(last.t)!==String(z.t)||last.chto!==z.chto)return '';
+  const ch=String(z.chto||''),ol=ourLim(r),g=ourGr(r),gOn=g&&g.on&&!g.hold,tod=String(z.t).slice(0,10)===D.today,zv=!!(ol&&ol.on&&ol.p===D.today);
+  if(/^свой лимит дня выбран/i.test(ch)){if((ol&&ol.hold)||(g&&g.hold))return 'сама не запустится — остановили вручную, только «Запустить»';
+    if(gOn)return 'запустит график'+grNext(g,zv);
+    return 'сама запустится '+(tod?'завтра ':'')+'после 00:00 МСК (в течение ~2 мин). Поднимешь лимит выше расхода — сразу'}
+  if(/^свой график: вне часов/i.test(ch))return gOn?'запуск по графику'+grNext(g,zv)+(zv?' — сегодня лимит дня уже выбран':''):'сама не запустится — график выключен';
+  if(/^лимит дня Марплы/i.test(ch)&&/лимит выбран/i.test(ch))return 'Марпла запустит после 00:00';
+  if(/^остановлена по правилу 12%/i.test(ch))return 'сама не включится — только после «Снять тревогу»';
+  if(/^остановлена до ручного запуска/i.test(ch))return 'сама не включится — только «Запустить»';
+  return ''}
 function evHtml(z,full,bez){const t=z.nm&&TOV[z.nm],r=z.cid&&RK[z.cid],e=evShort(z),sv=false,ru=evRul(z);   // 19.12: метка автора у всех записей (evWho), было sv=z.kto==='сервис' — без метки
   if(ru&&!e.tl){const q=evShort(ru);e.tl=q.ch+(q.tl?' — '+q.tl:'')}
   const w=evWho(ru?Object.assign({},z,{_rul:1}):z,e);
   if(z._n>1&&z._val){e.by=z._by;e.tl=''}   // свёрнутые смены: самое раннее «было» → последнее «стало», причины — в раскрытии (evX)
   const ch=e.by&&e.st?` <span class="muted">${esc(e.by)}</span> → <b>${esc(e.st)}</b>`:e.st?` <b>${esc(e.st)}</b>`:e.by?` <span class="muted">${esc(e.by)}</span>`:'';
-  return `<div class="ev"><time>${full?dm(z.t.slice(0,10))+'<br>':''}${z.bt?'':z.t.slice(11,16)}</time><div class="w">${bez||sv?'':`<span class="who ${w[0]}">${w[1]}</span>`}${full||!t?'':`<b>${esc(t.art)}</b> — `}${esc(e.ch)}${ch}${e.tl?` <small class="muted">${esc(e.tl)}</small>`:''}${z._n>1?` <small class="muted">· ${razN(z._n)}${z._d0!==String(z.t).slice(0,10)?' с '+dm(z._d0):''}</small>`:''}${z.tag?` <span class="pill">${esc(z.tag)}</span>`:''}${typeof ozAuEv==='function'?ozAuEv(z):''}${r&&!bez?`<small class="rkn">${esc(r.name)}</small>`:''}</div></div>`}   // 03.12 Озон: % аукционов на момент правки бюджета (d_oz.js)
+  return `<div class="ev"><time>${full?dm(z.t.slice(0,10))+'<br>':''}${z.bt?'':z.t.slice(11,16)}</time><div class="w">${bez||sv?'':`<span class="who ${w[0]}">${w[1]}</span>`}${full||!t?'':`<b>${esc(t.art)}</b> — `}${esc(e.ch)}${ch}${e.tl?` <small class="muted">${esc(e.tl)}</small>`:''}${z._n>1?` <small class="muted">· ${razN(z._n)}${z._d0!==String(z.t).slice(0,10)?' с '+dm(z._d0):''}</small>`:''}${z.tag?` <span class="pill">${esc(z.tag)}</span>`:''}${typeof ozAuEv==='function'?ozAuEv(z):''}${(d=>d?` <small class="muted">· <b>дальше:</b> ${esc(d)}</small>`:'')(evDalee(z))}${r&&!bez?`<small class="rkn">${esc(r.name)}</small>`:''}</div></div>`}   // 03.12 Озон: % аукционов на момент правки бюджета (d_oz.js)
 /* ───────── Ещё ───────── */
 const NST_DEF={on:false,bud:{on:true,v:150},   // как в strazh.py: пока человек не включил — бот молчит
 lim:{on:true},stop:{on:true},pos:{on:true,v:10},drr:{on:true,v:30,min:500},klik:{on:true,v:60},lk:{on:false},ak:{on:true},tok:{on:true}};
@@ -6435,7 +6454,7 @@ function ctTog(a,set){if(CTB)return;const EZ='cubic-bezier(.2,.8,.2,1)',q=()=>$(
 
 /* ── действия по нажатию: одно место, чтобы после ввода пароля действие продолжилось само ── */
 function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk=FR.key.split('|');
-  if(a==='back')back();else if(a==='close')closeAll();else if(a==='navback')navBack();
+  if(a==='back'){if(!undBack(1))back()}else if(a==='close')closeAll();else if(a==='navback')navBack();
   else if(a==='only'){S.only=S.only==='off'?false:S.only?'off':true;   /* 05.12 Андрей «с остатками но рекл откл»: третье положение «Без рекламы» */
     RS.set('only',S.only);unfz();render(true)}
   else if(a==='ozkwall'){S.ozkwAll=!S.ozkwAll;redraw()}   // 29.11 Маркетолог К: все запросы кампании Озона
@@ -9145,7 +9164,8 @@ function ptrNote(pm){const nm=[...new Set((pm||[]).map(x=>x.n).filter(Boolean))]
   runRes({k:'_ptr'},'g',atTx()+(pm&&pm.length?' · ваши изменения применены ('+pm.length+(nm.length?': '+nm.slice(0,3).join(', ').toLowerCase():'')+'), в данных закрепятся со сбором':' · все ваши изменения уже в данных'))}
 /* 09.12 Андрей «всё равно»: как в окне управления — телефон ставит заглавную букву и длинное тире, пароли у нас строчные с «-» */
 $('#lock').addEventListener('submit',e=>{e.preventDefault();const p=$('#pw').value.trim().toLowerCase().replace(/[\s‐-―−]+/g,m=>/\s/.test(m[0])?'':'-');if(!p)return;$('#pwgo').disabled=true;$('#pwerr').textContent='';boot(p)});
-if(window.svcBack)svcBack({pop:[()=>navBack()],main:()=>{if(tabBack())return true;if(S.tab!=='tov'){go('tov');return true}return false},home:()=>{}});
+if(window.svcBack)svcBack({pop:[()=>undBack()],   /* 26.12 «назад» сначала отменяет последнее действие (d_nazad.js), потом закрывает лист */
+  main:()=>{if(tabBack())return true;if(S.tab!=='tov'){go('tov');return true}return false},home:()=>{}});
 window.REK={pendAdd,pendSet,pendList,secHist,evSvern,tabBack,get shNav(){const x=SHS[SHS.length-1];return x&&x.nav?{i:x.nav.i,n:x.nav.n}:null},actStatus,noLim,get D(){return D},get KL(){return KL},S,go,pAgg,kabAgg,rkAgg,PI,PP,calcPrice,openProd,openRk,openKw,kwData,tovRows,render,loadKl,get TOV(){return TOV},get RK(){return RK},get K(){return K},rkSt,get upr(){return UPR},applyPatch,shMark,bdAll,openNotes,rkRows,marPer,grHex,actPerenos,navBack,applyTheme,minTxt,
   FR,FRZ,TBL,tblSt,tblCols,sklRows,sklAgg,openSkl,openCols,openRef,openIst,frShown,cellOf,blLive,buyer,onSeg0,get T(){return T},
   get SHS(){return SHS},get WQ(){return WQ},get WAIT(){return WAIT},get LC(){return LC},
@@ -9196,6 +9216,62 @@ function actKar(nm){if(!need())return;const t=TOV[nm];if(!t)return;
       +(k?`<div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>`+(kab2?`<div class="note b">Каб 2 из карантина выводится только в кабинете ВБ: «Цены и скидки» → «Карантин» → «Применить новую цену».</div>`:RUNBOX('Вывести по '+c,'',1)):''),
      after:()=>{karAvtoBind();const ob=$('#okBtn');if(ob&&k&&!kab2)ob.onclick=()=>run({k:'karvyv',nm:String(nm),key:karKey(t,nm),cena:k.c||0},null,{ok:()=>{t.kar=null}})}}},true)}
 try{Object.assign(window.REK,{actKar,karNote,karAvtoH})}catch(e){}
+
+/* ── «назад» отменяет последнее действие ──
+   26.12 Андрей («К», кадр листа товара «АВТО Теплолента 50мм» Каб 1 с раскрытым кластером «теплолента для пластиковых…»):
+   «Любое даже такое действие если после него назад то это назад именно последнего действия».
+   «Назад» телефона и стрелка «назад» в листе сначала отменяют последнее нажатие на экране — раскрыл кластер или «ещё N», «Показать все»,
+   срок, отбор, сортировку, галочку, раскрыл блок, сменил кабинет — и только потом закрывают лист или ведут в прошлый раздел. Порядок как
+   нажимали: открыл лист после действия — «назад» сначала закроет лист, потом отменит действие под ним; сменил раздел — сначала вернёт раздел.
+   Как: перед каждым нажатием — снимок состояния экрана (S, FR и памяти раскрытых блоков), после — сравнение; изменилось и лист с разделом
+   те же — снимок в стопку UND. Открыть лист и сменить раздел — не «действие» (их «назад» и так шагает). Команды кабинету (ставки, бюджеты,
+   включение) «назад» не отменяет — только экран. Было: «назад» сразу закрывал лист — .bak_20261226_nazad у e_sheets.js / d_novoe.js / make.py */
+const UND=[],UNDN=60,UNDS=['kab','per','off','view','sort','dir','only','ost','chm'];
+let UNDP=null,UNDT=0,UNDB=false;
+const undCp=v=>v instanceof Set?{$s:[...v]}:Array.isArray(v)?v.map(undCp):v&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,undCp(x)])):v;
+const undBk=v=>v&&typeof v==='object'&&!Array.isArray(v)&&v.$s?new Set(v.$s):Array.isArray(v)?v.map(undBk):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,undBk(x)])):v;
+const undOf=(o,skip)=>{const r={};for(const k in o)if(!skip.includes(k))r[k]=undCp(o[k]);return r};
+/* что считаем «экраном»: q (набор в поиске) и tab (раздел, у него свой «назад») не берём; у FR — крутилки замера и подсказки */
+function undSnap(){return {S:undOf(S,['q','tab']),FR:undOf(FR,['busy','note','mh','fresh']),
+  v:undCp({PGF,KLHOW,TDLH,ETO,BDHO,OZVLO:typeof OZVLO!=='undefined'?OZVLO:null})}}
+/* где сделано: лист сверху (сам объект стопки), сколько листов, раздел и его шаг в стеке разделов */
+const undCtx=()=>({d:SHS.length,top:SHS[SHS.length-1]||null,tab:S.tab,h:TBH.length,kab:S.kab});
+const undSame=(a,b)=>a.d===b.d&&a.top===b.top&&a.tab===b.tab&&a.h===b.h;
+const undKey=s=>JSON.stringify([s.S,s.FR,s.v]);
+/* закрыть текущую проверку: изменилось — в стопку */
+function undFlush(){clearTimeout(UNDT);const p=UNDP;UNDP=null;if(!p||!D)return;const c=undCtx(),det=p.det&&p.det.open!==p.dw;
+  if(!undSame(p.c,c))return;   // открыл / закрыл лист, сменил раздел — это не действие (смена кабинета на главной — действие: лист и раздел те же)
+  const ch=undKey(undSnap())!==p.k;if(!ch&&!det)return;
+  UND.push({s:p.s,ch,det:det?p.det:null,dw:p.dw,c,y:c.d?($('#sbody')||{}).scrollTop||0:scrollY});if(UND.length>UNDN)UND.shift()}
+function undStart(e){if(UNDB||!D)return;const t=e.target;if(!t||!t.closest)return;
+  if(t.closest('[data-act="back"],[data-act="close"],[data-act="navback"]'))return;   // сама стрелка «назад»
+  if(t.closest('#lock,.svc-menu,.svt-btn,#svcMenu'))return;
+  undFlush();const sm=t.closest('summary'),det=sm&&sm.parentNode&&sm.parentNode.tagName==='DETAILS'?sm.parentNode:null;
+  const s=undSnap();UNDP={s,k:undKey(s),c:undCtx(),det,dw:det?det.open:null};
+  clearTimeout(UNDT);UNDT=setTimeout(undFlush,350)}   // листы и разделы меняются плавно (startViewTransition) — сравниваем чуть позже
+document.addEventListener('click',undStart,true);
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.tagName==='SELECT')undStart(e)},true);
+/* вернуть снимок: значения — на место (Set — тем же объектом), лишние ключи S, появившиеся после действия, — убрать */
+function undPut(o,s,skip){for(const k in s){const v=undBk(s[k]);if(o[k] instanceof Set&&v instanceof Set){o[k].clear();v.forEach(x=>o[k].add(x))}else o[k]=v}
+  for(const k of Object.keys(o))if(!(k in s)&&!skip.includes(k))delete o[k]}
+function undApply(e){UNDB=true;try{
+  if(e.ch){const kab0=S.kab;undPut(S,e.s.S,['q','tab']);undPut(FR,e.s.FR,['busy','note','mh','fresh']);const v=undBk(e.s.v);
+    PGF=v.PGF;KLHOW=v.KLHOW;TDLH=v.TDLH;ETO=v.ETO;BDHO=v.BDHO;if(v.OZVLO&&typeof OZVLO!=='undefined'){OZVLO.clear();v.OZVLO.forEach(x=>OZVLO.add(x))}
+    for(const k of UNDS)RS.set(k,S[k]);if(S.kw)RS.set('kwnm',S.kw.nm);if(S.ak)RS.set('akf',S.ak.f);
+    if(S.kab!==kab0)prep();
+    if(SHS.length){redraw();const b=$('#sbody');if(b)b.scrollTop=e.y}else{try{unfz()}catch(x){}sync();render();scrollTo(0,e.y)}}
+  else if(e.det&&e.det.isConnected)e.det.open=e.dw}
+  finally{setTimeout(()=>{UNDB=false},0)}}
+/* шаг «назад». sheet — стрелка в листе: отменяет только действия этого листа, иначе закрывает лист.
+   → true — что-то сделали; false — пусть «назад» идёт дальше (раздел, наверх) */
+function undBack(sheet){undFlush();
+  while(UND.length){const e=UND[UND.length-1],c=e.c;
+    if(c.d>SHS.length||(c.d&&SHS[c.d-1]!==c.top)){UND.pop();continue}   // лист, где делали, уже закрыт
+    if(c.d<SHS.length)break;                                             // поверх открыт лист — сначала его
+    if(!c.d&&(c.tab!==S.tab||c.h!==TBH.length)){if(c.h>TBH.length){UND.pop();continue}return false}   // раздел сменили после — сначала раздел
+    if(!c.d&&c.kab!==S.kab){UND.pop();continue}                         // кабинет сменили не нажатием (ссылка) — устарело
+    UND.pop();undApply(e);return true}
+  return sheet?false:navBack()}
 
 /* 02.12 VEDU п.22 (Маркетолог К). Андрей: «Когда происходит несоответствие и надо вмешаться пусть будет уведомление как тг на сайте сверху как шторка
    зайти и путь удобный решить». Шторка сверху, как уведомление Телеграма: что разошлось, «Вернуть как ставил» (лист правки с прежним значением —
