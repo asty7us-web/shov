@@ -3102,6 +3102,10 @@ button.ymr:hover{background:rgba(127,127,127,.08)}
 .zlt .zlall{display:none;flex-direction:column;gap:10px}
 .zlt.all .zlall{display:flex}
 .zlt.all .zlsc{display:none}
+.zlt .zlrows{display:flex;flex-direction:column;gap:10px}
+.zlt .zlcnt{font-size:12px}
+.zlt .zlbt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.zlt .zlm[hidden]{display:none}
 .zlt .zlft{font-size:12px;margin-top:10px}
 
 /* 18.11 плавное переключение (d_zch.js zchSwap): подложка кнопки едет, содержимое мягко сменяется */
@@ -5522,7 +5526,7 @@ function rkCard(x){const r=x.r,e=r.nm[x.nm]||{},a=x.a,g=ourGr(r);
   /* 14.11 Андрей: «когда товары в списках картинки тоже надо везде» — фото товара у кампании.
      14.11 Андрей 08:10 «сделал спс страницу вышел вошёл но не видно спс»: у только что созданной с сайта кампании (r.nov — ставит applyPatch из ответа сервиса) пометка «новая» */
   return `<button class="rk pg press" type="button" data-rk="${r.id}|${x.nm}" data-ctx="rk"><div class="t"><span class="ph"${foto(x.t||{nm:x.nm})}></span><b>${esc(r.name)}</b>${stHtml(r)}<span class="rkgw">${rkGoB(r,x.nm)}</span></div>
-   <div class="m">${x.t?`<span class="pill">${esc(x.t.art)}</span>`:''}${S.rkf.sort==='cr'?crPill(a):''}${r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':''}<span class="pill wb">${rkTypeZ(r)}</span>${e.b?`<span class="pill num">${bidTxt(r,e)}</span>`:''}${minPill(e)}${r.bud!=null?`<span class="pill num ${r.bud<300&&x.w?'w':''}">бюджет ${f0(r.bud)} ₽</span>`:''}${limPill(r)}${g&&g.on?'<span class="pill a">свой график</span>':r.mar&&r.mar.gr?'<span class="pill">график Марплы</span>':''}${r.mar&&r.mar.bid&&r.mar.bid.length?'<span class="pill">биддер Марплы</span>':''}${bdPill(e)}${ostPills(x.t)}</div>
+   <div class="m">${x.t?`<span class="pill">${esc(x.t.art)}</span>`:''}${S.rkf.sort==='cr'?crPill(a):''}${r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':''}<span class="pill wb">${rkTypeZ(r)}</span>${e.b?`<span class="pill num">${bidTxt(r,e)}</span>`:''}${minPill(e)}${r.bud!=null?`<span class="pill num ${r.bud<300&&x.w?'w':''}">бюджет ${f0(r.bud)} ₽</span>`:''}${ozPoslPill(r,rkSt(r).w)}${limPill(r)}${g&&g.on?'<span class="pill a">свой график</span>':r.mar&&r.mar.gr?'<span class="pill">график Марплы</span>':''}${r.mar&&r.mar.bid&&r.mar.bid.length?'<span class="pill">биддер Марплы</span>':''}${bdPill(e)}${ostPills(x.t)}</div>
    <div class="k kpi"><div><b class="num ${dcls(x.drr)}">${drrT(x.drr)}</b><span>ДРР</span></div><div><b class="num ${sbad(a.s,a.q)}">${rub(a.s)}</b><span>траты</span></div><div><b class="num">${f0(a.q)}</b><span>заказы РК</span></div><div><b class="num">${a.cpo==null?'—':isFinite(a.cpo)?rub(a.cpo):'нет'}</b><span>цена заказа</span></div></div></button>`}
 /* 16.12 Андрей «Виды кампаний удобно выбрать в каждом МПа разделе кампании»: строка кнопок «Все виды · единая ставка · за клик · за показы» (ВБ),
    «за клик · за заказ» (Озон), «буст продаж» (Маркет) — виды берутся из самих кампаний кабинета (rkType), числа — с учётом «Работают / Остановлены / Все».
@@ -6829,13 +6833,14 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
    часы — по времени заказа). У Озона и Маркета пока только заказы и отказы: выкупов по часам их кабинеты не отдают. */
 /* 22.11 Андрей «ну и кнопку все тоже»: «Все» — оба кабинета ВБ + Озон + Маркет вместе (только заказы и отказы: выкупов по часам у Озона и Маркета нет);
    в ленте у каждой строки значок площадки. */
+function zMskDay(){return new Date(Date.now()+3*36e5).toISOString().slice(0,10)}
 function zMp(){return ['oz','ym','all'].includes(S.zmp)?S.zmp:'wb'}
 let ZALL=null,ZALLD=null;
 function zAll(){if(ZALLD===D&&ZALL)return ZALL;const src=[];for(const k of Object.keys(D.kab))if(D.kab[k].zch&&D.kab[k].zch.o)src.push([D.kab[k].zch,WBL,k]);
   for(const m of ['oz','ym']){const z=D.mp&&D.mp[m+'_z'];if(z&&z.o)src.push([z,m==='oz'?OZL:YML,m])}
   if(!src.length)return null;const b=src[0][0],o={};
   for(const key of Object.keys(b.o)){const v=b.o[key];o[key]=Array.isArray(v)?v.map((_,i)=>src.reduce((a,[z])=>a+((z.o[key]||[])[i]||0),0)):src.reduce((a,[z])=>a+(+z.o[key]||0),0)}
-  const lt={};for(const t of ['o','c']){const it=[];for(const [z,ic,k] of src)for(const x of ((z.lt||{})[t]||[]))it.push([x[0],x[1],x[2],x[3],x[4],ic,k]);if(it.length)lt[t]=it.sort((p,q)=>String(q[3]).localeCompare(String(p[3]))).slice(0,30)}
+  const lt={};for(const t of ['o','c']){const it=[];for(const [z,ic,k] of src)for(const x of ((z.lt||{})[t]||[]))it.push([x[0],x[1],x[2],x[3],x[4],ic,k]);if(it.length){const so=it.sort((p,q)=>String(q[3]).localeCompare(String(p[3])));lt[t]=so.slice(0,30);if(t==='o'){const td=so.filter(x=>String(x[3]).slice(0,10)===zMskDay());if(td.length>30)lt.o=td}}}   // 26.12 «Все» — все заказы за сегодня, как у площадок
   ZALLD=D;ZALL={o,hm:b.hm,wd:b.wd,w0:b.w0,lt,src};return ZALL}
 /* ── 14.12 Андрей («К», кадр «Трафик»): «хочу там где все на графике разделить столбец по проценту от результата своего цвета часть».
    На «Все» столбик делится на доли площадок своим цветом (Каб 1, Каб 2 — фиолетовые, Озон — синий, Маркет — жёлтый), снизу вверх;
@@ -6936,12 +6941,19 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
     <div class="zrd num${m==='v'?' z3':''}">${rdT(nowI)}</div>${!dd&&m==='o'&&!SH&&typeof trZchTpl==='function'?'<div class="trf trzw"><div class="trtopw"></div></div>':''}
     <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm')}<span class="muted">Данные на сегодня, ${zAt()}</span></div><div class="muted zno${m==='v'?' z3':''}">${ST?mpLeg(Z.src.map(x=>x[2])):''}${[dvAny?zDvNote():'',!dd&&bgAny?(ST?'Штриховка сверху':'Сверху')+' — '+(m==='v'?'выкупы':'заказы')+' с блогеров':'',z.dn?(SH?'Заказы с блогеров площадки отдают только по дням':'Выкупы Озона — только по дням'):''].filter(Boolean).join(' · ')}</div></div>`+(!SH&&(mp==='wb'||mp==='all')?zsvBlock():'')+zltBlock()}
 /* 18.11 Андрей (скрин приложения ВБ «Лента заказов», «там 3 ряда ленты»): последние заказы / выкупы / отказы / возвраты —
-   по 3 в столбике, следующий столбик видно справа, листается вбок; «Ещё» — весь список (до 30). Данные — sbor.zak_chas → K.zch.lt. */
+   по 3 в столбике, следующий столбик видно справа, листается вбок; «Ещё» — весь список. Данные — sbor.zak_chas → K.zch.lt.
+   26.12 Андрей «Данные почему не всего дня» → «Да», «Но грамотно раскрывать и чтобы свернуть назад»: заказы — все за сегодня (сборщики),
+   вбок — 30 последних, «Ещё» открывает по 50 строк, внизу «Показать ещё 50 · осталось N» и «Свернуть» (возвращает к началу ленты). */
 const ZMK=['янв','февр','марта','апр','мая','июня','июля','авг','сент','окт','нояб','дек'];
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.zlt .zle');if(!b)return;const w=b.closest('.zlt');w.classList.toggle('all');b.textContent=w.classList.contains('all')?'Свернуть':'Ещё'});
+const ZLP=50;let ZLTD=null;
+function zlmTxt(w){const a=w.querySelector('.zlrows'),b=w.querySelector('.zlm');if(!a||!b||!ZLTD)return;const r=ZLTD.it.length-a.children.length;b.hidden=r<=0;b.textContent='Показать ещё '+Math.min(r,ZLP)+' · осталось '+f0(r)}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.zlt .zle,.zlt .zlx,.zlt .zlm');if(!b)return;const w=b.closest('.zlt'),a=w.querySelector('.zlrows'),hb=w.querySelector('.zle');
+  if(b.classList.contains('zlm')){if(a&&ZLTD){const n=a.children.length;a.insertAdjacentHTML('beforeend',ZLTD.it.slice(n,n+ZLP).map(ZLTD.row).join(''))}zlmTxt(w);return}
+  const op=b.classList.contains('zle')&&!w.classList.contains('all');w.classList.toggle('all',op);if(hb)hb.textContent=op?'Свернуть':'Ещё';
+  if(!op){if(a)while(a.children.length>ZLP)a.lastElementChild.remove();zlmTxt(w);if(w.getBoundingClientRect().top<0)w.scrollIntoView({behavior:ZRM?'auto':'smooth',block:'start'})}});
 function zltBlock(){const Z=zZ(),L=Z&&Z.lt;if(!L)return '';
   const tb=[['o','Заказы'],['v','Выкупы'],['c','Отказы'],['r','Возвраты']].filter(x=>L[x[0]]);
-  const m=tb.some(x=>x[0]===S.zlt)?S.zlt:'o',it=L[m]||[];
+  const m=tb.some(x=>x[0]===S.zlt)?S.zlt:'o';let it=L[m]||[];
   const tm=w=>{const d=new Date(w.slice(0,10)+'T12:00:00');return isNaN(d)?esc(w):d.getDate()+' '+ZMK[d.getMonth()]+((m==='c'&&w.slice(11,16)==='00:00')||w.length<16?'':', '+w.slice(11,16))};   // 21.12 «Шопс»: у Озона заказ с блогера — только день
   /* 01.12 Андрей (п.14 VEDU, повтор): «попадал в товар как на ВБ».
      02.12 Андрей (кадр: на Озоне нажал заказ ВБ «Теплолента для окон 50ммх10м»): «Нажимаю должен попадать на тот товар вб или озон» —
@@ -6951,10 +6963,12 @@ function zltBlock(){const Z=zZ(),L=Z&&Z.lt;if(!L)return '';
   const go=x=>{if(x[8])return '';const k=x[6]||own;if(k==='oz'||k==='ym')return x[1]?k+'|'+x[1]:'';if(!D.kab[k])return '';return +x[0]?k+'|'+x[0]:''};
   const row=x=>{const g=go(x);return `<div class="zli${g?' press':''}"${g?` data-zgo="${esc(g)}" role="button" tabindex="0"`:''}>${x[2]?`<img src="${esc(x[2])}" alt="" loading="lazy">`:'<span class="zlf"></span>'}<div class="zlt2"><b>${x[5]||''}${esc(x[1]||String(x[0]))}</b><span class="muted num">${tm(x[3])}${x[7]>1?' · '+f0(x[7])+' шт':''}${x[4]?' · '+rub(x[4]):''}</span></div></div>`}
   const nm={o:'заказов',v:'выкупов',c:'отказов',r:'возвратов'}[m];
-  let cols='';for(let i=0;i<it.length;i+=3)cols+=`<div class="zlc">${it.slice(i,i+3).map(row).join('')}</div>`;
+  {const im={};for(const x of it){const k=(x[6]||'')+'|'+(x[1]||x[0]);if(x[2]&&!im[k])im[k]=x[2]}it=it.map(x=>{if(x[2])return x;const p=im[(x[6]||'')+'|'+(x[1]||x[0])];if(!p)return x;const y=x.slice();y[2]=p;return y})}   // 26.12 фото повторного товара — у первой строки
+  ZLTD={it,row};const top=it.slice(0,30),dn=it.length>30&&it.every(x=>String(x[3]).slice(0,10)===String(it[0][3]).slice(0,10));
+  let cols='';for(let i=0;i<top.length;i+=3)cols+=`<div class="zlc">${top.slice(i,i+3).map(row).join('')}</div>`;
   return `<div class="card zlt"><div class="hrw zlh"><b>Лента заказов${Z.shp?' с блогеров':''}</b>${it.length>3?'<button type="button" class="chip press zle">Ещё</button>':''}</div>
     <div class="zlseg">${seg('zlt',tb,m,'sm')}</div>
-    <div class="zlbody">${it.length?`<div class="zlsc">${cols}</div><div class="zlall">${it.map(row).join('')}</div>`:`<div class="muted" style="padding:10px 0">За последние дни ${nm} нет</div>`}</div>
+    <div class="zlbody">${it.length?`<div class="zlsc">${cols}</div><div class="zlall">${dn?`<div class="muted zlcnt">${nm[0].toUpperCase()+nm.slice(1)} за ${String(it[0][3]).slice(0,10)===zMskDay()?'сегодня':tm(it[0][3]).replace(/,.*/,'')}: ${f0(it.length)}</div>`:''}<div class="zlrows">${it.slice(0,ZLP).map(row).join('')}</div><div class="zlbt">${it.length>ZLP?`<button type="button" class="chip press zlm">Показать ещё ${Math.min(it.length-ZLP,ZLP)} · осталось ${f0(it.length-ZLP)}</button>`:''}<button type="button" class="chip press zlx">Свернуть</button></div></div>`:`<div class="muted" style="padding:10px 0">За последние дни ${nm} нет</div>`}</div>
     <div class="muted zlft">Данные на сегодня, ${zAt()}</div></div>`}
 
 /* 18.11 Андрей («когда переключаешь — дёргается, нужно больше эпл плавности»): «Заказы | Выкупы», «День | Неделя» и вкладки ленты
@@ -7962,6 +7976,12 @@ function rkGoB(r,nm){if(!isYm()&&!isOz()&&r.st===11&&rkSt(r).lim)return `<span c
   const gs=!isYm()&&(r.st===9||r.st===11&&rkSt(r).w)?`<span class="rkgo pz${UPR?'':' nolk'}" role="button" data-act="st" data-to="stop" data-rk="${r.id}|${nm}" aria-label="Остановить: ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Остановить</span>`:'';
   return gs+(go?`<span class="rkgo ${go}${UPR?'':' nolk'}" role="button" data-act="st" data-rk="${r.id}|${nm}" aria-label="${go==='pz'?'Поставить на паузу':'Запустить'}: ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="${go==='pz'?'none':'currentColor'}" stroke="currentColor" stroke-width="${go==='pz'?3:1.6}" stroke-linecap="round" stroke-linejoin="round">${go==='pz'?'<path d="M8.5 6v12M15.5 6v12"/>':'<path d="M8 5.5v13l11-6.5z"/>'}</svg>${go==='pz'?'Пауза':'Запустить'}</span>`:'');
 }
+/* 26.12 Андрей («К», кадр листа «Теплолента 60мм», две РК Озона за клик, обвёл место у «остаток»): «Пиши так — посл день сегодня, завтра, послезавтра,
+   через 2 дня и тп, коротко, у каждой РК» — последний день недели кампании (как ozWkNext: неделя от r.oz.d0) плашкой в строке и в списке «Кампании».
+   Только Озон за клик с неделей и идущие. Было — e_sheets.js.bak_20261226_posl */
+function ozPoslPill(r,lv){if(!isOz()||!lv||!r||r.pay!=='cpc'||!r.oz||!r.oz.d0||!D||!D.days)return '';
+  const k=Math.round((new Date(D.days[T]+'T12:00')-new Date(r.oz.d0+'T12:00'))/864e5);if(k<0)return '';const n=6-((k%7)+7)%7;
+  const t=n===0?'сегодня':n===1?'завтра':n===2?'послезавтра':'через '+n+' дн.';return `<span class="pill num${n===0?' a':''}" title="Последний день недели кампании: Озон тратит остаток бюджета до него">посл. день ${t}</span>`}
 function rkRow(r,nm,ix,art){const a=rkAgg(r,nm,ix),e=r.nm[nm]||{},ta=art&&TOV[nm],tt=TOV[nm],or=tt?sum(tt.o&&tt.o.r,ix):0,d=or?100*a.s/or:(a.s?Infinity:null),lv=rkSt(r).w;
   const b=e.bd,mb=lv&&r.mar&&r.mar.bid&&r.mar.bid.length,own=lv&&bdOn(b)&&b.src==='svoi',low=r.bud!=null&&(r.bud<=0||(r.bud<300&&lv)),go=r.st===9?'pz':r.st===11||r.st===4?'go':'';
   const m=(ta?`<span class="pill">${esc(ta.art)}</span>`:'')+(r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':'')
@@ -7970,7 +7990,7 @@ function rkRow(r,nm,ix,art){const a=rkAgg(r,nm,ix),e=r.nm[nm]||{},ta=art&&TOV[nm
     /* 15.11 Андрей (кадр листа товара «Уплотнитель 20х20 6м белый»): «чтобы видно было зелёным график активен и остаток» — график показа и остаток бюджета
        плашками в строке кампании: зелёным, когда график включён и бюджета хватает; мало бюджета — красным, как раньше */
     +(ourGr(r)&&ourGr(r).on?'<span class="pill g"><i></i>график показа</span>':r.mar&&r.mar.gr?'<span class="pill g"><i></i>график Марплы</span>':'')
-    +(r.bud!=null?`<span class="pill ${low?'b':'g'} num">остаток ${rub(r.bud)}</span>`:'')
+    +(r.bud!=null?`<span class="pill ${low?'b':'g'} num">остаток ${rub(r.bud)}</span>`:'')+ozPoslPill(r,lv)
     +(isOz()&&lv&&typeof ozAu==='function'?(u=>u?`<span class="pill num${u.low?' oau':''}" title="Доля аукционов, где Озон показывает кампанию (кабинет, ${dm(u.d)})">${u.low?'Озон просит больше: ':''}${u.p}% аукционов</span>`:'')(ozAu(r)):'')   // 03.12 Андрей «добавь про просит озон какой проц»
     +(mb?'<span class="pill lv mr bdl"><i></i>биддер Марплы</span>':own?`<span class="pill a lv${b.mode==='sam'?'':' sv'} bdl"><i></i>биддер: ${b.mode==='sam'?'сам':'совет'}</span>`:'');
   const gb=rkGoB(r,nm);
