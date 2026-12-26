@@ -9840,9 +9840,11 @@ function ozStrV(id){const r=RK[id];if(!r)return;const o=r.oz||{},s=o.str||'ст�
      ${o.auto?'<div class="muted" style="margin:10px 0 6px">Кампанию создал сам Озон.</div>':''}
      <div class="note">У готовой кампании Озон стратегию и место не меняет. Сервис сделает это новой кампанией: перенесёт товары со ставками, запустит её и выключит эту.</div>
      ${r.pay==='cpc'?`<button class="btn press" type="button" data-oz2="pere" data-rk="${r.id}" style="width:100%;margin-top:10px">Сменить стратегию или место</button>`:''}`}),true)}   // 02.12 VEDU п.11: лист ozPere (d_oz2.js), команда ozpere
+/* 26.12 в листе вкл/выкл — вид бюджета, как в кабинете Озона */
 function ozActSt(id){const r=RK[id];if(!r)return;const on=r.st!==9,left=r.bud;
   sheet(()=>({t:on?'Включить кампанию?':'Выключить кампанию?',s:ozTop(r),h:`<div class="cmp"><div><small>Сейчас</small><b>${rkSt(r).t}</b></div><div class="ar">→</div><div><small>Станет</small><b>${on?'идёт':'остановлена'}</b></div></div>
      ${on&&r.pay==='cpc'&&left!=null&&left<200?`<div class="note w">От бюджета недели осталось ${f0(Math.max(0,left))} ₽ — Озон может не запустить её до новой недели.</div>`:''}
+     ${(o=>o?`<div class="note${on&&o.bt==='u'?' w':''}">Бюджет: <b>${o.bt==='u'?'без ограничений':o.b?'недельный '+f0(o.b)+' ₽':'не задан'}</b>${on&&o.bt==='u'?' — потолка на неделю нет, Озон тратит, сколько наберётся кликов. Поставить недельный — плитка «Бюджет недели».':''}</div>`:'')(r.oz)}
      ${on?'':'<div class="note">Сама не включится — только вручную, здесь или в кабинете.</div>'}
      ${RUNBOX(on?'Включить':'Выключить')}${secHist('status',id)}`,after:()=>{$('#okBtn').onclick=()=>run({k:'ozst',kab:'oz',cid:String(id),to:on?'on':'off'})}}),true)}
 /* акция Озона: войти по цене не выше максимума акции (его даёт Озон — a.plan; «предельная цена» в кабинете Озона — наша цена товара), сменить цену в акции или выйти. 03.12: единая цена Озона — цена в акции становится ценой товара (oz_upr.do_ozak) */
