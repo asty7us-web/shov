@@ -3968,7 +3968,7 @@ const akSrok=x=>{const d=x.s&&x.s>D.today?'с '+dm(x.s)+' до '+dm(x.e):x.e?'д
 const akSt=(nm,x)=>akFut(x)?'<i>'+(isOz()||x.s>dPlus(D.today,1)?'с '+dm(x.s):'с завтра')+' · </i>'+akSt0(nm,x):akSt0(nm,x);
 /* 08.12 ВБ: до скольки можно поднять цену и остаться во всех идущих акциях — наименьшая плановая среди тех, где участвуем */
 const akUpT=t=>{if(!t||isOz()||isYm())return null;const L=(t.ak||[]).filter(a=>a.uch&&a.plan&&(!a.s||a.s<=D.today)&&a.e>=D.today);return L.length?Math.min(...L.map(a=>Math.floor(a.plan))):null};
-const akSt0=(nm,x)=>{if(isYm())return x.uch?'<span class="akok">'+esc(x.st||'участвуем')+(x.ap?' · '+rub(x.ap):'')+'</span>':'<i>'+esc(x.st||'не участвуем')+'</i>';   /* 23.12 Андрей «у ям везде акций нет»: статус акции Маркета (ym_sbor.akcii_ym) */
+const akSt0=(nm,x)=>{if(isYm())return x.uch?'<span class="akok" style="white-space:normal">'+esc(x.st||'участвуем')+(x.ap?' · '+rub(x.ap):'')+'</span>':'<i>'+esc(x.st||'не участвуем')+'</i>';   /* 23.12 Андрей «у ям везде акций нет»: статус акции Маркета (ym_sbor.akcii_ym) */
   const z=akZhd(nm,x);if(x.zh)return '<span class="akok">цена подходит · ждём ВБ с '+x.zh+'</span>';if(x.nw)return x.uch?'<span class="akok">вход '+(x.zt?x.zt+' ':'')+'· ждём ВБ</span>':'<i>выход '+(x.zt?x.zt+' ':'')+'· ждём ВБ</i>';if(!x.uch&&/блокировк/i.test(x.st||''))return '<i class="bad">блокировка снижения цены</i>';/* 08.12 Андрей «поднять цену одной кнопкой до акции, если у нас ниже»: ВБ, участвуем, наша цена ниже плановой на 1 ₽+ — подсказка; нажатие на строку — лист «Поднять цену до плановой» */const tU=TOV[nm],cU=tU&&tU.pr?tU.pr.f:null,mU=akUpT(tU),upU=!isOz()&&x.uch&&x.plan&&cU&&mU&&mU-cU>=1?'<i class="akup"><br>у нас '+rub(Math.round(cU))+' · поднять до '+rub(mU)+' (+'+rub(mU-Math.round(cU))+') — нажми, останемся'+(mU<Math.floor(x.plan)?' во всех акциях':' в акции')+'</i>':'';return x.uch?'<span class="akok">участвуем</span>'+upU:z?'<span class="akok">вход '+z+' · ждём ВБ</span>':'<i>не участвуем</i>'};
 /* 24.11 Андрей (кадр акций в листе кампании): «показывать, куда спокойно можем войти, в зависимости от цены, и ставку, которую предлагаешь
    как безопасную, тоже учитывай». Под статусом акции — чистая и ДРР по панели ВБ при цене акции и рекламе как сейчас (predel.py, x.bz):
@@ -10012,7 +10012,8 @@ function ozKnTil(r,w,til,low){const p=ozKnPlan(r);if(!p)return '';const a=Object
     :'урезки нет · '+ozWdd(ozD(p.d0,5))+' урежу, если надо';   // 14.12 Андрей «мудрено… какая ситуация: сейчас урезан и когда будет не урезан»; 25.12 (кадр плитки) «Много написано но непонятно» — короче, без 23:37 и «проверю, нужна ли»
   /* 14.12 Андрей «какой сегодня день, почему несколько дней»: сверху — сегодня и день недели кампании, под столбиками — дни */
   const dn=Math.round((new Date(D.days[T]+'T12:00')-new Date(p.d0+'T12:00'))/864e5)+1;
-  return til('Остаток недели',r.bud==null?'—':rub(r.bud),(dn>=1&&dn<=7?'день '+dn+' из 7 · ':'')+'до '+ozWdd(p.end)+'<span class="ctln">'+sub+'</span>','ozkn',low||'').replace(/<\/button>$/,ozWkMini(r,p)+'</button>')}   // 02.12 «Объединить»: остаток недели + последний день в одной плитке
+  const V_=ozWkVerd(ozWkD(r,p.d0),p);   // 26.12 «где он и где мы»: сверху вывод словами, а не только день
+  return til('Остаток недели',r.bud==null?'—':rub(r.bud),(V_&&V_.k!=='n'?'<b style="color:'+(V_.k==='up'?'#f5a524':V_.k==='ok'?'#3ecf8e':'inherit')+'">'+V_.sh+'</b> · ':'')+(dn>=1&&dn<=7?'день '+dn+' из 7':'до '+ozWdd(p.end))+'<span class="ctln">'+sub+'</span>','ozkn',low||'').replace(/<\/button>$/,ozWkMini(r,p)+'</button>')}   // 02.12 «Объединить»: остаток недели + последний день в одной плитке
 /* 13.12 Андрей (кадр плитки «Остаток недели» 50мм «Поиск», обвёл низ плитки): «Тут гистограмму красиво»; на лист «Остаток недели»: «Удобоваримый дашборд и гистограмма».
    Траты кампании по дням недели бюджета Озона (неделя от дня запуска): столбик — потрачено за день (сегодня — пока), пунктир — ровный темп (бюджет / 7),
    впереди — пустые дни. Цвет по доле рекламы от рекламных заказов дня: до 15% — обычный, 15–25% — оранжевый (порог действий), выше 25% или заказов нет — красный */
@@ -10025,6 +10026,17 @@ function ozWkD(r,d0){const o=r.oz||{},ix={},td=D.days[T],L=[];D.days.forEach((d,
 const ozWkDr=(s,sp)=>s>0?(sp>0?s/sp:9):null;   // доля рекламы от рекламных заказов; трат нет — нет и доли
 const ozWkCl=(s,sp)=>{const d=ozWkDr(s,sp);return d==null?'':d>0.25?' r':d>0.15?' w':''};
 const ozWkT=v=>v>=1000?String((v/1000).toFixed(v>=10000?0:1)).replace('.',',').replace(/,0$/,'')+'т':f0(v);
+/* 26.12 Андрей (кадры плитки и листа «Остаток недели») «где он и где мы — понять нереально», «задача сделать, чтобы было понятно там»:
+   один вывод словами — идём по плану / быстрее / медленнее, сколько потрачено за прошедшие дни против плана и что останется к концу недели при обычном расходе */
+function ozWkVerd(W,p){const b=W.b;if(!b)return null;const pace=b/7,D_=W.L.filter(x=>!x.fut&&!x.tod&&x.s!=null),nd=D_.length;
+  if(!nd)return {k:'n',sh:'первый день недели',t:'Первый день недели — судить рано.'};
+  const fact=D_.reduce((a,x)=>a+x.s,0),plan=pace*nd,avg=fact/nd,q=fact/plan,rest=7-nd,left=b-fact-avg*rest;
+  const k=q>1.1?'up':q<0.9?'dn':'ok',sh=k==='up'?'тратим быстрее плана':k==='dn'?'тратим медленнее плана':'идём по плану';
+  const dd=nd===1?'день':nd<5?'дня':'дней';
+  let t=`${sh[0].toUpperCase()+sh.slice(1)}: за ${nd} ${dd} потрачено ${f0(Math.round(fact))} ₽, по плану ${f0(Math.round(plan))} ₽.`;
+  if(rest>0){if(left>=0)t+=` При обычном расходе к ${ozWdd(p.end)} останется ~${f0(Math.round(left/100)*100)} ₽.`;
+    else{const kd=Math.floor((b-fact)/avg);t+=` При обычном расходе бюджет кончится ${kd<=0?'сегодня':'в '+ozWdd(ozD(p.d0,nd+kd))}, раньше конца недели.`}}
+  return {k,sh,t,nd}}
 function ozWkMini(r,p){const W=ozWkD(r,p.d0),pace=W.b/7,mx=Math.max(pace,...W.L.map(x=>x.s||0))||1;
   return `<span class="ozwm" aria-hidden="true">`+W.L.map((x,k)=>`<i class="${x.fut?'f':ozWkCl(x.s,x.sp)}${x.tod?' t':''}" style="--h:${x.fut||!x.s?0:Math.max(7,Math.round(100*x.s/mx))}%;--d:${k*45}ms"></i>`).join('')
     +(pace?`<u style="bottom:${Math.round(100*pace/mx)}%"></u>`:'')+`</span>`
@@ -10041,15 +10053,17 @@ function ozKnV(id){const r=RK[id];if(!r)return;const p=ozKnPlan(r);if(!p)return;
   const done=W.L.filter(x=>!x.fut&&!x.tod&&x.s!=null),avg=done.length?done.reduce((a,x)=>a+x.s,0)/done.length:null,dr=ozWkDr(W.s,W.sp),dr0=ozWkDr(P0.s,P0.sp);
   const kp=(l,v,sub,c)=>`<div class="ozwk${c||''}"><span>${l}</span><b class="num">${v}</b><small class="num">${sub||'&nbsp;'}</small></div>`;
   const tmp=avg==null?'':avg>pace*1.15?' w':avg<pace*0.85?' g':'';
+  const V=ozWkVerd(W,p),pT2=100*done.length/7;   // 26.12: «прошло» — только прошедшие дни (сегодня только началось), вывод словами сверху
   sheet(()=>({t:'Остаток недели',s:ozTop(r),h:`<div class="card ozwd"><div class="ozwh"><div><span class="muted">Остаток</span><b class="num">${r.bud==null?'—':rub(r.bud)}</b><small class="muted num">${b?'из '+f0(b)+' ₽ · ':''}${ozWdd(p.d0)} – ${ozWdd(p.end)}</small></div>
         <div class="ozwr"><span class="muted">день</span><b class="num">${Math.min(dn,7)}<i>/7</i></b></div></div>
-      ${b?`<div class="ozwp" title="потрачено ${f0(W.s)} ₽ из ${f0(b)} ₽"><i style="width:${pS.toFixed(1)}%"></i><u style="left:${pT.toFixed(1)}%"></u></div>
-      <div class="ozwpl muted num"><span>потрачено <b>${f0(W.s)} ₽</b> · ${Math.round(pS)}%</span><span>прошло ${Math.round(pT)}% недели</span></div>`:''}
+      ${b?`<div class="ozwp" title="потрачено ${f0(W.s)} ₽ из ${f0(b)} ₽"><i style="width:${pS.toFixed(1)}%"></i><u style="left:${pT2.toFixed(1)}%"></u></div>
+      <div class="ozwpl muted num"><span>потрачено <b>${f0(W.s)} ₽</b> · ${Math.round(pS)}%</span><span>прошло ${done.length} дн. из 7</span></div>`:''}
+      ${V&&V.k!=='n'?`<div class="note" style="margin-top:10px;border-left:3px solid ${V.k==='up'?'#f5a524':V.k==='ok'?'#3ecf8e':'#5b8def'}">${V.k==='up'?'⚠️ ':V.k==='ok'?'✅ ':''}${V.t}</div>`:''}
       <div class="ozwks">${kp('В день',avg==null?(W.L.find(x=>x.tod)||{}).s!=null?rub(Math.round((W.L.find(x=>x.tod)||{}).s||0)):'—':rub(Math.round(avg)),avg==null?'сегодня пока':'обычно, без сегодня',tmp)}${kp('Ровный темп',pace?rub(Math.round(pace)):'—','бюджет / 7')}${kp('Реклама от заказов',dr==null?'—':dr===9?'заказов нет':Math.round(100*dr)+'%',(W.q?f0(W.q)+' зак. с рекламы':'')+(dr0!=null&&dr0!==9?' · было '+Math.round(100*dr0)+'%':''),ozWkCl(W.s,W.sp))}</div>
       <button class="btn press${lk}" type="button" data-act="dep" data-rk="${key}" style="width:100%;margin-top:12px">Изменить бюджет недели</button></div>
     <div class="hrw"><h3>По дням недели</h3><span class="muted num" style="font-size:12px">пунктир — ровный темп</span></div>
     ${ozWkGist(r,p.d0)}
-    <div class="ozwlg muted"><span><i></i>до 15%</span><span><i class="w"></i>15–25%</span><span><i class="r"></i>выше 25% или 0 заказов</span></div>
+    <div class="ozwlg muted"><span>цвет — реклама от заказов:</span><span><i></i>до 15%</span><span><i class="w"></i>15–25%</span><span><i class="r"></i>выше 25% или 0 заказов</span></div>
     ${P0.L.some(x=>x.s)?`<details class="gfd ozwpr"${W.dn<3?' open':''}><summary class="hrw"><h3>Прошлая неделя</h3><span class="muted num gfc">${ozWkT(P0.s)} ₽${dr0!=null?' · '+(dr0===9?'0 зак':Math.round(100*dr0)+'%'):''}</span><i class="gfa" aria-hidden="true">›</i></summary>${ozWkGist(r,ozD(p.d0,-7),1)}</details>`:''}
     <div class="hrw"><h3>Что сделаю сам</h3></div>
     ${p.L.length?p.L.map(x=>`<div class="ev evw"><time class="${x.k==='x'?'bad':x.k==='b'?'good':''}">${x.w}</time><div class="w">${x.t}</div></div>`).join(''):'<div class="muted">На этой неделе ничего.</div>'}
