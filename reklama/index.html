@@ -929,6 +929,10 @@ details.abdt[open]>summary::after{transform:rotate(-135deg)}
 .abkgnav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.abkgnav .pill{font-size:13px;padding:7px 12px}
 
 .abub>summary{cursor:pointer;list-style:none}.abub>summary::-webkit-details-marker{display:none}.abub>summary::after{content:' ▾';opacity:.6}.abub[open]>summary::after{content:' ▴'}.abub .abgr{opacity:.75}
+/* 25.12 раздел «А/Б» с тестами одного товара (кнопка «🧪 А/Б-тест» в шапке товара и кампании) */
+.abflt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px;font:600 15px var(--fd);color:var(--ink2)}
+.abflt b{color:var(--ink)}
+.abflt .pill{flex:none;cursor:pointer}
 
 /* 18.11 «Когда работает реклама» (d_chasy.js): вывод фразой и таблица по частям дня */
 .chv{font-size:15px;line-height:1.4;margin:2px 4px 10px;color:var(--ink)}
@@ -4205,7 +4209,7 @@ function render(keep){const an=keep&&keep!=='y'&&scrollY>0?(()=>{const C=documen
 /* 04.12 [ВМ] Андрей «назад не туда»: «назад» на телефоне вёл всегда в «Товары» — теперь в раздел, откуда пришли (TBH — стек разделов, tabBack — шаг назад по нему) */
 const TBH=[];let TBB=false;
 function tabBack(){while(TBH.length){const t=TBH.pop();if(t!==S.tab&&TABS.includes(t)&&!(isOz()&&OZHIDE.includes(t))&&!(isYm()&&YMHIDE.includes(t))){TBB=true;try{go(t)}finally{TBB=false}return true}}return false}
-function go(tab){if(!TABS.includes(tab)||(isOz()&&OZHIDE.includes(tab))||(isYm()&&YMHIDE.includes(tab)))tab='tov';if(tab===S.tab){sync();render();return}if(!TBB){TBH.push(S.tab);if(TBH.length>20)TBH.shift()}const d=TABS.indexOf(tab)-TABS.indexOf(S.tab);
+function go(tab){if(!TABS.includes(tab)||(isOz()&&OZHIDE.includes(tab))||(isYm()&&YMHIDE.includes(tab)))tab='tov';if(tab!=='ab'&&S.abF)S.abF='';   /* 25.12 ушли из «А/Б» — тесты снова все (abFlt, d_ab.js) */if(tab===S.tab){sync();render();return}if(!TBB){TBH.push(S.tab);if(TBH.length>20)TBH.shift()}const d=TABS.indexOf(tab)-TABS.indexOf(S.tab);
   smooth(d>0?'fwd':'back',()=>{vcPut();S.tab=tab;RS.set('tab',tab);S.q='';unfz();sync();if(!vcTake()){VGO=true;try{render()}finally{VGO=false}}});K3.call('go',K3MAP[tab])}
 const agoMin=()=>atMin();
 /* 14.11 Андрей: «время обновл стоит, а если 3 дня назад как» — рядом с датой словами: «вчера», «3 дня назад» (красным), сегодняшние, но давние — «5 ч назад» */
@@ -7245,6 +7249,9 @@ const abAll=()=>(D&&D.ab&&Array.isArray(D.ab.tests)?D.ab.tests:[]).concat(D&&D.a
 const abList=()=>abAll().filter(x=>x&&(!x.kab||x.kab===S.kab));
 const abGet=id=>abAll().find(x=>x&&String(x.id)===String(id))||null;
 const abLive=x=>!!x&&(x.status==='running'||x.status==='paused');
+/* 25.12 раздел «А/Б» с тестами одного товара (кнопка «🧪 А/Б-тест» в шапке товара и кампании): S.abF = «кабинет|товар», сброс — «Все тесты ✕» и уход из раздела (go) */
+const abFlt=()=>{const f=String(S.abF||''),i=f.lastIndexOf('|');if(i<0||f.slice(0,i)!==S.kab)return 0;const n=f.slice(i+1);return TOV[n]?+n:0};
+function abTovGo(nm){if(!TOV[nm])return;S.abF=S.kab+'|'+nm;closeAll();if(S.tab!=='ab')go('ab');else render()}
 const abSkr=x=>!!(x&&x.set&&x.set.skryt);   // 23.12 тест убран из списка (лежит в «Убранные», ничего не удалено)
 const abHideBtn=(x,live)=>{const t=esc(x.id);return abSkr(x)?`<button class="btn gray press full" type="button" data-act="abhide" data-on="0" data-t="${t}">Вернуть в список</button>`:live?'':`<button class="btn gray press full" type="button" data-act="abhide" data-on="1" data-t="${t}">Убрать из списка</button>`};
 /* 16.12 (Андрей «в Марпле всё работало… отдельным тестом»): тест главного и тест воронки идут на одной карточке вместе — мешает только тест того же вида (и тест главного, начатый без воронки, — для новой воронки) */
@@ -7294,15 +7301,26 @@ function abConfH(x,big){const c=x.conf,L=abVar(x,x.leader);
   return `<div class="abcf"><div class="abcft"><span>Насколько уверены, что <b>${esc(L.label||L.id)}</b> лучше</span><b class="${k==='g'?'good':''}">${p}%</b></div><div class="abbar ${k}"><i style="width:${p}%"></i></div>${big?`<small>${tx}</small>`:''}</div>`}
 
 /* ── раздел ── */
-function vAb(){const L=abList(),oth=abAll().length-L.length;
+function vAb(){let L=abList();const oth=abAll().length-L.length;
+  /* 25.12 Андрей в «К» (кадр шапки кампании Озона, обвёл «🧪 А/Б-тест»): «Должен попадать в абтест, если он там есть рабочий — то пометка».
+     Кнопка товара без идущего теста ведёт сюда: раздел «А/Б» только с тестами этого товара (S.abF = «кабинет|товар»), «Новый тест» — сразу с ним */
+  const fN=abFlt();if(fN){const ft=TOV[fN];L=L.filter(x=>String(x.nm)===String(fN));
+    let h=`<div class="abflt"><span>🧪 Тесты товара <b>${esc(ft.art||fN)}</b></span><button class="pill press" type="button" data-act="abfltx">Все тесты ✕</button></div>`;
+    h+=`<button class="btn abnew press" type="button" data-act="abtovnew" data-n="${esc(String(fN))}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Новый тест с этим товаром</button>`;
+    if(!L.length)return h+`<div class="empty abempty"><b>Тестов у этого товара нет</b>За 30 дней тестов не было. Нажмите «Новый тест с этим товаром».</div>`;
+    return h+abGroups(L)}
   let h=`<button class="btn abnew press" type="button" data-act="abnew"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Новый тест</button>`;
   h+=abBst();   // 04.12 свой бустер CTR (buster.py)
   if(!L.length)return h+`<div class="empty abempty"><b>Тестов пока нет</b>Нажмите «Новый тест». ${abDay()?'Каждый день в 00:10 МСК сервис ставит главным следующее фото из галереи карточки и считает, какое чаще открывают'+(isYm()?' (показы и переходы в карточку).':' (показы и клики рекламы за клик).'):'Главное фото: сервис по очереди ставит фото главным в поисковой кампании и считает, какое чаще открывают. Воронка: две галереи карточки по суткам — где чаще кладут в корзину и заказывают.'}${oth?`<br><br>В другом кабинете тестов: ${oth}.`:''}</div>`;
+  h+=abGroups(L);
+  if(oth)h+=`<div class="muted abkab">В другом кабинете тестов: ${oth}</div>`;
+  return h}
+/* группы карточек тестов: нужно решение / идут / завершённые / убранные (25.12 вынесено — и для раздела, и для тестов одного товара) */
+function abGroups(L){let h='';
   const V=L.filter(x=>!abSkr(x)||abLive(x)),U=L.filter(x=>abSkr(x)&&!abLive(x)),srt=a=>a.sort((p,q)=>(q.started||0)-(p.started||0)).map(x=>abIsV(x)?abvCard(x):abCard(x)).join('');   // 23.12 Андрей «удалить ненужные, но в истории чтобы было» — убранные внизу, свёрнуто
   const G=[['Нужно решение',V.filter(x=>x.status==='done'||x.status==='error')],['Идут',V.filter(abLive)],['Завершённые за 30 дней',V.filter(x=>x.status==='stopped'||x.status==='win')]];
   for(const [t,a] of G)if(a.length)h+=`<div class="abgh">${t} · ${a.length}</div><div class="abgr">`+srt(a)+'</div>';
   if(U.length)h+=`<details class="abub"><summary class="abgh">Убранные · ${U.length}</summary><div class="abgr">`+srt(U)+'</div></details>';
-  if(oth)h+=`<div class="muted abkab">В другом кабинете тестов: ${oth}</div>`;
   return h}
 /* 04.12 свой бустер CTR главного фото (buster.py, BUSTER.md; Андрей 03.12 «где он… бустер в разделе, управлять — реклама Озон, ВБ»):
    кто отстаёт по CTR (сигнал считает сбор) → «Тест» открывает тот же мастер с включённым «автоматом бустера» */
@@ -7568,11 +7586,13 @@ async function abRef(x,btn){if(!need())return;if(btn){btn.classList.add('abspin'
 function abAct(a,ds){const x=ds.t!=null?abGet(ds.t):null;
   if(a==='abnew'){if(abDay()){if(need())abNew()}else abKind()}   // 01.12 Озон: тест воронки без Премиум Плюс не посчитать — сразу главное фото
   else if(a==='abkf')abNew();
-  else if(a==='abtov'){const n=+ds.n,y=abTovX(n);if(y)abOpen(y.id);else if(need()){abNew();if(ABW)abPick(n)}}   // 24.12 кнопка «А/Б-тест» в шапке товара
+  else if(a==='abtov'){const n=+ds.n,y=abTovX(n);if(y)abOpen(y.id);else abTovGo(n)}   // 24.12 кнопка «А/Б-тест» в шапке товара; 25.12 теста нет — в раздел «А/Б» с тестами товара
+  else if(a==='abtovnew'){if(need()){abNew();if(ABW)abPick(+ds.n)}}   // 25.12 «Новый тест с этим товаром» (раздел с тестами одного товара)
+  else if(a==='abfltx'){S.abF='';render()}   // 25.12 «Все тесты ✕»
   else if(a==='abkv'){if(need())abvNew()}
   else if(a==='abvw3'){if(ABW&&ABW.sel.length)sheet(abvW3)}
   else if(a==='abvstart1')abvStart1();
-  else if(a==='abopen'){if(x)abOpen(x.id,SHS.length?null:abList().map(z=>String(z.id)))}
+  else if(a==='abopen'){const fN=abFlt();if(x)abOpen(x.id,SHS.length?null:abList().filter(z=>!fN||String(z.nm)===String(fN)).map(z=>String(z.id)))}
   else if(a==='abpick')abPick(+ds.n);
   else if(a==='abfr'){if(ABW){abFoto();redraw()}}
   else if(a==='abrk'){if(ABW){ABW.cid=+ds.c;redraw()}}
@@ -7653,11 +7673,12 @@ function abkgOpen(nm){const t=TOV[nm];if(!t)return;if(!need())return;sheet(()=>(
 
 /* 24.12 Андрей в «К» (кадр шапки товара Озона «Уплотнитель 20х20 6м белый», обвёл место за «Наш склад»): «Абтест его».
    Кнопка «🧪 А/Б-тест» в шапке листов товара и кампании всех площадок и кабинетов: тест этого товара здесь идёт или на паузе — точка зелёная «идёт»,
-   все фото отстояли и победитель не поставлен — оранжевая «выбрать»; нажатие открывает тест. Теста нет — мастер нового теста сразу с этим товаром. */
+   все фото отстояли и победитель не поставлен — оранжевая «выбрать»; нажатие открывает тест. Теста нет — мастер нового теста сразу с этим товаром.
+   25.12 Андрей «Должен попадать в абтест, если он там есть рабочий — то пометка»: теста нет — раздел «А/Б» с тестами этого товара (abTovGo), там «Новый тест с этим товаром». */
 function abTovX(nm){let g=null,o=null;for(const x of abAll()){if(!x||String(x.nm)!==String(nm)||(x.kab||S.kab)!==S.kab)continue;
   if(abLive(x)&&(!g||(x.started||0)>(g.started||0)))g=x;else if(x.status==='done'&&(!o||(x.started||0)>(o.started||0)))o=x}return g||o}
 const abTovLnk=nm=>{if((typeof DASH!=='undefined'&&DASH)||!TOV[nm])return '';const x=abTovX(nm),st=!x?null:abLive(x)?['g',x.status==='paused'?'пауза':'идёт']:['w','выбрать'];
-  const ttl=!x?'Поставить А/Б-тест главного фото этого товара':abLive(x)?'Открыть А/Б-тест этого товара':'А/Б-тест готов — выберите победителя';
+  const ttl=!x?'Открыть А/Б-тесты этого товара':abLive(x)?'Открыть А/Б-тест этого товара':'А/Б-тест готов — выберите победителя';
   return `<a class="pill rklk press${st?' kst '+st[0]:''}" role="button" tabindex="0" data-act="abtov" data-n="${esc(String(nm))}" title="${ttl}" style="cursor:pointer">🧪 А/Б-тест${st?`<i class="kstd" aria-hidden="true"></i>${st[1]}`:''}</a>`};
 
 /* ───────── «А/Б» → тест воронки: две галереи карточки по суткам, как фотоворонка Марплы (28.11.2026, PROMT_AB_TEST.md раздел 2) ─────────
