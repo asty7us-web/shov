@@ -4232,12 +4232,12 @@ function vcStep(tok,chk){if(tok!==VCT||!D)return;
   const T=document.createElement('template');T.innerHTML='<div class="view" data-v="'+t+'" style="animation:none">'+b+'</div>';   // в шаблоне картинки не грузятся, пока раздел не показан
   VC.set(t,{el:T.content.firstElementChild,body:b,sig});vcIdle(()=>vcStep(tok,false),2000)}
 function render(keep){const an=keep&&keep!=='y'&&scrollY>0?(()=>{const C=document.querySelectorAll('#view .card, #view .pc, #view .rk'),cy=innerHeight*.45;for(let k=0;k<C.length;k++){const r=C[k].getBoundingClientRect();if(r.top<=cy&&r.bottom>cy){let b=[k,r.top,null],bd=Math.abs(r.top-cy);for(const tr of C[k].querySelectorAll('tr[data-nm]')){const q=tr.getBoundingClientRect(),dd=Math.abs(q.top-cy);if(dd<bd){bd=dd;b=[k,q.top,tr.dataset.nm]}}return b}}for(let k=0;k<C.length;k++){const r=C[k].getBoundingClientRect();if(r.bottom>90)return [k,r.top,null]}return null})():null,y=scrollY,q=document.activeElement&&document.activeElement.id==='q',tw=$('#view .tws'),ty=tw?[tw.scrollTop,tw.scrollLeft]:null,twk=el=>el.dataset.tbl+'|'+(el.dataset.grp||''),tx=new Map([...document.querySelectorAll('#view [data-tbl]')].filter(e=>e.scrollLeft>0).map(e=>[twk(e),e.scrollLeft]));   // 02.12 Андрей «при нажатии сбрасывало» (столбец в таблице склейки): у каждой таблицы своя прокрутка вбок — после перерисовки та же
-  const body=VBODY();$('#view').innerHTML=`<div class="view" data-v="${S.tab}"${keep||document.documentElement.dataset.vt?' style="animation:none"':''}>`+body+'</div>';twFit();if(typeof zTopRest==='function'){zTopRest();trTopRest()}   // 19.12 раскрытый день «Заказов» / «Трафика» — снова раскрыт (d_zch.js)
+  const body=VBODY();$('#view').innerHTML=`<div class="view" data-v="${S.tab}"${keep||document.documentElement.dataset.vt||(typeof kabPending==='function'&&kabPending())?' style="animation:none"':''}>`+body+'</div>';twFit();if(typeof zTopRest==='function'){zTopRest();trTopRest()}   // 19.12 раскрытый день «Заказов» / «Трафика» — снова раскрыт (d_zch.js)
   VCUR={tab:S.tab,sig:vcSig(),body};if(!VGO)VC.clear();vcLater();
   if(keep){scrollTo(0,y);const t2=$('#view .tws');if(t2&&ty){t2.scrollTop=ty[0];t2.scrollLeft=ty[1]}if(tx.size)document.querySelectorAll('#view [data-tbl]').forEach(e=>{const v=tx.get(twk(e));if(v)e.scrollLeft=v});
     /* 15.11 Андрей «если сроки менять дёргается»: первая видимая карточка остаётся на том же месте экрана (порядок при смене срока держит FRZ) */
     /* 17.11 Андрей «при смене срока … как-то дёргано»: держим на месте то, что в середине экрана — строку товара открытой склейки или карточку, а не первую карточку сверху (у неё менялась высота, и всё ниже прыгало) */
-    if(an){const c=document.querySelectorAll('#view .card, #view .pc, #view .rk')[an[0]],e=c&&(an[2]?c.querySelector('tr[data-nm="'+an[2]+'"]'):c);if(e){const d=e.getBoundingClientRect().top-an[1];if(Math.abs(d)>1)scrollTo(0,scrollY+d)}}}else scrollTo(0,0);if(q){const e=$('#q');if(e)e.focus()}}   // 25.11 Андрей «картинка уходит»: якорь прокрутки — и карточки .card (склейки), и .pc / .rk (товары, кампании)
+    if(an){const c=document.querySelectorAll('#view .card, #view .pc, #view .rk')[an[0]],e=c&&(an[2]?c.querySelector('tr[data-nm="'+an[2]+'"]'):c);if(e){const d=e.getBoundingClientRect().top-an[1];if(Math.abs(d)>1)scrollTo(0,scrollY+d)}}}else if(!(typeof kabKeep==='function'&&kabKeep()))scrollTo(0,0);if(q){const e=$('#q');if(e)e.focus()}}   // 25.11 Андрей «картинка уходит»: якорь прокрутки — и карточки .card (склейки), и .pc / .rk (товары, кампании)
 /* смена раздела: вперёд — страница уезжает влево, назад — вправо */
 /* 04.12 [ВМ] Андрей «назад не туда»: «назад» на телефоне вёл всегда в «Товары» — теперь в раздел, откуда пришли (TBH — стек разделов, tabBack — шаг назад по нему) */
 const TBH=[];let TBB=false;
@@ -6600,8 +6600,16 @@ function openAdInfo(rk){const r=RK[rk[0]];if(!r)return;const nm=rk[1]||Object.ke
 function zvG(r){const p=Math.max(0,Math.min(100,(+r||0)*20));return `<span class="zv" style="--p:${p.toFixed(1)}%" aria-hidden="true">★★★★★</span>`}
 /* 23.12 Андрей в «К» (обвёл звёзды под ценой): «переход друг в друга» — звёзды ведут в «Перекрытия» → «Поднятие», лист этого товара
    (сколько пятёрок до оценки); ключ как в perekr_sayt\sbor.py: pd:wb1|wb2|oz|ym:<артикул>. Обратно оттуда — кнопка «🎯 Реклама ↗» */
-function otzHead(t){const o=t&&t.ot;if(!o||(o.r==null&&!o.n))return '';const kb=S.kab==='kab1'?'wb1':S.kab==='kab2'?'wb2':S.kab;
-  return `<a class="rkot num press" style="text-decoration:none" href="/shov/perekr/#pd=${encodeURIComponent('pd:'+kb+':'+(t.art||''))}" title="Оценка и отзывы — открыть в «Перекрытиях»: сколько пятёрок до оценки">${o.r!=null?zvG(o.r)+' ':'★ '}${o.r!=null?String(o.r).replace('.',','):'—'}${o.n?' · '+f0(o.n)+' отз.':''}</a>`}
+/* 27.12 Андрей в «К» (кадр «СПС Лента бордюрная 3,5х3,2», обвёл под фото): «Где рейтинг и прочее как у всех» — у товара без отзывов звёзды пропадали совсем:
+   теперь серые звёзды и «нет отзывов» (если отзывы площадки вообще прочитаны — хоть у одного товара есть t.ot); у склейки ВБ без ленты (лента снималась только
+   там, где был плохой отзыв) — свои отзывы товара rr/rn. Копия d_novoe.js.bak_20261227_otz */
+const otzEst=()=>{for(const k in TOV)if(TOV[k]&&TOV[k].ot)return true;return false};
+function otzHead(t){const o=t&&t.ot;let r=o&&o.r!=null?o.r:null,n=o&&o.n?o.n:0;
+  if(r==null&&!n&&o&&o.rn){r=o.rr!=null?o.rr:null;n=o.rn}
+  if(!t||(r==null&&!n&&!otzEst()))return '';const kb=S.kab==='kab1'?'wb1':S.kab==='kab2'?'wb2':S.kab;
+  const href=`/shov/perekr/#pd=${encodeURIComponent('pd:'+kb+':'+(t.art||''))}`;
+  if(r==null&&!n)return `<a class="rkot num press" style="text-decoration:none;opacity:.75" href="${href}" title="Отзывов у товара пока нет — открыть в «Перекрытиях»">${zvG(0)} нет отзывов</a>`;
+  return `<a class="rkot num press" style="text-decoration:none" href="${href}" title="Оценка и отзывы — открыть в «Перекрытиях»: сколько пятёрок до оценки">${r!=null?zvG(r)+' ':'★ '}${r!=null?String(r).replace('.',','):'—'}${n?' · '+f0(n)+' отз.':''}</a>`}
 function otzBlock(t){const o=t&&t.ot;if(!o)return '';
   const tp=o.top||0,b=o.b14||0,warn=tp>0||b>=5,st=v=>'★'.repeat(Math.max(0,Math.min(5,v)));
   const tl=(l,v,sub,c)=>`<div class="tile${c||''}"><div class="l">${l}</div><div class="v num">${v}</div><div class="d num">${sub||'&nbsp;'}</div></div>`;
@@ -11332,6 +11340,7 @@ function mpjDim(on){const v=$('#view');if(!v||!mpjOk())return;if(on){v.classList
   else{v.classList.remove('mpsw');v.offsetWidth;v.classList.add('ptrin');setTimeout(()=>v.classList.remove('ptrin'),450)}}
 /* перехват раньше всех (window, capture): сначала видимый отклик, в следующем кадре — то же нажатие ещё раз, его обрабатывают как раньше */
 window.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;let x;
+  if(!MPJ.pass){const y=t.closest('[data-kab]');if(y&&y.dataset.kab&&y.dataset.kab!==S.kab)kabMark()}   // 27.12 запомнить место до смены площадки
   if(x=t.closest('[data-mpj]')){e.stopPropagation();e.preventDefault();mpjGo(x.dataset.mpj,x.dataset.mpjab);return}
   if(MPJ.pass||!mpjOk())return;x=t.closest('[data-kab]');if(!x)return;const k=x.dataset.kab;
   if(!k||k===S.kab||(typeof DASH!=='undefined'&&DASH&&!D.kab[k]))return;
@@ -11347,6 +11356,17 @@ function mpjPre(){if(MPJ.pre)return;if(typeof D==='undefined'||!D||!D.kab||!$('#
 /* тесты Озона приходят с его данными — перерисовать значки в открытых шапках */
 function mpjUpd(){try{document.querySelectorAll('.mpjw[data-mpja]').forEach(w=>{const h=mpjHead({art:w.dataset.mpja});if(h){const d=document.createElement('div');d.innerHTML=h;w.replaceWith(d.firstElementChild)}})}catch(e){}}
 {let n=0;const tm=setInterval(()=>{n++;try{if(typeof D!=='undefined'&&D&&D.kab&&document.querySelector('#view .card, #view table, #view .tv')){clearInterval(tm);setTimeout(mpjPre,1200)}}catch(e){}if(n>120)clearInterval(tm)},500)}
+
+/* 27.12 Андрей (К, кадр «Все площадки» на телефоне): «Переключение между ними как-то бесшовно надо, без смены позиций, дёрганий и прочего».
+   Раньше смена кабинета / Озона / Маркета (верхний переключатель и строки «Все площадки») рисовала экран заново и прыгала в самый верх.
+   Теперь перед сменой запоминаем, где на экране блок «Все площадки» (нет его — сколько прокручено), после перерисовки возвращаем туда же.
+   Срок — 8 с (Озон и Маркет могут догружаться), и только если площадка правда сменилась. */
+let KABY=null;
+function kabMark(){const c=document.querySelector('#view .mpv');KABY={t:Date.now(),k:S.kab,y:scrollY,top:c?c.getBoundingClientRect().top:null}}
+const kabPending=()=>!!(KABY&&Date.now()-KABY.t<=8000&&S.kab!==KABY.k);   // смена площадки — без въезда экрана (въезд сдвигал блок на 10 точек)
+function kabKeep(){const k=KABY;KABY=null;if(!k||Date.now()-k.t>8000||S.kab===k.k)return false;
+  const c=document.querySelector('#view .mpv'),mx=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+  scrollTo(0,c&&k.top!=null?Math.min(mx,Math.max(0,scrollY+c.getBoundingClientRect().top-k.top)):Math.min(k.y,mx));return true}
 
 /* ── 09.12 Андрей («ВБ Маркетолог К», 2 кадра приложения ВБ: «Ещё» у «Заказы | Выкупы» и лист «Отчёт по продажам»):
    «добавь ещё и далее также + удобный выбор с телефона периода. Только по всем мп или отдельно значки поставь при нажатии только он.
