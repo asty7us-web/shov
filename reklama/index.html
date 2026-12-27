@@ -6030,10 +6030,13 @@ function panBlock(t,a,akc){const pn=t.pan||{},w=pn.w,m=pn.m,w2=pn.w2,has=x=>!!(x
    Данные — готовые из «Конкурентов» ВБ (sbor.py dostavka_gorod → t.dg), раз в день, только Каб 1: у Каб 2, Озона и Маркета блока нет.
    По часам (t.dg.c[i][4]=1) — дни с десятыми, иначе целые дни, как пишет ВБ */
 const DGK={'Москва':'Мск','Краснодар':'Крд','Екатеринбург':'Екб','Новосибирск':'Нск'};
-function dgBlock(t,nm){const g=t&&t.dg;if(isOz()||isYm()||!g||!(g.c||[]).length)return '';
+/* 27.12 Андрей («К», кадр «Теплолента самоклеящаяся 40мм*10м» Каб 1, обвёл блок): «Где то есть где то не такое надо» → «делаю на всех трёх?» — «Да»:
+   блок у всех товаров ВБ обоих кабинетов (вне «Конкурентов» — свой сбор dostavka_vb.py, только наш срок) и у Озона («Конкуренты» Озона, sbor.dostavka_oz);
+   в листе кампании — тоже, под «По панели». У Маркета сроков по городам нет (витрина без входа — капча, со входом — сменит адрес аккаунта). Было — .bak_20261227_dg */
+function dgBlock(t,nm){const g=t&&t.dg;if(isYm()||!g||!(g.c||[]).length)return '';
   const C=g.c,sl=C.filter(x=>x[3]).map(x=>x[0]),nb=!C.some(x=>x[2]!=null),fd=v=>v==null?'—':f1(v);
   const cel=C.map(x=>`<div class="dgc${x[3]?' bad':''}" title="${esc(x[0])}: у нас ${fd(x[1])} дн., у самого быстрого конкурента ${fd(x[2])} дн."><small>${esc(DGK[x[0]]||x[0])}</small><b class="num">${fd(x[1])}</b>${nb?'':`<i class="num">${fd(x[2])}</i>`}</div>`).join('');
-  const ln=S.kab==='kab1'?` <a class="dgl press" href="../konkurenty/#sku=${encodeURIComponent(nm)}&mp=wb">Конкуренты ↗</a>`:'';
+  const ln=t.kk||isOz()&&t.ks&&t.ks[0]?` <a class="dgl press" href="../konkurenty/#sku=${encodeURIComponent(nm)}&mp=${isOz()?'oz':'wb'}">Конкуренты ↗</a>`:'';
   const ft=nb?'<span class="muted">конкурентов для сравнения нет</span>':(sl.length?`<span class="dgs" title="${esc(sl.join(', '))}">дольше конкурентов в ${sl.length} из ${C.length}</span>`:'<span class="good">нигде не дольше конкурентов</span>')+'<span class="muted">снизу — самый быстрый конкурент</span>';
   return `<div class="pnt pnq dgq"><div class="pnqh"><span class="pnql">Доставка по городам</span><small class="pnqd">дней · ${esc(dm(g.at||''))}</small></div>`
     +`<div class="dgv">${cel}</div><div class="dgn">${ft}${ln}</div></div>`}
@@ -6273,7 +6276,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   /* 16.12 Андрей (кадр листа кампании Озона, стрелка от «Показатели кампании» вверх): «Этот блок под панель везде везде» — показатели сразу под «По панели», до плашек, «Управления» и «Акций» */
   h+=`<div class="hrw"><h3>${ozV&&t?'Показатели · '+esc(t.art):'Показатели кампании'}</h3><span class="muted" style="font-size:12.5px">${perZa()}</span></div>`;
   h+=kpi4({drr:zp.v,pdrr:zpp&&zpp.v,drrk:a.drrk,s:a.s,ps:zpp&&zpp.x.s,q:zp.oq,z:a.q,qa:a.q,qd:fbQ([t],ix),drrd:drKpi('drk',drPo([id],ix),[],a.s,a.sp||0).drrd});
-  if(t)h+=panBlock(t,a)||'';   // 18.12: «По панели» под показателями (было — над сроком)
+  if(t)h+=(panBlock(t,a)||'')+dgBlock(t,nm);   // 27.12 «Доставка по городам» и в листе кампании   // 18.12: «По панели» под показателями (было — над сроком)
   /* 15.12 VEDU (Андрей на кадр кабинета Озона «что ещё там есть нам лучше добавить»): как наши цифры называются в кабинете — сверено на плёнке 09–14.12:
      «ДРР» кабинета 7,7% = наш «ДРР от всего» (2 678 ÷ 34 998 ₽); «ДРР в продвижении» 19,4% ≈ наш «ДРР РК» 21,6% — Озон добавляет заказы похожих вариантов товара */
   if(isOz()&&r.pay==='cpc')h+='<div class="muted tnote" style="margin:4px 3px 0">В кабинете Озона: «ДРР» — это наш «ДРР от всего», «ДРР в продвижении» — почти наш «ДРР РК» (Озон добавляет заказы похожих вариантов, у него чуть ниже). «Позиция в поиске» — ниже, в «Поиске Озона»; «Конкурентная ставка» — в «Управлении», плитка «Ставка».</div>';
