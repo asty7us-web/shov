@@ -1721,6 +1721,9 @@ body.mjob #runp{display:none}
 .rfw{font-size:14.5px;line-height:1.4;color:var(--ink2);margin-top:2px}
 .rfw b{font-weight:650;color:var(--ink)}.rfw.old b{color:var(--warn)}
 .rfl{display:grid;gap:8px;margin-top:14px}
+/* 27.12 время сбора каждой площадки в листе «Обновить данные» */
+.rfps{display:grid;gap:6px;margin-top:8px}.rfp{display:grid;grid-template-columns:64px 1fr;column-gap:10px;align-items:baseline;padding:9px 12px;border-radius:14px;background:var(--card2)}
+.rfp span{font-weight:650;color:var(--ink)}.rfp b{font-weight:650;color:var(--ink)}.rfp.old b{color:var(--warn)}.rfp small{grid-column:2;color:var(--ink2);font-size:12px}
 .rfr{display:flex;align-items:center;gap:12px;width:100%;min-width:0;border:0;border-radius:16px;padding:13px 12px 13px 14px;background:var(--card2);color:var(--ink);text-align:left;cursor:pointer}
 .rfr svg{width:22px;height:22px;flex:none;color:var(--acc)}
 .rfr span{flex:1;min-width:0}
@@ -6458,14 +6461,41 @@ function openIst(){if(!IKIND.some(x=>x[0]===S.ist.k))S.ist.k='all';
 /* 14.11 Андрей: «обновление лданных не понял как работает разницу» — сверху одна строка: когда собраны данные (с датой, если не сегодня) и что сбор идёт сам;
    у каждой кнопки — что обновится (одна строка) и сколько ждать (справа). Таблицы «что когда собрано» и пояснений тут больше нет (таблица осталась в «Ещё»).
    14.11 Андрей 08:10 («сверху это обновление мест именно?»): заголовок листа — «Обновить данные», как теперь подписана кнопка в шапке */
-function openRef(){sheet(()=>{const lk=UPR?'':' nolk',a=D.at||'',ago=agoMin(),old=ago>90;
-  const when=(a.slice(0,10)===D.today?'сегодня':dm(a.slice(0,10)))+' в '+a.slice(11,16)+' МСК'+(old?' — '+(ago>2880?Math.round(ago/1440)+' дн':Math.round(ago/60)+' ч')+' назад':'');
+/* 27.12 Андрей в «К» (кадр шапки, обвёл «⟳ 23:42 данные»): «Обновлять разделена не удобно все удобно должно быть по всем понимание» — один лист на всех
+   площадках (ВБ, Озон, Маркет — кнопка в шапке ведёт сюда с любой вкладки): сверху когда собраны данные каждой площадки; «Показать последние данные»
+   и «Собрать сейчас» — сразу по всем трём; ниже только ВБ: полный сбор и места. Копия d_novoe.js.bak_20261227_ref */
+const refA=v=>String(v||'').replace('T',' ').slice(0,16);
+const refAgo=a=>{if(!a)return null;const t=new Date(a.replace(' ','T')+':00+03:00').getTime();return isFinite(t)?Math.round((Date.now()-t)/60000):null};
+const refAll=()=>[['ВБ',refA(D&&D.at),'сам каждые 30 мин'],['Озон',typeof ozAt==='function'?refA(ozAt()):'','сам раз в полчаса'],['Маркет',typeof ymAt==='function'?refA(ymAt()):'','сам раз в час']];
+const refTimes=()=>refAll().map(x=>x[0]+' '+(x[1]?x[1].slice(11,16):'—')).join(' · ');
+function refRow(x){const [nm,a,per]=x,m=refAgo(a),old=m!=null&&m>90;
+  const when=!a?'ещё не загружены':(a.slice(0,10)===mskDay()?'сегодня':dm(a.slice(0,10)))+' в '+a.slice(11,16)+(old?' — '+(m>2880?Math.round(m/1440)+' дн':Math.round(m/60)+' ч')+' назад':'');
+  return `<div class="rfp${old?' old':''}"><span>${nm}</span><b class="num">${when}</b><small>${per}</small></div>`}
+function openRef(){sheet(()=>{const lk=UPR?'':' nolk';
   const b=(act,ic,t,s,w,l)=>`<button class="rfr press${l?lk:''}" type="button" data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span><b>${t}</b><small>${s}</small></span><em class="num">${w}</em></button>`;
-  return {t:'Обновить данные',s:'',h:`<div class="rfw${old?' old':''}">Данные собраны <b class="num">${when}</b>. Сбор идёт сам каждые 30 минут.</div><div class="rfl">`
-    +b('ref-read','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','Показать последние данные','то, что уже собрано','сразу')
-    +b('ref-fast','<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>','Собрать сейчас','статусы, ставки, бюджеты, траты за 3 дня','≈ 2 мин',1)
-    +b('ref-full','<path d="M4 6h16M4 12h16M4 18h10"/>','Собрать всё заново','месяц статистики, фразы, акции','15–30 мин',1)
-    +b('ref-mesta','<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>','Снять места в поиске','главные фразы работающих кампаний','≈ 20 мин',1)+'</div>'}},true)}
+  return {t:'Обновить данные',s:'все площадки',h:`<div class="rfw">Когда собраны данные, время МСК:</div><div class="rfps">${refAll().map(refRow).join('')}</div><div class="rfl">`
+    +b('ref-read','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','Показать последние данные','все площадки — то, что уже собрано','сразу')
+    +b('ref-all','<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>','Собрать сейчас','все площадки — кампании, траты, заказы, ставки, цены, остатки','≈ 2–3 мин',1)
+    +b('ref-full','<path d="M4 6h16M4 12h16M4 18h10"/>','Собрать всё заново · ВБ','месяц статистики, фразы, акции','15–30 мин',1)
+    +b('ref-mesta','<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>','Снять места в поиске · ВБ','главные фразы работающих кампаний','≈ 20 мин',1)+'</div>',
+    after:()=>{   // Озон или Маркет ещё не подгружены — подгружаем, чтобы показать их время
+      if(typeof ozLoad==='function'&&typeof OZD!=='undefined'&&!OZD)ozLoad().then(()=>{if(SHS.length)redraw()}).catch(()=>{});
+      if(typeof ymLoad==='function'&&typeof YMD!=='undefined'&&!YMD)ymLoad().then(()=>{if(SHS.length)redraw()}).catch(()=>{})}}},true)}
+async function refReadAll(){const rb=$('#refBtn');if(rb)rb.classList.add('spin');
+  try{if(typeof ozLoad==='function'&&typeof OZD!=='undefined'&&!OZD)await ozLoad(true).catch(()=>{});
+    if(typeof ymLoad==='function'&&typeof YMD!=='undefined'&&!YMD)await ymLoad(true).catch(()=>{});
+    await reload();toast('Показаны данные: '+refTimes())}catch(e){toast(e.message)}
+  if(rb)rb.classList.remove('spin')}
+/* ждём новые данные Озона / Маркета после команды сбора: перечитываем файл каждые 15 с, пока не сменится время сбора */
+function refZhdat(load,at,on,a0,maxN){let n=0;return new Promise(res=>{const t=setInterval(async()=>{n++;try{await load(true)}catch(e){}
+  if(at()!==a0||n>=maxN){clearInterval(t);if(at()!==a0&&on()){prep();sync();render(true)}res(at()!==a0)}},15000)})}
+function actRefAll(){if(!need())return;
+  sheet(()=>({t:'Собрать сейчас',s:'все площадки',h:`<div class="note">Сервис заново соберёт данные ВБ (оба кабинета), Озона и Маркета: кампании, траты, заказы, ставки, цены и остатки. Идёт 2–3 минуты — страницу можно закрыть, данные появятся сами. В кабинетах ничего не меняется.</div>${RUNBOX('Собрать','',1)}`,
+    after:()=>{$('#okBtn').onclick=()=>{const rb=$('#refBtn');if(rb)rb.classList.add('spin');const side=[];
+      if(typeof ozLoad==='function'){const a0=ozAt();side.push(quick({k:'ozref',kab:'oz'},null,600000).then(()=>refZhdat(ozLoad,ozAt,ozOn,a0,60)).catch(()=>null))}
+      if(typeof ymLoad==='function'){const a0=ymAt();side.push(quick({k:'ymref',kab:'ym'},null,600000).then(()=>refZhdat(ymLoad,ymAt,ymOn,a0,40)).catch(()=>null))}
+      const fin=()=>Promise.all(side).then(()=>reload()).catch(()=>{}).then(()=>{const r2=$('#refBtn');if(r2)r2.classList.remove('spin');toast('✓ Данные: '+refTimes())});
+      run({k:'refresh',mode:'fast'},(r,away)=>{if(!away)closeAll();fin()}).then(ok=>{if(!ok)fin()})}}}),true)}
 
 /* 01.12 Андрей (кадр листа кампании, обвёл стрелку у «Управление» и «Акции»): «Раскрытие более плавное и понятное» —
    во всех свёрнутых строках .ctlt (Управление, Акции в листе кампании и товара, «Вся история цены») стрелка в кружке и поворачивается,
@@ -6539,8 +6569,8 @@ function doAct(a,ds){const rk=(ds.rk||'').split('|'),kk=(ds.k||'').split('|'),fk
   else if(a==='perenos')actPerenos();else if(a==='bidder')actBidder(+rk[0],rk[1]);else if(a==='gr')actGr(+rk[0],rk[1]);
   else if(a==='bally'){const t=TOV[ds.nm];if(t&&t.bl)openBally(t.bl.id);else actBally(+ds.nm)}else if(a==='ballystop')actBallyStop(+ds.id);
   else if(a==='unlock')unlock();else if(a==='lockupr'){UPR=null;RS.del('upr');if(ES){ES.close();ES=null}render(true);toast('Управление на этом устройстве выключено')}
-  else if(a==='ref-read'){closeAll();$('#refBtn').classList.add('spin');reload().then(()=>toast('Показаны данные на '+D.at.slice(11,16)+' МСК')).catch(e=>toast(e.message)).then(()=>$('#refBtn').classList.remove('spin'))}
-  else if(a==='rkref')actRkRef(+rk[0],rk[1]);else if(a==='ref-fast')actRefresh('fast');else if(a==='ref-full')actRefresh('full');else if(a==='ref-mesta')actRefresh('mesta');
+  else if(a==='ref-read'){closeAll();refReadAll()}   // 27.12 все площадки сразу
+  else if(a==='rkref')actRkRef(+rk[0],rk[1]);else if(a==='ref-fast')actRefresh('fast');else if(a==='ref-all')actRefAll();else if(a==='ref-full')actRefresh('full');else if(a==='ref-mesta')actRefresh('mesta');
   else if(/^ab/.test(a))abAct(a,ds);   // 27.11 раздел «А/Б» (d_ab.js)
   else if(a==='nstsave'){if(!need())return;const n=nst();$$('[data-nst]').forEach(b=>{const k=b.dataset.nst,v=b.getAttribute('aria-checked')==='true';if(k==='on')n.on=v;else n[k].on=v});
     $$('[data-nstv]').forEach(i=>{const [k,f]=i.dataset.nstv.split('.'),v=parseFloat(i.value);if(isFinite(v))n[k][f]=v});
@@ -9869,12 +9899,7 @@ async function ozGo(){if(OZK&&ozOn())return;
   S.kab='oz';RS.set('kab','oz');S.kw.cid=0;S.ist.nm=0;S.ist.cid=0;if(OZHIDE.includes(S.tab)){S.tab='tov';RS.set('tab','tov')}
   S.q='';unfz();prep();closeAll();sync();render()}
 /* 01.12 Андрей «обновление как на ВБ нельзя или там не так»: кнопка в шапке на Озоне — тот же лист, что у ВБ: показать собранное или собрать сейчас (сторож запускает oz_sbor.py, ≈10 мин) */
-function ozRefOpen(){sheet(()=>{const a=ozAt(),lk=UPR?'':' nolk',m=Math.round((Date.now()-new Date(a.replace(' ','T')+':00+03:00').getTime())/60000);
-  const when=(a.slice(0,10)===mskDay()?'сегодня':dm(a.slice(0,10)))+' в '+a.slice(11,16)+' МСК'+(m>90?' — '+(m>2880?Math.round(m/1440)+' дн':Math.round(m/60)+' ч')+' назад':'');
-  const b=(act,ic,t,s,w,l)=>`<button class="rfr press${l?lk:''}" type="button" data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span><b>${t}</b><small>${s}</small></span><em class="num">${w}</em></button>`;
-  return {t:'Обновить данные Озона',s:'',h:`<div class="rfw${m>90?' old':''}">Данные Озона собраны <b class="num">${when}</b>. Сбор идёт сам примерно раз в полчаса.</div><div class="rfl">`
-    +b('ozref-read','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','Показать последние данные','то, что уже собрано','сразу')
-    +b('ozref-run','<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>','Собрать сейчас','кампании, траты, заказы, акции, цены, остатки','≈ 2–3 мин',1)+'</div>'}},true)}
+function ozRefOpen(){openRef()}   // 27.12 Андрей «Обновлять раздельно не удобно… по всем понимание»: общий лист всех площадок (d_novoe.js openRef); прежний — d_oz.js.bak_20261227_ref
 function ozRefRun(){if(!need())return;sheet(()=>({t:'Собрать сейчас',s:'Озон',h:`<div class="note">Сервис заново соберёт данные Озона: кампании, траты, заказы, акции, цены и остатки. Идёт 2–3 минуты — страницу можно закрыть, данные появятся сами. В кабинете ничего не меняется.</div>${RUNBOX('Собрать','',1)}`,
   after:()=>{$('#okBtn').onclick=()=>{const a0=ozAt();run({k:'ozref',kab:'oz'},(r,away)=>{if(!away)closeAll();const rb=$('#refBtn');if(rb)rb.classList.add('spin');let n=0;
     const t=setInterval(async()=>{n++;try{await ozLoad(true)}catch(e){}if(ozAt()!==a0||n>=60){clearInterval(t);const r2=$('#refBtn');if(r2)r2.classList.remove('spin');if(ozAt()!==a0&&ozOn()){prep();sync();render(true);redraw();toast('✓ Данные Озона на '+ozAt().slice(11,16)+' МСК')}}},15000)})   /* 03.12: сбор Озона ~1,5–2 мин — проверяем каждые 15 с (было раз в минуту), до 15 мин */}}}),true)}
@@ -11268,9 +11293,7 @@ function ymEsh(){let h=ymFresh(1);
     <div class="tnote">• Кампании — по названиям из отчёта буста. Товар и в «Кампании (API)», и в кабинетной — цифры в «Кампании (API)».</div>
     <div class="tnote">• «Кампания (API)»: товаров со ставкой ${api?Object.keys(api.nm).filter(k=>TOV[k]&&TOV[k].ym&&TOV[k].ym.bid).length:0}. Ставку и вкл/выкл меняет сторож: «Кампания (API)» — через API Маркета, кампании из кабинета — в кабинете, с проверкой по списку кампаний.</div></div>`;
   return h}
-function ymRefOpen(){sheet(()=>{const a=ymAt();return {t:'Обновить данные Маркета',s:'',h:`<div class="rfw">Данные Маркета собраны <b class="num">${dm(a.slice(0,10))} в ${a.slice(11,16)} МСК</b>. Сбор идёт сам раз в час.</div><div class="rfl">
-    <button class="rfr press" type="button" data-act="ymref-read"><span><b>Показать последние данные</b><small>то, что уже собрано</small></span><em class="num">сразу</em></button>
-    <button class="rfr press${UPR?'':' nolk'}" type="button" data-act="ymref-run"><span><b>Собрать сейчас</b><small>заказы, буст, ставки, остатки</small></span><em class="num">≈ 2 мин</em></button></div>`}},true)}
+function ymRefOpen(){openRef()}   // 27.12 общий лист всех площадок (d_novoe.js openRef); прежний — d_ym.js.bak_20261227_ref
 function ymRefRun(){YMNEED=1;const ok=need();YMNEED=0;if(!ok)return;
   sheet(()=>({t:'Собрать сейчас',s:'Маркет',h:`<div class="note">Сервис заново соберёт данные Маркета: заказы, расход буста, ставки и остатки. Идёт около 2 минут — данные появятся сами. В кабинете ничего не меняется.</div>`+RUNBOX('Собрать','',1),
   after:()=>{$('#okBtn').onclick=()=>{const a0=ymAt();run({k:'ymref',kab:'ym'},(r,away)=>{if(!away)closeAll();const rb=$('#refBtn');if(rb)rb.classList.add('spin');let n=0;
