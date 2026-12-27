@@ -5684,7 +5684,7 @@ function ostHist(t){const od=K.oh_d||[],ix=[],at={};od.forEach((d,k)=>{const i=D
           read:i=>`<b>${dlab(i)}${i===T?' (сейчас)':''}</b> · ${ttl===SK?SK.toLowerCase():'выставлено FBS'}: <b>${f0(f(i)||0)} шт</b>`})+'</div>'};
     gF=one(0,SK,t.fbo,'var(--acc)')+((oz||ym)&&ix.length<14?`<div class="muted tnote">У ${oz?'Озона':'Маркета'} истории остатков нет — копим сами с ${oz?'02.12':'13.12'}, дней пока ${ix.length}.</div>`:'');
     gS=one(1,'FBS выставлено',t.fbs,'var(--acc2,var(--acc))')}
-  return `<div class="osh">${etBlk(t,{f:gF+kF,s:gS+kS,yF:yF.length})}</div>`}
+  return `<div class="osh">${etBlk(t,{f:gF+kF,s:gS+kS,yF:yF.length,yL:yF})}</div>`}
 /* 04.12 Андрей в «К1»: «начиная с закупки … далее как поставка уже конкретика что куда сколько по всем мп» — что едет и где лежит, из edet\edet.json */
 /* 25.12 Андрей («К», кадр листа «Теплолента для окон 50ммх10м»): «всё как-то смешано… по этапам… на телефоне отчётливо, не надо читать много текста» —
    «Путь товара» по этапам сверху вниз: у поставщика → на наших ФФ → едет на площадки → на складах площадки (FBO); FBS — отдельная ветка «выставлено со своих ФФ».
@@ -5699,6 +5699,10 @@ const etC=(m,q,zd)=>`<span class="etc ${ETK[m]||''}${zd?' zd':''}" title="${esc(
 /* строка этапа: l — название, q — число (крупно), c — чипы, s — отметки (опоздание), b — подробности; v — точка: '' зелёная, m красная, z серая (пусто), br — ветка FBS */
 const etS=(k,o)=>{const sm=`<i class="etd" aria-hidden="true"></i><span class="etn">${o.l}</span><span class="etv">${o.q}${o.c||''}</span>${o.s?`<span class="ett">${o.s}</span>`:''}`;
   return `<div class="ets${o.v?' '+o.v:''}" data-et="${k}">${o.b?`<details class="etq"${ETO[k]?' open':''}><summary class="etr">${sm}<i class="eta" aria-hidden="true">›</i></summary><div class="etb">${o.b}</div></details>`:`<div class="etr">${sm}</div>`}</div>`};
+/* 27.12 Андрей («К», кадр листа «Уплотнитель P 5,5х9 10м черный», Озон, обвёл «7 рег.»): «где именно лежит надо смотреть кратко» → на «Показать 2–3 главных региона прямо в строке?» — ❤:
+   в этапе FBO вместо «7 рег.» — три самых больших региона Озона / склада Маркета и «+N»; весь список — по нажатию, как было. Было — .bak_20261227_regiony */
+const etRg=n=>String(n).replace(/^Санкт-Петербург/,'Петербург').split(/,| и /)[0].trim(),
+  etTop=(L,ed)=>{const T=L.slice(0,3).map(z=>`${esc(etRg(z[0]))} <b class="num">${f0(z[1])}</b>`).join(' · ');return T+(L.length>3?` <span class="muted">+${L.length-3} ${ed}</span>`:'')};
 function etBlk(t,X){const e=t&&t.ed,mp=MPN(),g=etDan(t),R=[],dd=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'',
     MPK={'ВБ':'wb','Озон':'oz','Маркет':'ym'},mpP=m=>`<span class="edmp ${MPK[m]||''}">${esc(m)}</span>`,ffN=f=>f?'ФФ <b>'+esc(f)+'</b>':'',
     Q=n=>`<b class="num">${f0(n)} шт</b>`,NIL=x=>`<b class="etnil">${x}</b>`,ln=b=>`<div class="edr"><span>${b}</span></div>`,
@@ -5796,7 +5800,7 @@ function etBlk(t,X){const e=t&&t.ed,mp=MPN(),g=etDan(t),R=[],dd=s=>s?s.slice(8,1
      Озон: регионов с остатком, меньше 4 — красным (04.12). Подробно — гистограмма по дням и склады / регионы */
   {const mz=t.ff!=null&&t.ff<(t.fbo||0),q=mz?t.ff:t.fbo,mR={'ВБ':'ВБ','Озон':'Озона','Маркет':'Маркета'}[mp],r4=isOz()&&t.fk!=null&&t.fbo>0&&t.fk<4;
     R.push(etS('fbo',{l:`На складах ${mR} (FBO)`,q:q==null?NIL('нет данных'):Q(q),
-      c:mz?`<span class="etk">можно заказать · числится <b class="num">${f0(t.fbo)}</b></span>`:isOz()&&t.fk!=null&&t.fbo>0?`<span class="etk${r4?' b':''}">${t.fk} рег.</span>`:isYm()&&X.yF?`<span class="etk">${X.yF} скл.</span>`:'',
+      c:mz?`<span class="etk">можно заказать · числится <b class="num">${f0(t.fbo)}</b></span>`:isOz()&&t.fk!=null&&t.fbo>0?`<span class="etk${r4?' b':''}">${t.fkl&&t.fkl.length?etTop(t.fkl,'рег.'):t.fk+' рег.'}</span>`:isYm()&&X.yF?`<span class="etk">${X.yL&&X.yL.length?etTop(X.yL,'скл.'):X.yF+' скл.'}</span>`:'',
       s:r4?'<span class="pill b">меньше 4 регионов</span>':'',v:q==null?'z':q>0&&!r4?'':'m',b:X.f}))}
   /* ── 5. FBS — ветка: выставлено на площадке со своих ФФ, не факт (12.12 Андрей «что фиктивно»); на ФФ может лежать меньше */
   {const v=t.fbs,mN={'ВБ':'ВБ','Озон':'Озоне','Маркет':'Маркете'}[mp];
