@@ -6033,8 +6033,9 @@ const DGK={'Москва':'Мск','Краснодар':'Крд','Екатери
 /* 27.12 Андрей («К», кадр «Теплолента самоклеящаяся 40мм*10м» Каб 1, обвёл блок): «Где то есть где то не такое надо» → «делаю на всех трёх?» — «Да»:
    блок у всех товаров ВБ обоих кабинетов (вне «Конкурентов» — свой сбор dostavka_vb.py, только наш срок) и у Озона («Конкуренты» Озона, sbor.dostavka_oz);
    в листе кампании — тоже, под «По панели». У Маркета сроков по городам нет (витрина без входа — капча, со входом — сменит адрес аккаунта). Было — .bak_20261227_dg */
+const DGG=['Москва','СПб','Казань','Самара','Краснодар','Екатеринбург','Новосибирск'];   // 27.12: всегда 7 городов в одном порядке, нет срока — «—»
 function dgBlock(t,nm){const g=t&&t.dg;if(isYm()||!g||!(g.c||[]).length)return '';
-  const C=g.c,sl=C.filter(x=>x[3]).map(x=>x[0]),nb=!C.some(x=>x[2]!=null),fd=v=>v==null?'—':f1(v);
+  const C=DGG.map(n=>g.c.find(x=>x[0]===n)||[n,null,null,0,0]).concat(g.c.filter(x=>!DGG.includes(x[0]))),sl=C.filter(x=>x[3]).map(x=>x[0]),nb=!C.some(x=>x[2]!=null),fd=v=>v==null?'—':f1(v);
   const cel=C.map(x=>`<div class="dgc${x[3]?' bad':''}" title="${esc(x[0])}: у нас ${fd(x[1])} дн., у самого быстрого конкурента ${fd(x[2])} дн."><small>${esc(DGK[x[0]]||x[0])}</small><b class="num">${fd(x[1])}</b>${nb?'':`<i class="num">${fd(x[2])}</i>`}</div>`).join('');
   const ln=t.kk||isOz()&&t.ks&&t.ks[0]?` <a class="dgl press" href="../konkurenty/#sku=${encodeURIComponent(nm)}&mp=${isOz()?'oz':'wb'}">Конкуренты ↗</a>`:'';
   const ft=nb?'<span class="muted">конкурентов для сравнения нет</span>':(sl.length?`<span class="dgs" title="${esc(sl.join(', '))}">дольше конкурентов в ${sl.length} из ${C.length}</span>`:'<span class="good">нигде не дольше конкурентов</span>')+'<span class="muted">снизу — самый быстрый конкурент</span>';
