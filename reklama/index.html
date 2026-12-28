@@ -4726,8 +4726,11 @@ const ostFH=t=>{const f=ostF(t);return f!==t.fbo?ostCell(f)+'<small class="muted
    а не FBS, выставленное в кабинете (на ВБ там виртуальные тысячи); учёта по товару нет — после плюса ничего */
 const ostFF=t=>t&&t.ed&&Array.isArray(t.ed.ff)?ffSum(t.ed):null;   // 25.12: «Потери» (списанное) — не на ФФ, как плашка «на ФФ» (ffSum, c_core.js)
 const ostV=t=>{if(!t)return null;const a=ostF(t),b=ostFF(t);return a==null&&b==null?null:(a||0)+(b||0)};
-const ostH=t=>{const b=ostFF(t);if(!t||(t.fbo==null&&b==null))return'<span class="muted">—</span>';if(b==null)return ostFH(t);if(t.fbo==null)return ostCell(b);
-  return ostFH(t)+' <small class="muted">+ '+f0(b)+'</small>'};
+/* 28.12 Андрей («К1», кадр склейки тетрис1 Маркет, столбец перечёркнут) «Непонятно показано»: «0 / + 648» читалось как загадка — теперь две подписанные строки:
+   «на МП» — склады площадки (крупно, красный 0 если пусто), «у нас» — лежит на наших складах по «Учёту»; во всех трёх таблицах и на всех МП (общий OSTC) */
+const ostLb=(l,h,st)=>`<div style="white-space:nowrap;${st||''}"><span style="font-size:10.5px;font-weight:600;color:var(--ink3)">${l}</span> ${h}</div>`;
+const ostH=t=>{const b=ostFF(t);if(!t||(t.fbo==null&&b==null))return'<span class="muted">—</span>';
+  return ostLb('на МП',t.fbo==null?'<span class="muted">—</span>':ostFH(t).replace('<small class="muted">/','<small class="muted" style="display:inline"> / '))+(b==null?'':ostLb('у нас',f0(b),'font-size:12.5px;color:var(--ink2);margin-top:2px'))};
 /* 23.12 Андрей («К», кадры «Склейки» в «Рекламе» и сервиса «Склейки»): «Везде в склейках должно показывать отзывы и по каждому» — столбец «Отзывы»
    у каждого товара склейки: оценка и число отзывов именно этого товара (t.ot.rn / rr: ВБ — выгрузка кабинета по nm, Озон — кабинет по sku, Маркет — по офферу);
    в шапке склейки — оценка и отзывы всей склейки, как видит покупатель (otzSkl). Оценка ниже 4,5 — жёлтым, ниже 4 — красным */
@@ -4744,7 +4747,7 @@ function otzSkl(L){const T_=L.map(x=>x.t||x);let r=null,n=null;
 /* 24.12 Андрей (кадр «Склейки» Озона) «А на склейке где отз»: в серой строке отзывы терялись — отдельной яркой строкой под ней: ★ оценка · N отзывов (цвет как у столбца «Отзывы») */
 function otzSklH(L){const z=otzSkl(L);if(!z)return '';const r=parseFloat(z.slice(2).replace(',','.'));
   return `<div class="num skot ${isNaN(r)?'':r<4?'bad':r<4.5?'warnc':''}" style="font-size:14px;font-weight:700;margin-top:4px"><span style="color:#f5c542">★</span> ${esc(z.slice(2).replace(/([\d\s ]+) отз\.$/,(m,q)=>{const n=+q.replace(/\D/g,''),d=n%10,h=n%100;return q+' '+(d===1&&h!==11?'отзыв':d>=2&&d<=4&&(h<12||h>14)?'отзыва':'отзывов')}))}</div>`}
-const OSTC={k:'ost',l:'Остаток, шт',sub:'склады МП + на ФФ',t:'склады площадки + реально на наших складах ФФ по учёту, шт; сортировка по сумме',v:x=>ostV(x.t),h:x=>ostH(x.t)};
+const OSTC={k:'ost',l:'Остаток, шт',sub:'на\u00a0МП · у\u00a0нас',t:'на МП — на складах площадки; у нас — лежит на наших складах по «Учёту»; что выставлено в продажу с наших складов — столбец «FBS выставлено»; сортировка по сумме',v:x=>ostV(x.t),h:x=>ostH(x.t)};
 TBL.tov={sort:['drr',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${tSd(x)}${esc(x.t.art)}</span><small>${x.w?x.w+' РК работает':rkOffTx(x.t)}${typeof ozSigAu==='function'?ozSigAu(x):''}</small>`)},   // 04.12 % аукционов при плашке «Озон просит»
   {k:'drr',l:'ДРР',t:'реклама товара к заказам товара, ₽',v:x=>x.a.drr,h:x=>`<b>${drrT(x.a.drr)}</b>`,cls:x=>dcls(x.a.drr)},
