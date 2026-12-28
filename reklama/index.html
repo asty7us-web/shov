@@ -2214,6 +2214,8 @@ button.rkpr i,.prbtn i{font-style:normal;font-size:.7em;opacity:.55}
 .etb .etnt{margin:-2px 0 6px}
 .znw .znw2{font-size:12.5px;margin-top:2px;opacity:.92}
 
+.seg button.segoff{opacity:.42}   /* 28.12 «День» нечем показать (выкупы Озона, заказы с блогеров) — бледная, по нажатию сообщение */
+
 /* 28.11 Озон в «Рекламе» (d_oz.js); 29.11 (Андрей «как на ВБ»): на Озоне внизу Товары, Кампании, Цены, Акции, Ещё — склеек, баллов и А/Б у Озона нет; значок Озона в переключателе виден и на телефоне */
 html[data-mp="oz"] #tabs [data-tab="ceny"],html[data-mp="oz"] #tabs [data-tab="ak"],html[data-mp="oz"] #tabs [data-tab="bl"]{display:none}
 .ozps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.ozps .tile .v{font-size:19px}
@@ -6493,10 +6495,11 @@ const refTop=()=>{const t=SHS[SHS.length-1];return !!(t&&t.rfs)};
 function refRow(x){const [nm,a,per,p]=x,s=RF&&RF.p[p];
   if(s){let b,sm,cl='';
     if(s.st==='send'){b='⏳ Отправляю команду…';sm='несколько секунд'}
+    else if(s.st==='sent'){b='⏳ Жду ответ сервиса · '+mmss(Date.now()-RF.t0);sm=Date.now()-RF.t0>60000?'сервис долго не отвечает — жду дальше, лист можно закрыть':'обычно несколько секунд'}
     else if(s.st==='work'){b='⏳ Собираю · '+mmss(Date.now()-RF.t0);sm=RFW[p]}
     else if(s.st==='done'){b='✅ Готово · данные на '+(a?a.slice(11,16):'—');sm='на экране уже новые';cl=' ok'}
     else if(s.st==='late'){b='⏳ Ещё собирается';sm='дольше обычного — данные появятся сами, лист можно закрыть';cl=' old'}
-    else{b='⚠️ '+esc(s.msg||'Не получилось');sm='нажмите «Собрать сейчас» ещё раз';cl=' old'}
+    else{const nt=/не ушла|сервер связи/.test(s.msg||'');b='⚠️ '+(nt?'Нет связи — команда не ушла':esc(s.msg||'Не получилось'));sm=nt?'проверьте интернет и нажмите «Собрать сейчас» ещё раз':'нажмите «Собрать сейчас» ещё раз';cl=' old'}
     return `<div class="rfp${cl}" id="rfp-${p}"><span>${nm}</span><b class="num">${b}</b><small>${sm}</small></div>`}
   const m=refAgo(a),old=m!=null&&m>90;
   const when=!a?'ещё не загружены':(a.slice(0,10)===mskDay()?'сегодня':dm(a.slice(0,10)))+' в '+a.slice(11,16)+(m!=null&&m>=1?' · '+(m>2880?Math.round(m/1440)+' дн':m>=60?Math.floor(m/60)+' ч '+(m%60?m%60+' мин':''):m+' мин')+' назад':'');
@@ -6530,7 +6533,7 @@ async function refGo(){if(RF&&RF.on){if(!refTop())openRef();return}
   if(refTop())redraw();else openRef();
   const set=(p,st,msg)=>{const s=RF&&RF.p[p];if(!s)return;s.st=st;if(msg!=null)s.msg=String(msg);refPaint()};
   const em=e=>String(e&&e.message||e||'').replace(/^Error:\s*/,'')||'Команда не ушла';
-  const cmd=async(c,ms,p)=>{listen();const id=await send(c);set(p,'work');return waitRes(c,id,ms,{onWork:()=>set(p,'work')})};
+  const cmd=async(c,ms,p)=>{listen();const id=await send(c);set(p,'sent');return waitRes(c,id,ms,{onWork:()=>set(p,'work')})};
   const jobs=[];
   if(RF.p.wb)jobs.push((async()=>{   // ВБ: сторож собирает оба кабинета и отвечает, когда собрал
     try{const r=await cmd({k:'refresh',mode:'fast'},12*60000,'wb');if(r.st!=='done'){set('wb','err',r.msg||'Не получилось');return}
@@ -7002,6 +7005,9 @@ function mpBar(parts,tot,hgt,col,inner,ct){return `<i class="mpst${ct||''}" styl
 function mpShare(parts){const t=parts.reduce((a,x)=>a+(x[1]>0?x[1]:0),0);if(!(t>0))return '';return parts.filter(x=>x[1]>0).map(([k,v])=>`${esc(mpNm(k))} <b>${Math.round(100*v/t)}%</b>`).join(' · ')}
 function mpLeg(keys){return `<div class="mpleg">${keys.map(k=>`<span><i style="background:${mpCol(k)}"></i>${esc(mpNm(k))}</span>`).join('')}<span class="muted">полоска сверху: <b class="up">▬</b> больше, <b class="dn">▬</b> меньше</span></div>`}
 /* 22.11 Андрей «да»: выкупы Маркета по часам (время выкупа примерно), Озона — по дням (dn: часа выкупа Озон не отдаёт) → у Озона выкупы только «Неделя» */
+/* 28.12 Андрей в «К» (кадр, обвёл «День» у выкупов Озона): «Почему неактивна» — часа выкупа Озон не отдаёт (и площадки — заказов с блогеров), «День» по часам
+   показать нечем: кнопка бледная, по нажатию — сообщение почему (onSeg в e_sheets.js) */
+const zDnOnly=()=>{const Z=zZ(),m=S.zcm==='v'&&Z&&Z.v?'v':'o';return !!(Z&&Z[m]&&Z[m].dn)};
 function zPe(){const Z=zZ(),m=S.zcm==='v'&&Z&&Z.v?'v':'o';return (Z&&Z[m]&&Z[m].dn)||S.zcp==='w'?'w':'d'}
 /* 30.11 Андрей («К», скрин Озона): «дашборд уходит» при переключении на Озон — блок остаётся на всех площадках; ВБ в нём на Озоне — последний открытый кабинет ВБ */
 /* 09.12 (вечер) Андрей (кадр главной, стрелка от «Каб 2» к «Все | ВБ | Озон | Маркет»): «тогда и тут Каб 2 надо» — вместо одной «ВБ» каждый кабинет
@@ -7087,7 +7093,7 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
     <div class="muted zcm">${ps||pn?'Разница '+cmpT:''}</div>
     <div class="zwr zbg${m==='v'?' zdv':''}${dd?' zpd':''}"><div class="zsc"${dd?` data-h="${nowI}"`:''}><div class="zrow${dd?'':' wk'}" data-now="${nowI}">${cols}</div></div><div class="zax">${ax}</div></div>
     <div class="zrd num${m==='v'?' z3':''}">${rdT(nowI)}</div>${!dd&&m==='o'&&!SH&&typeof trZchTpl==='function'?'<div class="trf trzw"><div class="trtopw"></div></div>':''}
-    <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm')}<span class="muted">Данные на сегодня, ${zAt()}</span></div><div class="muted zno${m==='v'?' z3':''}">${ST?mpLeg(Z.src.map(x=>x[2])):''}${[dvAny?zDvNote():'',!dd&&bgAny?(ST?'Штриховка сверху':'Сверху')+' — '+(m==='v'?'выкупы':'заказы')+' с блогеров':'',z.dn?(SH?'Заказы с блогеров площадки отдают только по дням':'Выкупы Озона — только по дням'):''].filter(Boolean).join(' · ')}</div></div>`+(!SH&&(mp==='wb'||mp==='all')?zsvBlock():'')+zltBlock()}
+    <div class="hrw zft">${seg('zcp',[['d','День'],['w','Неделя']],p,'sm').replace(z.dn?'data-v="d"':'\u0000','data-v="d" class="segoff" aria-disabled="true"')}<span class="muted">Данные на сегодня, ${zAt()}</span></div><div class="muted zno${m==='v'?' z3':''}">${ST?mpLeg(Z.src.map(x=>x[2])):''}${[dvAny?zDvNote():'',!dd&&bgAny?(ST?'Штриховка сверху':'Сверху')+' — '+(m==='v'?'выкупы':'заказы')+' с блогеров':'',z.dn?(SH?'Заказы с блогеров площадки отдают только по дням':'Выкупы Озона — только по дням'):''].filter(Boolean).join(' · ')}</div></div>`+(!SH&&(mp==='wb'||mp==='all')?zsvBlock():'')+zltBlock()}
 /* 18.11 Андрей (скрин приложения ВБ «Лента заказов», «там 3 ряда ленты»): последние заказы / выкупы / отказы / возвраты —
    по 3 в столбике, следующий столбик видно справа, листается вбок; «Ещё» — весь список. Данные — sbor.zak_chas → K.zch.lt.
    26.12 Андрей «Данные почему не всего дня» → «Да», «Но грамотно раскрывать и чтобы свернуть назад»: заказы — все за сегодня (сборщики),
@@ -7134,7 +7140,9 @@ function zchSwap(id){const sel=id==='zlt'?'.zlt':'.zch',old=document.querySelect
     const sv=document.querySelector('.zsv'),bl=document.querySelector('.zbal');if(zMp()!=='wb'&&zMp()!=='all'){if(sv)sv.remove();if(bl)bl.remove()}else if(!sv){const ns=tp.content.querySelector('.zsv'),nb=tp.content.querySelector('.zbal');const at=nl||null;if(ns){(document.querySelector('.zlt')||old).before(ns);if(nb)ns.after(nb)}}
     old.classList.toggle('zmpn',nw.classList.contains('zmpn'));const sg=old.querySelector('[data-seg="zcm"]');if(sg){const v=nw.querySelector('[data-seg="zcm"] [aria-pressed="true"]');S.zcm=v?v.dataset.v:'o'}}
   // кнопки: подложка едет, остальное не трогаем
-  old.querySelectorAll('[data-seg]').forEach(sg=>{const v=sg.dataset.seg==='zmp'?zSel():sg.dataset.seg==='zcp'?zPe():sg.dataset.seg==='zcm'&&old.classList.contains('zmpn')&&!old.classList.contains('zshp')?'o':String(S[sg.dataset.seg]);sg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));zThumb(sg,true)});
+  old.querySelectorAll('[data-seg]').forEach(sg=>{const v=sg.dataset.seg==='zmp'?zSel():sg.dataset.seg==='zcp'?zPe():sg.dataset.seg==='zcm'&&old.classList.contains('zmpn')&&!old.classList.contains('zshp')?'o':String(S[sg.dataset.seg]);sg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+    if(sg.dataset.seg==='zcp'){const d=sg.querySelector('[data-v="d"]'),off=zDnOnly();if(d){d.classList.toggle('segoff',off);if(off)d.setAttribute('aria-disabled','true');else d.removeAttribute('aria-disabled')}}   // 28.12 «День» бледная, когда показать нечем
+    zThumb(sg,true)});
   const parts=id==='zlt'?['.zlbody']:['.zdt','.zbig','.zcm','.zwr','.zrd','.zno'];
   const h0=old.offsetHeight;
   const go=()=>{delete old.dataset.d0;delete old.dataset.b0;delete old.dataset.c0;parts.forEach(q=>{const a=old.querySelector(q),b=nw.querySelector(q);if(a&&b)a.replaceWith(b);else if(a&&!b)a.remove()});
@@ -8180,7 +8188,7 @@ const nhSig=()=>{try{return AbortSignal.timeout(9000)}catch(e){return undefined}
 const WAIT={},SEEN=new Set();let ES=null;
 const ckey=()=>crypto.subtle.importKey('raw',b64u8(UPR.key),'AES-GCM',false,['encrypt','decrypt']);
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.kab=S.kab;if(cmd.kab==='oz'&&typeof ozDev==='function')try{cmd.dev=ozDev()}catch(e){}   // 11.12 Озон: с какого устройства нажали (d_oz.js)
+async function send(cmd){cmd.id=cmd.id||rid();cmd.ts=Date.now();if(!cmd.kab)cmd.kab=(S.kab==='oz'||S.kab==='ym')&&/^(refresh|mesta)$/.test(cmd.k)?Object.keys(D.kab)[0]:S.kab;   /* 28.12 Андрей (скрин «ВБ: Сервис не знает такой команды Маркета»): сбор и места ВБ с вкладки Озона/Маркета уходили с kab Маркета */if(cmd.kab==='oz'&&typeof ozDev==='function')try{cmd.dev=ozDev()}catch(e){}   // 11.12 Озон: с какого устройства нажали (d_oz.js)
   const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(),new TextEncoder().encode(JSON.stringify(cmd))));
   const body=u8b64(iv)+'.'+u8b64(ct);   /* шлём на все серверы связи разом; хватит одного принявшего — остальные досылаются сами */
   const try1=()=>postCmd(body,cmd.id);
@@ -9066,7 +9074,8 @@ function actBidder(id,nm){if(!need())return;const r=RK[id],e=r.nm[nm]||{},b=e.bd
 /* ───────── события ───────── */
 const SEGCB={};
 const perFade=()=>{const v=$('#view');if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches)return;v.classList.add('perfade');setTimeout(()=>v.classList.remove('perfade'),300)};   // 25.11 Андрей «при смене срока картинка уходит резко»: мягко только цифры, не весь экран
-function onSeg(id,v){if(/^pd/.test(id)&&SEGCB[id]){SEGCB[id](v);return}   // 09.12 «Отчёт по продажам» (d_prod.js) — без смены всего экрана
+function onSeg(id,v){if(/^pd/.test(id)&&SEGCB[id]){SEGCB[id](v);return}
+  if(id==='zcp'&&v==='d'&&typeof zDnOnly==='function'&&zDnOnly()){toast((zZ()||{}).shp?'По часам нельзя: площадки отдают заказы с блогеров только по дням':'По часам нельзя: Озон не сообщает время выкупа, выкупы Озона — только по дням');return}   // 28.12 «Почему неактивна»   // 09.12 «Отчёт по продажам» (d_prod.js) — без смены всего экрана
   if(id==='zcm'||id==='zcp'||id==='zlt'||id==='zmp'||id==='per'){onSeg0(id,v);return}smooth('fade',()=>onSeg0(id,v))}   // 25.11 Андрей «мигает»: срок — без view-transition всего экрана (как переключатели заказов/день)
 function onSeg0(id,v){
   if(id==='per'){const n=/^v[012]$/.test(v)?1:+v,o=v==='v2'?1:v==='v0'?-1:0;if(n===S.per&&o===(S.off||0))return;freeze();S.per=n;S.off=o;S.pnp=null;RS.set('per',n);RS.set('off',o);sync();render(true);perFade();redraw()}   // строки остаются на своих местах (freeze); 17.11 Андрей «при смене срока не все меняется»: выбор «неделя / 2 недели / месяц» панели из листа товара (S.pnp) сбрасывается — цифры панели снова идут за сроком
