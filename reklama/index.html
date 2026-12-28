@@ -1723,7 +1723,7 @@ body.mjob #runp{display:none}
 .rfl{display:grid;gap:8px;margin-top:14px}
 /* 27.12 время сбора каждой площадки в листе «Обновить данные» */
 .rfps{display:grid;gap:6px;margin-top:8px}.rfp{display:grid;grid-template-columns:64px 1fr;column-gap:10px;align-items:baseline;padding:9px 12px;border-radius:14px;background:var(--card2)}
-.rfp span{font-weight:650;color:var(--ink)}.rfp b{font-weight:650;color:var(--ink)}.rfp.old b{color:var(--warn)}.rfp small{grid-column:2;color:var(--ink2);font-size:12px}
+.rfp span{font-weight:650;color:var(--ink)}.rfp b{font-weight:650;color:var(--ink)}.rfp.old b{color:var(--warn)}.rfp.ok b{color:var(--good)}.rfp small{grid-column:2;color:var(--ink2);font-size:12px}
 .rfr{display:flex;align-items:center;gap:12px;width:100%;min-width:0;border:0;border-radius:16px;padding:13px 12px 13px 14px;background:var(--card2);color:var(--ink);text-align:left;cursor:pointer}
 .rfr svg{width:22px;height:22px;flex:none;color:var(--acc)}
 .rfr span{flex:1;min-width:0}
@@ -4729,8 +4729,16 @@ const ostV=t=>{if(!t)return null;const a=ostF(t),b=ostFF(t);return a==null&&b==n
 /* 28.12 Андрей («К1», кадр склейки тетрис1 Маркет, столбец перечёркнут) «Непонятно показано»: «0 / + 648» читалось как загадка — теперь две подписанные строки:
    «на МП» — склады площадки (крупно, красный 0 если пусто), «у нас» — лежит на наших складах по «Учёту»; во всех трёх таблицах и на всех МП (общий OSTC) */
 const ostLb=(l,h,st)=>`<div style="white-space:nowrap;${st||''}"><span style="font-size:10.5px;font-weight:600;color:var(--ink3)">${l}</span> ${h}</div>`;
-const ostH=t=>{const b=ostFF(t);if(!t||(t.fbo==null&&b==null))return'<span class="muted">—</span>';
-  return ostLb('на МП',t.fbo==null?'<span class="muted">—</span>':ostFH(t).replace('<small class="muted">/','<small class="muted" style="display:inline"> / '))+(b==null?'':ostLb('у нас',f0(b),'font-size:12.5px;color:var(--ink2);margin-top:2px'))};
+/* 28.12 Андрей («К1», кадр того же столбца) «А другие варианты типа остатки на ВБ стоят не стоят фбо там свое и прочее надо все на всех склейки показать норм» —
+   в ячейке все случаи: «на МП» (FBO), «едет» (в поставках на эту площадку, ещё не принято — только если есть), «выставлено» (FBS с наших складов: 0 красным — не стоят),
+   «у нас» (по «Учёту»); нет данных по строке — строки нет */
+const ostEd=t=>{const e=t&&t.ed;if(!e)return 0;const mp=isOz()?'Озон':isYm()?'Маркет':'ВБ';
+  return (e.p||[]).filter(p=>p[0]===mp).reduce((s,p)=>s+(+p[3]||0),0)+(mp==='ВБ'?(e.lv||[]).reduce((s,l)=>s+(+l[4]||0),0):0)};
+const ostH=t=>{const b=ostFF(t),ed=ostEd(t),m='font-size:12.5px;color:var(--ink2);margin-top:2px';if(!t||(t.fbo==null&&b==null&&t.fbs==null&&!ed))return'<span class="muted">—</span>';
+  return ostLb('на МП',t.fbo==null?'<span class="muted">—</span>':ostFH(t).replace('<small class="muted">/','<small class="muted" style="display:inline"> / '))
+    +(ed?ostLb('едет',f0(ed),m):'')
+    +(t.fbs==null?'':ostLb('выставлено',t.fbs>0?f0(t.fbs):'<b class="bad">0</b>',m))
+    +(b==null?'':ostLb('у нас',f0(b),m))};
 /* 23.12 Андрей («К», кадры «Склейки» в «Рекламе» и сервиса «Склейки»): «Везде в склейках должно показывать отзывы и по каждому» — столбец «Отзывы»
    у каждого товара склейки: оценка и число отзывов именно этого товара (t.ot.rn / rr: ВБ — выгрузка кабинета по nm, Озон — кабинет по sku, Маркет — по офферу);
    в шапке склейки — оценка и отзывы всей склейки, как видит покупатель (otzSkl). Оценка ниже 4,5 — жёлтым, ниже 4 — красным */
@@ -4747,7 +4755,7 @@ function otzSkl(L){const T_=L.map(x=>x.t||x);let r=null,n=null;
 /* 24.12 Андрей (кадр «Склейки» Озона) «А на склейке где отз»: в серой строке отзывы терялись — отдельной яркой строкой под ней: ★ оценка · N отзывов (цвет как у столбца «Отзывы») */
 function otzSklH(L){const z=otzSkl(L);if(!z)return '';const r=parseFloat(z.slice(2).replace(',','.'));
   return `<div class="num skot ${isNaN(r)?'':r<4?'bad':r<4.5?'warnc':''}" style="font-size:14px;font-weight:700;margin-top:4px"><span style="color:#f5c542">★</span> ${esc(z.slice(2).replace(/([\d\s ]+) отз\.$/,(m,q)=>{const n=+q.replace(/\D/g,''),d=n%10,h=n%100;return q+' '+(d===1&&h!==11?'отзыв':d>=2&&d<=4&&(h<12||h>14)?'отзыва':'отзывов')}))}</div>`}
-const OSTC={k:'ost',l:'Остаток, шт',sub:'на\u00a0МП · у\u00a0нас',t:'на МП — на складах площадки; у нас — лежит на наших складах по «Учёту»; что выставлено в продажу с наших складов — столбец «FBS выставлено»; сортировка по сумме',v:x=>ostV(x.t),h:x=>ostH(x.t)};
+const OSTC={k:'ost',l:'Остаток, шт',sub:'на\u00a0МП · едет · выставлено · у\u00a0нас',t:'на МП — на складах площадки (FBO); едет — в поставках на площадку, ещё не принято; выставлено — FBS с наших складов (0 — не стоят); у нас — лежит на наших складах по «Учёту»; сортировка по МП + у нас',v:x=>ostV(x.t),h:x=>ostH(x.t)};
 TBL.tov={sort:['drr',-1],cols:[
   {k:'art',l:'Товар',asc:1,v:x=>x.t.art.toLowerCase(),h:x=>tcell(x.t,`<span class="tn">${tSd(x)}${esc(x.t.art)}</span><small>${x.w?x.w+' РК работает':rkOffTx(x.t)}${typeof ozSigAu==='function'?ozSigAu(x):''}</small>`)},   // 04.12 % аукционов при плашке «Озон просит»
   {k:'drr',l:'ДРР',t:'реклама товара к заказам товара, ₽',v:x=>x.a.drr,h:x=>`<b>${drrT(x.a.drr)}</b>`,cls:x=>dcls(x.a.drr)},
@@ -6470,21 +6478,42 @@ function openIst(){if(!IKIND.some(x=>x[0]===S.ist.k))S.ist.k='all';
    и «Собрать сейчас» — сразу по всем трём; ниже только ВБ: полный сбор и места. Копия d_novoe.js.bak_20261227_ref */
 const refA=v=>String(v||'').replace('T',' ').slice(0,16);
 const refAgo=a=>{if(!a)return null;const t=new Date(a.replace(' ','T')+':00+03:00').getTime();return isFinite(t)?Math.round((Date.now()-t)/60000):null};
-const refAll=()=>[['ВБ',refA(D&&D.at),'сам каждые 30 мин'],['Озон',typeof ozAt==='function'?refA(ozAt()):'','сам раз в полчаса'],['Маркет',typeof ymAt==='function'?refA(ymAt()):'','сам раз в час']];
+/* 28.12 Андрей в «К» (кадр листа, Маркет «16:49» при 17:39): «если я нажимаю ниже кнопку то почему…», потом «Сделай понятным и раздел и удобство
+   и понятность реакций и ожиданий» — «Собрать сейчас» запускает сразу, без второго листа (пароль — только если управление не открыто); в этом же
+   листе у каждой площадки видно, что происходит: «Отправляю» → «Собираю · м:сс, обычно N мин» → «✅ Готово · данные на ЧЧ:ММ» или «⚠️ что не так»;
+   лист можно закрыть и открыть снова — ход виден (RF), итог — сообщением внизу. «Показать последние данные» → «Обновить экран». Маркет на деле
+   собирается сам раз в 60–90 мин (пересбор из сбора ВБ, когда данным больше 55 мин) — подпись «примерно раз в час». Копия d_novoe.js.bak_20261228_ref */
+const RFN={wb:'ВБ',oz:'Озон',ym:'Маркет'},RFW={wb:'обычно 3–7 мин',oz:'обычно около 10 мин',ym:'обычно 4–8 мин'};
+let RF=null,RFT=0;
+const refHas=p=>p==='wb'||(p==='oz'?typeof ozLoad==='function':typeof ymLoad==='function');
+const refAt=p=>p==='wb'?refA(D&&D.at):p==='oz'?(typeof ozAt==='function'?refA(ozAt()):''):(typeof ymAt==='function'?refA(ymAt()):'');
+const refAll=()=>['wb','oz','ym'].filter(refHas).map(p=>[RFN[p],refAt(p),p==='wb'?'сам каждые 30 мин':p==='oz'?'сам раз в полчаса':'сам примерно раз в час',p]);
 const refTimes=()=>refAll().map(x=>x[0]+' '+(x[1]?x[1].slice(11,16):'—')).join(' · ');
-function refRow(x){const [nm,a,per]=x,m=refAgo(a),old=m!=null&&m>90;
-  const when=!a?'ещё не загружены':(a.slice(0,10)===mskDay()?'сегодня':dm(a.slice(0,10)))+' в '+a.slice(11,16)+(old?' — '+(m>2880?Math.round(m/1440)+' дн':Math.round(m/60)+' ч')+' назад':'');
-  return `<div class="rfp${old?' old':''}"><span>${nm}</span><b class="num">${when}</b><small>${per}</small></div>`}
-function openRef(){sheet(()=>{const lk=UPR?'':' nolk';
+const refTop=()=>{const t=SHS[SHS.length-1];return !!(t&&t.rfs)};
+function refRow(x){const [nm,a,per,p]=x,s=RF&&RF.p[p];
+  if(s){let b,sm,cl='';
+    if(s.st==='send'){b='⏳ Отправляю команду…';sm='несколько секунд'}
+    else if(s.st==='work'){b='⏳ Собираю · '+mmss(Date.now()-RF.t0);sm=RFW[p]}
+    else if(s.st==='done'){b='✅ Готово · данные на '+(a?a.slice(11,16):'—');sm='на экране уже новые';cl=' ok'}
+    else if(s.st==='late'){b='⏳ Ещё собирается';sm='дольше обычного — данные появятся сами, лист можно закрыть';cl=' old'}
+    else{b='⚠️ '+esc(s.msg||'Не получилось');sm='нажмите «Собрать сейчас» ещё раз';cl=' old'}
+    return `<div class="rfp${cl}" id="rfp-${p}"><span>${nm}</span><b class="num">${b}</b><small>${sm}</small></div>`}
+  const m=refAgo(a),old=m!=null&&m>90;
+  const when=!a?'ещё не загружены':(a.slice(0,10)===mskDay()?'сегодня':dm(a.slice(0,10)))+' в '+a.slice(11,16)+(m!=null&&m>=1?' · '+(m>2880?Math.round(m/1440)+' дн':m>=60?Math.floor(m/60)+' ч '+(m%60?m%60+' мин':''):m+' мин')+' назад':'');
+  return `<div class="rfp${old?' old':''}" id="rfp-${p}"><span>${nm}</span><b class="num">${when}</b><small>${per}</small></div>`}
+function refPaint(){if(!RF)return;for(const x of refAll()){const e=document.getElementById('rfp-'+x[3]);if(e)e.outerHTML=refRow(x)}
+  const em=document.querySelector('[data-act="ref-all"] em');if(em&&RF.on)em.textContent=mmss(Date.now()-RF.t0)}
+function openRef(){sheet(()=>{const lk=UPR?'':' nolk',go=!!(RF&&RF.on);
   const b=(act,ic,t,s,w,l)=>`<button class="rfr press${l?lk:''}" type="button" data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span><b>${t}</b><small>${s}</small></span><em class="num">${w}</em></button>`;
-  return {t:'Обновить данные',s:'все площадки',h:`<div class="rfw">Когда собраны данные, время МСК:</div><div class="rfps">${refAll().map(refRow).join('')}</div><div class="rfl">`
-    +b('ref-read','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','Показать последние данные','все площадки — то, что уже собрано','сразу')
-    +b('ref-all','<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>','Собрать сейчас','все площадки — кампании, траты, заказы, ставки, цены, остатки','≈ 2–3 мин',1)
+  return {t:'Обновить данные',s:'все площадки',h:`<div class="rfw">${go?'<b>Идёт сбор.</b> Лист можно закрыть — итог придёт сообщением внизу экрана.':'Когда собраны данные, время МСК:'}</div><div class="rfps">${refAll().map(refRow).join('')}</div><div class="rfl">`
+    +b('ref-all','<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>',go?'Идёт сбор…':'Собрать сейчас',go?'ход по каждой площадке — выше':'ВБ, Озон и Маркет заново — запускается сразу',go?mmss(Date.now()-RF.t0):'3–10 мин',1)
+    +b('ref-read','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','Обновить экран','показать то, что уже собрано, без нового сбора','сразу')
     +b('ref-full','<path d="M4 6h16M4 12h16M4 18h10"/>','Собрать всё заново · ВБ','месяц статистики, фразы, акции','15–30 мин',1)
     +b('ref-mesta','<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>','Снять места в поиске · ВБ','главные фразы работающих кампаний','≈ 20 мин',1)+'</div>',
     after:()=>{   // Озон или Маркет ещё не подгружены — подгружаем, чтобы показать их время
       if(typeof ozLoad==='function'&&typeof OZD!=='undefined'&&!OZD)ozLoad().then(()=>{if(SHS.length)redraw()}).catch(()=>{});
-      if(typeof ymLoad==='function'&&typeof YMD!=='undefined'&&!YMD)ymLoad().then(()=>{if(SHS.length)redraw()}).catch(()=>{})}}},true)}
+      if(typeof ymLoad==='function'&&typeof YMD!=='undefined'&&!YMD)ymLoad().then(()=>{if(SHS.length)redraw()}).catch(()=>{})}}},true);
+  const t=SHS[SHS.length-1];if(t)t.rfs=1}
 async function refReadAll(){const rb=$('#refBtn');if(rb)rb.classList.add('spin');
   try{if(typeof ozLoad==='function'&&typeof OZD!=='undefined'&&!OZD)await ozLoad(true).catch(()=>{});
     if(typeof ymLoad==='function'&&typeof YMD!=='undefined'&&!YMD)await ymLoad(true).catch(()=>{});
@@ -6493,13 +6522,32 @@ async function refReadAll(){const rb=$('#refBtn');if(rb)rb.classList.add('spin')
 /* ждём новые данные Озона / Маркета после команды сбора: перечитываем файл каждые 15 с, пока не сменится время сбора */
 function refZhdat(load,at,on,a0,maxN){let n=0;return new Promise(res=>{const t=setInterval(async()=>{n++;try{await load(true)}catch(e){}
   if(at()!==a0||n>=maxN){clearInterval(t);if(at()!==a0&&on()){prep();sync();render(true)}res(at()!==a0)}},15000)})}
-function actRefAll(){if(!need())return;
-  sheet(()=>({t:'Собрать сейчас',s:'все площадки',h:`<div class="note">Сервис заново соберёт данные ВБ (оба кабинета), Озона и Маркета: кампании, траты, заказы, ставки, цены и остатки. Идёт 2–3 минуты — страницу можно закрыть, данные появятся сами. В кабинетах ничего не меняется.</div>${RUNBOX('Собрать','',1)}`,
-    after:()=>{$('#okBtn').onclick=()=>{const rb=$('#refBtn');if(rb)rb.classList.add('spin');const side=[];
-      if(typeof ozLoad==='function'){const a0=ozAt();side.push(quick({k:'ozref',kab:'oz'},null,600000).then(()=>refZhdat(ozLoad,ozAt,ozOn,a0,60)).catch(()=>null))}
-      if(typeof ymLoad==='function'){const a0=ymAt();side.push(quick({k:'ymref',kab:'ym'},null,600000).then(()=>refZhdat(ymLoad,ymAt,ymOn,a0,40)).catch(()=>null))}
-      const fin=()=>Promise.all(side).then(()=>reload()).catch(()=>{}).then(()=>{const r2=$('#refBtn');if(r2)r2.classList.remove('spin');toast('✓ Данные: '+refTimes())});
-      run({k:'refresh',mode:'fast'},(r,away)=>{if(!away)closeAll();fin()}).then(ok=>{if(!ok)fin()})}}}),true)}
+function actRefAll(){if(!need())return;refGo()}
+/* 28.12: сбор всех площадок сразу по нажатию; ход — в RF, его рисует лист «Обновить данные» (refRow), секунды тикают (refPaint) */
+async function refGo(){if(RF&&RF.on){if(!refTop())openRef();return}
+  const ps=['wb','oz','ym'].filter(refHas),t0=Date.now();RF={on:1,t0,p:{}};for(const p of ps)RF.p[p]={st:'send',msg:''};
+  const rb=$('#refBtn');if(rb)rb.classList.add('spin');clearInterval(RFT);RFT=setInterval(refPaint,1000);
+  if(refTop())redraw();else openRef();
+  const set=(p,st,msg)=>{const s=RF&&RF.p[p];if(!s)return;s.st=st;if(msg!=null)s.msg=String(msg);refPaint()};
+  const em=e=>String(e&&e.message||e||'').replace(/^Error:\s*/,'')||'Команда не ушла';
+  const cmd=async(c,ms,p)=>{listen();const id=await send(c);set(p,'work');return waitRes(c,id,ms,{onWork:()=>set(p,'work')})};
+  const jobs=[];
+  if(RF.p.wb)jobs.push((async()=>{   // ВБ: сторож собирает оба кабинета и отвечает, когда собрал
+    try{const r=await cmd({k:'refresh',mode:'fast'},12*60000,'wb');if(r.st!=='done'){set('wb','err',r.msg||'Не получилось');return}
+      await reload().catch(()=>{});set('wb','done')}
+    catch(e){set('wb',e&&e.late?'late':'err',em(e))}})());
+  const side=(p,k,load,at,on,maxN)=>jobs.push((async()=>{const a0=at();   // Озон, Маркет: сторож запускает сбор фоном — ждём, пока сменится время данных
+    try{const r=await cmd({k,kab:p},120000,p);
+      if(r.st!=='done'&&!/уже идёт/.test(r.msg||'')){set(p,'err',r.msg||'Не получилось');return}
+      set(p,'work');set(p,await refZhdat(load,at,on,a0,maxN)?'done':'late')}
+    catch(e){set(p,e&&e.late?'late':'err',em(e))}})());
+  if(RF.p.oz)side('oz','ozref',ozLoad,ozAt,ozOn,64);
+  if(RF.p.ym)side('ym','ymref',ymLoad,ymAt,ymOn,48);
+  await Promise.all(jobs);clearInterval(RFT);const r2=$('#refBtn');if(r2)r2.classList.remove('spin');
+  const bad=ps.filter(p=>RF.p[p].st==='err'),late=ps.filter(p=>RF.p[p].st==='late');RF.on=0;
+  if(refTop())redraw();
+  toast(bad.length?'⚠️ Не собрано: '+bad.map(p=>RFN[p]).join(', ')+' — причина в «Обновить данные»':late.length?'Готово, кроме: '+late.map(p=>RFN[p]).join(', ')+' — ещё собирается, появится само':'✓ Собрано: '+refTimes());
+  const mine=RF;setTimeout(()=>{if(RF===mine){RF=null;if(refTop())redraw()}},90000)}
 
 /* 01.12 Андрей (кадр листа кампании, обвёл стрелку у «Управление» и «Акции»): «Раскрытие более плавное и понятное» —
    во всех свёрнутых строках .ctlt (Управление, Акции в листе кампании и товара, «Вся история цены») стрелка в кружке и поворачивается,
