@@ -540,6 +540,7 @@ main{max-width:1240px;margin:0 auto;padding:6px 14px calc(96px + env(safe-area-i
 @media (min-width:960px){.only-d{display:block}.only-m{display:none}}
 .hero.sm{grid-template-columns:64px 1fr;gap:12px;padding:12px}
 .hero.sm img{width:64px;height:64px;border-radius:14px}
+.hero img.hz{cursor:zoom-in}
 .hero.sm h1{font-size:19px}
 .ang{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 @media (min-width:760px){.ang{grid-template-columns:repeat(6,1fr)}}
@@ -1925,7 +1926,7 @@ const goAttr=(p,a)=>`data-go="${p.sku}" data-gt="${a.t}"${a.g?` data-gg="${a.g}"
 const stc=s=>s==='good'?'p1':s==='warn'?'p2':s==='bad'?'p3':'p0';
 function hero(p){
   const o=p.our||{};
-  return `<div class="card hero sm reveal">${img(pphoto(p))}<div style="min-width:0"><h1>${esc(p.offer_id)}</h1><p><span class="mpn">${mpi(MP,'sm')}${M.full}</span> · ${esc(p.type_name||'')}${!OZ?'':o.rank?` · ${o.rank}-е место в категории по заказам`:' · ниже 200-го места в категории'}</p>
+  return `<div class="card hero sm reveal">${img(pphoto(p),'hz')}<div style="min-width:0"><h1>${esc(p.offer_id)}</h1><p><span class="mpn">${mpi(MP,'sm')}${M.full}</span> · ${esc(p.type_name||'')}${!OZ?'':o.rank?` · ${o.rank}-е место в категории по заказам`:' · ниже 200-го места в категории'}</p>
    <div class="tags">${pendN(p)?`<span class="tag wait">${IC.clock}${pendN(p)} ${plur(pendN(p),'ждёт','ждут','ждут')} согласования</span>`:''}${skladBad(p)?`<span class="tag bad">${IC.warn}кончается на складе</span>`:''}<a class="tag acc" href="${esc(OZ?'https://www.ozon.ru/product/'+p.sku+'/':(p.our||{}).link||M.link(p.sku))}" target="_blank" rel="noopener">${M.btn} ${IC.ext}</a></div></div></div>
   <div class="ang">${angles(p).map(a=>`<button class="card an press ${a.st} reveal" ${goAttr(p,a)} title="${esc(a.tip||'')}"><div class="l"><i></i>${a.k}</div><div class="v">${a.v}</div><div class="s${a.sw?' sw':''}">${esc(a.s)||'&nbsp;'}</div>${a.s2?`<div class="s s2${a.sw?' sw':''}">${esc(a.s2)}</div>`:''}</button>`).join('')}</div>`;
 }
@@ -2865,6 +2866,8 @@ window.srZoom=srZoom;   // страница работает внутри фун
 /* 04.12 Пульт (Андрей «При нажатии сначала можно было картинку увеличить посмотреть») — так же во всех разделах:
    нажатие на фото конкурента (строки, шапки таблиц, лист конкурента) — сначала крупно, оттуда «Открыть на площадке ↗» */
 const zoomC=c=>{const sm=(/^ph\//.test(c.photo||'')&&PHO[c.photo])||c.photo||'';srZoom(SRZ.push({big:srBig(c),sm,nm:c.us?'Мы':cnm(c),pr:ok(c.price)?fr(c.price):'',href:c.link||M.link(c.sku),rek:''})-1)};
+/* 28.12 К (Андрей «Чтобы мог увидеть нажав фотки»): фото нашего товара в шапке — так же крупно, оттуда «Открыть на площадке ↗» и «Реклама ↗» */
+const heroZoom=p=>{const ph=pphoto(p)||'',sm=(/^ph\//.test(ph)&&PHO[ph])||ph,o=p.our||{};srZoom(SRZ.push({big:srBig({photo:ph}),sm,nm:p.offer_id||'',pr:'',href:OZ?'https://www.ozon.ru/product/'+p.sku+'/':o.link||M.link(p.sku),rek:REKUPR&&MP==='wb'?`../reklama/#sh=tov-${encodeURIComponent(p.sku)}&kb=kab1&tb=tov`:''})-1)};
 const srHead=(w,lead)=>{const rek=w.us&&REKUPR?`../reklama/#sh=tov-${encodeURIComponent(w.sku)}&kb=kab1&tb=tov`:'',k=SRZ.push({big:srBig(w),sm:(/^ph\//.test(w.photo||'')&&PHO[w.photo])||w.photo||'',nm:w.nm,pr:ok((w.cm||{}).price)?fr(w.cm.price):'',href:M.link(w.sku),rek})-1;
   return `<button type="button" class="press" onclick="srZoom(${k})" style="display:block;color:inherit;background:none;border:0;padding:0;margin:0 auto;font:inherit;cursor:zoom-in" title="Посмотреть фото крупно">${img(w.photo).replace('<img','<img style="width:44px;height:44px;border-radius:10px;object-fit:cover;display:block;margin:0 auto 3px;border:2px solid '+w.col+'"')}<span style="font-size:11.5px">${esc(w.nm)}</span></button>${ok((w.cm||{}).price)?`<div class="num" style="font-size:11.5px;font-weight:700">${fr(w.cm.price)}</div>`:''}${lead?'<div class="mut" style="font-size:10.5px;font-weight:500">лидер</div>':''}${w.us&&REKUPR?`<a class="press" href="../reklama/#sh=tov-${encodeURIComponent(w.sku)}&kb=kab1&tb=tov" style="font-size:10.5px;font-weight:600;color:var(--acc)">Реклама ↗</a>`:''}`};
 function srSum(H,n,i0,i1){const I=k=>H.kk.indexOf(k),rows=(H.f[n]||[]).slice(i0,i1).filter(Boolean);
@@ -3102,7 +3105,7 @@ function resheet(){   // перерисовать открытый лист по
   sb.scrollTop=y;
 }
 document.addEventListener('click',e=>{
-  const zi=e.target.closest('img');if(zi&&!zi.closest('#srzoom,#picker,[data-kw],[data-kc],[data-pick],[data-go],[data-pp]')){const cc=zi.closest('[data-comp]'),cph=zi.closest('a.cph'),zs=cc?cc.dataset.comp:cph?$('#sbody').dataset.comp:'',zc=zs&&cAny(P,zs);if(zc){e.preventDefault();e.stopPropagation();zoomC(zc);return}}
+  const zi=e.target.closest('img');if(zi&&!zi.closest('#srzoom,#picker,[data-kw],[data-kc],[data-pick],[data-go],[data-pp]')){if(zi.classList.contains('hz')&&P){e.preventDefault();e.stopPropagation();heroZoom(P);return}const cc=zi.closest('[data-comp]'),cph=zi.closest('a.cph'),zs=cc?cc.dataset.comp:cph?$('#sbody').dataset.comp:'',zc=zs&&cAny(P,zs);if(zc){e.preventDefault();e.stopPropagation();zoomC(zc);return}}
   const sb0=e.target.closest('[data-start]');if(sb0){e.stopPropagation();stStart(sb0);return}
   const rg0=e.target.closest('[data-regen]');if(rg0){e.stopPropagation();rgStart(rg0);return}
   const qb=e.target.closest('[data-q]');if(qb){const s=qb.dataset.qc,c=cAny(P,s);if(c){qSet(P,c,qb.dataset.q);decided(P,c,qb.closest('[data-pk]'),!!$('#sbody').dataset.comp)}return}
