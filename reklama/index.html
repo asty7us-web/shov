@@ -6988,6 +6988,11 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
    Один-два столбика больше остальных в 3+ раза — шкала по остальным (×1,25), высокий упирается в верх с косым разрывом (класс zct), цифра — по нажатию. */
 function zShk(vals){const v=vals.filter(x=>x>0).sort((a,b)=>b-a);let k=0;if(v.length>=4&&v[0]>3*v[1])k=1;else if(v.length>=5&&v[1]>3*v[2])k=2;return k?v[k]*1.25:Math.max(1,v[0]||0)}
 function zCt(v,top){return v>top*1.001?' zct':''}
+/* 29.12 Андрей (кадр «Заказы», неделя тетриса 1,4 млн против дней по 10–40 тыс.): «все равно … все сплющено» — если после разрыва
+   хотя бы треть столбиков ниже 15% шкалы, шкала «корнем»: малые дни видно, порядок столбиков тот же, средняя отметка оси — четверть верха */
+function zSq(vals,top){const v=vals.filter(x=>x>0);if(v.length<3)return false;const lo=v.filter(x=>x<top*.15).length;return lo>=2&&lo>=v.length/3}
+function zHt(v,top,sq,mn){if(!(v>0))return 0;const r=Math.min(1,v/top);return Math.max(mn||2,100*(sq?Math.sqrt(r):r)).toFixed(1)}
+function zAxP(v,top,sq){return (100*(sq?Math.sqrt(v/top):v/top)).toFixed(1)}
 function zMskDay(){return new Date(Date.now()+3*36e5).toISOString().slice(0,10)}
 setTimeout(()=>Object.assign(window.REK||(window.REK={}),{zAll:()=>zAll(),zAllNew:()=>{ZALLD=null}}),0);   // 26.12 (после e_sheets.js, он задаёт REK заново) для проверки ленты (test_page.py chk_lenta)
 function zMp(){return ['oz','ym','all'].includes(S.zmp)?S.zmp:'wb'}
@@ -7078,7 +7083,7 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   const cmpT=dd?'по сравнению со вчера к '+Z.hm:'по сравнению с прошлыми 7 днями';
   const n=dd?24:7,A=dd?z.t:z.w,AQ=dd?z.tq:z.wq,B=dd?z.y:z.pw,BQ=dd?z.yq:z.pwq,nowI=dd?+Z.hm.slice(0,2):Z.wd,bl=dd?'вчера':'неделей раньше',wl=i=>ZWD[((Z.w0==null?0:Z.w0)+i)%7];
   const mx=zShk([...A.filter((x,i)=>i<=nowI),...B]),st=mx>=3e5?1e5:mx>=12e4?5e4:mx>=6e4?2e4:mx>=24e3?1e4:mx>=12e3?5e3:mx>=6e3?2e3:1e3,top=Math.ceil(mx/st/2)*st*2;
-  const ht=v=>v>0?Math.min(100,Math.max(2,100*v/top)).toFixed(1):0,per=i=>dd?i+':00–'+(i+1)+':00':wl(i);
+  const SQ=zSq([...A.filter((x,i)=>i<=nowI),...B],top),ht=v=>zHt(v,top,SQ),per=i=>dd?i+':00–'+(i+1)+':00':wl(i);
   const dvOn=!dd&&m==='v',DVC={},DV=i=>{if(!dvOn||i>nowI)return null;if(!(i in DVC))DVC[i]=zDrv(i,d0);return DVC[i]};
   const ST=mp==='all'&&Z.src&&Z.src.length>1,PT=i=>ST?Z.src.map(([zz,,k])=>[k,+(((zz[m]||{})[dd?'t':'w']||[])[i])||0]):null;
   const rdT=i=>`<b>${per(i)}</b> · ${i>nowI?'ещё не наступил':`${dd||i===nowI?'сегодня ':''}<b>${rub(A[i])}</b>, ${f0(AQ[i])} шт`} · ${bl} ${rub(B[i])}, ${f0(BQ[i])} шт${!dd&&!SH&&i<=nowI&&zBlg(i,d0,m==='v')>0?' · с блогеров '+f0(zBlg(i,d0,m==='v'))+' шт':''}${DV(i)?' · реклама '+rub(DV(i).s)+' · ДРР от выкупа <b>'+pc(DV(i).d)+'</b>':''}`;   // 14.12 Андрей «Лишнее»: доли площадок под графиком убраны, их видно цветом столбика
@@ -7090,7 +7095,7 @@ function zchBlock(){if(S.zmp===undefined)S.zmp=RS.get('zmp','wb');if(ZKAB!==null
   let gq=null,gr=null,grOk=true;if(!SH){const ii=dd?[Z.wd]:[...Array(nowI+1).keys()];for(const i of ii){const q=zBlg(i,d0,m==='v');if(q==null)continue;gq=(gq||0)+q;const r=zBlgR(i,d0,m==='v');if(r==null)grOk=false;else gr=(gr||0)+r}if(!grOk)gr=null}
   let cols='';for(let i=0;i<n;i++){const fut=i>nowI,a=A[i],b=B[i],col=a>=b?'var(--good)':'var(--bad)';const bg=BG(i);
     cols+=`<button type="button" class="zc${i===nowI?' sel':''}" data-i="${i}" data-r="${esc(rdT(i))}" data-a="${a||0}" data-aq="${AQ[i]||0}" data-b="${b||0}" data-bq="${BQ[i]||0}" data-dl="${esc(dlT(i))}"${bg!=null?` data-gq="${bg}"${GR(i)!=null?` data-gr="${GR(i)}"`:''}`:''}${fut?' data-fut="1"':''}>${dvOn?`<em class="zdr" title="ДРР от выкупа: реклама дня к заказам дня × % выкупа">${DV(i)&&DV(i).d!=null?pc(DV(i).d):''}</em>`:''}${bgOn?`<em class="zbl${bg?' on':''}" title="${m==='v'?'выкупы':'заказы'} с блогеров">${!bg?'':'👤 '+f0(bg)}</em>`:''}<div class="zb">${fut||!a?'':(z=>ST?mpBar(PT(i),a,ht(a),col,z,zCt(a,top)):`<i class="${zCt(a,top)}" style="height:${ht(a)}%;background:${col}">${z}</i>`)(bg>0&&AQ[i]>0?`<b class="zbs" style="height:${Math.min(100,Math.max(4,100*bg/AQ[i])).toFixed(1)}%"></b>`:'')}${b?`<i class="g${zCt(b,top)}" style="height:${ht(b)}%"></i>`:''}</div><span>${dd?i+':00':wl(i)}</span></button>`}
-  const ax=[top,top/2,0].map(v=>`<div class="zy" style="bottom:${(100*v/top).toFixed(1)}%"><span class="num">${v>=1e6?String(+(v/1e6).toFixed(1)).replace('.',',')+' млн':v?f0(v):'0'}</span></div>`).join('');
+  const ax=[top,SQ?top/4:top/2,0].map(v=>`<div class="zy" style="bottom:${zAxP(v,top,SQ)}%"><span class="num">${v>=1e6?String(+(v/1e6).toFixed(1)).replace('.',',')+' млн':v?f0(v):'0'}</span></div>`).join('');
   setTimeout(zchScroll,0);
   return `<div class="card zch${Z.v||SH?'':' zmpn'}${SH?' zshp':''}"><div class="hrw zhd" style="margin:0 0 8px">${seg('zcm',ZCM,SH?'s':m,'sm')}${mps}<button type="button" class="chip press zmore" data-pdopen="1">Ещё</button></div>
     <div class="muted zdt">${hd}</div>
@@ -11544,13 +11549,13 @@ function pdHtml(){pdSt();const P=D.prod;
   /* столбики */
   const g=PD.g,B=pdBuckets(R,g),cv=B.map(([a,b])=>pdAdd(A,a,b)),pv=B.map(([a,b])=>a===R.s&&b===R.e?pdAdd(A,R.ps,R.pe):pdAdd(A,a-R.sh,b-R.sh));
   const mx=zShk([...cv,...pv]),st=PD.u==='q'?(mx>=2e3?500:mx>=1e3?200:mx>=400?100:mx>=200?50:mx>=80?20:mx>=40?10:5):(mx>=3e6?1e6:mx>=12e5?5e5:mx>=6e5?2e5:mx>=3e5?1e5:mx>=12e4?5e4:mx>=6e4?2e4:mx>=24e3?1e4:mx>=12e3?5e3:mx>=6e3?2e3:1e3),top=Math.ceil(mx/st/2)*st*2;
-  const ht=v=>v>0?Math.min(100,Math.max(1.5,100*v/top)).toFixed(1):0,wide=B.length>14;
+  const SQ=zSq([...cv,...pv],top),ht=v=>zHt(v,top,SQ,1.5),wide=B.length>14;
   const lab=([a,b])=>a===b?pdLong(a):pdDm(a)+' — '+pdDm(b),plab=([a,b])=>a===R.s&&b===R.e?pdDm(Math.max(0,R.ps))+' — '+pdDm(Math.max(0,R.pe)):a===b?pdLong(a-R.sh):pdDm(Math.max(0,a-R.sh))+' — '+pdDm(Math.max(0,b-R.sh));
   const fmt=v=>PD.u==='q'?f0(v)+' шт':rub(v);
   const rd=i=>{const [a,b]=B[i],c=cv[i],p=pv[i],qq=PD.u==='q'?pdAdd(S2.r,a,b):pdAdd(S2.q,a,b);
     return `<b>${lab(B[i])}</b> · <b class="num">${fmt(c)}</b>${PD.u==='q'?', '+rub(qq):', '+f0(qq)+' шт'}${b>=T?' (сегодня — неполный)':''}<br><span class="muted">прошлый период (${plab(B[i])}) ${fmt(p)}</span>${p?` <span class="num ${c>=p?'pdup':'pddn'}">${c>=p?'▲':'▼'} ${Math.round(Math.abs(100*(c-p)/p))}%</span>`:''}`};
   let cols='';B.forEach((x,i)=>{cols+=`<button type="button" class="pdc" data-i="${i}" data-r="${esc(rd(i))}"><div class="pdb">${pv[i]?`<i class="g${zCt(pv[i],top)}" style="height:${ht(pv[i])}%"></i>`:''}${cv[i]?`<i class="${zCt(cv[i],top)}" style="height:${ht(cv[i])}%"></i>`:''}</div><span>${esc(x[2])}</span></button>`});
-  const ax=[top,top/2].map(v=>`<div class="zy" style="bottom:${(100*v/top).toFixed(1)}%"><span class="num">${PD.u==='q'?f0(v):v>=1e6?(v/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн':f0(v/1e3)+' тыс'}</span></div>`).join('');
+  const ax=[top,SQ?top/4:top/2].map(v=>`<div class="zy" style="bottom:${zAxP(v,top,SQ)}%"><span class="num">${PD.u==='q'?f0(v):v>=1e6?(v/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн':f0(v/1e3)+' тыс'}</span></div>`).join('');
   const chart=`<div class="pdg">${seg('pdg',[['d','Дни'],['w','Недели'],['m','Месяцы']],g,'')}</div>
     <div class="pdwr"><div class="pdsc"><div class="pdrow${wide?' wd':''}">${cols}</div></div><div class="pdax">${ax}</div></div>
     <div class="pdlg"><span><i></i>Текущий период</span><span><i class="g"></i>Прошлый период</span></div>
@@ -11702,7 +11707,7 @@ function trBlock(src,mps){const nm=src.startsWith('p:')?src.slice(2):null,mp=nm?
   const toNow=(a,isT)=>{if(isAd(m)){let s=0;for(let i=0;i<raH;i++)s+=a[i]||0;return s}let s=0;for(let i=0;i<nowH;i++)s+=a[i]||0;return s+(a[nowH]||0)*(isT?1:fr)};
   const a0=P?(T?trRat(toNow(T[P[0]],1),toNow(T[P[1]],1)):0):toNow(A,1),b0=P?trRat(toNow(cmpH[P[0]]),toNow(cmpH[P[1]])):toNow(B),pill=P?trPill(a0,b0):zPill(a0,b0,u);
   const ve=v=>v>=10||v===0?f0(v):String(Math.round(v*10)/10).replace('.',',');
-  const mx=zShk([...A,...B]),ht=v=>v>0?Math.min(100,Math.max(2,100*v/mx)).toFixed(1):0;
+  const mx=zShk([...A,...B]),SQ=zSq([...A,...B],mx),ht=v=>zHt(v,mx,SQ);
   /* 14.12 Андрей (кадр «Трафик», обвёл строку под графиком и пустое место справа от итога): «Писанину убери, а данные по трафику цифру выводим справа,
      когда я нажимаю на столбик» — строка под графиком убрана, у нажатого столбика справа от итога: час/день, цифра выбранного показателя и сравнение. Было — .bak_20261214_pisan */
   /* 19.12 Андрей (ПультК, кадр «Трафик» в 17:45, часы 17–20 пустые с подписью «ещё не наступил»): «?». Час уже идёт, а данных нет — ВБ сам обновляет
@@ -11860,7 +11865,7 @@ function trWeek(src,mps,S0,DN,nm,fM){const td=D.today,tra=S0.tra||{},at=tra.at||
   const sumK=(R,k,last)=>R.reduce((s,r,i)=>s+(r?(i===6&&last!=null?last[k]:r[k]):0),0);
   const vA={pok:sumK(RA,0),op:sumK(RA,1),cart:sumK(RA,2),o:sumK(RA,3)},lastB=[0,1,2,3].map(bNow),vB={pok:sumK(RB,0,lastB),op:sumK(RB,1,lastB),cart:sumK(RB,2,lastB),o:sumK(RB,3,lastB)};
   const vt=x=>(x.pok?'CTR <b>'+trPc(x.op,x.pok)+'</b> · ':'')+'CR <b>'+trPc(x.cart,x.op)+'</b> · CR2 <b>'+trPc(x.o,x.cart)+'</b>';
-  const mx=zShk([...A,...B]),ht=v=>v>0?Math.min(100,Math.max(2,100*v/mx)).toFixed(1):0;
+  const mx=zShk([...A,...B]),SQ=zSq([...A,...B],mx),ht=v=>zHt(v,mx,SQ);
   const wdL=d=>ZWD[(new Date(d+'T12:00:00').getDay()+6)%7],dmL=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+' '+ZMS[x.getMonth()]};
   const rd=i=>`<span class="muted">${wdL(dA[i])}, ${dmL(dA[i])}${i===6?' · сегодня'+(at?' к '+at:''):''}</span><b class="num">${RA[i]?ve(A[i])+u:'—'}</b><span class="muted">неделей раньше ${i===6?ve(B6now)+u:RB[i]?ve(B[i])+u:'—'}</span>`;
   /* 12.12 Андрей (кадр «Трафик» Маркета, обвёл строку дня и пояснения): «На всех МП по трафику говорил сделать неделю данные», «А писанину убери» —
