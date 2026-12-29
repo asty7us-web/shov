@@ -1905,8 +1905,12 @@ body.mjob #runp{display:none}
 .pnt.pnq:not(.dgq){background:color-mix(in srgb,var(--card2) 84%,var(--acc) 16%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,transparent)}
 .pnqh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pnql{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
-.pnqs{display:inline-flex;background:var(--bar);border-radius:999px;padding:2px}
-.pnqs button{font:600 12.5px/1 var(--fb,inherit);color:var(--ink2);background:none;border:0;border-radius:999px;padding:6px 11px;cursor:pointer}
+/* 29.12 Андрей (кадр «По дням» с телефона: «Корзины» обрезаны справа, просил ещё кнопку «Продажи шт»): кнопки, что не влезают в ширину экрана, переносятся
+   на вторую строку внутри той же подложки, а не уходят за край. В одну строку вид прежний: скругление 16 px больше половины высоты — та же «таблетка» */
+.pnqs{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--bar);border-radius:16px;padding:2px}
+.pnqs button{font:600 12.5px/1 var(--fb,inherit);color:var(--ink2);background:none;border:0;border-radius:999px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+/* 29.12 то же у переключателя «<кабинет> по дням» на главной (4 кнопки с «Продажи шт»): не влезли — вторая строка, а не за край */
+.seg.chmw{flex-wrap:wrap;max-width:100%;flex:0 1 auto}
 .pnqs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .pnqd{margin-left:auto;font-size:11.5px;color:var(--ink3);white-space:nowrap}
 .pnqv{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:9px}
@@ -3851,6 +3855,17 @@ function kzOpts(ix,kz,oq,ka,ex,lab0){const ln=(lab,k,q,a)=>`${lab} · корзи
     inn:i=>kz(i)>0&&oq(i)?f0(oq(i)):'',stub:i=>!(kz(i)>0)&&oq(i)?f0(oq(i)):'',top:i=>kz(i)>0?`<span class="kz">${f0(kz(i))}</span>`:'',
     read0:ln(`<b>Итог ${perZa()}${I.length>1?' ('+dm(D.days[I[0]])+'–'+dm(D.days[I[I.length-1]])+')':''}</b>`,sm(kz),sm(oq),ka?sm(ka):null)+(lab0||''),
     read:i=>ln(`<b>${dlab(i)}${i===T?' (сегодня)':''}</b>`,kz(i),oq(i),ka?ka(i):null)+(ex?ex(i)||'':'')}}
+/* 29.12 Андрей в «К» (кадр «По дням» кампании Озона «Теплолента 60мм», отметил конец ряда кнопок): «Продажи в штуках ещё раздельные» — кнопка «Продажи шт»
+   за «Корзинами» (кампания, товар, склейка; все площадки): высота и число над столбиком — заказы товара за день, шт (по воронке карточки, как везде на сайте), одна цифра;
+   строка — заказы шт и ₽, сколько с этой рекламы (у товара и склейки — из них с рекламы), расход, корзины.
+   prOpts(ix, oq(i), or(i), q(i) или null, подпись q, s(i), kz(i), ex(i) — хвост строки дня) → поля для chart() поверх обычных, как kzOpts */
+function prOpts(ix,oq,or,q,qLab,s,kz,ex){
+  const ln=(lab,n,r,a,sx,k)=>`${lab} · заказы товара <b style="font-size:1.2em">${f0(n)} шт</b>${r>0?' на '+rub(r):''}${a!=null&&(n>0||a>0)?' · '+qLab+' '+f0(a):''}${sx>=1?' · расход '+rub(sx):''}${k>0?' · корзины '+f0(k):''}`;
+  const P=new Set(PI()),J=ix.filter(i=>P.has(i)),I=J.length?J:ix,sm=f=>I.reduce((z,i)=>z+(+f(i)||0),0);
+  return {val:i=>oq(i)>0?oq(i):null,cap:0,line:0,ax:{f:axNum,int:true},col:()=>'var(--acc)',hf:undefined,
+    inn:()=>'',stub:()=>'',top:i=>oq(i)>0?f0(oq(i)):'',
+    read0:ln(`<b>Итог ${perZa()}${I.length>1?' ('+dm(D.days[I[0]])+'–'+dm(D.days[I[I.length-1]])+')':''}</b>`,sm(oq),sm(or),q?sm(q):null,sm(s),sm(kz)),
+    read:i=>ln(`<b>${dlab(i)}${i===T?' (сегодня)':''}</b>`,oq(i),or(i),q?q(i):null,s(i),kz(i))+(ex?ex(i)||'':'')}}
 const wrk=t=>t.rk.map(id=>RK[id]).filter(r=>r&&rkLive(r));
 /* 05.12 [ВМ] Андрей (кадр списка товаров, «Сетка20х20_10м · реклама на паузе»): «Статус у них отключены, а не на паузу из-за лимитов и тп» —
    у товара ни одна РК не работает: все остановлены (или завершены), «пауза» на сайте — только лимит/график. Было «реклама на паузе» — c_core.js.bak_20261205_otkl */
@@ -4312,7 +4327,7 @@ const CHLGf=()=>'<div class="lg" style="margin-top:6px"><span><i style="backgrou
 /* 01.12 Андрей (кадр листа кампании «Стик СПС от 18.01.2026», обвёл «По дням», «ДРР РК» зачеркнул): «В товаре тоже такой блок надо без рк» — у товара и склейки
    «По дням» как в кампании: переключатель «ДРР общий | Расход» (общий с кампанией — S.rkdm; «ДРР РК» у товара нет, выбран он в кампании — здесь Расход),
    итог периода над графиком, высота — расход или ДРР, внутри — заказы товара, шт; линия — норма. Возвращает {tabs, body} */
-function dmChart(ix,get,o){o=o||{};const dmo=S.rkdm==='o'||S.rkdm==='c'?S.rkdm:'s',zk=x=>x.s>=1&&!x.or,kz=i=>{const x=get(i);return x.kt!=null?x.kt:x.a||0};   // 08.12 kz — корзины товара (Маркет — с буста)
+function dmChart(ix,get,o){o=o||{};const dmo=['o','c','p'].includes(S.rkdm)?S.rkdm:'s',zk=x=>x.s>=1&&!x.or,kz=i=>{const x=get(i);return x.kt!=null?x.kt:x.a||0};   // 08.12 kz — корзины товара (Маркет — с буста)
   const dbt=(v,l)=>`<button type="button" class="press" data-act="rkdm" data-k="${v}" aria-pressed="${dmo===v}">${l}</button>`;
   const body=(o.mkh||'')+chart(Object.assign({ix,h:176,mh:72,read0:rdSelOn()?itogSel(ix,get,dmo,kz):itogDn(ix,get,kz),dot:o.dot,dotc:o.dotc,mk:o.mk,mkc:o.mkc,fut:o.fut,
     val:i=>{const x=get(i);if(dmo==='s')return x.s>=1?x.s:null;return zk(x)?Infinity:x.s>=1?x.drr:null},cap:dmo==='s'?0:60,line:dmo==='s'?0:NORMA,
@@ -4322,13 +4337,16 @@ function dmChart(ix,get,o){o=o||{};const dmo=S.rkdm==='o'||S.rkdm==='c'?S.rkdm:'
     top:i=>{const x=get(i);if(x.s<1)return '';if(dmo==='s')return zk(x)?`<span class="t0 bd">${ksh(x.s)}</span><span class="z0">0 зак</span>`:ksh(x.s);if(zk(x))return '<span class="z0">0 зак</span>';return f0(x.drr)+'%'},
     read:i=>{const g=get(i),nz=zk(g),dz=o.dot&&o.dot(i)&&!(o.dotc&&o.dotc(i))?' · <span style="color:var(--acc)">в этот день меняли</span>':'';
       if(rdSelOn())return rdSel(`<b>${dlab(i)}${i===T?' (сегодня)':''}</b>`,dmo,{s:g.s,or:g.or,oq:g.oq,q:g.q,c:g.c,v:g.v,dO:nz?Infinity:g.drr,kz:kz(i)})+dz+(o.mkt?o.mkt(i)||'':'');   // 06.12 Озон/Маркет — как выбрано кнопкой
-      return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · реклама ${rub(g.s)} · ДРР общий <b class="${nz?'bad':dcls(g.drr)}">${nz?'заказов нет':pc(g.drr)}</b> · заказы ${f0(g.oq)} шт на ${rub(g.or)}${g.q?' · из них с рекламы '+f0(g.q)+' шт':''}${kzR(kz(i))}${o.dot&&o.dot(i)&&!(o.dotc&&o.dotc(i))?' · <span style="color:var(--acc)">в этот день меняли</span>':''}${o.mkt?o.mkt(i)||'':''}`}},dmo==='c'?kzOpts(ix,kz,i=>get(i).oq,null,i=>(o.dot&&o.dot(i)&&!(o.dotc&&o.dotc(i))?' · <span style="color:var(--acc)">в этот день меняли</span>':'')+(o.mkt?o.mkt(i)||'':'')):{}))   // 08.12 «Корзины» — своя вкладка (c_core.js kzOpts)
+      return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · реклама ${rub(g.s)} · ДРР общий <b class="${nz?'bad':dcls(g.drr)}">${nz?'заказов нет':pc(g.drr)}</b> · заказы ${f0(g.oq)} шт на ${rub(g.or)}${g.q?' · из них с рекламы '+f0(g.q)+' шт':''}${kzR(kz(i))}${o.dot&&o.dot(i)&&!(o.dotc&&o.dotc(i))?' · <span style="color:var(--acc)">в этот день меняли</span>':''}${o.mkt?o.mkt(i)||'':''}`}},dmo==='c'?kzOpts(ix,kz,i=>get(i).oq,null,i=>(o.dot&&o.dot(i)&&!(o.dotc&&o.dotc(i))?' · <span style="color:var(--acc)">в этот день меняли</span>':'')+(o.mkt?o.mkt(i)||'':'')):
+      dmo==='p'?prOpts(ix,i=>get(i).oq,i=>get(i).or,ix.some(i=>{const x=get(i);return (+x.q||0)>0||(+x.s||0)>=1})?i=>get(i).q:null,'из них с рекламы',i=>get(i).s,kz,i=>(o.dot&&o.dot(i)&&!(o.dotc&&o.dotc(i))?' · <span style="color:var(--acc)">в этот день меняли</span>':'')+(o.mkt?o.mkt(i)||'':'')):{}))   // 08.12 «Корзины» — своя вкладка (c_core.js kzOpts) · 29.12 «Продажи шт» — своя вкладка (c_core.js prOpts)
     ;   // 19.12 Андрей в «ПультК» зачеркнул пояснение под графиком «Не надо» — убрано
-  return {tabs:`<span class="pnqs">${dbt('o','ДРР общий')}${dbt('s','Расход')}${dbt('c','Корзины')}</span>`,body}}
+  return {tabs:`<span class="pnqs">${dbt('o','ДРР общий')}${dbt('s','Расход')}${dbt('c','Корзины')}${dbt('p','Продажи шт')}</span>`,body}}
 function dayChart(get,mode){   // get(i)→{s,or,oq,q,c,v,cpo,drr}
   const ix=PIc();if(mode==='drr')return drrChart(ix,get,{h:136})+CHLGf();
   const M={s:{val:i=>get(i).s,col:()=>'var(--wb)',top:i=>get(i).s?ksh(get(i).s):''},
-    or:{val:i=>get(i).or,col:()=>'var(--acc)',top:i=>get(i).or?ksh(get(i).or):'',inn:i=>get(i).oq||''}}[mode];
+    or:{val:i=>get(i).or,col:()=>'var(--acc)',top:i=>get(i).or?ksh(get(i).or):'',inn:i=>get(i).oq||''},
+    /* 29.12 Андрей «Продажи в штуках ещё раздельные» (кадр кампании; на главной — то же): «Продажи шт» — высота и число над столбиком — заказы кабинета за день, шт */
+    q:{val:i=>get(i).oq,col:()=>'var(--acc)',top:i=>get(i).oq?f0(get(i).oq):'',ax:{f:axNum,int:true}}}[mode];
   return chart(Object.assign({ix,read0:itogDn(ix,get),read:i=>{const g=get(i);return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · реклама ${rub(g.s)}${g.bl>=1?' · блогеры ≈'+rub(g.bl):''} · заказы ${f0(g.oq)} шт на ${rub(g.or)} · ДРР <b class="${dcls(g.drr)}">${pc(g.drr)}</b>${g.q!=null?' · с рекламы '+f0(g.q)+' шт':''}`}},M))}
 const frzChip=id=>FRZ[id]?'<button class="chip press frz" type="button" data-act="unfz" title="После смены периода строки остались на своих местах">порядок прежний · пересортировать</button>':'';
 function vTov(){
@@ -4343,8 +4361,8 @@ function vTov(){
    <div class="tile"><div class="l">ДРР</div><div class="v num ${dcls(a.drr)}">${pc(a.drr)}</div><div class="d">${jn(b?delta(a.drr,b.drr,1):'',a.bl!=null&&a.drr0!=null?'без бл. '+pc(a.drr0):'норма до '+NORMA+'%')}</div></div>
    <div class="tile"><div class="l">ДРР РК</div><div class="v num ${dcls(a.drrk)}">${isFinite(a.drrk)?pc(a.drrk):'нет зак.'}</div><div class="d">${b&&isFinite(a.drrk)&&isFinite(b.drrk)?delta(a.drrk,b.drrk,1):'к заказам с рекламы'}</div></div>
    <div class="tile"><div class="l">Заказы, ₽</div><div class="v num">${kr(a.or)} <small>₽</small></div><div class="d">${jn(f0(a.oq)+' шт',b?delta(a.or,b.or):'')}</div></div></div>`;
-  const memo={};const gm=i=>memo[i]||(memo[i]=kabAgg([i])),cm=['drr','s','or'].includes(S.chm)?S.chm:'drr';
-  h+=`<div class="card" style="margin-top:10px"><div class="hrw" style="margin:0 0 8px"><h3 class="h3wb">${MPL()}${esc(K.name)} по дням</h3>${seg('chm',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],cm,'sm')}</div>${dayChart(gm,cm)}</div>`+dayTbl('kab',PI30(),gm,typeof znSpl==='function'?znSpl(K.rk.map(r=>[r,null])):null);   // 14.11 Андрей 06:40: «…табличного типа, как в Марпле» — те же дни, что у гистограммы
+  const memo={};const gm=i=>memo[i]||(memo[i]=kabAgg([i])),cm=['drr','s','or','q'].includes(S.chm)?S.chm:'drr';
+  h+=`<div class="card" style="margin-top:10px"><div class="hrw" style="margin:0 0 8px"><h3 class="h3wb">${MPL()}${esc(K.name)} по дням</h3>${seg('chm',[['drr','ДРР'],['s','Реклама'],['or','Заказы'],['q','Продажи шт']],cm,'sm chmw')}</div>${dayChart(gm,cm)}</div>`+dayTbl('kab',PI30(),gm,typeof znSpl==='function'?znSpl(K.rk.map(r=>[r,null])):null);   // 14.11 Андрей 06:40: «…табличного типа, как в Марпле» — те же дни, что у гистограммы
   if(ozOn()&&typeof ozRzBlock==='function')h+=ozRzBlock();   // 01.12 VEDU п.9 (Маркетолог К): недельный разбор рекламы Озона словами, цифры сверены (d_ozrz.js)
   if(ozOn()&&typeof ozIxSum==='function')h+=ozIxSum();   // 07.12 Андрей «показывать все наши индексы озона актуальные»: сводка индексов цен (d_oz.js)
   h+=ozSigBar(tovRows(1));   // 29.11 Маркетолог К: сигналы Озона как у ALIP AI (d_ozsig.js); 06.12 Андрей «столбцы менять как на ВБ» — сигналы над строкой «Товары», кнопка «Столбцы» прямо над таблицей
@@ -5901,7 +5919,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
   if(isOz())h+=W.map(ozPace).join('');  // 05.12: строка урезки — выше, сразу при открытии товара   // 04.12 Андрей «посл дни»: остаток недели уйдёт быстрее обычного — видно сразу, без раскрытия
   h+=nzo&&nzs?`<div class="hrw"><h3>По дням: ДРР и заказы</h3></div><div class="note nzq" style="margin-top:0">За период не было ни трат, ни заказов <span class="muted num">· ${cx.length} дн.</span></div>`
     :gfBlk('drr','По дням: ДРР и заказы',nzo?'заказов не было':td.oq&&td.drr!=null&&isFinite(td.drr)?'ДРР сегодня '+pc(td.drr):td.s>=1?'сегодня без заказов':'сегодня без трат','',
-      (nzo?`<div class="note b nzq nzo" style="margin:0 0 8px">Заказов за период не было — столбики показывают траты <span class="num">· ${cx.length} дн.</span></div>`:'')
+      (nzo?`<div class="note b nzq nzo" style="margin:0 0 8px">Заказов за период не было${S.rkdm==='p'||S.rkdm==='c'?'':' — столбики показывают траты'} <span class="num">· ${cx.length} дн.</span></div>`:'')
       /* 01.12 Андрей «В товаре тоже такой блок надо без рк»: у ВБ — как в кампании (dmChart, d_views.js), переключатель над графиком внутри раскрытия; Озон-ветку не трогаю (ведёт Маркетолог К) */
       +(()=>{const W=isOz()?ozWkTov(t):null,m=dmChart(cx,gm,W?{dot:i=>cd.has(i)||!!W.A[i],dotc:i=>W.A[i]&&!cd.has(i)?'av':'',mk:i=>W.L[i]?'<i class="chw"></i>':'',mkc:i=>!!W.L[i],fut:W.F,mkh:ozFutLine(W.F),
         mkt:i=>(W.L[i]?' · <span style="color:#f5a524">последний день недели: '+W.L[i].join(', ')+'</span>':'')+(W.A[i]?' · <span style="color:#f5a524">сам: '+W.A[i].join('; ')+'</span>':'')+ozPsDay(t,i),
@@ -6350,7 +6368,7 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
   const nz0=v=>v!=null&&!isFinite(v),zpD=zp.x.sp?100*zp.x.s/zp.x.sp:(zp.x.s>=1?Infinity:null),
     rd0=`<b>Итог ${perZa()}${ix.length>1?' ('+dm(D.days[ix[0]])+'–'+dm(D.days[ix[ix.length-1]])+')':''}</b> · расход ${rub(zp.x.s)} · ДРР общий <b class="${nz0(zp.v)?'bad':dcls(zp.v)}">${nz0(zp.v)?'заказов нет':pc(zp.v)}</b> · ДРР РК <b class="${nz0(zpD)?'bad':dcls(zpD)}">${nz0(zpD)?'заказов нет':pc(zpD)}</b> · заказы товара <b>${f0(zp.oq)} шт</b>, с этой рекламы <b>${f0(zp.x.q)}</b> · клики ${f0(zp.x.c)}${zp.x.v?' из '+f0(zp.x.v)+' показов':''}${kzR(kzC({a:zp.x.a,kt:zp.kt}))}`,
     rd0s=rdSelOn()?rdSel(`<b>Итог ${perZa()}${ix.length>1?' ('+dm(D.days[ix[0]])+'–'+dm(D.days[ix[ix.length-1]])+')':''}</b>`,dmo,{s:zp.x.s,or:zp.o,oq:zp.oq,q:zp.x.q,c:zp.x.c,v:zp.x.v,dO:zp.v,dK:zpD,rk:1,kz:kzC({a:zp.x.a,kt:zp.kt})}):rd0;   // 06.12 Андрей «Меняешь — должно меняться»: Озон/Маркет — итог по выбранной кнопке (d_views.js rdSel); ВБ — rd0 как было
-  h+=`<div class="hrw"><h3>По дням</h3><span class="pnqs">${dbt('o','ДРР общий')}${dbt('k','ДРР РК')}${dbt('s','Расход')}${dbt('c','Корзины')}</span></div>`+(okF?ozFutLine(okF):'')+chart(Object.assign({ix:cx,h:176,mh:72,read0:rd0s,
+  h+=`<div class="hrw"><h3>По дням</h3><span class="pnqs">${dbt('o','ДРР общий')}${dbt('k','ДРР РК')}${dbt('s','Расход')}${dbt('c','Корзины')}${dbt('p','Продажи шт')}</span></div>`+(okF?ozFutLine(okF):'')+chart(Object.assign({ix:cx,h:176,mh:72,read0:rd0s,
     val:i=>{const x=g(i);if(dmo==='s')return x.s>=1?x.s:null;return zk(x)?Infinity:x.s>=1?dv(x):null},cap:dmo==='s'?0:60,line:dmo==='s'?0:NORMA,
     ax:dmo==='s'?{f:axNum}:{f:v=>f0(v)+'%'},
     col:i=>{const x=g(i);return zk(x)?'var(--bad)':dcol(dmo==='s'?x.drr:dv(x))},dot:i=>cd.has(i)||!!(okn&&okn.A[i]),dotc:i=>okn&&okn.A[i]?'av':'',mk:i=>okn&&okn.L.has(i)?'<i class="chw"></i>':'',mkc:i=>!!(okn&&okn.L.has(i)),fut:okF,inn:i=>{const x=g(i);return kzInn(dmo==='k'?x.q:x.oq,kzC(x))},stub:i=>{const x=g(i);return x.s<1&&(x.oq||kzC(x)>0)?kzInn(x.oq,kzC(x)):''},   // 15.11 Андрей «заказы внутри как в маркетологе»: внутри столбика заказы, шт (в «ДРР РК» — с этой рекламы, иначе — товара)
@@ -6359,7 +6377,8 @@ function rkBody(id,nm,ctx,ci){const r=RK[id],e=r.nm[nm]||{},ix=PI(),pp=PP(),a=rk
     read:i=>{const x=g(i),dk=x.sp?100*x.s/x.sp:(x.s>=1?Infinity:null),nz=v=>v!=null&&!isFinite(v);
       if(rdSelOn())return rdSel(`<b>${dlab(i)}${i===T?' (сегодня)':''}</b>`,dmo,{s:x.s,or:x.or,oq:x.oq,q:x.q,c:x.c,v:x.v,dO:!x.or&&x.s>=1?Infinity:x.drr,dK:dk,rk:1,kz:kzC(x)})   // 06.12 Озон/Маркет — как выбрано кнопкой
         +`${cd.has(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''}${okn&&okn.L.has(i)?' · <span style="color:#f5a524">последний день недели</span>':''}${okn&&okn.A[i]?' · <span style="color:#f5a524">сам: '+okn.A[i].map(t=>esc(String(t).split(' — ')[0].slice(0,90))).join('; ')+'</span>':''}`;
-      return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · расход ${rub(x.s)} · ДРР общий <b class="${!x.or&&x.s>=1?'bad':dcls(x.drr)}">${!x.or&&x.s>=1?'заказов нет':pc(x.drr)}</b> · ДРР РК <b class="${nz(dk)?'bad':dcls(dk)}">${nz(dk)?'заказов нет':pc(dk)}</b> · заказы товара <b>${f0(x.oq)} шт</b>, с этой рекламы <b>${f0(x.q)}</b> · клики ${f0(x.c)}${x.v?' из '+f0(x.v)+' показов':''}${kzR(kzC(x))}${cd.has(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''}${okn&&okn.L.has(i)?' · <span style="color:#f5a524">последний день недели</span>':''}${okn&&okn.A[i]?' · <span style="color:#f5a524">сам: '+okn.A[i].map(t=>esc(String(t).split(' — ')[0].slice(0,90))).join('; ')+'</span>':''}`}},dmo==='c'?kzOpts(cx,i=>kzA(g(i)),i=>g(i).oq,isYm()?null:i=>g(i).a||0,i=>cd.has(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''):{}))   // 08.12 «Корзины» — своя вкладка (c_core.js kzOpts)
+      return `<b>${dlab(i)}${i===T?' (сегодня)':''}</b> · расход ${rub(x.s)} · ДРР общий <b class="${!x.or&&x.s>=1?'bad':dcls(x.drr)}">${!x.or&&x.s>=1?'заказов нет':pc(x.drr)}</b> · ДРР РК <b class="${nz(dk)?'bad':dcls(dk)}">${nz(dk)?'заказов нет':pc(dk)}</b> · заказы товара <b>${f0(x.oq)} шт</b>, с этой рекламы <b>${f0(x.q)}</b> · клики ${f0(x.c)}${x.v?' из '+f0(x.v)+' показов':''}${kzR(kzC(x))}${cd.has(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''}${okn&&okn.L.has(i)?' · <span style="color:#f5a524">последний день недели</span>':''}${okn&&okn.A[i]?' · <span style="color:#f5a524">сам: '+okn.A[i].map(t=>esc(String(t).split(' — ')[0].slice(0,90))).join('; ')+'</span>':''}`}},dmo==='c'?kzOpts(cx,i=>kzA(g(i)),i=>g(i).oq,isYm()?null:i=>g(i).a||0,i=>cd.has(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''):
+      dmo==='p'?prOpts(cx,i=>g(i).oq,i=>g(i).or,i=>g(i).q,'с этой рекламы',i=>g(i).s,i=>kzA(g(i)),i=>`${cd.has(i)?' · <span style="color:var(--acc)">в этот день меняли</span>':''}${okn&&okn.L.has(i)?' · <span style="color:#f5a524">последний день недели</span>':''}${okn&&okn.A[i]?' · <span style="color:#f5a524">сам: '+okn.A[i].map(t=>esc(String(t).split(' — ')[0].slice(0,90))).join('; ')+'</span>':''}`):{}))   // 08.12 «Корзины» — своя вкладка (c_core.js kzOpts) · 29.12 «Продажи шт» — своя вкладка (c_core.js prOpts)
     ;   // 19.12 Андрей в «ПультК» зачеркнул пояснение под графиком «Не надо» — убрано
   /* 14.11 Андрей: «…надо еще показать табличного типа как в марпле… показы клики спм спс, дрр рк, дрр, затраты, заказы кол-во, корзины» — таблица по дням
      (dayTbl — d_tabl.js); g(i) уже отдаёт v, c, a, q, s, sp, or, oq */
