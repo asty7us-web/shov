@@ -6713,7 +6713,11 @@ function otzBlock(t){const o=t&&t.ot;if(!o)return '';
 function tovHist(t,nm){const rk=(t.rk||[]).map(Number),L=evSvern((D.ist||[]).filter(z=>z.kab===S.kab&&z.kto!=='заметка'&&(String(z.nm)===String(nm)||(z.cid&&rk.includes(+z.cid)))
     &&!/^свой график: час показа/.test(z.chto||'')&&!/пополн/i.test(z.chto||'')));
   const key='th|'+nm,open=S.chgOpen===key,n=open?30:6;
-  return `<div class="hrw" style="margin-top:22px"><h3>История изменений</h3></div>`+(L.length?'<div>'+L.slice(0,n).map(z=>evX(z,1)).join('')+'</div>'
+  /* 29.12 Андрей в «ПультК» (кадры «Ступка», «Ступка серая поясок»): «Не нашёл в истории когда кто остановил почему» — запись об остановке правилом
+     тонула под автоматикой (цены, акции, поставки). Кампании товара, которые и сейчас стоят после правила, — строкой над историей. */
+  const WHYT={'правило 12%':'правило 12%: 3 дня подряд реклама дороже 12% от заказов','правило 3 дней':'правило 3 дней: 3 дня дорогая реклама','страж без ответа':'тревога без ответа за час'};
+  const avs=rk.map(id=>{const r=RK[id],a=r&&typeof avtoStop==='function'&&avtoStop(r);return a?`<div class="note" style="margin-top:0;margin-bottom:8px">⏸ «${esc(r.name||'')}» стоит с ${a.t.slice(8,10)}.${a.t.slice(5,7)} ${a.t.slice(11,16)} — остановило ${WHYT[a.why]||a.why}</div>`:''}).join('');
+  return `<div class="hrw" style="margin-top:22px"><h3>История изменений</h3></div>`+avs+(L.length?'<div>'+L.slice(0,n).map(z=>evX(z,1)).join('')+'</div>'
     +(L.length>6?`<button class="btn press" type="button" data-act="chgmore" data-key="${key}" style="width:100%;margin-top:10px">${open?'Свернуть':'Развернуть, ещё '+Math.min(L.length-6,24)}</button>`:'')
     +(open&&L.length>30?`<div class="muted tnote">Последние 30 из ${L.length}. Весь журнал — в разделе «Ещё».</div>`:''):'<div class="note" style="margin-top:0">Изменений по товару пока не было.</div>')}
 /* 17.11 фильтр «Вхолостую»: дни и потолок трат выбираются списком */
@@ -8308,7 +8312,11 @@ function wqStart(){if(!WQT)WQT=setInterval(()=>{const now=Date.now();if(!WQ.leng
 /* ждём ответ сторожа на команду id: o.my — лист подтверждения этой команды, o.onWork — куда отдавать сообщения о ходе, o.late — текст, если сторож молчит */
 function waitRes(cmd,id,ms,o){o=o||{};return new Promise((res,rej)=>{if(EARLY[id]){const m=EARLY[id];delete EARLY[id];res(m);return}const e={id,cmd,t0:Date.now(),ms,dl:Date.now()+ms,msg:'',q:0,my:o.my||null};
   const fin=()=>{const i=WQ.indexOf(e);if(i>=0)WQ.splice(i,1);delete WAIT[id];wqDraw()};
-  e.out=()=>{fin();const mn=Math.max(1,Math.round((Date.now()-e.t0)/60000)),er=new Error(o.late?o.late(mn):'Сервис не ответил за '+mn+' мин — попробуйте ещё раз чуть позже');er.late=1;rej(er)};
+  /* 29.12 Андрей («❓ Спросить «К»», цена Маркета тетрис1): сервис поставил цену за 4 с, а телефон спал ~20 мин и, проснувшись, сразу написал «ещё не ответил» —
+     опрос берёт ответы только за 3 минуты. Теперь перед «не ответил» один раз дочитываем ответы с самого нажатия и ждём ещё 12 с; не пришло — дочитывает pendResume */
+  e.out=()=>{if(!e.deep&&typeof UPR!=='undefined'&&UPR){e.deep=1;e.dl=Date.now()+12000;const sec=Math.ceil((Date.now()-e.t0)/1000)+90;
+      NH.forEach(h=>fetch(h+'/'+UPR.res+'/json?poll=1&since='+sec+'s',{cache:'no-store',signal:nhSig()}).then(r=>r.ok?r.text():'').then(async t=>{for(const l of String(t).split('\n'))if(l.trim())try{await onMsg(JSON.parse(l))}catch(x){}}).catch(()=>{}));return}
+    fin();setTimeout(()=>{try{pendResume()}catch(x){}},0);const mn=Math.max(1,Math.round((Date.now()-e.t0)/60000)),er=new Error(o.late?o.late(mn):'Сервис не ответил за '+mn+' мин — попробуйте ещё раз чуть позже');er.late=1;rej(er)};
   WAIT[id]=m=>{if(m.st==='work'){e.msg=m.msg||'';if(o.onWork)o.onWork(e.msg,m);wqDraw();return}fin();res(m)};WQ.push(e);wqStart()})}
 /* o.ok(r,box) — необязательно: дописать в лист подтверждения своё после ответа «готово» (например, кнопку «открыть» у новой кампании) */
 async function run(cmd,done,o){const box=$('#runbox');if(!box)return false;const my=SHS[SHS.length-1],keep=[...box.childNodes];   /* 14.11 Андрей: «после включения РК выкинуло в раздел» — помним свой лист подтверждения */
