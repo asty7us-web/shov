@@ -3062,6 +3062,10 @@ th .ths{display:block;margin-top:2px;font-size:10px;font-weight:600;letter-spaci
 /* 04.12 [ВМ]: в «Акциях» карточка товара на телефоне была шире экрана (602 px при 390: сетка списка брала ширину по самому длинному содержимому) — карточке можно сжиматься */
 #view .list>.card{min-width:0}
 
+/* 30.12 Андрей «итог сверху по столбцу»: строка «Итого» под шапкой таблиц товаров, кампаний, склеек (tblTot, d_tabl.js) */
+.tw tr.ttot td{font-weight:650;box-shadow:inset 0 -1px 0 var(--line);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.tw tr.ttot td.t1 small{display:block;font-weight:500;color:var(--ink3);font-size:11px}
+
 /* 04.12 вечер: Маркет — четвёртый кабинет в общих разделах (d_ym.js); скрыты разделы, которых у Маркета нет */
 html[data-mp="ym"] #tabs [data-tab="ceny"],html[data-mp="ym"] #tabs [data-tab="ak"],html[data-mp="ym"] #tabs [data-tab="bl"]{display:none}
 /* лесенка Маркета «ставка → доля показов» в листах товара и кампании */
@@ -4654,7 +4658,7 @@ function tblSort(id,rows){const st=tblSt(id),C=TBL[id].cols.filter(tcOn),c=C.fin
   const gr=(r,v)=>v==null?9:c.g?c.g(r):0;
   return rows.map(r=>{const v=nv(c.v(r));return [v,c2?nv(c2.v(r)):null,r,gr(r,v)]}).sort((a,b)=>(a[3]-b[3])||cmp(a[0],b[0],st.dir)||(c2?cmp(a[1],b[1],st.dir2):0)).map(x=>x[2])}
 function tblHtml(id,rows,attr,cls){const st=tblSt(id),cols=tblCols(id);   // cls — класс обёртки вместо tws (таблица по дням — dtw: своя высота, не тянет страницу к себе)
-  let h=`<div class="tw ${cls||'tws'}" data-tbl="${id}"><table><thead><tr>`+cols.map(c=>`<th data-ts="${id}|${c.k}"${st.sort===c.k?` aria-sort="${st.dir<0?'descending':'ascending'}"`:st.sort2===c.k?` data-s2="${st.dir2<0?'d':'a'}"`:''}${c.t?` title="${esc(c.t)}"`:''}>${c.l}${c.sub?`<small class="ths">${c.sub}</small>`:''}${st.sort2&&st.sort===c.k?'<i class="sn">1</i>':st.sort2===c.k?'<i class="sn">2</i>':''}</th>`).join('')+'</tr></thead><tbody>';
+  let h=`<div class="tw ${cls||'tws'}" data-tbl="${id}"><table><thead><tr>`+cols.map(c=>`<th data-ts="${id}|${c.k}"${st.sort===c.k?` aria-sort="${st.dir<0?'descending':'ascending'}"`:st.sort2===c.k?` data-s2="${st.dir2<0?'d':'a'}"`:''}${c.t?` title="${esc(c.t)}"`:''}>${c.l}${c.sub?`<small class="ths">${c.sub}</small>`:''}${st.sort2&&st.sort===c.k?'<i class="sn">1</i>':st.sort2===c.k?'<i class="sn">2</i>':''}</th>`).join('')+'</tr>'+(TTID.has(id)?tblTot(id,rows,cols):'')+'</thead><tbody>';   // 30.12: «Итого» — в шапке, строки и сортировка (tbody) её не задевают
   for(const r of rows)h+=`<tr ${attr(r)}>`+cols.map((c,i)=>`<td class="${i?'num':'t1'}${c.cls?' '+(c.cls(r)||''):''}">${c.h(r)}</td>`).join('')+'</tr>';
   return h+'</tbody></table></div>'}
 const tblBtn=id=>`<button class="chip press" type="button" data-act="cols" data-id="${id}">Столбцы</button>`+(ozOn()||isYm()?`<button class="chip press" type="button" data-ozxls="${id}">В Excel</button>`:'');   // 01.12 VEDU п.10: выгрузка таблицы — только Озон (ozXls в d_oz.js)
@@ -5005,6 +5009,34 @@ const CHEV='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="
 /* 17.11 Андрей (кадр «Склейки»): «тут кнопку именно те товары, у которых нет склейки» — переключатель «Склейки | Без склейки» под пояснением;
    «Без склейки» — товары кабинета, которые на ВБ ни с кем не склеены (нет imt или в склейке один), таблицей со столбцами раскрытой склейки, кроме «доли» */
 TBL.skb={sort:['or',-1],cols:TBL.skc.cols.filter(c=>c.k!=='sh')};
+/* 30.12 Андрей («К», кадр таблицы товаров Озона, обвёл шапку столбцов) «Нужно показывать итог сверху по столбцу»: строка «Итого» первой под шапкой
+   во всех списках-таблицах — товары, кампании, склейки, товары склейки — на всех площадках (общая tblHtml). Считается по показанным строкам (отбор и поиск учтены):
+   деньги, штуки, клики — сумма; ДРР, CTR, конверсия, цена клика и заказа — из сумм, а не среднее по строкам; остатки и заказы товара в кампаниях — по разу
+   на товар (у товара бывает несколько кампаний); что не складывается (цена, маржа, ставка, индекс, доля, дни запаса) — пусто */
+const TTID=new Set(['tov','rk','skl','skc','skb']);
+function tblTot(id,rows,cols){if(!rows.length)return'';const rk=id==='rk',ix=typeof PI==='function'?PI():[],A={s:0,q:0,v:0,c:0,a:0,sp:0,or:0,oq:0},P=new Map(),R=new Map(),O={};
+  const ad=(k,v)=>{if(v!=null&&isFinite(v))O[k]=(O[k]||0)+v};
+  for(const x of rows){const a=x.a||{};for(const k of ['s','q','v','c','a','sp'])if(a[k]!=null)A[k]+=a[k];
+    if(!rk){A.or+=a.or||0;A.oq+=a.oq||0}
+    const nm=x.nm||(x.t&&x.t.nm);if(nm!=null&&!P.has(String(nm)))P.set(String(nm),x);
+    if(rk&&x.r&&!R.has(x.r.id))R.set(x.r.id,x.r);
+    if(rk)ad('td',tdR(x).s);else{if(typeof tdA==='function'){const d=tdA(x);ad('td',d.s);ad('tdq',d.oq)}ad('w',x.w)}
+    if(!rk&&typeof ozX==='function'&&cols.some(c=>c.mp==='oz')){const z=ozX(x);ad('sk',z.k);ad('so',z.z);ad('sa',z.v);ad('vq',z.vq);ad('vr',z.vr)}}
+  const pt=[...P.values()].map(x=>x.t).filter(Boolean);
+  if(rk)for(const x of P.values()){const t=x.t;A.or+=sum(t&&t.o&&t.o.r,ix)||0;A.oq+=x.oq||0}
+  const sm=f=>{let s=null;for(const t of pt){const v=f(t);if(v!=null&&isFinite(v))s=(s||0)+v}return s};
+  const st={fbo:sm(t=>t.fbo),ff:sm(t=>t.ff),fbs:sm(t=>t.fbs),mp:sm(t=>ostF(t)),ed:sm(t=>ostEd(t)),un:sm(t=>ostFF(t))};
+  let bud=null;for(const r of R.values())if(r.bud!=null)bud=(bud||0)+r.bud;
+  const dv=(a,b,k)=>b?(k||1)*a/b:(a?Infinity:null),n=v=>v==null?'—':f0(v),m='font-size:12.5px;color:var(--ink2);margin-top:2px';
+  const V={drr:`<b>${drrT(A.or||A.s?dv(A.s,A.or,100):null)}</b>`,s:n(A.s),or:n(A.or),oq:n(A.oq),q:n(A.q),v:n(A.v),c:n(A.c),a:n(A.a),
+    cpa:A.oq?f0(A.s/A.oq):'—',cpo:cpoTx(A.q?A.s/A.q:(A.s?Infinity:null)),ctr:pc(A.v?100*A.c/A.v:null),cr:pc(A.c?100*A.q/A.c:null),cpc:A.c?f2(A.s/A.c):'—',
+    drrk:A.s?`<b>${drrT(dv(A.s,A.sp,100))}</b>`:'—',td:n(O.td),tdq:n(O.tdq),w:n(O.w),bud:n(bud),sk:n(O.sk),so:n(O.so),sa:O.sa>=1?'≈ '+f0(O.sa):n(O.sa),vq:n(O.vq),vr:O.vr==null?'—':'≈ '+f0(O.vr),
+    fbo:n(st.fbo),ff:n(st.ff),fbs:n(st.fbs),yfbo:n(st.fbo),ofbo:n(st.fbo),
+    ost:st.mp==null&&st.un==null&&st.fbs==null&&!st.ed?'—':ostLb('на МП',n(st.mp))+(st.ed?ostLb('едет',f0(st.ed),m):'')+(st.fbs==null?'':ostLb('выставлено',f0(st.fbs),m))+(st.un==null?'':ostLb('у нас',f0(st.un),m))};
+  const lab=rk?R.size+' '+plN(R.size,'кампания','кампании','кампаний'):P.size+' '+plN(P.size,'товар','товара','товаров');
+  return '<tr class="ttot">'+cols.map((c,i)=>i?`<td class="num">${c.k in V?V[c.k]:''}</td>`:`<td class="t1"><b>Итого</b><small>${lab}</small></td>`).join('')+'</tr>'}
+const plN=(k,a,b,c)=>{const t=k%100,o=k%10;return t>10&&t<20?c:o===1?a:o>1&&o<5?b:c};
+
 function sklSolo(){const ix=PI(),n=new Map();for(const t of K.tov)if(t.imt)n.set(t.imt,(n.get(t.imt)||0)+1);
   const q=(S.q||'').toLowerCase();
   return K.tov.filter(t=>!(t.imt&&n.get(t.imt)>1)&&(!q||(t.art+' '+t.nm).toLowerCase().includes(q))).map(t=>({t,a:pAgg(t,ix),w:wrk(t).length,sh:null}))}
