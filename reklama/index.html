@@ -4271,9 +4271,10 @@ const fresh=bez=>{if(isYm())return ymFresh(bez);if(ozOn())return ozFresh(bez);co
   return `<div class="fresh">Данные на <b>${dm(a.slice(0,10))} ${a.slice(11,16)} МСК</b>${ago?`<span class="pill ${atDays()>=1?'b':'w'}">${ago}</span>`:''}${bez?'':`<span>${S.per===1&&(S.off||0)<0?'период — сегодня, день ещё идёт':'период '+perLab()+(pSeg()?'':' · сегодня отдельно')}</span>`}</div>`};
 
 /* ───────── Товары ───────── */
-function tovRows(nosig){const ix=PI();let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(t).length}));
-  if(FRZ.tov&&!sigK()){const m=new Map(a.map(x=>[x.t.nm,x]));return FRZ.tov.map(n=>m.get(n)).filter(Boolean)}   // период сменили — товары остаются на своих местах; 06.12 Андрей «проверь правильность данных»: при выбранной плашке-сигнале список не застываем — иначе после смены периода оставались товары старого отбора (с заказами под «Расход без заказов»), а счётчики плашек считались по ним
-  if(S.only==='off')a=a.filter(x=>!(x.w>0));else if(S.only)a=a.filter(x=>x.w>0||x.a.s>0);   // 05.12 Андрей «с остатками но рекл откл»: «Без рекламы» — ни одна кампания по товару не идёт (вместе с «С остатками»)
+function tovRows(nosig,vse){const ix=PI();vse=vse||SIGVSE.has(sigK());   // 30.12 vse — мимо «С рекламой / Без рекламы» (плашки «Есть в 2+/4+ кластерах, нет рекламы», d_ozsig.js)
+  let a=K.tov.map(t=>({t,a:pAgg(t,ix),w:wrk(t).length}));
+  if(FRZ.tov&&!sigK()&&!vse){const m=new Map(a.map(x=>[x.t.nm,x]));return FRZ.tov.map(n=>m.get(n)).filter(Boolean)}   // период сменили — товары остаются на своих местах; 06.12 Андрей «проверь правильность данных»: при выбранной плашке-сигнале список не застываем — иначе после смены периода оставались товары старого отбора (с заказами под «Расход без заказов»), а счётчики плашек считались по ним
+  if(vse);else if(S.only==='off')a=a.filter(x=>!(x.w>0));else if(S.only)a=a.filter(x=>x.w>0||x.a.s>0);   // 05.12 Андрей «с остатками но рекл откл»: «Без рекламы» — ни одна кампания по товару не идёт (вместе с «С остатками»)
   if(S.ost)a=a.filter(x=>(fboR(x.t)||0)+(x.t.fbs||0)>0);   // 15.11 Андрей «тут ещё выбор с остатками товары дать»: есть на складах ВБ или на своём
   if(S.q){const q=S.q.toLowerCase();a=a.filter(x=>(x.t.art+' '+x.t.nm).toLowerCase().includes(q))}
   if(!nosig)a=a.filter(ozSigOn);   // 29.11 Маркетолог К: сигналы-фильтры Озона (d_ozsig.js)
@@ -4365,7 +4366,7 @@ function vTov(){
   h+=`<div class="card" style="margin-top:10px"><div class="hrw" style="margin:0 0 8px"><h3 class="h3wb">${MPL()}${esc(K.name)} по дням</h3>${seg('chm',[['drr','ДРР'],['s','Реклама'],['or','Заказы'],['q','Продажи шт']],cm,'sm chmw')}</div>${dayChart(gm,cm)}</div>`+dayTbl('kab',PI30(),gm,typeof znSpl==='function'?znSpl(K.rk.map(r=>[r,null])):null);   // 14.11 Андрей 06:40: «…табличного типа, как в Марпле» — те же дни, что у гистограммы
   if(ozOn()&&typeof ozRzBlock==='function')h+=ozRzBlock();   // 01.12 VEDU п.9 (Маркетолог К): недельный разбор рекламы Озона словами, цифры сверены (d_ozrz.js)
   if(ozOn()&&typeof ozIxSum==='function')h+=ozIxSum();   // 07.12 Андрей «показывать все наши индексы озона актуальные»: сводка индексов цен (d_oz.js)
-  h+=ozSigBar(tovRows(1));   // 29.11 Маркетолог К: сигналы Озона как у ALIP AI (d_ozsig.js); 06.12 Андрей «столбцы менять как на ВБ» — сигналы над строкой «Товары», кнопка «Столбцы» прямо над таблицей
+  h+=ozSigBar(tovRows(1),tovRows(1,1));   // 29.11 Маркетолог К: сигналы Озона как у ALIP AI (d_ozsig.js); 06.12 Андрей «столбцы менять как на ВБ» — сигналы над строкой «Товары», кнопка «Столбцы» прямо над таблицей
   h+=`<div class="hrw"><h3>Товары · ${rows.length}</h3>${frzChip('tov')}${viewSeg('view',S.view)}<button class="chip press" type="button" data-act="only" aria-pressed="${!!S.only}">${S.only==='off'?'Без рекламы':S.only?'С рекламой':'Все товары'}</button><button class="chip press" type="button" data-act="ostf" aria-pressed="${S.ost}">${S.ost?'С остатками':'Любые остатки'}</button>
       ${S.view==='cards'?srtSeg('sort','tov',[['drr','ДРР'],['s','Реклама'],['or','Заказы']],S.sort):tblBtn('tov')}</div>`;
   if(!rows.length)return h+'<div class="empty"><b>Ничего не нашлось</b>Сбросьте поиск или покажите все товары.</div>';
@@ -10787,6 +10788,8 @@ const OZSIG=[
   ['prosit','Озон просит бюджет: ниже 80%','o','Только кампании, где Озон показывает рекламу меньше чем в 80% аукционов (порог Озона) и в кабинете пишет «увеличьте бюджет». В строке товара — сам процент по каждой такой кампании (замер кабинета каждые 30 мин). Добавлять, только если реклама товара в норме.'],
   ['scale','Можно масштабировать','g','Доля рекламы до 12%, 5+ заказов, запас от 14 дней, а бюджет недели почти выбран — есть куда прибавить.'],
   ['bez','Продаётся без рекламы','g','5+ заказов без рекламы за период. Можно пробовать рекламу с малым бюджетом.'],
+  ['fk2','Есть в 2+ кластерах, нет рекламы','g','Товар лежит на складах Озона хотя бы в 2 кластерах (регионах), а ни одна кампания по нему сейчас не идёт. Остаток есть — можно включать рекламу. Сюда входят и товары из «4+ кластеров». Регионы — в строке товара и в листе, «Склады Озона по регионам».'],   // 30.12 Андрей в «Маркетолог К» (кадр плашек): «нужно ещё выбор если есть на складах фбо от 2 кластеров и от 4 есть остатки но нет рекламы»
+  ['fk4','Есть в 4+ кластерах, нет рекламы','g','Товар лежит на складах Озона в 4 и больше кластерах (регионах), а ни одна кампания по нему сейчас не идёт. Доставка быстрая по всей стране — в первую очередь на включение рекламы.'],
   ['akniz','В акции дешевле цены','m','Товар записан в акцию по цене ниже нынешней. В акции, которая ещё не началась, Озон цену сам не поднимет — с первого дня товар пойдёт по ней (11.12: 40мм 1 053 ₽, в будущем «Супербустинге» 887 ₽). Строка — в листе товара, блок «Акции».']];
 const ozMb=t=>{const m=t&&t.pan&&t.pan.m;return m&&m[0]>0&&m[1]!=null&&m[2]!=null?100*(m[1]+m[2]):null};   // маржа до рекламы, % выручки
 const ozDz=(t,a,n)=>{const q=a.oq/(n||1),s=fboR(t)||0;return q>0?s/q:null};   // дней запаса ФБО при продажах периода
@@ -10804,6 +10807,7 @@ function ozSigs(x){const t=x.t,a=x.a,n=PI().length||1,mb=ozMb(t),live=x.w>0,o=[]
   if(live&&wrk(t).some(r=>{const u=ozAu(r);return u&&u.low}))o.push('prosit');   // 29.11 Андрей «почему нет данных по тому, что просит увеличить»
   if(false&&live&&typeof ozSov==='function'){const L=wrk(t).map(r=>ozSov(r,t.nm)).filter(Boolean);if(L.some(z=>z.k==='nizh'))o.push('stvn');else if(L.some(z=>z.k==='vverh'))o.push('stvv')}   // 01.12 VEDU п.8
   if(!a.s&&a.oq>=5)o.push('bez');
+  if(!live&&!t.ns&&(t.fk||0)>=2){o.push('fk2');if(t.fk>=4)o.push('fk4')}   // 30.12: кластеры — t.fk (oz_fbo: регионов с остатком к продаже), «нет рекламы» — ни одна кампания не идёт (wrk), не продающиеся на Озоне (t.ns) не берём
   if(typeof ozNiz==='function'&&ozNiz(t).length)o.push('akniz');   // 11.12 VEDU: цена в акции ниже нынешней
   return o}
 /* ───────── 04.12 Маркетолог К: те же плашки-фильтры над товарами ВБ (Андрей 03.12 в «ВБ Маркетолог К», кадр плашек Озона: «Такое на ВБ надо») ─────────
@@ -10848,6 +10852,7 @@ const SIGDOP=[
   ['fav','★ Избранное','f','Товары, у которых кампания отмечена звёздочкой ☆ (в листе кампании, рядом с названием). Отдельно по каждой площадке и кабинету.'],
   ['avs','Остановил я, 2+ дня','o','Рекламу товара остановило правило (доля рекламы 12%, 3 дня без заказов или страж) 2+ дня назад, и с тех пор её не запускали — пора вернуться к товару. Те же кампании — «Кампании» → «Требуют внимания».']];
 const SIGVSEGDA=new Set(['fav','avs']);
+const SIGVSE=new Set(['fk2','fk4']);   // 30.12: «нет рекламы» — товары без кампаний тоже; кнопка «С рекламой» их прячет, поэтому эти плашки считаются и отбирают мимо неё (tovRows(…,1))
 function sigDop(t){const o=[];if(!t||!t.rk||!t.rk.length)return o;
   if(typeof rkFav==='function'&&t.rk.some(id=>rkFav(id)))o.push('fav');
   const g2=D.days[Math.max(0,T-2)];
@@ -10855,7 +10860,8 @@ function sigDop(t){const o=[];if(!t||!t.rk||!t.rk.length)return o;
   return o}
 const sigL=()=>(ozOn()?OZSIG:WBSIG).concat(SIGDOP),sigX=x=>(ozOn()?ozSigs(x):wbSigs(x)).concat(sigDop(x.t)),sigK=()=>S.ozsig&&sigL().some(z=>z[0]===S.ozsig)?S.ozsig:'';   // сигнал Озона при переходе на ВБ (и наоборот) не отбирает
 /* полоса сигналов над товарами: только те, где есть товары; нажатие — отбор, второе нажатие — снять. С 04.12 — и Озон, и ВБ */
-function ozSigBar(all){const cnt={},k0=sigK();for(const x of all)for(const k of sigX(x))cnt[k]=(cnt[k]||0)+1;
+function ozSigBar(all,vse){const cnt={},k0=sigK();for(const x of all)for(const k of sigX(x))if(!SIGVSE.has(k))cnt[k]=(cnt[k]||0)+1;
+  for(const x of (vse||all))for(const k of sigX(x))if(SIGVSE.has(k))cnt[k]=(cnt[k]||0)+1;
   const L=sigL().filter(([k])=>cnt[k]||k0===k||SIGVSEGDA.has(k));if(!L.length)return '';
   const cur=sigL().find(z=>z[0]===k0);
   return `<div class="chips ozsgb">${L.map(([k,l,c])=>`<button class="chip press ozsg ${c}" type="button" data-act="ozsig" data-k="${k}" aria-pressed="${k0===k}">${l} · <b class="num">${cnt[k]||0}</b></button>`).join('')}</div>`
