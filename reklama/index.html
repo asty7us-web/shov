@@ -5955,7 +5955,7 @@ function prodBody(nm,ctx,ci){const t=TOV[nm],ix=PI(),pp=PP(),a=pAgg(t,ix),b=pp?p
      У каждой акции — на сколько её цена ниже нашей (₽ и %) и маржа по цене акции ПО РАСЧЁТУ: маржа панели в ₽ на штуку (доля × наша цена) минус разница цен,
      делить на цену акции. Комиссию ВБ с разницы панель не отдаёт — её не возвращаем, оценка чуть ниже настоящей (сказано под списком).
      14.11 Андрей 06:40: «цены акций где участвуем выделить зелёным» — строка участия как в разделе «Акции»: .akin и метка .akok «участвуем» */
-  if(aks.length&&t.pr){const inA=aks.filter(x=>x.uch&&x.s<=D.today),P=t.pr.f;
+  if(aks.length&&t.pr){const inA=aks.filter(x=>x.uch&&x.s<=D.today),P=isOz()?ozP(t):t.pr.f;
     const pz=pn.m&&pn.m[2]!=null?[pn.m,PANL()&&PANL().ml]:pn.w&&pn.w[2]!=null?[pn.w,PANL()&&PANL().wl]:null,mg=pz?pz[0][2]:null;
     const m2=pl=>mg==null||!pl||!P?null:(mg*P-(P-pl))/pl;let anyM=false;
     /* 14.11 (четвёртый заход): плиток «Цена / ДРР / Маржа» здесь больше нет — маржа и ДРР в блоке «Показатели» выше, цена — в «Цене по дням» */
@@ -6002,7 +6002,7 @@ function akNet(){return `<div class="akst b">АКЦИЙ НЕТ</div>`+(K.lk||isY
 const akTx=(nI,nT,nF)=>(nI?`<span class="akon">участвуем ${nI}</span>`+`<span class="akof"> из ${Math.max(nT,nI)}</span>`:nT?`<span class="akof">не участвуем · идёт ${nT}</span>`:'<span class="akof">акций нет</span>')+(nF?`<span class="akof"> · скоро ${nF}</span>`:'');
 function rkCenaAk(t,nm,cx,e,nohd){if(!t||!t.pr)return '';const aks=(t.ak||[]).filter(akVis),inA=aks.filter(x=>x.uch&&x.s<=D.today),pb=prcBlock(t,nm,cx);
   let h=(nohd?'<div style="margin-top:8px"></div>':`<div class="hrw akh"><h3>Цены и акции ${MPN()}</h3></div>`)+(aks.length?'':akNet())+pb;
-  if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b>${akSrok(x)}</div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,t.pr.f):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
+  if(aks.length)h+='<div class="akl">'+aks.slice().sort(akSort).map((x,i,a)=>akFutHd(a,i,x)+`<button class="akr press${x.uch?' akin':''}" type="button" data-ak="${nm}|${x.id}" style="width:100%;border-left:0;border-right:0;border-top:0;${x.uch?'':'background:none;'}text-align:left;cursor:pointer"><div><b>${esc(x.name)}</b>${akSrok(x)}</div><div class="pr num">${x.plan?rub(x.plan):'—'}<small>${isOz()?ozAkSt(x,ozP(t)):akSt(nm,x)}${akBz(x,e)}</small></div></button>`).join('')+'</div>';
   return h}
 /* 04.12 Андрей «Сортировка по лучшей конверсии и на ВБ тоже везде»: кампании товара — по конверсии клик→заказ за период;
    нет кликов за период — по цифрам кабинета за всё время (Озон, rkVs) или за все дни в данных; мало данных — ниже надёжных */
@@ -9703,7 +9703,11 @@ const ozNs=nm=>{const t=TOV[nm];return t&&t.ns?`<span class="pill ozns" title="�
 const tovLnk0=nm=>isYm()?ymTovLnk(nm):isOz()?`<a class="pill rklk press" href="https://www.ozon.ru/product/${nm}/" target="_blank" rel="noopener">${OZL}Товар ↗</a>${ozNs(nm)}`
   :`<a class="pill rklk press" href="https://www.wildberries.ru/catalog/${nm}/detail.aspx" target="_blank" rel="noopener"><b class="rkw rkw0" aria-hidden="true"></b>Товар ↗</a>`;
 /* 01.12 Андрей «менять цену… нужно сделать на озон» (VEDU п.15а): цена Озона нажимается, как на ВБ → actPrice → команда ozpr */
-const ozPrice=t=>`<button class="rkpr num press" type="button" data-act="price" data-nm="${t.nm}" title="Изменить цену · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%">${f0(Math.round(t.pr.f))}&nbsp;₽ <i>✎</i></button>`;
+/* 30.12 Андрей в «ПультК» (кадры Лопаткагриль 1 000 ₽ и Зеркало повербанк 6 000 ₽ после входа в «Распродажу стока»: «глюк с ценой»): Озон оставил
+   цену карточки 1 000 / 6 000, а продаёт по цене акции (marketing_seller_price 520 / 3 474, витрина 232 / 2 296 ₽). Наша цена для шапки и порогов
+   акций — ozP: цена с акцией, если она ниже цены карточки; цена карточки — мелко под ней (её меняет «✎» и сверяет команда ozpr) */
+const ozP=t=>{const f=t&&t.pr?+t.pr.f||0:0,m=t&&t.oz?+t.oz.mp||0:0;return m>0&&f>0&&m<f-0.5?m:f};
+const ozPrice=t=>{const P=ozP(t),f=+t.pr.f;return `<button class="rkpr num press" type="button" data-act="price" data-nm="${t.nm}" title="Изменить цену · в карточке ${f0(Math.round(f))} ₽ · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%${P<f?' · продаём по цене акции '+f0(Math.round(P))+' ₽':''}">${f0(Math.round(P))}&nbsp;₽ <i>✎</i>${P<f?`<small style="display:block;font-size:11px;font-weight:400;opacity:.7">в акции · в карточке ${f0(Math.round(f))}&nbsp;₽</small>`:''}</button>`};
 /* статус акции Озона в списках: участвуем по какой цене · или почему нет */
 /* 28.11 Андрей «акции там не так, как в ВБ, функционал их надо учесть»: у Озона акция даёт продвижение в поиске (бустинг, a.boost, %);
    у эластичного бустинга цена выбирается в коридоре: цена a.emin → продвижение a.bmin %, цена a.emax → a.bmax %, ниже a.emax больше не растёт;
@@ -9734,7 +9738,7 @@ function ozAkDaet(a,P){const R=[],pl=a.uch&&a.ap>0?a.ap:a.plan;
    x.bz={few:N} и строка «рано судить: в панели N продаж», без чисел */
 const ozBzN=x=>x&&x[0]>0&&x[3]>0?Math.round(x[0]/x[3]):0;
 function ozBzAll(){if(!K)return;for(const t of K.tov){const pn=t.pan||{},w=[pn.w,pn.w2,pn.m].find(x=>ozBzN(x)>=5&&x[2]!=null)||null,few=Math.max(0,...[pn.w,pn.w2,pn.m].map(ozBzN));
-  for(const x of t.ak||[]){if(!(x.plan>0)){x.bz=null;continue}if(!w){x.bz=few||pn.w||pn.m?{few}:null;continue}const C=w[3],pl=x.uch&&x.ap>0?x.ap:Math.min(x.plan,t.pr&&t.pr.f||x.plan);
+  for(const x of t.ak||[]){if(!(x.plan>0)){x.bz=null;continue}if(!w){x.bz=few||pn.w||pn.m?{few}:null;continue}const C=w[3],pl=x.uch&&x.ap>0?x.ap:Math.min(x.plan,ozP(t)||x.plan);
     const n=100*(w[2]*C-(C-pl))/pl,d=100*(w[1]||0)*C/pl;x.bz={n,d,ok:n>=5&&d<=10,nl:5,dl:10,n10:d>10?n+d-10:null};
     /* 02.12 Андрей (кадр «Эластичный бустинг» плёнки: 732 ₽, участвуем по 700): «если расходится вверх надо понимание как поднять что будет» —
        предел акции выше нашей цены: та же оценка при цене = пределу (подъём в поиске там меньше — ozBoostAt), подъём сейчас — для сравнения */
@@ -10124,8 +10128,8 @@ function ozActSt(id){const r=RK[id];if(!r)return;const on=r.st!==9,left=r.bud;
    если такое войдено — приглушённо пусть показывает»): товар записан в акцию по цене ниже нынешней. Идущие акции Озон переписывает единой ценой,
    а ещё не начавшиеся — нет: 09.12 подъём 887 → 1 053 оставил там 887, с первого дня акции товар пошёл бы по ней. Серой строкой в листе товара и акции,
    плашкой над товарами; лист цены и кнопка «Поднять цену» предупреждают. ozDev — с какого устройства нажали (send(), журнал правок и нажатий) */
-const ozNiz=(t,P)=>{P=P||(t&&t.pr&&t.pr.f)||0;return t&&P>0?(t.ak||[]).filter(x=>x.uch&&x.ap>0&&P-x.ap>=1&&(!x.e||x.e>=D.today)):[]};
-function ozNizH(t,bez){const P=t&&t.pr&&t.pr.f,L=ozNiz(t).filter(x=>!bez||String(x.id)!==String(bez));if(!L.length)return '';
+const ozNiz=(t,P)=>{P=P||ozP(t)||0;return t&&P>0?(t.ak||[]).filter(x=>x.uch&&x.ap>0&&P-x.ap>=1&&(!x.e||x.e>=D.today)):[]};
+function ozNizH(t,bez){const P=ozP(t),L=ozNiz(t).filter(x=>!bez||String(x.id)!==String(bez));if(!L.length)return '';
   return `<div class="muted ozniz" style="font-size:12.5px;margin:6px 2px 8px;line-height:1.4">${L.map(x=>'в акции «'+esc(x.name)+'» '+(akFut(x)?'с '+dm(x.s):'до '+dm(x.e))+' по '+rub(x.ap)+', сейчас '+rub(P)).join('<br>')}<br><small>${L.some(akFut)?'В акции, которая ещё не началась, Озон цену сам не поднимет — с её первого дня товар пойдёт по ней. Сменить цену в акции или выйти — в листе акции.':'Покупатель видит цену акции, она ниже нашей.'}</small></div>`}
 function ozDev(){const u=navigator.userAgent||'',m=/iPad|Tablet/i.test(u)?'планшет':/iPhone|Mobile/i.test(u)?'телефон':/Android/i.test(u)?'планшет':'компьютер',
   os=/iPhone|iPad/i.test(u)?'iOS':/Android/i.test(u)?'Android':/Windows/i.test(u)?'Windows':/Mac OS/i.test(u)?'Mac':/Linux/i.test(u)?'Linux':'',
@@ -10133,7 +10137,7 @@ function ozDev(){const u=navigator.userAgent||'',m=/iPad|Tablet/i.test(u)?'пл�
   let id='';try{id=localStorage.getItem('ozdev')||'';if(!id){id=Math.random().toString(36).slice(2,6);localStorage.setItem('ozdev',id)}}catch(e){}
   return [m,os,br].filter(Boolean).join(' ')+(id?' №'+id:'')}
 function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===String(aid));if(!a)return;
-  sheet(()=>{const P=t.pr&&t.pr.f,mx=a.plan,def=Math.floor(Math.min(mx||P||0,P||mx||0)),bl=/блокир/i.test(a.st||''),
+  sheet(()=>{const P=ozP(t),mx=a.plan,def=Math.floor(Math.min(mx||P||0,P||mx||0)),bl=/блокир/i.test(a.st||''),
       oth=(t.ak||[]).filter(x=>x.uch&&String(x.id)!==String(a.id)&&!akFut(x)),othMin=oth.reduce((m,x)=>x.ap&&(!m||x.ap<m)?x.ap:m,0);
     const pz=t.pan&&t.pan.m&&t.pan.m[2]!=null?t.pan.m:t.pan&&t.pan.w&&t.pan.w[2]!=null?t.pan.w:null;
     /* 11.12 VEDU п.37 (Андрей, 8х8 10,8м бежевый: «опустил с пониманием, что делаю именно сейчас, а не с той даты»): у акции, которая ещё не началась,
@@ -10146,7 +10150,7 @@ function ozAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
     /* 09.12 VEDU К [12]: «поднять цену до цены акции одной кнопкой» — наша цена ниже предела акции (идёт сейчас): кнопка ставит цену = пределу (вниз до рубля)
        и входит / остаётся в акции. Рядом — что изменится: подъём в поиске, чистая и ДРР по расчёту, цена до скидки (вверх — ценой до скидки, скидка та же),
        из каких акций Озон выведет (единая цена: их предел ниже новой цены) */
-    const X=Math.floor(mx||0),upOk=!bl&&!akFut(a)&&X>0&&P>0&&X>P+0.5&&(!a.uch||!a.ap||X>a.ap+0.5),Dc=t.pr&&t.pr.d||0,
+    const X=Math.floor(mx||0),upOk=!bl&&!akFut(a)&&X>0&&P>0&&X>P+0.5&&X>(+t.pr.f||0)+0.5&&(!a.uch||!a.ap||X>a.ap+0.5),Dc=t.pr&&t.pr.d||0,
       drop=upOk?oth.filter(x=>x.plan>0&&x.plan<X-0.5):[],futLo=upOk?(t.ak||[]).filter(x=>x.uch&&akFut(x)&&x.ap>0&&x.ap<X-0.5&&String(x.id)!==String(a.id)):[],oldX=upOk&&Dc>0&&t.pr.p>P?Math.round(X*100/(100-Dc)):0,
       bzX=upOk?ozBzAt(t,X):null,bzP=upOk?ozBzAt(t,P):null,boX=ozBoostAt(a,X),bo0=a.uch&&a.boost>0?a.boost:ozBoostAt(a,P);
     const upH=upOk?`<div class="card ozup" style="margin-top:10px"><div class="kv grk"><span>Цена акции выше нашей</span><b class="num">на ${rub(X-P)} (+${f1(100*(X-P)/P)}%)</b>
