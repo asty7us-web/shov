@@ -9750,7 +9750,7 @@ const tovLnk0=nm=>isYm()?ymTovLnk(nm):isOz()?`<a class="pill rklk press" href="h
    цену карточки 1 000 / 6 000, а продаёт по цене акции (marketing_seller_price 520 / 3 474, витрина 232 / 2 296 ₽). Наша цена для шапки и порогов
    акций — ozP: цена с акцией, если она ниже цены карточки; цена карточки — мелко под ней (её меняет «✎» и сверяет команда ozpr) */
 const ozP=t=>{const f=t&&t.pr?+t.pr.f||0:0,m=t&&t.oz?+t.oz.mp||0:0;return m>0&&f>0&&m<f-0.5?m:f};
-const ozPrice=t=>{const P=ozP(t),f=+t.pr.f;return `<button class="rkpr num press" type="button" data-act="price" data-nm="${t.nm}" title="Изменить цену · в карточке ${f0(Math.round(f))} ₽ · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%${P<f?' · продаём по цене акции '+f0(Math.round(P))+' ₽':''}">${f0(Math.round(P))}&nbsp;₽ <i>✎</i>${P<f?`<small style="display:block;font-size:11px;font-weight:400;opacity:.7;line-height:1.25;white-space:normal">в акции<br>в карточке ${f0(Math.round(f))}&nbsp;₽</small>/* 31.12: в две строки — одной строкой подпись наезжала на кнопки справа (кадр проверки Маркета, та же шапка) */`:''}</button>`};
+const ozPrice=t=>{const P=ozP(t),f=+t.pr.f;return `<button class="rkpr num press" type="button" data-act="price" data-nm="${t.nm}" title="Изменить цену · в карточке ${f0(Math.round(f))} ₽ · до скидки ${f0(t.pr.p)} ₽ · наша скидка ${t.pr.d}%${P<f?' · продаём по цене акции '+f0(Math.round(P))+' ₽':''}">${f0(Math.round(P))}&nbsp;₽ <i>✎</i>${P<f?`<small style="display:block;font-size:11px;font-weight:400;opacity:.7;line-height:1.25;white-space:normal">в акции<br>в карточке ${f0(Math.round(f))}&nbsp;₽</small>`:''}</button>`};
 /* статус акции Озона в списках: участвуем по какой цене · или почему нет */
 /* 28.11 Андрей «акции там не так, как в ВБ, функционал их надо учесть»: у Озона акция даёт продвижение в поиске (бустинг, a.boost, %);
    у эластичного бустинга цена выбирается в коридоре: цена a.emin → продвижение a.bmin %, цена a.emax → a.bmax %, ниже a.emax больше не растёт;
@@ -11426,11 +11426,12 @@ function ymPmem(){const L=RS.get('pmem',null);if(!Array.isArray(L)||!YMD)return;
    ymAkNow — идущая акция, чья цена сейчас действует; ymP — цена, по которой продаём (как ozP у Озона): в шапке она, цена карточки — мелко под ней.
    Нажатие на акцию — лист ymAk: сменить цену в акции, войти, выйти (команда ymak → ym_upr.do_ymak); в листе «Изменить цену» — переключатель
    «Цена в акции вслед за ценой» (ymAkOpt, по умолчанию включён): одна кнопка меняет и карточку, и акцию. Было — .bak_20261231_ymak */
+/* 31.12 (второй заход) Андрей («Фаб»: «где наша цена которую я ставлю и ставил 715… А 620 это что»): подписи его словами — «наша цена» (карточка, её ставит сайт) и «цена в акции» */
 const ymAkNow=t=>{const f=t&&t.pr?+t.pr.f||0:0;let b=null;for(const a of (t&&t.ak)||[])if(a.uch&&a.ap>0&&(!a.s||a.s<=D.today)&&(!a.e||a.e>=D.today)&&a.ap<f-0.5&&(!b||a.ap<b.ap))b=a;return b};
 const ymP=t=>{const a=ymAkNow(t);return a?+a.ap:(t&&t.pr?+t.pr.f||0:0)};
-const ymPrice=t=>{const P=ymP(t),f=+t.pr.f;return `<button class="rkpr num press" type="button" data-act="price" data-nm="${t.nm}" title="Изменить цену · в карточке ${f0(Math.round(f))} ₽${t.pr.p>f?' · зачёркнутая '+f0(t.pr.p)+' ₽ · скидка '+t.pr.d+'%':''}${P<f?' · продаём по цене акции '+f0(Math.round(P))+' ₽':''}">${f0(Math.round(P))}&nbsp;₽ <i>✎</i>${P<f?`<small style="display:block;font-size:11px;font-weight:400;opacity:.7;line-height:1.25;white-space:normal">в акции<br>в карточке ${f0(Math.round(f))}&nbsp;₽</small>`:''}</button>`};
+const ymPrice=t=>{const P=ymP(t),f=+t.pr.f;return `<button class="rkpr num press" type="button" data-act="price" data-nm="${t.nm}" title="Изменить цену · наша цена в карточке ${f0(Math.round(f))} ₽${t.pr.p>f?' · зачёркнутая '+f0(t.pr.p)+' ₽ · скидка '+t.pr.d+'%':''}${P<f?' · продаём по цене акции '+f0(Math.round(P))+' ₽':''}">${f0(Math.round(P))}&nbsp;₽ <i>✎</i>${P<f?`<small style="display:block;font-size:11px;font-weight:400;opacity:.7;line-height:1.25;white-space:normal">цена в акции<br>наша цена ${f0(Math.round(f))}&nbsp;₽</small>`:''}</button>`};
 function ymAkNote(t){const a=ymAkNow(t);if(!a)return '';
-  return `<div class="note w ymakn" style="margin:6px 0 8px">Продаём по <b class="num">${rub(a.ap)}</b> — это цена акции «${esc(a.name)}»${a.e?' до '+dm(a.e):''}. Цену карточки <b class="num">${rub(t.pr.f)}</b> покупатель не видит, пока идёт акция. Сменить цену в акции — нажмите на неё.</div>`}
+  return `<div class="note w ymakn" style="margin:6px 0 8px">Продаём по <b class="num">${rub(a.ap)}</b> — это цена акции «${esc(a.name)}»${a.e?' до '+dm(a.e):''}. Нашу цену <b class="num">${rub(t.pr.f)}</b> (её ставим в карточке) покупатель не видит, пока идёт акция: Маркет показывает меньшую из двух. Сменить цену в акции — нажмите на неё.</div>`}
 /* акции, чья цена пойдёт вслед за новой ценой карточки v: своя цена в акции есть, отличается и новая не выше предела акции */
 const ymAkL=(L,v)=>(L||[]).filter(a=>a.ap>0&&v>0&&Math.abs(a.ap-v)>=1&&(!a.plan||v<=a.plan+0.5)).map(a=>({id:String(a.id),name:a.name,was:+a.ap}));
 function ymAkOpt(L,v,on){if(!(v>0))return '';const F=(L||[]).filter(a=>a.ap>0&&Math.abs(a.ap-v)>=1),can=F.filter(a=>!a.plan||v<=a.plan+0.5),hi=F.filter(a=>a.plan&&v>a.plan+0.5);
@@ -11444,27 +11445,27 @@ function ymAk(nm,aid){const t=TOV[nm],a=t&&(t.ak||[]).find(x=>String(x.id)===Str
       <span>Участие</span><b class="${a.uch?'good':''}" style="white-space:normal">${a.uch?esc(a.st||'участвуем')+(ap?' по '+rub(ap):''):esc(a.st||'не участвуем')}</b>
       ${a.uch&&a.zc?`<span>Зачёркнутая в акции</span><b class="num">${rub(a.zc)}</b>`:''}
       <span>Предел цены акции</span><b class="num">${mx?'до '+rub(mx):'—'}</b>
-      <span>Цена в карточке</span><b class="num">${rub(f)}</b>
+      <span>Наша цена (в карточке)</span><b class="num">${rub(f)}</b>
       ${x?`<span>Заказы ${dm(D.days[x[0]])} шли по</span><b class="num">${rub(x[1])}</b><span>Покупатель платил</span><b class="num">${rub(x[2])}</b>`:''}</div></div>
       ${z?`<div class="note w">⏳ ${z.to==='out'?'Выход из акции отправлен':'Цена в акции меняется на '+rub(z.p)}${z.t?' — с '+dm(String(z.t).slice(0,10))+' '+String(z.t).slice(11,16):''}. Маркет применяет изменения акций 4–6 часов (его справка).</div>`:''}
-      <div class="hint" style="margin:8px 2px 2px">Покупатель видит меньшую из двух цен — акции или карточки.</div>
+      <div class="hint" style="margin:8px 2px 2px">Покупатель видит меньшую из двух цен — в акции или нашу в карточке.</div>
       <label class="fld"><span>${ap?'Цена в акции, ₽ · сейчас '+f0(ap):'Цена для входа в акцию, ₽'}${mx?' · не выше '+f0(mx):''}</span><input class="inp num" id="ymav" inputmode="numeric" value="${def||''}"></label>
       <div class="chips">${PRSTEP('ymav')}</div>
-      ${Math.abs(f-(ap||0))>=1&&(!mx||f<=mx+0.5)?`<div class="chips"><button class="chip press" type="button" data-ymakv="${Math.round(f)}">как в карточке<span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub(f)}</b></button></div>`:''}
+      ${Math.abs(f-(ap||0))>=1&&(!mx||f<=mx+0.5)?`<div class="chips"><button class="chip press" type="button" data-ymakv="${Math.round(f)}">как наша цена<span style="opacity:.45;margin:0 5px">·</span><b class="num">${rub(f)}</b></button></div>`:''}
       <div class="cmp"><div><small>${ap?'В акции сейчас':'Продаём сейчас'}</small><b class="num">${rub(ap||f)}</b></div><div class="ar">→</div><div><small>Станет, в акции</small><b class="num" id="ymanew">—</b></div></div>
       <div class="kv" style="margin-top:8px"><span>Зачёркнутая в акции станет</span><b class="num" id="ymazc">—</b></div>
       <div id="berr" class="bad" style="font-size:13px;min-height:18px;margin-top:8px"></div>${RUNBOX(ap?'Сменить цену в акции':'Войти в акцию')}
       ${a.uch?`<button class="btn gray press" type="button" id="ymaout" style="width:100%;margin-top:8px">Выйти из акции</button>`:''}
-      <button class="btn gray press" type="button" id="ymacard" style="width:100%;margin-top:8px">Цена в карточке ${rub(f)} — изменить</button>
-      <div class="muted tnote">Цена акции у Маркета своя: цену карточки она не меняет. Маркет применяет изменения акций 4–6 часов (его справка) — сервис отправит, проверит на Маркете и будет показывать «меняется», пока цена не применится.</div>${secHist('akcii',null,nm)}`,
+      <button class="btn gray press" type="button" id="ymacard" style="width:100%;margin-top:8px">Наша цена ${rub(f)} — изменить</button>
+      <div class="muted tnote">Цена в акции у Маркета своя: нашу цену в карточке она не меняет. Маркет применяет изменения акций 4–6 часов (его справка) — сервис отправит, проверит на Маркете и будет показывать «меняется», пока цена не применится.</div>${secHist('akcii',null,nm)}`,
      after:()=>{const inp=$('#ymav'),cmd=o=>Object.assign({k:'ymak',kab:'ym',nm:+nm,sku:String(t.art||''),aid:String(a.id),name:a.name,was:ap||0},o),
         up=()=>{const v=Math.round(numv('ymav')),okv=isFinite(v)&&v>=1,hi=okv&&mx>0&&v>mx+0.5,same=okv&&ap>0&&Math.abs(v-ap)<0.5;
           $('#ymanew').textContent=okv?f0(v)+' ₽'+(ap&&!same?' ('+(v>ap?'+':'−')+f0(Math.abs(v-ap))+' ₽)':''):'—';$('#ymazc').textContent=okv?f0(ymAkZc(t,a,v))+' ₽':'—';
-          $('#berr').textContent=!okv?'':hi?'Выше предела акции '+f0(mx)+' ₽ — Маркет не примет.':v>f+0.5?'Выше цены карточки '+f0(f)+' ₽ — покупатель увидит цену карточки.':'';
+          $('#berr').textContent=!okv?'':hi?'Выше предела акции '+f0(mx)+' ₽ — Маркет не примет.':v>f+0.5?'Выше нашей цены '+f0(f)+' ₽ — покупатель увидит её.':'';
           $('#okBtn').disabled=!okv||hi||same};
        inp.oninput=up;up();document.querySelectorAll('[data-ymakv]').forEach(b=>b.onclick=()=>{inp.value=b.dataset.ymakv;up()});
        $('#okBtn').onclick=()=>run(cmd({to:'in',price:Math.round(numv('ymav'))}));
-       const o=$('#ymaout');if(o)o.onclick=()=>{if(!o.dataset.ok){o.dataset.ok='1';o.classList.remove('gray');o.textContent='Да, выйти — продавать по цене карточки '+rub(f);return}o.disabled=true;run(cmd({to:'out'}))};
+       const o=$('#ymaout');if(o)o.onclick=()=>{if(!o.dataset.ok){o.dataset.ok='1';o.classList.remove('gray');o.textContent='Да, выйти — продавать по нашей цене '+rub(f);return}o.disabled=true;run(cmd({to:'out'}))};
        const cb=$('#ymacard');if(cb)cb.onclick=()=>actPrice(nm)}}},true)}
 /* привлекательность цены Маркета (ym_sbor.ceny_dop, offers/recommendations): оценка Маркета сейчас и пороги; при новой цене — только по порогам */
 const YMCI={OPTIMAL:['привлекательная','good'],AVERAGE:['умеренная','warnc'],LOW:['непривлекательная','bad']};
