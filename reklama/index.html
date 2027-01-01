@@ -8238,7 +8238,7 @@ function ozPoslPill(r,lv){if(!isOz()||!lv||!r||r.pay!=='cpc'||!r.oz||!r.oz.d0||!
 function budTxt(r){const o=r&&r.oz;return isOz()&&o&&o.b&&o.bt!=='u'?`остаток ${rub(r.bud)} из ${f0(o.b)} ₽ в неделю`:'остаток '+rub(r.bud)}
 /* 01.01 Андрей (ПультК 31.12 ~04:33, кадр листа товара «тетрис1», обвёл место справа от названия кампании): «Ср чек добавь» —
    средний чек кампании за период = выручка с рекламы (заказы РК, ₽) ÷ заказы РК, шт; у карточек «Рекламные кампании» листа товара и раздела «Кампании» */
-const rkChk=a=>"";
+const rkChk=a=>`<span class="rkchk num" title="средний чек: заказы с рекламы, ₽ ÷ заказы РК, шт">ср. чек ${a&&a.q>0&&a.sp>0?rub(a.sp/a.q):'—'}</span>`;
 function rkRow(r,nm,ix,art){const a=rkAgg(r,nm,ix),e=r.nm[nm]||{},ta=art&&TOV[nm],tt=TOV[nm],or=tt?sum(tt.o&&tt.o.r,ix):0,d=or?100*a.s/or:(a.s?Infinity:null),lv=rkSt(r).w;
   const b=e.bd,mb=lv&&r.mar&&r.mar.bid&&r.mar.bid.length,own=lv&&bdOn(b)&&b.src==='svoi',low=r.bud!=null&&(r.bud<=0||(r.bud<300&&lv)),go=r.st===9?'pz':r.st===11||r.st===4?'go':'';
   const m=(ta?`<span class="pill">${esc(ta.art)}</span>`:'')+(r.nov?'<span class="pill a nov">новая · цифры через ~30 мин</span>':'')
@@ -9477,7 +9477,7 @@ try{Object.assign(window.REK,{actKar,karNote,karAvtoH})}catch(e){}
    новое поле с теми же data-act / data-rk / data-ak получает пометку само. Сервис умеет писать ВДОГОНКУ к ответу (st «info», worker.soobshit):
    свежие цифры товара после правки, карантин цены («площадка придержала — вывожу / вывел / не вышло, нажмите…»), поздний отказ фоновой проверки. */
 const FZ_G=45*60e3,FZ_B=15*60e3;
-const fzR=v=>f0(Math.round(+v))+'\u00a0₽';
+const fzR=v=>f0(Math.round(+v)).replace(/\s/g,'\u00a0')+'\u00a0₽';   // число не рвётся по разряду («11 / 766 ₽»)
 const fzHm=ms=>new Date(ms+3*3600e3).toISOString().slice(11,16);
 /* что меняет команда: t — вид поля, to — «станет» словами, aid — акция, aks — акции, чья цена идёт вслед, q — фраза */
 function fzOf(c){const k=String(c.k||''),n=x=>x!=null&&x!==''&&isFinite(+x);
